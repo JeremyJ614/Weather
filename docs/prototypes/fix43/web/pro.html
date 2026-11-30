@@ -1,0 +1,119 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="mb/mapbox-gl.css">
+<style>html,body,#m{margin:0;width:100%;height:100%;background:#05060b}.mapboxgl-ctrl-logo{display:none!important}</style></head>
+<body><div id="m"></div>
+<script src="mb/mapbox-gl.js"></script>
+<script>
+// Weather Center pro renders (Fix list #43): Mapbox GL JS 3.32, Mapbox vector + Terrain-DEM + Satellite.
+const q = new URLSearchParams(location.search), O = location.origin + "/";
+const sid = q.get("style") || "vip", view = q.get("view") || "us", ovs = (q.get("ov") || "").split(",").filter(Boolean);
+mapboxgl.accessToken = window.__TOKEN;
+const TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const VIP = { bg: "#0b0c14", accent: "#d9b76f", cream: "#f1e5c8" };
+const rgba = (h, a) => `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",")},${a})`;
+const US_VIEW = ["match", ["get", "worldview"], ["all", "US"], true, false];
+const VIEWS = {
+  us: { center: [-97.2, 38.6], zoom: 3.55, pitch: 0, bearing: 0 },
+  usPhone: { center: [-96.8, 36.2], zoom: 2.25, pitch: 0, bearing: 0 },
+  gunnison: { center: [-107.05, 38.33], zoom: 10.6, pitch: 72, bearing: 8 },
+  sanjuan: { center: [-107.62, 37.93], zoom: 11.4, pitch: 76, bearing: 200 },
+  valley: { center: [-106.92, 38.96], zoom: 12.1, pitch: 74, bearing: 330 },
+  steamboat: { center: [-107.2, 39.75], zoom: 8.6, pitch: 72, bearing: 350 },
+  rockies: { center: [-105.8, 39.2], zoom: 7.4, pitch: 62, bearing: 15 },
+  grand: { center: [-112.12, 36.12], zoom: 11.2, pitch: 70, bearing: 20 },
+  ohio: { center: [-83.4, 40.3], zoom: 6.0, pitch: 0, bearing: 0 },
+  south: { center: [-88.6, 33.4], zoom: 5.6, pitch: 0, bearing: 0 },
+  hero: { center: [-93.5, 36.4], zoom: 4.05, pitch: 58, bearing: -14 },
+  heroSE: { center: [-88.9, 32.2], zoom: 5.35, pitch: 62, bearing: -22 },
+  globe: { center: [-97, 37], zoom: 2.7, pitch: 0, bearing: 0 },
+  world: { center: [0, 0], zoom: 2, pitch: 0, bearing: 0 },
+  okc: { center: [-97.62, 35.36], zoom: 8.05, pitch: 0, bearing: 0 },
+};
+const v = VIEWS[view];
+const is3d = v.pitch > 0, isGlobe = view === "globe";
+const hypso = [[-50, "#0c0e1a"], [150, "#10142a"], [500, "#161d3a"], [1000, "#20294c"], [1600, "#313d66"], [2300, "#56648c"], [2900, "#97a3c2"], [3400, "#d8deef"], [3900, "#ffffff"]];
+const src = {
+  mb: { type: "vector", url: "mapbox://mapbox.mapbox-streets-v8,mapbox.country-boundaries-v1,mapbox.mapbox-terrain-v2" },
+  dem: { type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14 },
+  dem3d: { type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14 },
+  elev: { type: "raster", tiles: [TERRARIUM], tileSize: 256, maxzoom: 13 },
+};
+const L = [{ id: "bg", type: "background", paint: { "background-color": "#0c0e1a" } }];
+const lights = (hi, ex) => [[315, "rgba(0,0,0,0.80)", hi, "#121732", ex], [200, "rgba(0,0,0,0.30)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", ex * 0.6], [60, "rgba(0,0,0,0.18)", "rgba(255,255,255,0.05)", "rgba(0,0,0,0)", ex * 0.4]];
+function relief(hi, ex) {
+  if (!is3d) L.push({ id: "relief-wide", type: "hillshade", source: "dem", maxzoom: 7, paint: { "hillshade-exaggeration": ["interpolate", ["linear"], ["zoom"], 2, 1, 6.5, 0], "hillshade-illumination-direction": 300, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": "rgba(0,0,0,0.85)", "hillshade-highlight-color": hi, "hillshade-accent-color": "rgba(0,0,0,0)" } });
+  lights(hi, ex).forEach(([dir, sh, h, ac, e], i) => L.push({ id: "relief-" + i, type: "hillshade", source: "dem", paint: { "hillshade-illumination-direction": dir, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": sh, "hillshade-highlight-color": h, "hillshade-accent-color": ac, "hillshade-exaggeration": Math.min(1, e) } }));
+}
+if (sid === "vip" || sid === "hero") {
+  L.push({ id: "hypso", type: "raster", source: "elev", paint: { "raster-color": ["interpolate", ["linear"], ["raster-value"], ...hypso.flat()], "raster-color-mix": [255 * 256, 255, 255 / 256, -32768], "raster-color-range": [-50, 3900], "raster-resampling": "linear" } });
+  relief("rgba(255,236,200,0.30)", is3d ? 0.55 : 0.75);
+}
+if (sid === "sat" || sid === "satvip") {
+  src.sat = { type: "raster", url: "mapbox://mapbox.satellite", tileSize: 512 };
+  L.push({ id: "sat", type: "raster", source: "sat", paint: sid === "satvip" ? { "raster-brightness-max": 0.62, "raster-saturation": -0.35, "raster-contrast": 0.18, "raster-hue-rotate": 6, "raster-resampling": "linear" } : { "raster-resampling": "linear", "raster-contrast": 0.05 } });
+}
+if (sid === "goes" || sid === "goesdim") {
+  L[0].paint["background-color"] = "#020305";
+  src.goes = { type: "image", url: O + "ov/sat_geocolor.png", coordinates: [[-135, 56], [-55, 56], [-55, 15], [-135, 15]] };
+  L.push({ id: "goes", type: "raster", source: "goes", paint: sid === "goesdim" ? { "raster-brightness-max": 0.5, "raster-saturation": -0.6, "raster-contrast": 0.1, "raster-fade-duration": 0 } : { "raster-fade-duration": 0 } });
+}
+if (sid === "hero") {
+  src.bm = { type: "raster", tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"], tileSize: 256, maxzoom: 8 };
+  L.push({ id: "bm", type: "raster", source: "bm", paint: { "raster-color": ["interpolate", ["linear"], ["raster-value"], 0, "rgba(0,0,0,0)", 0.14, "rgba(0,0,0,0)", 0.3, rgba(VIP.accent, 0.45), 0.6, rgba("#ffe3a3", 0.9), 1, "#ffffff"], "raster-color-mix": [0.3, 0.59, 0.11, 0], "raster-color-range": [0, 1], "raster-resampling": "linear" } });
+}
+const satLike = sid.startsWith("sat") || sid.startsWith("goes");
+if (!satLike) L.push({ id: "water", type: "fill", source: "mb", "source-layer": "water", paint: { "fill-color": "#04050b" } });
+if (!satLike) L.push({ id: "mask", type: "fill", source: "mb", "source-layer": "country_boundaries", filter: ["all", US_VIEW, ["!=", ["get", "iso_3166_1"], "US"]], paint: { "fill-color": "#04050a", "fill-opacity": 0.5 } });
+if (is3d && !satLike) L.push({ id: "rivers3d", type: "line", source: "mb", "source-layer": "waterway", paint: { "line-color": "#04050b", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1, 13, 3] } });
+// data
+const BB = [[-135, 56], [-55, 56], [-55, 15], [-135, 15]];
+for (const o of ovs) {
+  if (o.startsWith("spc")) continue;
+  if (o.endsWith("_halo")) { src[o] = { type: "image", url: O + "ov/" + o + ".png", coordinates: BB }; L.push({ id: o, type: "raster", source: o, paint: { "raster-fade-duration": 0 } }); continue; }
+  src[o] = { type: "image", url: O + "ov/" + o + ".png", coordinates: BB };
+  L.push({ id: o, type: "raster", source: o, paint: { "raster-fade-duration": 0, "raster-resampling": "linear", "raster-opacity": 1 } });
+}
+const spc = ovs.find((o) => o.startsWith("spc"));
+if (spc) {
+  src.spc = { type: "geojson", data: O + "data/" + spc + ".geojson" };
+  const tst = ["==", ["get", "LABEL"], "TSTM"];
+  if (sid.startsWith("goes")) L.push({ id: "spc-case", type: "line", source: "spc", layout: { "line-join": "round" }, paint: { "line-color": "#000000", "line-width": 7, "line-opacity": 0.75, "line-blur": 1.5 } });
+  L.push({ id: "spc-fill", type: "fill", source: "spc", filter: ["!", tst], paint: { "fill-color": ["get", "fill"], "fill-opacity": sid.startsWith("goes") ? 0.32 : sid === "hero" ? 0.08 : 0.2 } });
+  L.push({ id: "spc-glow", type: "line", source: "spc", filter: ["!", tst], paint: { "line-color": ["get", "fill"], "line-width": 12, "line-blur": 9, "line-opacity": 0.7 } });
+  L.push({ id: "spc-line", type: "line", source: "spc", filter: ["!", tst], layout: { "line-join": "round" }, paint: { "line-color": ["get", "fill"], "line-width": 2.6 } });
+  L.push({ id: "spc-tstm", type: "line", source: "spc", filter: tst, layout: { "line-join": "round" }, paint: { "line-color": "#9be3a6", "line-width": 1.8, "line-dasharray": [3, 2.2], "line-opacity": 0.9 } });
+}
+for (const g of (q.get("gj") || "").split(",").filter(Boolean)) {
+  src[g] = { type: "geojson", data: O + "ov/" + g + ".geojson" };
+  L.push({ id: g + "-f", type: "fill", source: g, filter: ["has", "fill"], paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.22 } });
+  L.push({ id: g + "-o", type: "line", source: g, filter: ["has", "fill"], paint: { "line-color": ["get", "fill"], "line-width": 2.2 } });
+  L.push({ id: g + "-lc", type: "line", source: g, filter: ["has", "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#000", "line-width": 7, "line-opacity": 0.6 } });
+  L.push({ id: g + "-l", type: "line", source: g, filter: ["has", "line"], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "line"], "line-width": 3.4 } });
+  L.push({ id: g + "-p", type: "circle", source: g, filter: ["has", "pt"], paint: { "circle-radius": 7, "circle-color": VIP.accent, "circle-stroke-color": "#000", "circle-stroke-width": 2 } });
+  L.push({ id: g + "-pl", type: "symbol", source: g, filter: ["has", "pt"], layout: { "text-field": ["get", "pt"], "text-font": ["DIN Pro Bold", "Arial Unicode MS Bold"], "text-size": 15, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: { "text-color": "#fff", "text-halo-color": "#000", "text-halo-width": 2 } });
+}
+// borders + glow + labels (VIP)
+const notMar = ["!=", ["get", "maritime"], "true"];
+const usAdmin = (lvl) => ["all", ["==", ["get", "admin_level"], lvl], notMar, US_VIEW, ["==", ["get", "iso_3166_1"], "US"]];
+const usPoly = ["all", ["==", ["get", "iso_3166_1"], "US"], US_VIEW];
+L.push({ id: "county", type: "line", source: "mb", "source-layer": "admin", minzoom: 5, filter: usAdmin(2), paint: { "line-color": rgba(VIP.accent, 0.12), "line-width": 0.5 } });
+L.push({ id: "state", type: "line", source: "mb", "source-layer": "admin", filter: usAdmin(1), layout: { "line-join": "round" }, paint: { "line-color": satLike ? "rgba(255,240,210,0.6)" : rgba("#cdbf9a", 0.62), "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.6, 8, 1.3, 12, 2] } });
+L.push({ id: "nation", type: "line", source: "mb", "source-layer": "admin", filter: ["all", ["==", ["get", "admin_level"], 0], notMar, US_VIEW], paint: { "line-color": rgba(VIP.cream, 0.7), "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.8, 8, 1.6] } });
+L.push({ id: "coast-glow", type: "line", source: "mb", "source-layer": "country_boundaries", filter: usPoly, paint: { "line-color": VIP.accent, "line-opacity": satLike ? 0.35 : 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 3, 4, 5, 8, 9], "line-blur": ["interpolate", ["linear"], ["zoom"], 2, 2.5, 4, 4, 8, 8] } });
+L.push({ id: "coast", type: "line", source: "mb", "source-layer": "country_boundaries", filter: usPoly, layout: { "line-join": "round" }, paint: { "line-color": VIP.accent, "line-width": ["interpolate", ["linear"], ["zoom"], 2, 0.6, 4, 0.9, 10, 1.6], "line-opacity": 0.95 } });
+const place = (r) => ["all", ["match", ["get", "type"], ["city", "town", "village"], true, false], ["<=", ["get", "symbolrank"], r], ["==", ["get", "iso_3166_1"], "US"], US_VIEW];
+const tiers = q.get("nolabels") ? [] : isGlobe ? [["c-a", 0, 24, 6]] : [["c-a", 0, 6, 8], ["c-b", 6, 9, 12], ["c-c", 9, 24, 16]];
+for (const [id, mn, mx, r] of tiers) L.push({ id, type: "symbol", source: "mb", "source-layer": "place_label", minzoom: mn, maxzoom: mx, filter: place(r),
+  layout: { "text-field": ["get", "name_en"], "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"], "text-size": ["interpolate", ["linear"], ["zoom"], 3, 11, 8, 13, 13, 16], "text-padding": 12, "symbol-sort-key": ["get", "symbolrank"] },
+  paint: { "text-color": VIP.cream, "text-halo-color": "#07080e", "text-halo-width": 1.5, "text-halo-blur": 0.4 } });
+if (q.get("nolabels")) for (let i = L.length - 1; i >= 0; i--) if (/^(county|state|nation|coast)/.test(L[i].id) && q.get("noborders")) L.splice(i, 1);
+const style = { version: 8, glyphs: "mapbox://fonts/mapbox/{fontstack}/{range}.pbf", sources: src, layers: L,
+  fog: { color: "#0b0c14", "high-color": "#1b1e33", "space-color": "#02030a", "horizon-blend": is3d ? 0.1 : 0.06, "star-intensity": 0.32 } };
+window.__errs = [];
+const bb = q.get("bbox") ? q.get("bbox").split(",").map(Number) : null;
+const map = new mapboxgl.Map({ container: "m", style, ...(bb ? { bounds: [[bb[0], bb[1]], [bb[2], bb[3]]], fitBoundsOptions: { padding: 0 } } : { center: v.center, zoom: v.zoom }), pitch: v.pitch, bearing: v.bearing, projection: isGlobe ? "globe" : "mercator", interactive: false, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true, antialias: true, maxPitch: 85 });
+map.on("error", (e) => window.__errs.push(String(e.error?.message || e.error || e)));
+map.on("load", () => { if (is3d) map.setTerrain({ source: "dem3d", exaggeration: Number(q.get("ex") || (view.startsWith("hero") ? 9 : 1.5)) }); });
+map.once("idle", () => setTimeout(() => { map.once("idle", () => { window.__done = true; }); map.triggerRepaint(); }, 1200));
+window.__map = map;
+</script></body></html>

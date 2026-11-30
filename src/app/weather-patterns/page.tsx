@@ -1,3 +1,4 @@
+import { GlobeSlot } from "@/features/globe/GlobeSlot";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo/site";
 import { Wind } from "lucide-react";
@@ -45,6 +46,11 @@ export default async function WeatherPatterns() {
         title="Weather Patterns"
         subtitle="The national picture today, the week ahead by region, and what has already happened: the past week, month and year, summed up."
       />
+      {!off && (
+        <div className="mb-4">
+          <GlobeSlot slot="weather-patterns" />
+        </div>
+      )}
       {off ? (
         <ModuleOff label="Weather Patterns" />
       ) : (

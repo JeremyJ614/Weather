@@ -32,12 +32,34 @@ import { Board } from "@/app/wx-games/WeatherdleView";
 import { RecordList } from "@/app/climate-extremes/ExtremesView";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
 import { chasePreview } from "./actions";
+import { WeatherMap } from "@/features/map/WeatherMap";
+import type { StyleId } from "@/features/map/styles/types";
 
 /**
  * Previews that are pages rather than maps (Fix-It List #17): the real components, fed the
  * colors being edited, so a change shows exactly as members will see it.
  */
 type W = (p: { colors: Colors }) => ReactNode;
+
+/** A live basemap in the colors being edited (Fix list #43 maps). */
+function basemap(style: StyleId, center: [number, number], zoom: number): W {
+  function BasemapPreview({ colors }: { colors: Colors }) {
+    return (
+      <WeatherMap
+        center={center}
+        zoom={zoom}
+        label="Map preview"
+        className="h-64"
+        style={style}
+        colors={colors}
+        picker={false}
+        actions={false}
+        page="admin-preview"
+      />
+    );
+  }
+  return BasemapPreview;
+}
 
 function useFetch<T>(url: string | null) {
   const [d, setD] = useState<{ url: string; v: T | "error" } | null>(null);
@@ -354,6 +376,11 @@ function radar(kind: "REF" | "VEL" | "RHO"): W {
 
 /** The page previews, by color group. */
 export const WIDGETS: Record<string, W> = {
+  "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
+  "map-sat": basemap("satellite-night", [-97.5, 37.5], 3.4),
+  "map-dots": basemap("dot-matrix", [-97.5, 38.5], 3.4),
+  "map-lights": basemap("night-lights", [-88, 37.5], 4.2),
+  "map-goes": basemap("goes", [-88, 34], 3.4),
   // The real 7-day maps (today's build), drawn in the colors being edited.
   "sevenday-rain": ({ colors }) => (
     <SevenDayMap kind="rain" colors={colors} preview />

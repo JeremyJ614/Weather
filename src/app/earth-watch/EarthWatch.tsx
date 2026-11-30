@@ -494,7 +494,7 @@ export function EarthWatch({
       // The globe (switched on here so the shared map component stays as small as it was).
       if (r.provider === "mapbox") m.setProjection({ name: "globe" });
       else m.setProjection({ type: "globe" });
-      stylize(r.map);
+      if (r.style === "classic") stylize(r.map);
       // Space around the globe: a soft atmosphere and stars (Mapbox) or sky (MapLibre).
       try {
         if (r.provider === "mapbox")

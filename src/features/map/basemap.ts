@@ -1,0 +1,216 @@
+import type { Colors } from "@/lib/colors/pick";
+import type { MapProvider } from "./provider";
+import {
+  DATA_ANCHOR,
+  STYLE_META,
+  TERRAIN_SOURCE,
+  attachStyle,
+  buildStyle,
+  type Layer,
+  type Spec,
+  type StyleId,
+  type StyleOpts,
+} from "./styles";
+
+/**
+ * Basemap runtime for WeatherMap (docs/13 §2): page layers land under the borders and labels,
+ * a style can be swapped without losing a page's sources, layers or images, and 3D terrain and
+ * the globe view can be toggled. Written against the calls both map libraries share.
+ */
+type Img = [string, unknown, unknown];
+type LooseMap = {
+  getStyle: () => { sources?: Record<string, unknown>; layers?: Layer[] };
+  getLayer: (id: string) => unknown;
+  addLayer: (layer: unknown, before?: string) => unknown;
+  addImage: (id: string, img: unknown, opts?: unknown) => unknown;
+  hasImage: (id: string) => boolean;
+  setStyle: (s: unknown, o?: unknown) => unknown;
+  setTerrain: (t: unknown) => unknown;
+  setProjection: (p: unknown) => unknown;
+  setPaintProperty: (...a: unknown[]) => unknown;
+  setLayoutProperty: (...a: unknown[]) => unknown;
+  setFilter: (...a: unknown[]) => unknown;
+  once: (type: string, fn: () => void) => unknown;
+  easeTo: (o: Record<string, unknown>) => unknown;
+  getPitch: () => number;
+  isStyleLoaded: () => boolean | void;
+};
+
+export type Basemap = {
+  style: StyleId;
+  /** Ids the basemap itself owns; anything else was added by the page. */
+  baseLayers: Set<string>;
+  baseSources: Set<string>;
+  images: Map<string, Img>;
+  detach: () => void;
+};
+
+const ON_TOP = new Set(["symbol", "circle"]);
+
+/** Call once right after the first load, before the page adds anything. */
+export function startBasemap(map: unknown, style: StyleId): Basemap {
+  const m = map as LooseMap;
+  const s = m.getStyle();
+  const b: Basemap = {
+    style,
+    baseLayers: new Set((s.layers ?? []).map((l) => l.id)),
+    baseSources: new Set(Object.keys(s.sources ?? {})),
+    images: new Map(),
+    detach: attachStyle(style, map),
+  };
+  const addLayer = m.addLayer.bind(m);
+  m.addLayer = (layer, before) => {
+    const l = layer as Layer;
+    if (before === undefined && !ON_TOP.has(l.type) && m.getLayer(DATA_ANCHOR))
+      return addLayer(layer, DATA_ANCHOR);
+    return addLayer(layer, before);
+  };
+  const addImage = m.addImage.bind(m);
+  m.addImage = (id, img, opts) => {
+    b.images.set(id, [id, img, opts]);
+    return addImage(id, img, opts);
+  };
+  // A page timer can fire while a new style loads; skip that one update instead of throwing.
+  for (const k of [
+    "setPaintProperty",
+    "setLayoutProperty",
+    "setFilter",
+  ] as const) {
+    const f = m[k].bind(m);
+    m[k] = (...a: unknown[]) => {
+      try {
+        return f(...a);
+      } catch (e) {
+        if (/not done loading|does not exist/i.test(String(e))) return m;
+        throw e;
+      }
+    };
+  }
+  return b;
+}
+
+/** Swaps the basemap, keeping every page source, layer (in order) and image. */
+export function swapBasemap(
+  map: unknown,
+  b: Basemap,
+  provider: MapProvider,
+  next: StyleId,
+  colors: Colors | undefined,
+  opts: StyleOpts,
+  done: () => void,
+) {
+  const m = map as LooseMap;
+  const cur = m.getStyle();
+  const layers = cur.layers ?? [];
+  const anchorAt = layers.findIndex((l) => l.id === DATA_ANCHOR);
+  const extraSources = Object.fromEntries(
+    Object.entries(cur.sources ?? {}).filter(([k]) => !b.baseSources.has(k)),
+  ) as Spec["sources"];
+  const below: Layer[] = [];
+  const above: Layer[] = [];
+  layers.forEach((l, i) => {
+    if (b.baseLayers.has(l.id)) return;
+    const under = anchorAt >= 0 ? i < anchorAt : !ON_TOP.has(l.type);
+    (under ? below : above).push(l);
+  });
+  b.detach();
+  const spec = buildStyle(provider, next, colors, opts);
+  const finish = (base: { layers: string[]; sources: string[] }) => {
+    b.style = next;
+    b.baseLayers = new Set(base.layers);
+    b.baseSources = new Set(base.sources);
+    for (const [id, img, o] of b.images.values())
+      if (!m.hasImage(id)) {
+        try {
+          (m as LooseMap).addImage(id, img, o);
+        } catch {
+          /* an image the new style already has */
+        }
+      }
+    b.detach = attachStyle(next, map);
+    done();
+  };
+  if (typeof spec === "string") {
+    m.setStyle(spec);
+    m.once("style.load", () => {
+      const st = m.getStyle();
+      const base = {
+        layers: (st.layers ?? []).map((l) => l.id),
+        sources: Object.keys(st.sources ?? {}),
+      };
+      const add = (
+        m as LooseMap & { addSource: (id: string, s: unknown) => void }
+      ).addSource;
+      for (const [id, src] of Object.entries(extraSources)) {
+        try {
+          add.call(m, id, src);
+        } catch {
+          /* already there */
+        }
+      }
+      for (const l of [...below, ...above]) {
+        try {
+          m.addLayer(l);
+        } catch {
+          /* a layer whose source failed */
+        }
+      }
+      finish(base);
+    });
+    return;
+  }
+  const base = {
+    layers: spec.layers.map((l) => l.id),
+    sources: Object.keys(spec.sources),
+  };
+  const at = spec.layers.findIndex((l) => l.id === DATA_ANCHOR);
+  const merged: Spec = {
+    ...spec,
+    sources: { ...spec.sources, ...extraSources },
+    layers:
+      at >= 0
+        ? [
+            ...spec.layers.slice(0, at),
+            ...below,
+            ...spec.layers.slice(at),
+            ...above,
+          ]
+        : [...spec.layers, ...below, ...above],
+  };
+  let settled = false;
+  const settle = () => {
+    if (settled) return;
+    settled = true;
+    finish(base);
+  };
+  m.setStyle(merged);
+  // A full reload fires "style.load"; a diffed style never does, so settle on the next idle.
+  m.once("style.load", settle);
+  m.once("idle", settle);
+}
+
+/** 3D terrain on or off (styles carry the DEM source; Classic has none). */
+export function setTerrain(map: unknown, on: boolean, style: StyleId) {
+  const m = map as LooseMap;
+  if (style === "classic") return;
+  try {
+    m.setTerrain(on ? { source: TERRAIN_SOURCE, exaggeration: 1.45 } : null);
+    if (on && m.getPitch() < 30) m.easeTo({ pitch: 52, duration: 900 });
+    if (!on && m.getPitch() > 0) m.easeTo({ pitch: 0, duration: 600 });
+  } catch {
+    /* style still loading */
+  }
+}
+
+export function setGlobe(map: unknown, provider: MapProvider, on: boolean) {
+  const m = map as LooseMap;
+  try {
+    if (provider === "mapbox") m.setProjection(on ? "globe" : "mercator");
+    else m.setProjection({ type: on ? "globe" : "mercator" });
+  } catch {
+    /* not supported here */
+  }
+}
+
+export const offersTerrain = (s: StyleId) => s !== "classic";
+export const terrainByDefault = (s: StyleId) => STYLE_META[s].terrain;

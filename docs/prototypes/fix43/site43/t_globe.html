@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#06070b}#g{width:100vw;height:100vh;position:relative}</style><div id="g"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script><script src="globe2.js"></script>
+<script>const q=new URLSearchParams(location.search);const j=(u)=>fetch(u).then(r=>r.json());
+Promise.all([j("globe/globe_data.json"),j("globe/land_dots.json"),j("globe/winds.json"),j("globe/mapinfo.json")]).then(([d,dots,w,mi])=>{const b=Uint8Array.from(atob(dots.b64),c=>c.charCodeAt(0)).buffer;
+const g=WCGlobe2(document.getElementById("g"),{concept:q.get("c"),look:q.get("look")||"dots",data:d,dots:b,winds:w,mapinfo:mi,texture:"globe/world_vip.webp",accent:q.get("a")||"#d9b76f",capture:true,still:true,lat:+(q.get("lat")||30),lon:+(q.get("lon")||-92),dist:+(q.get("dist")||4.4),level:q.get("l")||"jet",pixelRatio:1.5});
+setTimeout(()=>{g.renderOnce();window.__done=true},3500)});</script>
