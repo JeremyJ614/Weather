@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Generated Census place list.
     "src/lib/geo/places.data.ts",
+    "src/lib/flood/gauges.data.ts",
     // Static design labs: plain browser scripts published as artifacts.
     "design-lab/**",
     // Reference prototypes for the fix-list build spec (not app source).
