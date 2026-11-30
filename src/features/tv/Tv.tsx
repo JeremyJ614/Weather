@@ -117,6 +117,8 @@ export function Tv({ settings, mode = "full" }: Props) {
     obs: boolean;
     kiosk: boolean;
     t?: TransitionId;
+    secs?: number;
+    noWidgets?: boolean;
   }>({
     obs: false,
     kiosk: false,
@@ -154,6 +156,12 @@ export function Tv({ settings, mode = "full" }: Props) {
         obs: mode === "full" && q.get("mode") === "obs",
         kiosk: mode === "full" && q.get("kiosk") === "1",
         t: tr && /^[a-z]+$/.test(tr) ? (tr as TransitionId) : undefined,
+        // Admin previews: a short time per screen, and no widgets (the editor draws its own).
+        secs:
+          mode === "full" && Number(q.get("secs")) >= 3
+            ? Math.min(600, Number(q.get("secs")))
+            : undefined,
+        noWidgets: mode === "full" && q.get("widgets") === "0",
       });
     });
   }, [mode]);
@@ -180,12 +188,14 @@ export function Tv({ settings, mode = "full" }: Props) {
 
   // Build the playlist (shuffled per cycle when the owner asks for it).
   useEffect(() => {
-    const base = playlist(settings, tier, params.only);
+    const base = playlist(settings, tier, params.only).map((x) =>
+      params.secs ? { ...x, secs: params.secs } : x,
+    );
     queueMicrotask(() => {
       setList(settings.shuffle && !params.only ? shuffled(base) : base);
       setPos(0);
     });
-  }, [settings, tier, params.only]);
+  }, [settings, tier, params.only, params.secs]);
 
   // Full screen page: keep the screen awake and hide the cursor when idle.
   useEffect(() => {
@@ -419,18 +429,19 @@ export function Tv({ settings, mode = "full" }: Props) {
           )}
         </div>
         <div className={s.widgets}>
-          {widgets.map(({ def, pos: p, per }) => {
-            const here = (cur && per[cur.def.id]) || p;
-            if (here.hidden) return null;
-            const W = def.C;
-            return (
-              <div key={def.id} className={s.widget} style={placeStyle(here)}>
-                <Suspense fallback={null}>
-                  <W />
-                </Suspense>
-              </div>
-            );
-          })}
+          {!params.noWidgets &&
+            widgets.map(({ def, pos: p, per }) => {
+              const here = (cur && per[cur.def.id]) || p;
+              if (here.hidden) return null;
+              const W = def.C;
+              return (
+                <div key={def.id} className={s.widget} style={placeStyle(here)}>
+                  <Suspense fallback={null}>
+                    <W />
+                  </Suspense>
+                </div>
+              );
+            })}
         </div>
         <Tickers alerts={visible ? alerts : []} settings={settings} />
         <Stinger ref={stinger} />

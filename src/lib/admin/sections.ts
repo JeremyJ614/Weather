@@ -319,6 +319,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/colors",
   },
   {
+    id: "tv",
+    group: "content",
+    desc: "Weather Center TV: screens, order and timing, transitions, ticker messages, partner logos and pinned widgets",
+    label: "Weather Center TV",
+    icon: "Tv",
+    phase: "Fix list 44",
+    href: "/admin/tv",
+  },
+  {
     id: "maps",
     group: "look",
     desc: "The app's default map, a map per page, and which maps follow the theme accent",
