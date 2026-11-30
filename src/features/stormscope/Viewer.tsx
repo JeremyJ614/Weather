@@ -23,7 +23,13 @@ const FIELDS = [
 const pill =
   "flex-none min-h-9 rounded-full border border-line px-3 text-xs font-bold aria-pressed:border-[var(--lit-line)] aria-pressed:bg-[var(--lit)] aria-pressed:text-accent";
 
-export function Viewer({ base }: { base: string }) {
+export function Viewer({
+  base,
+  reflOnly = false,
+}: {
+  base: string;
+  reflOnly?: boolean;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<Api | null>(null);
   const [field, setField] = useState(0);
@@ -80,20 +86,22 @@ export function Viewer({ base }: { base: string }) {
         role="group"
         aria-label="Field"
       >
-        {FIELDS.map((x, i) => (
-          <button
-            key={x.label}
-            type="button"
-            className={pill}
-            aria-pressed={i === field}
-            onClick={() => {
-              setField(i);
-              set({ field: x.id, overlay: x.overlay });
-            }}
-          >
-            {x.label}
-          </button>
-        ))}
+        {FIELDS.map((x, i) =>
+          reflOnly && i > 0 ? null : (
+            <button
+              key={x.label}
+              type="button"
+              className={pill}
+              aria-pressed={i === field}
+              onClick={() => {
+                setField(i);
+                set({ field: x.id, overlay: x.overlay });
+              }}
+            >
+              {x.label}
+            </button>
+          ),
+        )}
       </div>
       {(
         [

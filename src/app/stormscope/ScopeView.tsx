@@ -81,7 +81,7 @@ export function ScopeView() {
             </p>
             <p className="text-sm">{e.summary}</p>
           </section>
-          <Viewer key={e.slug} base={e.base} />
+          <Viewer key={e.slug} base={e.base} reflOnly={e.reflOnly} />
         </>
       ) : live && live.length && lv ? (
         <>
