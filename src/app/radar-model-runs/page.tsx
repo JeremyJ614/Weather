@@ -5,6 +5,7 @@ import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
+import { GlobeSlot } from "@/features/globe/GlobeSlot";
 import { RadarView } from "./RadarView";
 
 export const metadata: Metadata = pageMeta(
@@ -29,7 +30,7 @@ export default async function RadarModelRuns() {
       {disabled.includes("radar") ? (
         <ModuleOff label="Radar & Model Runs" />
       ) : (
-        <RadarView colors={colors} />
+        <RadarView colors={colors} jet={<GlobeSlot slot="radar-jet" />} />
       )}
     </main>
   );

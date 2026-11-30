@@ -3,11 +3,18 @@ export type GlobeChoice = {
   globe: "pulse" | "jet" | "map" | "merge" | "none";
   look: "dots" | "map" | "merge";
 };
-export const GLOBE_SLOTS: { id: string; label: string; def: GlobeChoice }[] = [
+export const GLOBE_SLOTS: {
+  id: string;
+  label: string;
+  def: GlobeChoice;
+  /** The slot always shows this globe; only its look is chosen. */
+  only?: GlobeChoice["globe"];
+}[] = [
   {
-    id: "earth-watch",
-    label: "Earth Watch",
-    def: { globe: "pulse", look: "dots" },
+    id: "radar-jet",
+    label: "Radar & Model Runs · Jet Stream Globe tab",
+    def: { globe: "jet", look: "map" },
+    only: "jet",
   },
   {
     id: "weather-patterns",
@@ -45,7 +52,7 @@ export function cleanGlobes(raw: unknown): Record<string, GlobeChoice> {
       return [
         s.id,
         {
-          globe: G.has(String(v.globe)) ? v.globe! : s.def.globe,
+          globe: s.only ?? (G.has(String(v.globe)) ? v.globe! : s.def.globe),
           look: L.has(String(v.look)) ? v.look! : s.def.look,
         },
       ];

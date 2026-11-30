@@ -1,9 +1,9 @@
 "use client";
 
 import { DrawIn, InfoScrub, gridInV } from "@/components/charts/InfoScrub";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { BarChart3, Clapperboard, Radar } from "lucide-react";
+import { BarChart3, Clapperboard, Radar, Wind } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { RadarMap } from "@/features/radar/RadarMap";
 import { ArEntry } from "@/features/ar/ArEntry";
@@ -14,14 +14,27 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { COMPARE } from "@/lib/radar/products";
 import s from "./RadarView.module.css";
 
-/** Radar & Model Runs: live radar, model map loops and the model comparison. */
-export function RadarView({ colors }: { colors: Colors }) {
+/** Radar & Model Runs: the Jet Stream Globe, live radar, model map loops and the model comparison. */
+export function RadarView({
+  colors,
+  jet,
+}: {
+  colors: Colors;
+  /** The Jet Stream Globe (Admin → Maps & Globes picks its look). */
+  jet: ReactNode;
+}) {
   return (
     <div className="grid gap-4">
       <ArEntry />
       <HomeTabs
         label="Radar"
         tabs={[
+          {
+            id: "r-jet",
+            label: "Jet Stream Globe",
+            icon: <Wind aria-hidden />,
+            panel: jet,
+          },
           {
             id: "r-radar",
             label: "Radar",

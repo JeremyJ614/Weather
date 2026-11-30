@@ -1,4 +1,3 @@
-import { GlobeSlot } from "@/features/globe/GlobeSlot";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo/site";
 import { earthNow } from "@/lib/earth/watch";
@@ -24,15 +23,10 @@ export default async function EarthWatchPage() {
   // The wind's colors: the model viewer's wind scale, editable in admin → Map & data colors.
   const windRamp = rampColors({ ...WIND, cmap: "wind" } as Param, colors ?? {});
   return (
-    <>
-      <EarthWatch
-        initial={data}
-        colors={colors}
-        wind={{ tpl: MODELS.gfs.tpl!, ramp: windRamp }}
-      />
-      <section className="mx-auto grid max-w-2xl gap-2 px-4 pb-28">
-        <GlobeSlot slot="earth-watch" />
-      </section>
-    </>
+    <EarthWatch
+      initial={data}
+      colors={colors}
+      wind={{ tpl: MODELS.gfs.tpl!, ramp: windRamp }}
+    />
   );
 }
