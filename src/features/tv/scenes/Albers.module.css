@@ -68,3 +68,31 @@
     top: calc(var(--u) * 250);
   }
 }
+.single {
+  position: absolute;
+  inset: calc(var(--u) * 175) calc(var(--u) * 20) calc(var(--u) * 10);
+  display: grid;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(40 60 140 / 0.18), transparent 65%),
+    #04060c;
+}
+.single .tilt {
+  width: min(100%, calc((100cqh - var(--u) * 330) * 975 / 610));
+}
+@container tv (aspect-ratio < 1) {
+  .single {
+    top: calc(var(--u) * 240);
+    align-content: start;
+  }
+  .single .tilt {
+    width: 100%;
+  }
+}
+.none {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--u) * 28);
+  color: rgb(244 239 226 / 0.75);
+}
