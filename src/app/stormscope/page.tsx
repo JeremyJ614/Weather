@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { Box } from "lucide-react";
+import { pageMeta } from "@/lib/seo/site";
+import { PageHero } from "@/components/ui/PageHero";
+import { ScopeView } from "./ScopeView";
+
+export const metadata: Metadata = pageMeta(
+  "/stormscope",
+  "StormScope 3D",
+  "Real NEXRAD radar volumes in 3D: reflectivity, rotation, storm-relative velocity and debris signatures, built from Level II data.",
+);
+
+export default function StormScope() {
+  return (
+    <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+      <PageHero
+        icon={<Box aria-hidden />}
+        eyebrow={["NEXRAD Level II", "Py-ART · three.js"]}
+        title="StormScope 3D"
+        subtitle="Real radar scans in 3D: reflectivity, rotation and storm-relative velocity, from NOAA's Level II data."
+      />
+      <ScopeView />
+    </main>
+  );
+}

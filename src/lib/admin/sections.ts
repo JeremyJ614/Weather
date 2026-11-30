@@ -318,6 +318,25 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     phase: "33",
     href: "/admin/colors",
   },
+  {
+    id: "maps",
+    group: "look",
+    desc: "The app's default map, a map per page, and which maps follow the theme accent",
+    label: "Maps",
+    icon: "Map",
+    phase: "Fix list 43",
+    href: "/admin/maps",
+  },
+  {
+    id: "globes",
+    perm: "maps",
+    group: "look",
+    desc: "Which globe shows on Earth Watch, Weather Patterns and the homepage",
+    label: "Globes",
+    icon: "Globe",
+    phase: "Fix list 43",
+    href: "/admin/globes",
+  },
 ];
 
 export const sectionIds = new Set(

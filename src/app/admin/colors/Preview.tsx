@@ -177,6 +177,11 @@ const WIDGET_IDS = new Set([
   "replay-cc",
   "sevenday-rain",
   "sevenday-snow",
+  "map-vip",
+  "map-sat",
+  "map-dots",
+  "map-lights",
+  "map-goes",
 ]);
 const WidgetPreview = dynamic(() =>
   import("./Widgets").then((m) => m.WidgetPreview),

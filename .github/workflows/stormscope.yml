@@ -1,0 +1,56 @@
+# StormScope 3D volumes (docs/13-FIX-LIST-43-SPEC.md §14). Every 10 minutes: a volume for each new
+# Tornado Warning (nearest radar, newest scan). On demand (Actions → StormScope → Run workflow):
+# the owner lab builds any radar and time. Published to the scope-live branch (newest 12).
+name: StormScope
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      radar: { description: "Radar (e.g. KTLX)", required: true }
+      time: { description: "latest or UTC like 2013-05-31T23:14", default: "latest" }
+      lat: { description: "Storm latitude", required: true }
+      lon: { description: "Storm longitude", required: true }
+      name: { description: "Name", default: "Owner lab" }
+concurrency:
+  group: stormscope
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  build:
+    if: ${{ vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Any tornado warnings? (skip the heavy setup when none)
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=1" >> $GITHUB_OUTPUT; exit 0; fi
+          n=$(curl -s -H "User-Agent: StormSync Weather" "https://api.weather.gov/alerts/active?event=Tornado%20Warning" | python3 -c "import json,sys;print(len(json.load(sys.stdin).get('features',[])))")
+          echo "go=$([ "$n" -gt 0 ] && echo 1 || echo 0)" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == '1'
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.go == '1'
+        with: { python-version: "3.12" }
+      - if: steps.gate.outputs.go == '1'
+        run: pip install --quiet -r scripts/stormscope/requirements.txt
+      - name: Build
+        if: steps.gate.outputs.go == '1'
+        run: |
+          git fetch --depth 1 origin scope-live 2>/dev/null && git worktree add live FETCH_HEAD || mkdir -p live
+          rm -rf live/.git
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 scripts/stormscope/live.py live --radar "${{ inputs.radar }}" --time "${{ inputs.time }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}" --name "${{ inputs.name }}"
+          else
+            python3 scripts/stormscope/live.py live
+          fi
+      - name: Publish scope-live
+        if: steps.gate.outputs.go == '1'
+        run: |
+          cd live && echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b scope-live && git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "StormScope $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" scope-live

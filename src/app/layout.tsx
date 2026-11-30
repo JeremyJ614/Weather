@@ -27,6 +27,8 @@ import { ViewAsBar } from "@/components/ops/ViewAsBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteGraph } from "@/lib/seo/schema";
 import { SITE } from "@/lib/seo/site";
+import { getMapConfig } from "@/lib/map/settings-server";
+import { MAP_CONFIG_ID } from "@/features/map/config";
 
 const verify = {
   google: process.env.GOOGLE_SITE_VERIFICATION,
@@ -93,7 +95,10 @@ const css = themeCss();
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const defaults = await getSiteDefaults();
+  const [defaults, mapConfig] = await Promise.all([
+    getSiteDefaults(),
+    getMapConfig(),
+  ]);
   // Extras items with pages of their own join the main menu as an "Extras" section.
   const extra = extrasGroup(defaults.extras);
   const mains = extra.pages.length ? [...MAIN_NAV, extra] : MAIN_NAV;
@@ -128,6 +133,13 @@ export default async function RootLayout({
             until={defaults.banner.until}
           />
           {children}
+          <script
+            id={MAP_CONFIG_ID}
+            type="application/json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(mapConfig).replace(/</g, "\\u003c"),
+            }}
+          />
         </div>
         <ViewAsBar />
         <Suspense>

@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     "src/lib/geo/places.data.ts",
     // Static design labs: plain browser scripts published as artifacts.
     "design-lab/**",
+    // Reference prototypes for the fix-list build spec (not app source).
+    "docs/prototypes/**",
     "public/vendor/**",
   ]),
 ]);

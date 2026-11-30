@@ -76,6 +76,10 @@ Secrets are server-only env vars (names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `S
 ## 7. Engines
 At launch: ProbTor, ProbHail, Nocturnal LLJ, Wildfire/PyroCb, Radar Blind Spot, Landspout/Waterspout, Rotation Track Persistence, Snow Squall, Landfalling Hurricane Tornado Risk. Post-launch engines are built in the private Engine Preview first. Access per engine is set in the admin panel.
 
+## 7b. Fix lists #42 + #43
+
+Build spec and phase order (F1–F19): `docs/13-FIX-LIST-43-SPEC.md`. Prototypes: `docs/prototypes/fix43/`.
+
 ## 8. Post-launch (on the plan, not on menus)
 Personal Warnings & Alerts, Affected Communities Outlook, FairWeather Tracking, Raffles, Virtual Store, Services, Partnerships, Non-Profit Campaigns, Members Suite (Forum, Active Roster, 2026 Storm Chases, New Members Onboarding), App Store and Google Play listings, post-launch engines. Notes for later: Google AlphaEarth satellite embeddings and Earth Engine datasets (damage, burn scars, drought, flooded land; commercial use needs an Earth Engine license); WeatherNext live data and Flood Hub API if the owner later requests access.
 
@@ -84,6 +88,7 @@ Personal Warnings & Alerts, Affected Communities Outlook, FairWeather Tracking, 
 - Pricing setup (before the signup phase).
 - Disaster Response starting organizations (at that phase).
 - Approval of any SSWXCon formula changes.
+- Fix list #43 keys (see `docs/13-FIX-LIST-43-SPEC.md` §0.2): `GEMINI_NOWCAST_KEY` (new Gemini key), `PIRATE_WEATHER_KEY`, `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions read/write on this repo). `OPENROUTER_API_KEY` comes from the account details file.
 
 ## 10. Bug & glitch log
 | # | Where | Bug | Fix |
@@ -263,3 +268,5 @@ Personal Warnings & Alerts, Affected Communities Outlook, FairWeather Tracking, 
 | 174 | Tornado Database (Oklahoma) | Owner: zooming the region map reloaded the page every time. The lit state outline had a CSS drop-shadow; zoomed 40× in, the filtered shape grew past a phone's graphics memory and the browser restarted the tab. | No filter inside the zoomable map: the glow is a second, wide, faint stroke. |
 | 175 | Tornado Database county pages | Owner: every path was a straight line, and nothing after 2025 showed. NOAA's yearly record keeps only touchdown and lift-off and ends with last year. | Each county page reads the NWS damage surveys for the county daily (`lib/tornado/dat.ts`): recorded tornadoes get their surveyed, curving paths (matched by start point and time, a day either way when one source misdated it, and surveys split at an office border joined), and surveys after the record are added as preliminary tornadoes. Curved paths no longer fill (CSS). Older tornadoes stay straight; that is all NOAA kept. |
 | 176 | Tornado Database placement | Owner: it was meant to be the third tab of Severe Weather History, not its own page. | Moved to the Severe Weather History tab (`#tornado-database`, loaded when opened); county pages at `/severe-weather-history/tornado-database/<county>` with the page's tab row; old addresses redirect; off the menus, guide, guest list, free plan and sitemap (it follows Severe Weather History's access now). |
+| 177 | Dot Matrix map (F1, #43) | Dots never showed for guests: the sign-in gate redirected the static dot files under `/maps/` to the signup page. | `maps/` added to the proxy matcher's exclusions (public data, like `archive/` and `extras/`). |
+| 178 | Map pages over the JS budget (F1, #43) | The new basemap code pushed 12 routes 0.1–4% over the 170 kB budget. | Style builders, the basemap runtime and the style menu load only when a map starts; the map settings reach the page as inline JSON instead of a React provider. |

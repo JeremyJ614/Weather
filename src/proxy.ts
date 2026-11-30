@@ -37,7 +37,16 @@ export async function proxy(request: NextRequest) {
   const { data: claims } = await supabase.auth.getClaims();
   const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   const path = request.nextUrl.pathname;
-  if (!user && !GUEST_PATHS.test(path) && request.method === "GET") {
+  // Local testing only: `next dev` with SSWX_DEV_OPEN=1 lets a signed-out browser see members'
+  // pages (a production build is never "development", so this can't open the live site).
+  const devOpen =
+    process.env.NODE_ENV === "development" && process.env.SSWX_DEV_OPEN === "1";
+  if (
+    !user &&
+    !devOpen &&
+    !GUEST_PATHS.test(path) &&
+    request.method === "GET"
+  ) {
     const to = request.nextUrl.clone();
     to.pathname = "/";
     to.search = `?join=${encodeURIComponent(path)}`;
@@ -99,6 +108,6 @@ export const config = {
   // Skip static files, images, share images, feeds, the service worker and API routes that
   // don't need a session.
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml)$).*)",
   ],
 };
