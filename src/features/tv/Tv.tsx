@@ -35,6 +35,7 @@ import { SCENES, SCENE_BY_ID, sceneOpt } from "./scenes";
 import { WIDGETS } from "./widgets";
 import { Tickers, type TvAlert } from "./Ticker";
 import { Stinger, type StingerApi } from "./stinger/Stinger";
+import { ShareButton } from "./Share";
 import s from "./Tv.module.css";
 
 const WeatherMap = dynamic(
@@ -116,6 +117,7 @@ export function Tv({ settings, mode = "full" }: Props) {
     only?: string[];
     obs: boolean;
     kiosk: boolean;
+    embed?: boolean;
     t?: TransitionId;
     secs?: number;
     noWidgets?: boolean;
@@ -156,7 +158,10 @@ export function Tv({ settings, mode = "full" }: Props) {
       setParams({
         only: only.length ? only : undefined,
         obs: mode === "full" && q.get("mode") === "obs",
-        kiosk: mode === "full" && q.get("kiosk") === "1",
+        // ?embed=1 is the embed code's address: no controls, a small link back to the TV.
+        kiosk:
+          mode === "full" && (q.get("kiosk") === "1" || q.get("embed") === "1"),
+        embed: mode === "full" && q.get("embed") === "1",
         t: tr && /^[a-z]+$/.test(tr) ? (tr as TransitionId) : undefined,
         // Admin previews: a short time per screen, and no widgets (the editor draws its own).
         secs:
@@ -453,6 +458,19 @@ export function Tv({ settings, mode = "full" }: Props) {
         </div>
         <Tickers alerts={visible ? alerts : []} settings={settings} />
         <Stinger ref={stinger} />
+        {mode === "full" && !params.kiosk && (
+          <ShareButton scene={cur?.def.id} className={s.shareBtn} />
+        )}
+        {params.embed && (
+          <a
+            href="https://weather.sswx.space/tv"
+            target="_blank"
+            rel="noopener"
+            className={s.embedLink}
+          >
+            SSWX Weather Center TV ↗
+          </a>
+        )}
         {mode === "full" && !params.kiosk && (
           <button
             type="button"

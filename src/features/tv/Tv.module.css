@@ -542,3 +542,7 @@
     opacity: 0.4;
   }
 }
+.shareBtn {
+  composes: fullBtn;
+  right: calc(var(--u) * 210);
+}
