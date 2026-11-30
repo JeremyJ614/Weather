@@ -58,7 +58,7 @@ describe("survey times typed in after the storm", () => {
         },
       ],
     };
-    const f = vi.fn(async () => new Response(JSON.stringify(lsr)));
+    const f = vi.fn(async (_url: string) => new Response(JSON.stringify(lsr)));
     const r = await resolveTime(
       {
         path: [
