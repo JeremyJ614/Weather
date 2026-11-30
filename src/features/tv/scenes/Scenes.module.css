@@ -149,3 +149,10 @@
     width: auto;
   }
 }
+.globe {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(30 50 110 / 0.25), transparent 60%),
+    #02030a;
+}
