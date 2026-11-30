@@ -1,7 +1,7 @@
-import { TodayCard } from "@/features/weather/TodayCard";
 import { WeatherClock } from "@/features/home/WeatherClock";
 import { Panorama } from "@/features/map/Panorama";
-import { GlobeSlot } from "@/features/globe/GlobeSlot";
+import { TvPlayer } from "@/features/tv/TvPlayer";
+import { getTvSettings } from "@/lib/tv/settings-server";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { getSiteDefaults } from "@/lib/settings";
 import { WeatherNews } from "@/features/news/WeatherNews";
@@ -19,9 +19,10 @@ export const metadata = {
 };
 
 export default async function Home() {
-  const [{ disabled }, posts] = await Promise.all([
+  const [{ disabled }, posts, tv] = await Promise.all([
     getSiteDefaults(),
     getPublishedPosts(),
+    getTvSettings(),
   ]);
   const cards = posts.map((p) => ({
     id: p.id,
@@ -37,13 +38,17 @@ export default async function Home() {
       </h1>
       {!disabled.includes("weather") && <WeatherClock />}
       <div className="mx-auto grid w-full max-w-xl gap-5">
-        {disabled.includes("weather") ? (
-          <ModuleOff label="The local forecast" />
-        ) : (
-          <TodayCard />
-        )}
-        <Panorama />
-        <GlobeSlot slot="homepage" />
+        <HomeTabs
+          label="Weather Center"
+          tabs={[
+            {
+              id: "tv",
+              label: "Weather Center TV",
+              panel: <TvPlayer settings={tv} mode="embed" />,
+            },
+            { id: "panorama", label: "Panorama", panel: <Panorama /> },
+          ]}
+        />
         <HomeTabs
           label="News"
           tabs={[

@@ -14,7 +14,6 @@ export const GLOBE_SLOTS: { id: string; label: string; def: GlobeChoice }[] = [
     label: "Weather Patterns",
     def: { globe: "jet", look: "dots" },
   },
-  { id: "homepage", label: "Homepage", def: { globe: "none", look: "dots" } },
 ];
 export const GLOBE_NAMES: Record<GlobeChoice["globe"], string> = {
   pulse: "Planet Pulse (live hazards)",

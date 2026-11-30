@@ -10,7 +10,6 @@ import {
   PlugZap,
   Sun,
 } from "lucide-react";
-import { OutageMap } from "@/features/hazards/OutageMap";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
@@ -22,6 +21,11 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import type { Hazard, Here } from "@/lib/hazards/data";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import s from "./Hazards.module.css";
+
+const OutageMap = dynamic(
+  () => import("@/features/hazards/OutageMap").then((m) => m.OutageMap),
+  { ssr: false },
+);
 
 // The CPC drought outlook sits on its own tab: loaded when that tab opens (speed budget).
 const Outlook = dynamic(

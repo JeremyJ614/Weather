@@ -1,0 +1,69 @@
+/* Pinned widget looks (sized in TV design units, --u from the TV frame). */
+.clock {
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 12) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid rgb(245 200 107 / 0.3);
+  background: rgb(4 6 12 / 0.7);
+  backdrop-filter: blur(8px);
+}
+.clock b {
+  font: 600 calc(var(--u) * 46) / 1 var(--ff-jetbrains, monospace);
+  color: #f4efe2;
+}
+.clock span {
+  font: 700 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f5c86b;
+}
+.box {
+  width: calc(var(--u) * 380);
+  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 20);
+  border: 1px solid rgb(245 200 107 / 0.28);
+  background: linear-gradient(160deg, rgb(10 14 28 / 0.88), rgb(4 6 12 / 0.82));
+  backdrop-filter: blur(10px);
+  box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 40) -18px #000;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  margin-bottom: calc(var(--u) * 10);
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: #f5c86b;
+}
+.head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(245 200 107 / 0.5), transparent);
+}
+.rows {
+  display: grid;
+  gap: calc(var(--u) * 8);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 19);
+}
+.row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row b {
+  font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
+}
+.muted {
+  color: rgb(244 239 226 / 0.6);
+  font-size: calc(var(--u) * 16);
+}

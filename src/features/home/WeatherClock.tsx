@@ -3,13 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useWeather } from "@/features/weather/useWeather";
-import { WeatherIcon } from "@/features/weather/WeatherIcon";
 import s from "./WeatherClock.module.css";
 
 /*
  * The Weather Clock: the owner's Circular Calendar Display rebuilt for the app.
  * Three dials (weekday, month, date) turn to today around a live clock; the
- * left ring holds the weather right now, the right ring the week's highs.
+ * weather now and the week's highs live in the dials' empty quarters.
  * Transform and opacity only; the clock hands are moved without re-rendering.
  */
 
@@ -86,6 +85,170 @@ const DIALS: Dial[] = [
 function turn(d: Dial, n: number) {
   const w = RANGE / d.items;
   return 135 - w / 2 - w * (n - 1);
+}
+
+/** Where a dial's empty quarter ends up once it has turned to today (degrees clockwise from 12). */
+const gapAngle = (d: Dial, n: number) =>
+  (((180 + turn(d, n)) % 360) + 360) % 360;
+
+const O = 235;
+const polar = (r: number, deg: number): [number, number] => {
+  const a = (deg * Math.PI) / 180;
+  return [O + r * Math.sin(a), O - r * Math.cos(a)];
+};
+/** An arc a label reads along: clockwise on the top half, flipped on the bottom so it's never upside down. */
+function textArc(r: number, g: number, half: number) {
+  const top = g < 90 || g > 270;
+  const [x0, y0] = polar(r, top ? g - half : g + half);
+  const [x1, y1] = polar(r, top ? g + half : g - half);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 ${top ? 1 : 0} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+}
+const upright = (g: number) => (g > 90 && g < 270 ? g + 180 : g);
+
+type Now = {
+  temp: number;
+  short: string;
+  hi?: number;
+  lo?: number;
+  rain: number;
+};
+
+/**
+ * The weather now and the week's highs, living in the clock's own empty quarters (owner's sketch,
+ * Fix it List #44): today's conditions read along the date dial's gap, the seven highs stand as
+ * glowing bars in the month dial's gap. Both follow the gaps as the dials turn day to day.
+ */
+function GapWidgets({
+  show,
+  dateGap,
+  monthGap,
+  now,
+  highs,
+  hi,
+  lo,
+  empty,
+}: {
+  show: boolean;
+  dateGap: number;
+  monthGap: number;
+  now: Now | null;
+  highs: { temp: number; day: string; name: string }[];
+  hi: number;
+  lo: number;
+  empty: string;
+}) {
+  const rainArc = (() => {
+    const half = 42;
+    const a0 = dateGap - half;
+    const a1 = a0 + (2 * half * Math.min(100, now?.rain ?? 0)) / 100;
+    const [x0, y0] = polar(223, a0);
+    const [x1, y1] = polar(223, a1);
+    return a1 - a0 < 0.5 ? null : `M${x0} ${y0} A223 223 0 0 1 ${x1} ${y1}`;
+  })();
+  const step = 11.5;
+  return (
+    <svg
+      className={`${s.gaps} ${show ? s.in : ""}`}
+      viewBox="0 0 470 470"
+      aria-hidden={!now}
+    >
+      <defs>
+        <path id="wc-now1" d={textArc(214, dateGap, 42)} />
+        <path id="wc-now2" d={textArc(195, dateGap, 42)} />
+      </defs>
+      <path
+        d={(() => {
+          const [x0, y0] = polar(223, dateGap - 42);
+          const [x1, y1] = polar(223, dateGap + 42);
+          return `M${x0} ${y0} A223 223 0 0 1 ${x1} ${y1}`;
+        })()}
+        className={s.gapTrack}
+      />
+      {rainArc && <path d={rainArc} className={s.gapRain} />}
+      {now ? (
+        <g
+          role="img"
+          aria-label={`Now ${now.temp}°, ${now.short}. High ${now.hi ?? "unknown"}°, low ${now.lo ?? "unknown"}°, rain ${now.rain}%`}
+        >
+          <text className={s.gapNow} dominantBaseline="central">
+            <textPath href="#wc-now1" startOffset="50%" textAnchor="middle">
+              <tspan className={s.gapTemp}>{now.temp}°</tspan>
+              <tspan dx="6">{now.short.toUpperCase()}</tspan>
+            </textPath>
+          </text>
+          <text className={s.gapMeta} dominantBaseline="central">
+            <textPath href="#wc-now2" startOffset="50%" textAnchor="middle">
+              <tspan fill="#FF9500">H {now.hi ?? "–"}°</tspan>
+              <tspan dx="6" fill="#5AC8FA">
+                L {now.lo ?? "–"}°
+              </tspan>
+              <tspan dx="6" fill="#7cc4ff">
+                RAIN {now.rain}%
+              </tspan>
+            </textPath>
+          </text>
+        </g>
+      ) : (
+        <text className={s.gapMeta} dominantBaseline="central">
+          <textPath href="#wc-now1" startOffset="50%" textAnchor="middle">
+            {empty}
+          </textPath>
+        </text>
+      )}
+      {highs.length > 0 && (
+        <g role="list" aria-label="Seven-day highs">
+          {highs.map((p, i) => {
+            const a = monthGap + (i - (highs.length - 1) / 2) * step;
+            const f = hi === lo ? 0.6 : (p.temp - lo) / (hi - lo);
+            const len = 4 + f * 12;
+            const [bx0, by0] = polar(145, a);
+            const [bx1, by1] = polar(145 + len, a);
+            const [tx, ty] = polar(168, a);
+            const [dx, dy] = polar(136.5, a);
+            const c = BAR_COLORS[i % BAR_COLORS.length];
+            return (
+              <g
+                key={p.name + i}
+                role="listitem"
+                aria-label={`${p.name}: ${p.temp}°`}
+                style={{ transitionDelay: `${i * 70}ms` }}
+                className={s.gapBar}
+              >
+                <line
+                  x1={bx0}
+                  y1={by0}
+                  x2={bx1}
+                  y2={by1}
+                  stroke={c}
+                  style={{ filter: `drop-shadow(0 0 3px ${c})` }}
+                />
+                <text
+                  x={tx}
+                  y={ty}
+                  className={s.gapHi}
+                  transform={`rotate(${upright(a)} ${tx} ${ty})`}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {p.temp}
+                </text>
+                <text
+                  x={dx}
+                  y={dy}
+                  className={s.gapDay}
+                  transform={`rotate(${upright(a)} ${dx} ${dy})`}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                >
+                  {p.day}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+      )}
+    </svg>
+  );
 }
 
 function RingText({
@@ -180,7 +343,6 @@ export function WeatherClock() {
   const lows = (w?.daily ?? []).filter((p) => !p.isDay);
   const hi = Math.max(...highs.map((p) => p.temp));
   const lo = Math.min(...highs.map((p) => p.temp));
-  const C = 2 * Math.PI * 92;
 
   return (
     <section className={s.section} aria-label="Today">
@@ -259,80 +421,34 @@ export function WeatherClock() {
               <i className={s.pin} />
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className={s.sides}>
-        <div className={`${s.side} ${phase >= 2 ? s.in : s.pre}`}>
-          <svg className={s.arc} viewBox="0 0 200 200" aria-hidden>
-            <circle cx="100" cy="100" r="92" className={s.arcBack} />
-            <circle
-              cx="100"
-              cy="100"
-              r="92"
-              className={s.arcRain}
-              strokeDasharray={`${(C * (rain ?? 0)) / 100} ${C}`}
+          {today && (
+            <GapWidgets
+              show={phase >= 4}
+              dateGap={gapAngle(DIALS[2], today.day)}
+              monthGap={gapAngle(DIALS[1], today.month)}
+              now={
+                now
+                  ? {
+                      temp: now.temp,
+                      short: now.short,
+                      hi: highs[0]?.temp,
+                      lo: lows[0]?.temp,
+                      rain: rain ?? 0,
+                    }
+                  : null
+              }
+              highs={highs.map((p) => ({
+                temp: p.temp,
+                day: new Date(p.start).toLocaleDateString("en-US", {
+                  weekday: "narrow",
+                }),
+                name: p.name,
+              }))}
+              hi={hi}
+              lo={lo}
+              empty={active ? "Loading…" : "Set a place"}
             />
-          </svg>
-          {now ? (
-            <div className={s.now}>
-              <WeatherIcon
-                short={now.short}
-                isDay={now.isDay}
-                className={s.nowIcon}
-              />
-              <p className={s.nowTemp}>{now.temp}°</p>
-              <p className={s.nowShort}>{now.short}</p>
-              <p className={s.nowMeta}>
-                <span style={{ color: "#FF9500" }}>
-                  H {highs[0]?.temp ?? "–"}°
-                </span>{" "}
-                <span style={{ color: "#5AC8FA" }}>
-                  L {lows[0]?.temp ?? "–"}°
-                </span>
-              </p>
-              <p className={s.nowRain}>Rain {rain ?? 0}%</p>
-            </div>
-          ) : (
-            <p className={s.empty}>{active ? "Loading…" : "Set a place"}</p>
           )}
-        </div>
-
-        <div className={`${s.side} ${phase >= 2 ? s.in : s.pre}`}>
-          <p className={s.sideLabel}>7-day highs</p>
-          <div className={s.bars} role="list" aria-label="Seven-day highs">
-            {highs.map((p, i) => {
-              const h =
-                hi === lo ? 0.6 : 0.2 + (0.8 * (p.temp - lo)) / (hi - lo);
-              const day = new Date(p.start).toLocaleDateString("en-US", {
-                weekday: "narrow",
-              });
-              return (
-                <div
-                  key={p.start}
-                  className={s.bar}
-                  role="listitem"
-                  aria-label={`${p.name}: ${p.temp}°`}
-                >
-                  <span className={s.barTemp}>{p.temp}</span>
-                  <span className={s.track}>
-                    <i
-                      style={{
-                        background: BAR_COLORS[i],
-                        boxShadow: `0 0 10px ${BAR_COLORS[i]}`,
-                        transform: `scaleY(${phase >= 2 ? h : 0})`,
-                        transitionDelay: `${i * 70}ms`,
-                      }}
-                    />
-                  </span>
-                  <span className={s.barDay}>{day}</span>
-                </div>
-              );
-            })}
-            {highs.length === 0 && (
-              <p className={s.empty}>{active ? "Loading…" : "Set a place"}</p>
-            )}
-          </div>
         </div>
       </div>
     </section>

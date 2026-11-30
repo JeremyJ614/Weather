@@ -19,7 +19,21 @@ const StylePicker = dynamic(
 );
 
 export type AnyMap = MapboxMap | MaplibreMap;
-export type ReadyMap = { map: AnyMap; provider: MapProvider; style: StyleId };
+/** Swap the basemap, turn 3D terrain or the globe view on and off (TV, admin view editor). */
+export type MapCtl = {
+  swap: (
+    style: StyleId,
+    o?: { terrain?: boolean; readable?: boolean },
+  ) => Promise<void>;
+  terrain: (on: boolean) => void;
+  globe: (on: boolean) => void;
+};
+export type ReadyMap = {
+  map: AnyMap;
+  provider: MapProvider;
+  style: StyleId;
+  ctl: MapCtl;
+};
 
 type Props = {
   /** [longitude, latitude] */
@@ -43,6 +57,8 @@ type Props = {
   picker?: boolean;
   /** Color overrides on top of the saved ones (the color editor's live preview). */
   colors?: Colors;
+  /** "maplibre" skips Mapbox (free tiles, no map load spent): homepage TV. */
+  prefer?: MapProvider;
 };
 
 /**
@@ -64,6 +80,7 @@ export function WeatherMap({
   style: forced,
   picker = true,
   colors: extra,
+  prefer,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -105,7 +122,7 @@ export function WeatherMap({
     }
   };
   // The first values are used to create the map; later changes are the page's to apply.
-  const init = useRef({ center, zoom, onReady, forced, page, extra });
+  const init = useRef({ center, zoom, onReady, forced, page, extra, prefer });
   const opts = (s: StyleId, t = terrain): StyleOpts => ({
     terrain: t,
     readable,
@@ -120,7 +137,7 @@ export function WeatherMap({
     if (!el) return;
     let map: AnyMap | null = null;
     let disposed = false;
-    const { center, zoom, onReady, forced, page, extra } = init.current;
+    const { center, zoom, onReady, forced, page, extra, prefer } = init.current;
     const low = document.documentElement.dataset.tier === "low";
     const params = new URLSearchParams(location.search);
     const cfg = readMapConfig();
@@ -139,7 +156,33 @@ export function WeatherMap({
       setProvider(p);
       setStyle(first);
       setTerrainOn(t3d);
-      onReady?.({ map: m, provider: p, style: first });
+      const b = base.current!;
+      const ctl: MapCtl = {
+        swap: (next, so = {}) =>
+          new Promise<void>((done) => {
+            if (b.style === next) return done();
+            const t = !low && (so.terrain ?? R.terrainByDefault(next));
+            R.swapBasemap(
+              m,
+              b,
+              p,
+              next,
+              colors,
+              {
+                terrain: t,
+                readable: so.readable ?? true,
+                phone: window.matchMedia("(max-width: 639px)").matches,
+              },
+              () => {
+                R.setTerrain(m, t, next);
+                done();
+              },
+            );
+          }),
+        terrain: (on) => R.setTerrain(m, on && !low, b.style),
+        globe: (on) => R.setGlobe(m, p, on),
+      };
+      onReady?.({ map: m, provider: p, style: first, ctl });
     };
 
     const startMaplibre = async () => {
@@ -218,6 +261,7 @@ export function WeatherMap({
       const token = mapboxToken();
       // `?maplibre=1` tries the fallback maps without spending a Mapbox load.
       const useMapbox =
+        prefer !== "maplibre" &&
         params.get("maplibre") !== "1" &&
         (await claimMapbox(
           token,

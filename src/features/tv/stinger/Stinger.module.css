@@ -1,0 +1,344 @@
+/* Transitions between TV screens. Each covers the screen, the next screen swaps in underneath,
+   then it uncovers. Transform and opacity only. */
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: hidden;
+  visibility: hidden;
+}
+.layer[data-phase] {
+  visibility: visible;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background:
+    linear-gradient(135deg, rgb(245 200 107 / 0.05) 0 1px, transparent 1px 22px)
+      0 0 / 22px 22px,
+    linear-gradient(180deg, #060912, #0b1020);
+}
+
+/* Split Loader (page-transition-with-loader, smoothed). */
+.loader .top,
+.loader .bot {
+  height: 50.5%;
+  transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.loader .top {
+  top: 0;
+  transform: translateY(-101%);
+  border-bottom: 1px solid rgb(245 200 107 / 0.7);
+  box-shadow: 0 0 40px rgb(245 200 107 / 0.3);
+}
+.loader .bot {
+  bottom: 0;
+  transform: translateY(101%);
+  border-top: 1px solid rgb(245 200 107 / 0.7);
+  box-shadow: 0 0 40px rgb(245 200 107 / 0.3);
+}
+.loader[data-phase="in"] .top,
+.loader[data-phase="hold"] .top,
+.loader[data-phase="in"] .bot,
+.loader[data-phase="hold"] .bot {
+  transform: none;
+}
+.loader[data-phase="out"] .top,
+.loader[data-phase="out"] .bot {
+  transition-duration: 0.9s;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+.bars {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1.1cqmin;
+  height: 8cqmin;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.loader[data-phase="hold"] .bars {
+  opacity: 1;
+  transition-delay: 0.1s;
+}
+.bars i {
+  width: 1.1cqmin;
+  height: 100%;
+  border-radius: 1cqmin;
+  background: var(--c);
+  box-shadow: 0 0 1.4cqmin var(--c);
+  transform: scaleY(0.12);
+  animation: bar 1.1s ease-in-out infinite;
+}
+.bars b {
+  margin-right: 1.6cqmin;
+  font: 800 4.4cqmin/1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.18em;
+  color: #f5c86b;
+  text-shadow: 0 0 2cqmin rgb(245 200 107 / 0.6);
+}
+@keyframes bar {
+  0%,
+  60%,
+  100% {
+    transform: scaleY(0.12);
+  }
+  30% {
+    transform: scaleY(1);
+  }
+}
+
+/* Title Card Slide (react-smooth-section-navigator: outer and inner wrappers counter-slide). */
+.section .outer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.section .inner {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-100%);
+  transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      ellipse at 50% 60%,
+      rgb(245 200 107 / 0.16),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #050810, #0c1224);
+}
+.section[data-phase="in"] .outer,
+.section[data-phase="in"] .inner,
+.section[data-phase="hold"] .outer,
+.section[data-phase="hold"] .inner {
+  transform: none;
+}
+.section[data-phase="out"] .outer {
+  transform: translateY(-100%);
+}
+.section[data-phase="out"] .inner {
+  transform: translateY(100%);
+}
+.cardTitle {
+  display: grid;
+  justify-items: center;
+  gap: 1.6cqmin;
+  padding: 0 4cqmin;
+  text-align: center;
+}
+.cardTitle small {
+  font: 700 2cqmin/1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.5em;
+  color: #f5c86b;
+}
+.cardTitle h2 {
+  font: 800 9.5cqmin/0.95 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #f4efe2;
+  text-shadow: 0 0 4cqmin rgb(245 200 107 / 0.35);
+}
+.cardTitle h2 span {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(80%);
+}
+.section[data-phase="hold"] .cardTitle h2 span,
+.section[data-phase="in"] .cardTitle h2 span {
+  animation: letter 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) forwards;
+}
+@keyframes letter {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Iris */
+.iris .disc,
+.iris .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260cqmax;
+  height: 260cqmax;
+  margin: -130cqmax 0 0 -130cqmax;
+  border-radius: 50%;
+  transform: scale(0);
+  transition: transform 0.75s cubic-bezier(0.7, 0, 0.3, 1);
+}
+.iris .disc {
+  background: radial-gradient(circle, #0b1020 40%, #04060c 70%);
+}
+.iris .ring {
+  border: 0.6cqmin solid #f5c86b;
+  box-shadow:
+    0 0 4cqmin #f5c86b,
+    inset 0 0 4cqmin #f5c86b;
+  opacity: 0.9;
+}
+.iris[data-phase="in"] .disc,
+.iris[data-phase="hold"] .disc,
+.iris[data-phase="in"] .ring {
+  transform: scale(1);
+}
+.iris[data-phase="hold"] .ring {
+  transform: scale(1);
+  opacity: 0;
+}
+.iris[data-phase="out"] .disc,
+.iris[data-phase="out"] .ring {
+  transition-duration: 0.85s;
+}
+
+/* Blinds */
+.blinds {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+}
+.blinds i {
+  height: 100%;
+  margin-right: -1px;
+  background: linear-gradient(180deg, #070b16, #0c1224);
+  border-right: 1px solid rgb(245 200 107 / 0.25);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.55s cubic-bezier(0.7, 0, 0.3, 1);
+  transition-delay: calc(var(--i) * 28ms);
+}
+.blinds[data-phase="in"] i,
+.blinds[data-phase="hold"] i {
+  transform: none;
+}
+.blinds[data-phase="out"] i {
+  transform-origin: right;
+}
+
+/* Radar sweep: the screen dims into a radar scope while the beam turns. */
+.radar .scope {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 55%,
+      transparent 0 9cqmin,
+      rgb(245 200 107 / 0.16) 9cqmin calc(9cqmin + 1px)
+    ),
+    radial-gradient(circle at 50% 55%, #08101c, #030509 75%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.radar .beam {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 220cqmax;
+  height: 220cqmax;
+  margin: -110cqmax 0 0 -110cqmax;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgb(245 200 107 / 0.55),
+    rgb(245 200 107 / 0.08) 22deg,
+    transparent 60deg
+  );
+  opacity: 0;
+  transform: rotate(0deg);
+}
+.radar[data-phase] .beam {
+  animation: spin 1.3s linear infinite;
+}
+.radar[data-phase="in"] .scope,
+.radar[data-phase="hold"] .scope,
+.radar[data-phase="in"] .beam,
+.radar[data-phase="hold"] .beam {
+  opacity: 1;
+}
+.radar[data-phase="out"] .scope,
+.radar[data-phase="out"] .beam {
+  transition: opacity 0.75s ease;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Gold sweep */
+.sweep .bar {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: -30%;
+  width: 160%;
+  background: linear-gradient(
+    90deg,
+    transparent 0,
+    #04060c 12%,
+    #0b1020 88%,
+    transparent 100%
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  transition: transform 0.7s cubic-bezier(0.7, 0, 0.3, 1);
+}
+.sweep .bar::before,
+.sweep .bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.5cqmin;
+  background: #f5c86b;
+  box-shadow: 0 0 3cqmin 0.6cqmin #f5c86b;
+}
+.sweep .bar::before {
+  left: 12%;
+}
+.sweep .bar::after {
+  right: 12%;
+}
+.sweep[data-phase="in"] .bar,
+.sweep[data-phase="hold"] .bar {
+  transform: translateX(0) skewX(-18deg);
+}
+.sweep[data-phase="out"] .bar {
+  transform: translateX(120%) skewX(-18deg);
+}
+
+/* Dip to dark */
+.fade .shade {
+  position: absolute;
+  inset: 0;
+  background: #04060c;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.fade[data-phase="in"] .shade,
+.fade[data-phase="hold"] .shade {
+  opacity: 1;
+}
+.fade[data-phase="out"] .shade {
+  transition-duration: 0.6s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer * {
+    transition-duration: 0.2s !important;
+    animation: none !important;
+  }
+}

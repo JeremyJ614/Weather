@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { UsMap } from "@/features/maps/UsMap";
 import { Polys, useLayer } from "@/features/maps/useLayer";
-import { slideIn } from "@/features/news/HomeTabs";
+import { slideIn } from "@/features/motion/slide";
 import { project } from "@/lib/map/usAlbers";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { ChaseDay, Target } from "@/lib/chase/engine";
