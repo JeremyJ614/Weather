@@ -1,0 +1,138 @@
+.wrap {
+  position: absolute;
+  inset: calc(var(--u) * 175) 0 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+  padding: 0 calc(var(--u) * 24) calc(var(--u) * 16);
+  background:
+    radial-gradient(ellipse at 50% 30%, rgb(60 90 200 / 0.16), transparent 60%),
+    #04060c;
+}
+@container tv (aspect-ratio < 1) {
+  .wrap {
+    top: calc(var(--u) * 230);
+  }
+}
+.top {
+  position: relative;
+  min-height: 0;
+  border-radius: calc(var(--u) * 20);
+  overflow: hidden;
+  border: 1px solid rgb(245 200 107 / 0.2);
+  background: #05070f;
+}
+/* The page's 3D sounding, filling the top half (its zoom buttons are for touch, not TV). */
+.top > div:first-child {
+  position: absolute !important;
+  inset: 0;
+}
+.top canvas {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+}
+.top button {
+  display: none !important;
+}
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+  min-height: 0;
+}
+.panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 20);
+  border: 1px solid rgb(245 200 107 / 0.2);
+  background: #05070f;
+  overflow: hidden;
+}
+.panel > * {
+  max-width: 100%;
+  max-height: 100%;
+}
+.panel > div {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+/* Only the charts themselves: the page's hints, buttons and read-outs are for touch. */
+.panel > div > :not(svg) {
+  display: none !important;
+}
+.panel svg {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100%;
+}
+.tag {
+  position: absolute;
+  left: calc(var(--u) * 18);
+  bottom: calc(var(--u) * 16);
+  display: grid;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 12) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 16);
+  border: 1px solid rgb(245 200 107 / 0.35);
+  background: rgb(4 6 12 / 0.8);
+  backdrop-filter: blur(6px);
+}
+.tag b {
+  font: 800 calc(var(--u) * 28) / 1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  color: #f5c86b;
+}
+.tag span {
+  font-size: calc(var(--u) * 17);
+  color: rgb(244 239 226 / 0.8);
+}
+.ad {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: 30%;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 14) calc(var(--u) * 28);
+  border-radius: 999px;
+  border: 1px solid rgb(245 200 107 / 0.6);
+  background: rgb(4 6 12 / 0.85);
+  box-shadow: 0 0 calc(var(--u) * 40) -10px #f5c86b;
+  text-align: center;
+  animation: glow 3s ease-in-out infinite;
+}
+.ad b {
+  font: 800 calc(var(--u) * 30) / 1.05 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f4efe2;
+}
+.ad span {
+  font: 700 calc(var(--u) * 20) / 1 var(--ff-jetbrains, monospace);
+  color: #f5c86b;
+}
+.msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 28);
+  color: rgb(244 239 226 / 0.7);
+}
+@keyframes glow {
+  50% {
+    box-shadow: 0 0 calc(var(--u) * 60) -6px #f5c86b;
+  }
+}
+@container tv (aspect-ratio < 1) {
+  .ad {
+    right: 50%;
+    top: 36%;
+    transform: translateX(50%);
+  }
+}

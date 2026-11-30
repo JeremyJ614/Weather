@@ -523,6 +523,54 @@ export const SCENES: SceneDef[] = [
     ],
     load: () => import("./Models"),
   })),
+  {
+    id: "sounding-risk",
+    group: "3D Soundings",
+    name: "Sounding: Today's Highest Risk",
+    kick: "3D Soundings",
+    title: "Inside Today's Storm Setup",
+    sub: "The sounding where SPC's risk is highest, at the hour storms should start",
+    secs: 15,
+    map: "none",
+    heavy: true,
+    opt: { mode: "risk", src: "hrrr" },
+    opts: [
+      {
+        key: "src",
+        label: "Data",
+        type: "select",
+        choices: [
+          ["hrrr", "HRRR model"],
+          ["raob", "Weather balloon"],
+        ],
+        def: "hrrr",
+      },
+    ],
+    load: () => import("./Soundings"),
+  },
+  {
+    id: "sounding-ad",
+    group: "3D Soundings",
+    name: "Sounding Ad: Any Place, Whole HRRR Run",
+    kick: "SSWX Weather Center",
+    title: "Immersive 3D Soundings",
+    sub: "Every hour of the newest HRRR run",
+    secs: 20,
+    map: "none",
+    heavy: true,
+    opt: { mode: "ad", lat: 35.47, lon: -97.52, label: "Oklahoma City, OK" },
+    opts: [
+      {
+        key: "label",
+        label: "Place name",
+        type: "text",
+        def: "Oklahoma City, OK",
+      },
+      { key: "lat", label: "Latitude", type: "number", def: 35.47 },
+      { key: "lon", label: "Longitude", type: "number", def: -97.52 },
+    ],
+    load: () => import("./Soundings"),
+  },
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */
