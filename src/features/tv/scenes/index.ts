@@ -571,6 +571,17 @@ export const SCENES: SceneDef[] = [
     ],
     load: () => import("./Soundings"),
   },
+  {
+    id: "chase",
+    group: "Storm Chasing",
+    name: "Storm Chasing Outlook",
+    kick: "Storm Chasing Outlook",
+    title: "Today's Chase Targets",
+    sub: "Where to go, what storms to expect, and how it could bust",
+    secs: 15,
+    map: "top",
+    load: () => import("./Chase"),
+  },
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */
