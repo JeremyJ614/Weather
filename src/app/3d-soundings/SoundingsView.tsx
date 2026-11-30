@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { Activity, Box, Compass, Gauge, Pause, Play } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
-import { SkewT } from "@/features/soundings/SkewT";
-import { Hodograph } from "@/features/soundings/Hodograph";
 import { Sounding3D } from "@/features/soundings/Sounding3D";
 import { pick, type Colors } from "@/lib/colors/pick";
 import {
@@ -20,6 +19,20 @@ import { explain } from "@/lib/soundings/explain";
 import { MODELS, type ModelId } from "@/lib/soundings/models";
 import { SND_BANDS, SND_LINES } from "@/lib/soundings/style";
 import s from "./Soundings.module.css";
+
+const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
+  ssr: false,
+});
+// The Skew-T (with its tap-for-details readout) and the hodograph load when their tab opens.
+const chart = () => <div className="h-[420px] animate-pulse rounded-2xl" />;
+const SkewT = dynamic(
+  () => import("@/features/soundings/SkewT").then((m) => m.SkewT),
+  { loading: chart },
+);
+const Hodograph = dynamic(
+  () => import("@/features/soundings/Hodograph").then((m) => m.Hodograph),
+  { loading: chart },
+);
 
 type Station = { id: string; name: string; lat: number; lon: number };
 type Balloons = { ts: string; valid: string; stations: Station[] };
@@ -77,6 +90,9 @@ function useJson<T>(url: string | null) {
   }, [url]);
   return url && res?.url === url ? res.d : null;
 }
+
+/** The share's side view: looking north at the sounding, a little above the floor. */
+const SIDE = { yaw: 0, tilt: 0.2 };
 
 /** 3D Soundings: pick a balloon site or any point for a model, then read it four ways. */
 export function SoundingsView({ colors }: { colors: Colors }) {
@@ -136,6 +152,8 @@ export function SoundingsView({ colors }: { colors: Colors }) {
   const a = useMemo(() => (levels ? analyze(levels) : null), [levels]);
   const [pk, setPk] = useState<"ml" | "sb" | "mu">("ml");
   const parcel = a ? a[pk] : null;
+  const view3d = useRef<{ yaw: number; tilt: number } | null>(null);
+  const [angle, setAngle] = useState<"side" | "mine">("side");
 
   // Play through the run.
   const [playing, setPlaying] = useState(false);
@@ -352,6 +370,103 @@ export function SoundingsView({ colors }: { colors: Colors }) {
               </div>
             </div>
             <p className={s.read}>{explain(a)}</p>
+            <div className={s.shares}>
+              {(["card", "social"] as const).map((look) => (
+                <MotionShare
+                  key={look}
+                  file={`sswx-sounding-${look === "social" ? "social-" : ""}${src.toLowerCase()}`}
+                  frames={model ? model.hours.length : 1}
+                  formats={model ? ["image", "gif", "video"] : ["image"]}
+                  label={look === "social" ? "Social share" : "Share"}
+                  heading={
+                    look === "social"
+                      ? "3D, Skew-T and hodograph together, as"
+                      : "Share the 3D sounding as"
+                  }
+                  hints={{
+                    image: model ? "This hour" : "This launch",
+                    gif: "Camera still; the winds change hour by hour",
+                    video: "MP4 · 1080p · camera still",
+                  }}
+                  controls={
+                    <div
+                      className={s.angle}
+                      role="radiogroup"
+                      aria-label="Camera angle for the share"
+                    >
+                      <span>Camera</span>
+                      {(
+                        [
+                          ["side", "Side view", "Level with the sounding"],
+                          ["mine", "My angle", "Exactly as you have it now"],
+                        ] as const
+                      ).map(([k, l, d]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          role="radio"
+                          aria-checked={angle === k}
+                          onClick={() => setAngle(k)}
+                        >
+                          {l}
+                          <small>{d}</small>
+                        </button>
+                      ))}
+                    </div>
+                  }
+                  build={async (f, progress) => {
+                    setPlaying(false);
+                    const { makeSounding, placeName } = await import("./share");
+                    const at = src === "RAOB" ? site : model;
+                    const near = at ? await placeName(at.lat, at.lon) : null;
+                    const label = MODELS.find((m) => m.id === src)?.label;
+                    const frames = model
+                      ? model.hours.map((h) => ({
+                          levels: h.levels,
+                          when: when(h.valid),
+                          tag: `RUN ${z(model.run)} · F${String(h.fh ?? 0).padStart(3, "0")}`,
+                        }))
+                      : [
+                          {
+                            levels: bal!.levels,
+                            when: when(bal!.valid),
+                            tag: `${z(bal!.valid)} LAUNCH`,
+                          },
+                        ];
+                    return makeSounding(
+                      {
+                        kind: model ? "model" : "balloon",
+                        place:
+                          near ??
+                          (src === "RAOB" ? (site?.name ?? title) : title),
+                        source: model
+                          ? `${label} model sounding · ${model.station}`
+                          : `Weather balloon · ${site?.id.replace(/^_/, "") ?? ""}`,
+                        frames,
+                        at: model ? hi : 0,
+                        parcel: pk,
+                        // The side view, or a copy of the angle right now: the page's 3D
+                        // keeps turning while the file is made, and a share never turns
+                        // (owner's list #42: no camera movement at all).
+                        view:
+                          angle === "side"
+                            ? SIDE
+                            : view3d.current
+                              ? {
+                                  yaw: view3d.current.yaw,
+                                  tilt: view3d.current.tilt,
+                                }
+                              : { yaw: -0.6, tilt: 0.42 },
+                        c,
+                      },
+                      look,
+                      f,
+                      progress,
+                    );
+                  }}
+                />
+              ))}
+            </div>
           </>
         )}
       </section>
@@ -382,7 +497,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                 id: "s-3d",
                 label: "3D",
                 icon: <Box aria-hidden />,
-                panel: <View3D a={a} parcel={parcel} c={c} />,
+                panel: <View3D a={a} parcel={parcel} c={c} viewRef={view3d} />,
               },
               {
                 id: "s-skewt",
@@ -444,22 +559,29 @@ function View3D({
   a,
   parcel,
   c,
+  viewRef,
 }: {
   a: Analysis;
   parcel: Analysis["ml"];
   c: (k: string) => string;
+  viewRef: React.RefObject<{ yaw: number; tilt: number } | null>;
 }) {
   return (
     <div className={s.card}>
-      <Sounding3D a={a} parcel={parcel} c={c} />
+      <Sounding3D a={a} parcel={parcel} c={c} viewRef={viewRef} />
       <Legend
-        items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
+        items={[
+          ...SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) })),
+          { label: "CAPE layer", color: c("cape") },
+          { label: "Cap (CIN)", color: c("cin") },
+        ]}
       />
       <p className={s.muted}>
         Each arrow is the wind at that height; the colored line through their
         tips is the hodograph, its shadow on the floor. Drag to turn and tilt;
         pinch, scroll, double-tap or use + and − to zoom in. A curved, long
-        trace means the shear that spins storms.
+        trace means the shear that spins storms. On the height axis, red is the
+        CAPE layer and blue the cap a storm has to break through.
       </p>
     </div>
   );
@@ -483,6 +605,7 @@ export function SkewPanel({
           { label: "Dew point", color: c("dew") },
           { label: "Parcel", color: c("parcel"), dash: true },
           { label: "CAPE", color: c("cape") },
+          { label: "CIN (cap)", color: c("cin") },
         ]}
       />
     </div>

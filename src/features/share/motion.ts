@@ -171,11 +171,18 @@ export type Sink = {
   done: () => Promise<Blob>;
 };
 
-/** A GIF `w`×`h`, each frame with its own 256-color palette (`fine`: a finer color search). */
+/**
+ * A GIF `w`×`h` (`fine`: a finer color search). Given `sample` frames (the first, middle and
+ * last, say), the whole GIF shares one palette made from them, and each frame after the first
+ * stores only the pixels that changed (the rest are transparent and show the frame before), so
+ * colors hold steady instead of flickering and a smooth 20 fps GIF stays a sensible size.
+ * Without a sample, each frame gets its own palette (older shares).
+ */
 export async function gifSink(
   w: number,
   h: number,
   fine = false,
+  sample?: ImageData[],
 ): Promise<Sink> {
   const { GIFEncoder, quantize, applyPalette } = await import("gifenc");
   const gif = GIFEncoder();
@@ -185,14 +192,67 @@ export async function gifSink(
   const sg = small.getContext("2d", { willReadFrequently: true })!;
   sg.imageSmoothingQuality = "high";
   const format = fine ? "rgb565" : "rgb444";
+  // One palette for every frame: 255 colors from the sample, the 256th kept for "unchanged".
+  let shared: number[][] | null = null;
+  if (sample?.length) {
+    const all = new Uint8ClampedArray(
+      sample.reduce((n, d) => n + d.data.length, 0),
+    );
+    let at = 0;
+    for (const d of sample) {
+      all.set(d.data, at);
+      at += d.data.length;
+    }
+    shared = quantize(all, 255, { format });
+    while (shared.length < 255) shared.push([0, 0, 0]);
+    shared.push([0, 0, 0]);
+  }
+  const CLEAR = 255;
+  // Colors this close count as unchanged (invisible, and smooth fades stop rewriting every
+  // pixel every frame); measured from what is on screen, so the error never builds up.
+  const near = new Uint8Array(256 * 256);
+  if (shared)
+    for (let a = 0; a < 255; a++)
+      for (let b = 0; b < 255; b++) {
+        const [r1, g1, b1] = shared[a];
+        const [r2, g2, b2] = shared[b];
+        near[a * 256 + b] =
+          (r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2 <= 100 ? 1 : 0;
+      }
+  /** The palette index each pixel shows right now. */
+  let shown: Uint8Array | null = null;
   return {
     add: async (f, ms) => {
       sg.drawImage(f, 0, 0, w, h);
       const { data } = sg.getImageData(0, 0, w, h);
-      const palette = quantize(data, 256, { format });
-      gif.writeFrame(applyPalette(data, palette, format), w, h, {
-        palette,
+      if (!shared) {
+        const palette = quantize(data, 256, { format });
+        gif.writeFrame(applyPalette(data, palette, format), w, h, {
+          palette,
+          delay: ms,
+        });
+        return;
+      }
+      const index = applyPalette(data, shared.slice(0, 255), format);
+      if (!shown) {
+        gif.writeFrame(index, w, h, { palette: shared, delay: ms, dispose: 1 });
+        shown = index;
+        return;
+      }
+      const out = new Uint8Array(index.length);
+      for (let i = 0; i < index.length; i++) {
+        const v = index[i];
+        if (near[shown[i] * 256 + v]) out[i] = CLEAR;
+        else {
+          out[i] = v;
+          shown[i] = v;
+        }
+      }
+      gif.writeFrame(out, w, h, {
         delay: ms,
+        transparent: true,
+        transparentIndex: CLEAR,
+        dispose: 1,
       });
     },
     done: async () => {
