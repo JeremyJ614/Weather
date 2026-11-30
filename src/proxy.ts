@@ -2,6 +2,7 @@ import { REMEMBER_COOKIE, sessionOptions } from "@/lib/supabase/remember";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { GUEST_PATHS } from "@/lib/nav/guest";
+import { isJobsToken } from "@/lib/jobs/oidc";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { cleanBilling, planOpens, type MemberPlan } from "@/lib/billing/plans";
 import { SELLABLE_SLUGS } from "@/lib/billing/sellable";
@@ -41,6 +42,10 @@ export async function proxy(request: NextRequest) {
   // pages (a production build is never "development", so this can't open the live site).
   const devOpen =
     process.env.NODE_ENV === "development" && process.env.SSWX_DEV_OPEN === "1";
+  // Admin → Page capture: the capture workflow's browser shows its GitHub OIDC token, so it can
+  // record members' pages (no account, no plan gate). Checked only when the header is present.
+  const capture = request.headers.get("x-sswx-capture");
+  if (capture && (await isJobsToken(capture))) return response;
   if (
     !user &&
     !devOpen &&

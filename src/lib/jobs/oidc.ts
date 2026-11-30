@@ -30,7 +30,7 @@ const b64 = (s: string) =>
     c.charCodeAt(0),
   );
 
-/** True only for a valid, unexpired token from this repository's jobs workflow on main. */
+/** True only for a valid, unexpired token from this repository's jobs or capture workflow on main. */
 export async function isJobsToken(token: string | null | undefined) {
   if (!token) return false;
   const [h, p, sig] = token.split(".");
@@ -62,8 +62,11 @@ export async function isJobsToken(token: string | null | undefined) {
       claims.aud === JOBS_AUDIENCE &&
       claims.repository === REPO &&
       REFS.includes(claims.ref) &&
-      claims.job_workflow_ref ===
-        `${REPO}/.github/workflows/jobs.yml@${claims.ref}` &&
+      ["jobs.yml", "capture.yml"].some(
+        (w) =>
+          claims.job_workflow_ref ===
+          `${REPO}/.github/workflows/${w}@${claims.ref}`,
+      ) &&
       claims.exp > now &&
       claims.nbf <= now + 60
     );

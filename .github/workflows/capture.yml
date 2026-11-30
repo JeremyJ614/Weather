@@ -1,0 +1,45 @@
+name: Page capture
+
+# Admin → Page capture: records queued pages as a picture, GIF or video in a real browser and
+# stores them for two days. Checks the queue every five minutes (a quick, empty run when nothing
+# is waiting); a request starts it at once when Vercel has GITHUB_DISPATCH_TOKEN.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [capture]
+
+concurrency:
+  group: page-capture
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  capture:
+    if: ${{ vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: scripts/capture
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Anything waiting?
+        id: q
+        run: node scripts/capture/run.mjs check
+      - name: Browser
+        if: steps.q.outputs.n != '0'
+        run: |
+          mkdir -p /tmp/cap && cp scripts/capture/run.mjs /tmp/cap/
+          cd /tmp/cap && npm init -y > /dev/null && npm i --silent playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Record
+        if: steps.q.outputs.n != '0'
+        run: node /tmp/cap/run.mjs run

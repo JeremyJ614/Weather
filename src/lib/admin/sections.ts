@@ -328,6 +328,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/tv",
   },
   {
+    id: "capture",
+    group: "content",
+    desc: "Any page or TV screen as a picture, GIF or video, to download or share",
+    label: "Page capture",
+    icon: "Camera",
+    phase: "Fix list 44",
+    href: "/admin/capture",
+  },
+  {
     id: "maps",
     group: "look",
     desc: "The app's default map, a map per page, and which maps follow the theme accent",
