@@ -11,6 +11,8 @@ export type GibsLayer = {
   what: string;
   /** A color composite: "Readable" dims it but keeps its colors. */
   rgb?: boolean;
+  /** Shown when the sun is down over the lower 48. */
+  night?: string;
 };
 
 export const GIBS_LAYERS: GibsLayer[] = [
@@ -25,6 +27,8 @@ export const GIBS_LAYERS: GibsLayer[] = [
     label: "Visible",
     level: 7,
     what: "Sunlight off cloud tops in fine detail; dark at night.",
+    night:
+      "It is night over the lower 48, so Visible is dark until sunrise. Infrared and GeoColor show clouds all night.",
   },
   {
     id: "GOES-East_ABI_Band13_Clean_Infrared",
@@ -52,6 +56,8 @@ export const GIBS_LAYERS: GibsLayer[] = [
     level: 7,
     rgb: true,
     what: "Active fires glow red to yellow-white by how hot they burn.",
+    night:
+      "At night only the fires glow; the clouds and land stay dark until sunrise.",
   },
 ];
 
@@ -59,7 +65,7 @@ export const GIBS_LAYERS: GibsLayer[] = [
 export const goesPaint = (readable: boolean, rgb = false) =>
   readable
     ? {
-        "raster-brightness-max": rgb ? 0.62 : 0.5,
+        "raster-brightness-max": rgb ? 0.62 : 0.6,
         "raster-saturation": rgb ? -0.12 : -0.6,
         "raster-contrast": 0.1,
         "raster-fade-duration": 0,

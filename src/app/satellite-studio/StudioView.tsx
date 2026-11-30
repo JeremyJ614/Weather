@@ -11,6 +11,7 @@ import {
   starImage,
 } from "@/lib/sat/bands";
 import { PRODUCTS, tileUrl } from "@/lib/radar/products";
+import { sunPosition } from "@/lib/sky/astro";
 import s from "./Studio.module.css";
 
 /**
@@ -25,6 +26,7 @@ type M = {
   getSource: (id: string) => unknown;
   removeLayer: (id: string) => void;
   removeSource: (id: string) => void;
+  isSourceLoaded: (id: string) => boolean;
   setPaintProperty: (id: string, k: string, v: unknown) => void;
   setLayoutProperty: (id: string, k: string, v: unknown) => void;
 };
@@ -71,6 +73,8 @@ export function StudioView() {
   const [times, setTimes] = useState<{ id: string; t: string[] } | "error">();
   const [frame, setFrame] = useState(0);
   const [playing, setPlaying] = useState(false);
+  /** Frames whose tiles have loaded (indexes into `frames`). */
+  const [have, setHave] = useState<number[]>([]);
   const [speed, setSpeed] = useState("normal");
   const [readable, setReadable] = useState(true);
   const [ov, setOv] = useState<Overlays>({
@@ -103,16 +107,19 @@ export function StudioView() {
     };
   }, [layerId]);
 
-  // Frames: one raster source per time; only the shown one is opaque (the rest preload).
+  // Frames: the shown (newest) one first, then the loop one frame at a time, newest to oldest,
+  // so the picture never waits behind eleven hidden frames competing for the same tiles.
   useEffect(() => {
     const m = map.current;
     if (!ready || !m || !frames.length) return;
-    const before = OVERLAY_IDS.find((id) => m.getLayer(id));
+    let live = true;
+    const added: number[] = [];
     const paint = goesPaint(readable, layer.rgb);
-    frames.forEach((t, i) => {
+    const add = (i: number) => {
+      const before = OVERLAY_IDS.find((id) => m.getLayer(id));
       m.addSource(`sat-${i}`, {
         type: "raster",
-        tiles: [gibsTiles(layer.id, layer.level, t)],
+        tiles: [gibsTiles(layer.id, layer.level, frames[i])],
         tileSize: 256,
         maxzoom: layer.level,
         attribution: "NASA GIBS · NOAA GOES-East",
@@ -129,14 +136,41 @@ export function StudioView() {
         },
         before,
       );
-    });
-    return () =>
+      added.push(i);
+    };
+    // Waits for a frame's tiles (or 8 s, so one slow tile never stalls the loop).
+    const settled = (i: number) =>
+      new Promise<void>((done) => {
+        const until = Date.now() + 8000;
+        const check = () => {
+          let ok = false;
+          try {
+            ok = m.isSourceLoaded(`sat-${i}`);
+          } catch {
+            /* not added yet */
+          }
+          if (!live || ok || Date.now() > until) done();
+          else setTimeout(check, 250);
+        };
+        setTimeout(check, 250);
+      });
+    (async () => {
+      for (let i = frames.length - 1; i >= 0 && live; i--) {
+        add(i);
+        await settled(i);
+        if (live) setHave((h) => (h.includes(i) ? h : [...h, i]));
+      }
+    })();
+    return () => {
+      live = false;
+      setHave([]);
       safe(() =>
-        frames.forEach((_, i) => {
+        added.forEach((i) => {
           if (m.getLayer(`sat-${i}`)) m.removeLayer(`sat-${i}`);
           if (m.getSource(`sat-${i}`)) m.removeSource(`sat-${i}`);
         }),
       );
+    };
     // The readable look is applied by its own effect; rebuilding frames for it would reload tiles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, frames, layer]);
@@ -149,7 +183,7 @@ export function StudioView() {
       if (m.getLayer(`sat-${i}`))
         m.setPaintProperty(`sat-${i}`, "raster-opacity", i === shown ? 1 : 0);
     });
-  }, [ready, frames, shown]);
+  }, [ready, frames, shown, have]);
 
   // Readable: dim the clouds and darken under the radar.
   useEffect(() => {
@@ -168,17 +202,17 @@ export function StudioView() {
         m.setLayoutProperty(id, "visibility", readable ? "visible" : "none");
   }, [ready, frames, readable, layer.rgb]);
 
-  // The loop.
+  // The loop, through the frames that have loaded so far.
+  const order = useMemo(() => [...have].sort((a, b) => a - b), [have]);
   useEffect(() => {
-    if (!playing || frames.length < 2) return;
+    if (!playing || order.length < 2) return;
     const ms = SPEEDS.find((x) => x.id === speed)?.ms ?? 520;
     const t = setInterval(
-      () =>
-        setFrame((f) => (Math.min(f, frames.length - 1) + 1) % frames.length),
+      () => setFrame((f) => order.find((i) => i > f) ?? order[0]),
       ms,
     );
     return () => clearInterval(t);
-  }, [playing, speed, frames.length]);
+  }, [playing, speed, order]);
 
   // Radar.
   useEffect(() => {
@@ -302,6 +336,8 @@ export function StudioView() {
   };
 
   const t = frames[shown];
+  // Visible needs sunlight: say so when the sun is down over the middle of the country.
+  const dark = !!t && sunPosition(new Date(t), 38, -95).altitude < -3;
   return (
     <div className="grid gap-4">
       <div className={s.pills} role="group" aria-label="Satellite view">
@@ -342,7 +378,7 @@ export function StudioView() {
             type="button"
             className={s.play}
             onClick={() => setPlaying(!playing)}
-            disabled={frames.length < 2}
+            disabled={order.length < 2}
             aria-label={playing ? "Pause the loop" : "Play the loop"}
           >
             {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
@@ -362,9 +398,15 @@ export function StudioView() {
           <p className={s.time} aria-live="polite">
             <b>{t ? fmt(t) : "Loading…"}</b>
             {t ? ago(t) : ""}
+            {frames.length > 1 && have.length < frames.length && (
+              <span>
+                Loading the loop: {have.length} of {frames.length}
+              </span>
+            )}
           </p>
         </div>
       )}
+      {dark && layer.night && <p className={s.note}>{layer.night}</p>}
 
       <div className={s.pills} role="group" aria-label="Loop speed">
         {SPEEDS.map((x) => (
