@@ -67,3 +67,50 @@
   color: rgb(244 239 226 / 0.6);
   font-size: calc(var(--u) * 16);
 }
+.spark {
+  width: 100%;
+  height: calc(var(--u) * 90);
+}
+.area {
+  fill: rgb(245 200 107 / 0.15);
+  stroke: none;
+}
+.line {
+  fill: none;
+  stroke: #f5c86b;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px #f5c86b);
+}
+.grid {
+  display: grid;
+  gap: calc(var(--u) * 5);
+  align-items: center;
+  font-size: calc(var(--u) * 15);
+}
+.gridRow {
+  display: contents;
+}
+.gridRow > span {
+  font: 800 calc(var(--u) * 16) / 1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  padding-right: calc(var(--u) * 6);
+}
+.gridRow > i {
+  height: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 4);
+  background: rgb(255 255 255 / 0.06);
+}
+.dot {
+  display: inline-block;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  margin-right: calc(var(--u) * 8);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.globe {
+  position: relative;
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 320);
+  background: transparent;
+}

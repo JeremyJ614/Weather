@@ -582,6 +582,24 @@ export const SCENES: SceneDef[] = [
     map: "top",
     load: () => import("./Chase"),
   },
+  ...(["weather", "academy", "studio"] as const).flatMap((brand, b) =>
+    [0, 1, 2].map((k): SceneDef => ({
+      id: `ad-${brand}-${k + 1}`,
+      group: "Ads",
+      name: `Ad: ${brand === "weather" ? "Weather Center" : brand === "academy" ? "Academy" : "Studio"} ${k + 1}`,
+      kick: "Sponsored",
+      title:
+        brand === "weather"
+          ? "SSWX Weather Center"
+          : brand === "academy"
+            ? "StormSync Academy"
+            : "StormSync Studio",
+      secs: 14,
+      map: "none",
+      opt: { ad: b * 3 + k },
+      load: () => import("./Ad"),
+    })),
+  ),
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */

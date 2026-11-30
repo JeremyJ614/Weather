@@ -119,6 +119,8 @@ export function Tv({ settings, mode = "full" }: Props) {
     t?: TransitionId;
     secs?: number;
     noWidgets?: boolean;
+    /** Widgets shown whatever the settings say (`?w=a,b`, previews). */
+    force?: string[];
   }>({
     obs: false,
     kiosk: false,
@@ -162,6 +164,10 @@ export function Tv({ settings, mode = "full" }: Props) {
             ? Math.min(600, Number(q.get("secs")))
             : undefined,
         noWidgets: mode === "full" && q.get("widgets") === "0",
+        force:
+          mode === "full" && q.get("w")
+            ? q.get("w")!.split(",").filter(Boolean)
+            : undefined,
       });
     });
   }, [mode]);
@@ -350,12 +356,14 @@ export function Tv({ settings, mode = "full" }: Props) {
   const widgets = useMemo(() => {
     const saved = new Map(settings.widgets.map((w) => [w.id, w]));
     return WIDGETS.filter(
-      (w) => (saved.get(w.id)?.on ?? w.on) && !(w.heavy && tier === "low"),
+      (w) =>
+        params.force?.includes(w.id) ||
+        ((saved.get(w.id)?.on ?? w.on) && !(w.heavy && tier === "low")),
     ).map((w) => {
       const sv = saved.get(w.id);
       return { def: w, pos: sv?.pos ?? w.pos, per: sv?.per ?? {} };
     });
-  }, [settings.widgets, tier]);
+  }, [settings.widgets, tier, params.force]);
 
   const Scene = cur ? LAZY.get(cur.def.id) : null;
   const title = cur
