@@ -52,6 +52,9 @@ jobs:
       - name: Snow, last 7 days (Winter Center)
         continue-on-error: true
         run: python3 scripts/build-sevenday.py snow --out site/snow
+      - name: Jet Stream globe winds (GFS)
+        continue-on-error: true
+        run: python3 scripts/globe_winds.py --out site/globe
       - name: Publish to the data branch
         run: |
           python3 scripts/publish-data.py site prev

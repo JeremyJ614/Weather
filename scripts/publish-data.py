@@ -24,6 +24,7 @@ PRODUCTS = {
     "tracks": ("storms.json", lambda m: {"built": m["built"], "storms": len(m["s"]["y"])}),
     "rain": ("meta.json", lambda m: {"built": m["built"], "end": m["end"]}),
     "snow": ("meta.json", lambda m: {"built": m["built"], "end": m["end"]}),
+    "globe": ("winds.json", lambda m: {"built": m["built"], "valid": m["jet"]["valid"]}),
 }
 
 
