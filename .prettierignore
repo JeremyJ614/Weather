@@ -19,3 +19,6 @@ public/extras/tracks
 # Built by scripts/tornado_db.py; kept compact.
 src/data/tornado/
 public/maps/
+public/stormscope/
+public/globe/land_dots.json
+public/globe/mapinfo.json

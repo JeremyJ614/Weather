@@ -1,6 +1,7 @@
 -- Admin → Page capture (Fix it List #44): an admin queues any page as a picture, GIF or video;
 -- the capture workflow on GitHub Actions records it in a real browser and stores the file in the
 -- public "captures" bucket (deleted after two days). Admins see and add only their own requests.
+-- Retention: rows and their files are deleted two days after they are made (scripts/capture/run.mjs).
 create table if not exists public.page_captures (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,

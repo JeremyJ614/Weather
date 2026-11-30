@@ -10,7 +10,7 @@ Kept scans (Admin → "Keep in History") stay; the newest 12 others stay. Admin 
 updated through the site's OIDC-checked relay (/api/jobs/sb), so no key lives here.
 """
 import json, math, os, shutil, subprocess, sys, urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 SITE = "https://weather.sswx.space"
 UA = {"User-Agent": "StormSync Weather (https://weather.sswx.space)"}
@@ -90,12 +90,20 @@ def build(j):
     return e
 
 
+def prune():
+    """Finished requests over 30 days old go (the table's retention rule)."""
+    old = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try: relay(f"rest/v1/scope_requests?status=in.(done,failed)&created_at=lt.{old}", "DELETE")
+    except Exception as e: print("prune failed:", e)
+
+
 jobs = []
 arg = lambda k: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else None
 if "--radar" in sys.argv:
     jobs.append({"radar": arg("--radar"), "time": arg("--time") or "latest", "lat": float(arg("--lat")), "lon": float(arg("--lon")),
                  "name": arg("--name") or "Owner lab", "mode": "lab"})
 else:
+    prune()
     # Admin requests first.
     for q in queued():
         patch(q["id"], status="working")

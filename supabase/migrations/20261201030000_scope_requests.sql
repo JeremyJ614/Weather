@@ -2,6 +2,7 @@
 -- any historical scan (NEXRAD Level II on AWS, free); the StormScope workflow on GitHub Actions
 -- builds the 3D volume, publishes it to the scope-live branch and, when asked, keeps it in
 -- StormScope's History. "drop" takes a kept scan back out.
+-- Retention: finished requests over 30 days old are deleted by the workflow (live.py).
 create table if not exists public.scope_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
