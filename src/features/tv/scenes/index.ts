@@ -352,6 +352,58 @@ export const SCENES: SceneDef[] = [
     opt: { e: key },
     load: () => import("./Engines"),
   })),
+  {
+    id: "extremes",
+    group: "Climate Extremes",
+    name: "Climate Extremes",
+    kick: "Climate Extremes",
+    title: "Extremes Right Now",
+    sub: "Hottest, coldest, windiest, most humid, lowest pressure, and the week's biggest records",
+    secs: 16,
+    map: "none",
+    load: () => import("./Extremes"),
+  },
+  ...(
+    [
+      ["yesterday", "Yesterday"],
+      ["week", "The Past Week"],
+      ["month", "The Past Month"],
+      ["year", "This Year"],
+    ] as const
+  ).map(([period, name]): SceneDef => ({
+    id: `patterns-${period}`,
+    group: "Weather Patterns",
+    name: `Recap: ${name}`,
+    kick: "Weather Patterns",
+    title: `${name} in Weather`,
+    sub: "Storm reports and what happened, in plain words",
+    secs: 18,
+    map: "none",
+    opt: { period },
+    load: () => import("./Patterns"),
+  })),
+  {
+    id: "season",
+    group: "Weather Patterns",
+    name: "Season So Far",
+    kick: "Weather Patterns",
+    title: "The Season So Far",
+    sub: "This year's severe and winter season in numbers",
+    secs: 15,
+    map: "none",
+    load: () => import("./Season"),
+  },
+  {
+    id: "climo-split",
+    group: "Climatology",
+    name: "Tornado Tracks + Lightning (split)",
+    kick: "Climatology",
+    title: "Tornado and Lightning Country",
+    sub: "Where strong tornadoes track, and where lightning strikes most",
+    secs: 15,
+    map: "none",
+    load: () => import("./ClimoSplit"),
+  },
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */
