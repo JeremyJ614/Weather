@@ -68,6 +68,8 @@ import {
 import { KIND_TITLE, PROB_STEPS, SPC_PALETTES, type Kind } from "./spc";
 import { MAP_GROUPS } from "@/features/map/styles/palette";
 import { PULSE } from "@/lib/map/globes";
+import { OUT_BANDS } from "@/lib/hazards/outages";
+import { GLOFAS } from "@/lib/flood/glofas";
 
 export type Entry = { key: string; label: string; def: string };
 export type Group = {
@@ -869,6 +871,22 @@ export const GROUPS: Group[] = [
     })),
   },
   ...MAP_GROUPS,
+  {
+    id: "glofas",
+    label: "River Outlook (GloFAS)",
+    note: "The Flooding Outlook river chart.",
+    entries: GLOFAS.map((g) => ({ key: g.key, label: g.label, def: g.def })),
+  },
+  {
+    id: "outage",
+    label: "Power Outages",
+    note: "Counties on the Power Outage map, by customers out.",
+    entries: OUT_BANDS.map((b) => ({
+      key: `outage:${b.key}`,
+      label: b.label,
+      def: b.def,
+    })),
+  },
   {
     id: "globe-pulse",
     label: "Globe · Planet Pulse",

@@ -7,8 +7,10 @@ import {
   Landmark,
   Map as MapIcon,
   MapPin,
+  PlugZap,
   Sun,
 } from "lucide-react";
+import { OutageMap } from "@/features/hazards/OutageMap";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
@@ -85,6 +87,12 @@ export function HazardsView({
             label: "Hazards Map",
             icon: <MapIcon aria-hidden />,
             panel: <HazardMap list={hazards} hc={hc} />,
+          },
+          {
+            id: "haz-outages",
+            label: "Power Outages",
+            icon: <PlugZap aria-hidden />,
+            panel: <OutageMap colors={colors} />,
           },
           {
             id: "haz-drought",
