@@ -1,5 +1,6 @@
 "use client";
 
+import { lit } from "@/lib/colors/lit";
 import { useEffect, useMemo } from "react";
 import { isMarine } from "@/lib/warnings/style";
 import { CONUS, useFeed, useMapScene, useScene } from "../core";
@@ -122,6 +123,7 @@ export default function Warnings() {
                 className={s.item}
                 style={{
                   ["--c" as string]: g.color,
+                  ["--t" as string]: lit(g.color),
                   animationDelay: `${0.3 + i * 0.08}s`,
                 }}
               >

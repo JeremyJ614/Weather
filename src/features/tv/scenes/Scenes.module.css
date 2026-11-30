@@ -76,7 +76,7 @@
   font: 800 calc(var(--u) * 26) / 1.05 var(--ff-barlowc, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--c);
+  color: var(--t, var(--c));
 }
 .item small {
   display: block;
@@ -129,4 +129,23 @@
   text-transform: none;
   letter-spacing: 0;
   color: rgb(244 239 226 / 0.75);
+}
+.foot {
+  margin-top: calc(var(--u) * 12);
+  font-size: calc(var(--u) * 17);
+  color: rgb(244 239 226 / 0.72);
+}
+.side {
+  top: calc(var(--u) * 190);
+  right: calc(var(--u) * 36);
+  width: min(calc(var(--u) * 560), 46%);
+}
+@container tv (aspect-ratio < 1) {
+  .side {
+    top: auto;
+    left: calc(var(--u) * 28);
+    right: calc(var(--u) * 28);
+    bottom: calc(var(--u) * 84);
+    width: auto;
+  }
 }

@@ -9,7 +9,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import { COLOR as WARN_COLOR, isMarine } from "@/lib/warnings/style";
+import { COLOR as WARN_COLOR } from "@/lib/warnings/style";
 import {
   TRANSITIONS,
   type SceneSetting,
@@ -704,13 +704,12 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
   const [state, action, pending] = useActionState(saveTv, null);
   const rows = useMemo(() => rowsOf(cfg), [cfg]);
   const setRows = (next: SceneSetting[]) => setCfg({ ...cfg, scenes: next });
-  const warnTypes = useMemo(
-    () =>
-      Object.keys(WARN_COLOR)
-        .filter((e) => /Warning|Emergency/.test(e) && !isMarine(e))
-        .sort(),
-    [],
-  );
+  // The warning archive keeps tornado, severe thunderstorm and flash flood warnings.
+  const warnTypes = [
+    "Tornado Warning",
+    "Severe Thunderstorm Warning",
+    "Flash Flood Warning",
+  ];
 
   const msgs = cfg.ticker.messages;
   const setMsgs = (m: TickerMessage[]) =>

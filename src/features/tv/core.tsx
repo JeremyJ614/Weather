@@ -91,6 +91,8 @@ export type SceneDef = {
   map: "full" | "top" | "bottom" | "none";
   /** Off on low-tier devices (3D, globes). */
   heavy?: boolean;
+  /** Built-in options this screen reads (the admin can override them). */
+  opt?: Record<string, string | number | boolean>;
   /** Scene options the admin can set (shown in Admin → Weather Center TV). */
   opts?: {
     key: string;

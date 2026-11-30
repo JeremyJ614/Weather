@@ -1,5 +1,6 @@
 "use client";
 
+import { lit } from "@/lib/colors/lit";
 import { useEffect } from "react";
 import {
   CONUS,
@@ -181,6 +182,7 @@ export default function Spc() {
               className={s.item}
               style={{
                 ["--c" as string]: l.color,
+                ["--t" as string]: lit(l.color),
                 opacity: i <= data.top ? 1 : 0.35,
                 animationDelay: `${0.3 + i * 0.07}s`,
               }}

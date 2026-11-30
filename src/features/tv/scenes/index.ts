@@ -27,6 +27,61 @@ const spc = (
   };
 };
 
+const area = (
+  id: string,
+  group: string,
+  name: string,
+  kick: string,
+  title: string,
+  sub: string,
+  opt: Record<string, string>,
+): SceneDef => ({
+  id,
+  group,
+  name,
+  kick,
+  title,
+  sub,
+  secs: 12,
+  map: "full",
+  opt,
+  load: () => import("./Areas"),
+});
+
+const CPC_SCENES: SceneDef[] = (
+  [
+    ["610t", "6–10 Day Temperature", "Temperature, 6 to 10 Days Out"],
+    ["610p", "6–10 Day Precipitation", "Rain and Snow, 6 to 10 Days Out"],
+    ["814t", "8–14 Day Temperature", "Temperature, 8 to 14 Days Out"],
+    ["814p", "8–14 Day Precipitation", "Rain and Snow, 8 to 14 Days Out"],
+    ["mt", "Monthly Temperature", "Next Month's Temperature"],
+    ["mp", "Monthly Precipitation", "Next Month's Rain and Snow"],
+    ["st", "3-Month Temperature", "The Next Three Months: Temperature"],
+    ["sp", "3-Month Precipitation", "The Next Three Months: Rain and Snow"],
+    ["dm", "Drought Outlook (Month)", "Drought Outlook, Next Month"],
+    ["ds", "Drought Outlook (Season)", "Drought Outlook, Next Season"],
+  ] as const
+).map(([p, name, title]) =>
+  area(
+    `cpc-${p}`,
+    "CPC Outlooks",
+    name,
+    "Climate Prediction Center",
+    title,
+    p.startsWith("d")
+      ? "Where drought develops, holds, improves or ends"
+      : "Chances of above or below normal",
+    {
+      src: `layer:${p}`,
+      legend: p.startsWith("d")
+        ? "Drought outlook"
+        : p.endsWith("t")
+          ? "Chance of warmer or colder"
+          : "Chance of wetter or drier",
+    },
+  ),
+);
+
 export const SCENES: SceneDef[] = [
   {
     id: "radar",
@@ -86,12 +141,106 @@ export const SCENES: SceneDef[] = [
     map: "full",
     load: () => import("./Spc"),
   })),
+  ...CPC_SCENES,
+  area(
+    "hazards-map",
+    "Hazards & Droughts",
+    "Hazard Outlook",
+    "Climate Prediction Center",
+    "Hazards in the Days Ahead",
+    "Days 3 to 14 heat, cold, wind, rain and flood risks",
+    { src: "hazards", legend: "Hazards ahead" },
+  ),
+  {
+    id: "outages",
+    group: "Hazards & Droughts",
+    name: "Power Outages",
+    kick: "DOE ODIN",
+    title: "Power Outages",
+    sub: "Customers without power, county by county",
+    secs: 12,
+    map: "full",
+    load: () => import("./Outages"),
+  },
+  area(
+    "ero-d1",
+    "Flooding Outlook",
+    "Day 1 Flood Risk",
+    "Weather Prediction Center",
+    "Today's Flood Risk",
+    "Excessive rainfall outlook, the whole country",
+    { src: "ero:1", legend: "Excessive rainfall · Day 1" },
+  ),
+  area(
+    "ero-d2",
+    "Flooding Outlook",
+    "Day 2 Flood Risk",
+    "Weather Prediction Center",
+    "Tomorrow's Flood Risk",
+    "Excessive rainfall outlook, the whole country",
+    { src: "ero:2", legend: "Excessive rainfall · Day 2" },
+  ),
+  ...(["year", "30", "7"] as const).map((span): SceneDef => ({
+    id: `tracks-${span}`,
+    group: "Severe Weather History",
+    name:
+      span === "year"
+        ? "Tornado Tracks This Year"
+        : `Tornado Tracks, Last ${span} Days`,
+    kick: "Severe Weather History",
+    title:
+      span === "year"
+        ? "Tornado Tracks This Year"
+        : `Tornadoes, Last ${span} Days`,
+    sub: "Every surveyed and reported tornado path, by EF rating",
+    secs: 12,
+    map: "full",
+    opt: { span },
+    load: () => import("./Tracks"),
+  })),
+  ...([7, 30, 60] as const).map((days): SceneDef => ({
+    id: `warnhist-${days}`,
+    group: "Severe Weather History",
+    name: `Warnings, Last ${days} Days`,
+    kick: "Severe Weather History",
+    title: `Warnings, Last ${days} Days`,
+    sub: "Tornado, severe thunderstorm and flash flood warnings issued",
+    secs: 12,
+    map: "full",
+    opt: { days },
+    load: () => import("./WarnHistory"),
+  })),
+  {
+    id: "fires",
+    group: "Fire Weather",
+    name: "Wildfire Map",
+    kick: "Fire Weather",
+    title: "Active Wildfires",
+    sub: "Every active fire over 10 acres, sized by acres burned",
+    secs: 12,
+    map: "full",
+    load: () => import("./Fires"),
+  },
+  {
+    id: "fires-top",
+    group: "Fire Weather",
+    name: "Five Biggest Fires",
+    kick: "Fire Weather",
+    title: "The Five Biggest Fires",
+    sub: "Largest active wildfires and how contained they are",
+    secs: 12,
+    map: "full",
+    opt: { view: "list" },
+    load: () => import("./Fires"),
+  },
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */
 export function sceneOpt(
   id: string,
 ): Record<string, string | number | boolean> {
+  const def = SCENE_BY_ID.get(id);
+  if (def?.opt) return def.opt;
   const m = /^spc-d([12])-(cat|torn|hail|wind)(-i)?$/.exec(id);
   if (m) return { day: Number(m[1]), hazard: m[2], intensity: !!m[3] };
   const p = /^prob-d([12])$/.exec(id);
