@@ -1,0 +1,64 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 300.0,
+ "dz": 250.0,
+ "origin": [
+  35.5,
+  -97.99
+ ],
+ "radar": {
+  "id": "KTLX",
+  "lat": 35.33305740356445,
+  "lon": -97.27748107910156
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART 2.3 grid_from_radars, Barnes2, dist_beam ROI (min 550 m, beam factor 1.5); region-based dealiasing",
+ "storm_motion": {
+  "u": 9.0,
+  "v": 1.0,
+  "source": "SPC El Reno path, 23:03-23:43 UTC"
+ },
+ "frames": [
+  {
+   "time": "2013-05-31 23:14:34Z",
+   "file": "KTLX20130531_231434_V06.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "cross_correlation_ratio": {
+     "file": "hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    },
+    "srv": {
+     "file": "hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  }
+ ]
+}
