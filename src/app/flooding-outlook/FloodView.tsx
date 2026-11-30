@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
+import { Activity } from "lucide-react";
+import { RiverOutlook } from "@/features/flood/RiverOutlook";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
@@ -203,6 +205,12 @@ export function FloodView({
             label: "Last 7 Days",
             icon: <CloudRain aria-hidden />,
             panel: <SevenDayMap kind="rain" colors={colors} />,
+          },
+          {
+            id: "fl-river",
+            label: "River Outlook",
+            icon: <Activity aria-hidden />,
+            panel: <RiverOutlook colors={colors} />,
           },
           {
             id: "fl-alerts",
