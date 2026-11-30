@@ -43,7 +43,7 @@ export function ScopeView() {
   }, [tab]);
   const lv = live?.[Math.min(pick, (live?.length ?? 1) - 1)];
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="flex gap-2" role="tablist">
         {TABS.map((t) => (
           <button
@@ -65,7 +65,7 @@ export function ScopeView() {
             <select
               value={ev}
               onChange={(x) => setEv(x.target.value)}
-              className="min-h-10 rounded-xl border border-line bg-bg px-3 text-sm"
+              className="min-h-10 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-sm"
             >
               {EVENTS.map((x) => (
                 <option key={x.slug} value={x.slug}>
@@ -88,7 +88,7 @@ export function ScopeView() {
           <select
             value={pick}
             onChange={(x) => setPick(Number(x.target.value))}
-            className="min-h-10 rounded-xl border border-line bg-bg px-3 text-sm"
+            className="min-h-10 w-full min-w-0 rounded-xl border border-line bg-bg px-3 text-sm"
           >
             {live.map((v, i) => (
               <option key={v.id} value={i}>

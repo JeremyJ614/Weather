@@ -143,14 +143,16 @@ export async function createScope(three, el, opts) {
     target: new THREE.Vector3(0.04, 0.1, -0.06),
     ...(opts.state || {}),
   };
+  st.mark = st.mark ?? true;
   if (!(st.target instanceof THREE.Vector3))
     st.target = new THREE.Vector3(st.target.x, st.target.y, st.target.z);
   const group = new THREE.Group();
   scene.add(group);
-  const gtex = new THREE.TextureLoader().load(
-    base + (opts.ground || "ground.webp"),
-    () => draw(),
-  );
+  // A volume built without a map (live builds) borrows one from the viewer when it can.
+  const groundSrc =
+    (man.ground === "plain" && opts.groundUrl && opts.groundUrl(man)) ||
+    base + (opts.ground || "ground.webp");
+  const gtex = new THREE.TextureLoader().load(groundSrc, () => draw());
   gtex.colorSpace = THREE.SRGBColorSpace;
   gtex.anisotropy = 8;
   if (opts.groundCrop) {
@@ -169,15 +171,21 @@ export async function createScope(three, el, opts) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.004;
   group.add(ground);
+  const ll2xz = (lat, lon) => {
+    const [olat, olon] = man.origin;
+    return [
+      ((lon - olon) * 111.32 * Math.cos((olat * Math.PI) / 180)) /
+        ((NX * man.dx) / 1000),
+      (-(lat - olat) * 110.95) / ((NY * man.dx) / 1000),
+    ];
+  };
+  // Open aimed at the tornado, a little closer.
+  if (man.couplet && !(opts.state && opts.state.target)) {
+    const [x, z] = ll2xz(man.couplet.lat, man.couplet.lon);
+    st.target.set(x, 0.06, z);
+    st.r = Math.min(st.r, 1.3);
+  }
   if (opts.track) {
-    const ll2xz = (lat, lon) => {
-      const [olat, olon] = man.origin;
-      return [
-        ((lon - olon) * 111.32 * Math.cos((olat * Math.PI) / 180)) /
-          ((NX * man.dx) / 1000),
-        (-(lat - olat) * 110.95) / ((NY * man.dx) / 1000),
-      ];
-    };
     const [ax, az] = ll2xz(...opts.track[0]),
       [bx, bz] = ll2xz(...opts.track[1]);
     const tr = new THREE.Mesh(
@@ -198,6 +206,63 @@ export async function createScope(three, el, opts) {
     group.add(tr);
   }
   const boxH = () => zkm * st.ve;
+  // The tornado: a glowing line up the vortex column the builder tracked, and a ring under it.
+  let mark = null;
+  function placeMark() {
+    if (mark) {
+      group.remove(mark);
+      mark.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.dispose();
+      });
+      mark = null;
+    }
+    const c = man.couplet;
+    if (!c || !st.mark) return;
+    const h = boxH(),
+      topKm = (NZ * man.dz) / 1000;
+    const col =
+      c.column && c.column.length > 1
+        ? c.column
+        : [
+            [c.lat, c.lon, 0.2],
+            [c.lat, c.lon, Math.max(c.top_km || 2, 1)],
+          ];
+    const pts = [[col[0][0], col[0][1], 0], ...col].map(([la, lo, km]) => {
+      const [x, z] = ll2xz(la, lo);
+      return new THREE.Vector3(x, (Math.min(km, topKm) / topKm) * h, z);
+    });
+    const curve = new THREE.CatmullRomCurve3(pts);
+    mark = new THREE.Group();
+    const line = (r, color, opacity) =>
+      new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 96, r, 10, false),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+          depthTest: false,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+    mark.add(line(0.018, 0xff3d8b, 0.28), line(0.0065, 0xffe1f0, 0.95));
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.03, 0.04, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xff7ab0,
+        transparent: true,
+        opacity: 0.9,
+        depthTest: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pts[0].x, 0.003, pts[0].z);
+    mark.add(ring);
+    mark.traverse((o) => (o.renderOrder = 5));
+    group.add(mark);
+  }
   const frameMat = new THREE.LineBasicMaterial({
     color: 0xd9b76f,
     transparent: true,
@@ -291,6 +356,7 @@ export async function createScope(three, el, opts) {
     );
     frameBox.position.y = h / 2;
     group.add(frameBox);
+    placeMark();
     const f = man.frames[0].fields[st.field];
     mat.uniforms.vol.value = await tex(st.field);
     const tfName =

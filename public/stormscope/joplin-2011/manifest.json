@@ -1,0 +1,77 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 200.0,
+ "dz": 218.75,
+ "origin": [
+  37.06,
+  -94.5
+ ],
+ "name": "joplin-2011",
+ "radar": {
+  "id": "KSGF",
+  "lat": 37.23527908325195,
+  "lon": -93.40027618408203
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 9.0,
+  "v": 0.0,
+  "source": "given"
+ },
+ "frames": [
+  {
+   "time": "2011-05-22 22:38:58Z",
+   "file": "KSGF20110522_223858_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  }
+ ],
+ "couplet": {
+  "lat": 37.0537,
+  "lon": -94.5394,
+  "dv": 62,
+  "top_km": 0.7,
+  "debris": false,
+  "column": [
+   [
+    37.0663,
+    -94.5326,
+    0.11
+   ],
+   [
+    37.0735,
+    -94.5304,
+    0.55
+   ]
+  ]
+ }
+}
