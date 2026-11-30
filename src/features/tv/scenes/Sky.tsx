@@ -82,6 +82,10 @@ export default function Sky() {
     stars ? "/api/sky/grid" : null,
     1_800_000,
   );
+  const { data: base } = useFeed<{ nation: string }>(
+    stars ? "/api/maps/base" : null,
+    86_400_000,
+  );
   const aRamp = AURORA_RAMP.map((r) => ({
     ...r,
     color: pick(colors, `aurora:${r.key}`, r.color),
@@ -166,6 +170,7 @@ export default function Sky() {
         360,
         220,
         (lat, lon) => {
+          if (!land(lat, lon)) return null;
           const fi =
             ((lat - box.lat0) / (box.lat1 - box.lat0)) * (lats.length - 1);
           const fj = ((lon - box.lon0) / (box.lon1 - box.lon0)) * (n - 1);
