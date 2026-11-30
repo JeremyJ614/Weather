@@ -2,6 +2,7 @@ import "server-only";
 import { PLACES } from "@/lib/geo/places.data";
 import { STATES, nearestPlace, parsePlaces } from "@/lib/geo/search";
 import { DAT_TORNADOES, isDatTornado } from "@/lib/dat/tornado";
+import { placeholderTime, resolveTime } from "@/lib/dat/timing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { groupSurveys, type AutoDay, type Survey } from "./group";
 
@@ -40,7 +41,7 @@ export async function fetchSurveys(from: Date, to: Date): Promise<Survey[]> {
     const qs = new URLSearchParams({
       where,
       outFields:
-        "objectid,wfo,efscale,starttime,endtime,length,fatalities,injuries",
+        "objectid,wfo,efscale,starttime,endtime,length,fatalities,injuries,event_id,created_date",
       returnGeometry: "true",
       maxAllowableOffset: "0.01",
       geometryPrecision: "3",
@@ -67,17 +68,34 @@ export async function fetchSurveys(from: Date, to: Date): Promise<Survey[]> {
     for (const f of page) {
       const a = f.attributes;
       if (!isDatTornado(a.efscale)) continue;
-      const start = Math.round(Number(a.starttime) / 1000);
+      let start = Math.round(Number(a.starttime) / 1000);
       if (!Number.isFinite(start)) continue;
-      if (start < from.getTime() / 1000 || start >= to.getTime() / 1000)
-        continue;
       const all = (f.geometry?.paths ?? []).flat();
       if (!all.length) continue;
+      // A survey stamped with the moment it was typed in gets the storm's own time.
+      let fixed: Awaited<ReturnType<typeof resolveTime>> = null;
+      if (placeholderTime(a)) {
+        fixed = await resolveTime(
+          {
+            path: all,
+            start,
+            eventId: a.event_id,
+            lengthMi: Number(a.length) || 0,
+            wfo: String(a.wfo ?? "").toUpperCase(),
+          },
+          { signal: AbortSignal.timeout(15_000) },
+        );
+        if (fixed) start = Math.round(fixed.start);
+      }
+      if (start < from.getTime() / 1000 || start >= to.getTime() / 1000)
+        continue;
       // Thin to ~24 points: enough for the grouping and the event's bounds.
       const step = Math.max(1, Math.ceil(all.length / 24));
       const path = all.filter((_, i) => i % step === 0 || i === all.length - 1);
       // Some surveys carry an end time days out; no tornado lasts four hours.
-      const raw = Math.round(Number(a.endtime) / 1000);
+      const raw = fixed
+        ? Math.round(fixed.end)
+        : Math.round(Number(a.endtime) / 1000);
       const end = raw > start && raw - start <= 4 * 3600 ? raw : NaN;
       out.push({
         start,

@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { supabaseBrowser } from "@/lib/supabase/browser";
-import { queueCapture } from "./actions";
+import { SCENES } from "@/features/tv/scenes";
+import { myCaptures, queueCapture } from "./actions";
 import s from "./Capture.module.css";
 
 type Row = {
@@ -43,7 +43,15 @@ export function CaptureForm({
   const [rows, setRows] = useState<Row[]>([]);
   const shown = useMemo(
     () =>
-      pages
+      [
+        ...pages,
+        // Each TV screen on its own (the screen list is client code: from the server page it
+        // would pull every screen's component into this page's first load).
+        ...SCENES.map((x) => ({
+          path: `/tv?kiosk=1&scene=${x.id}&secs=600`,
+          label: `TV screen: ${x.name}`,
+        })),
+      ]
         .filter(
           (p) =>
             !find ||
@@ -56,14 +64,10 @@ export function CaptureForm({
   // My captures, refreshed every five seconds while any is still being made.
   useEffect(() => {
     let live = true;
-    const sb = supabaseBrowser();
     const pull = () =>
-      sb
-        .from("page_captures")
-        .select("id,path,kind,status,url,error,created_at")
-        .order("created_at", { ascending: false })
-        .limit(20)
-        .then(({ data }) => live && data && setRows(data as Row[]));
+      myCaptures()
+        .then((data) => live && setRows(data as Row[]))
+        .catch(() => {});
     pull();
     const t = setInterval(pull, 5000);
     return () => {

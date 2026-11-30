@@ -6,7 +6,7 @@ import { Download, Share2 } from "lucide-react";
 import type { Map as MapboxMap } from "mapbox-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { Colors } from "@/lib/colors/pick";
-import { viewFor, type MapView } from "@/lib/map/settings";
+import type { MapView } from "@/lib/map/settings";
 import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
 import type { StyleId, StyleOpts } from "./styles/types";
@@ -150,16 +150,14 @@ export function WeatherMap({
     let t3d = false;
     let o: StyleOpts = {};
     // The owner's view for this page (Admin → Maps): 3D, globe, and where the camera opens.
-    const v = viewProp ?? viewFor(cfg.settings, page);
-    const globeOn = !low && !!v.globe;
-    const cam = (globeOn ? v.globeCamera : v.camera) ?? null;
-    const center = cam?.center ?? init.current.center;
-    // Globe View without a saved camera opens far enough out to look like a globe.
-    const zoom =
-      cam?.zoom ??
-      (globeOn ? Math.min(init.current.zoom, 2) : init.current.zoom);
-    const pitch = cam?.pitch ?? 0;
-    const bearing = cam?.bearing ?? 0;
+    // Read once the runtime has loaded (below), before either map starts.
+    let v: MapView = {};
+    let globeOn = false;
+    let cam: MapView["camera"] | null = null;
+    let center = init.current.center;
+    let zoom = init.current.zoom;
+    let pitch = 0;
+    let bearing = 0;
 
     const ready = (m: AnyMap, p: MapProvider) => {
       if (disposed) return;
@@ -269,6 +267,16 @@ export function WeatherMap({
 
     (async () => {
       const R = (rt.current ??= await import("./runtime"));
+      v = viewProp ?? R.viewFor(cfg.settings, page);
+      globeOn = !low && !!v.globe;
+      cam = (globeOn ? v.globeCamera : v.camera) ?? null;
+      center = cam?.center ?? init.current.center;
+      // Globe View without a saved camera opens far enough out to look like a globe.
+      zoom =
+        cam?.zoom ??
+        (globeOn ? Math.min(init.current.zoom, 2) : init.current.zoom);
+      pitch = cam?.pitch ?? 0;
+      bearing = cam?.bearing ?? 0;
       first = R.firstStyle(page, forced, cfg.settings);
       t3d =
         !low && first !== "classic" && (v.terrain ?? R.terrainByDefault(first));

@@ -53,3 +53,14 @@ export async function queueCapture(
       : "Queued. It starts within five minutes and takes about a minute.",
   };
 }
+
+/** This admin's newest captures (the form refreshes them while any is being made). */
+export async function myCaptures() {
+  const { supabase } = await requireAdmin("capture");
+  const { data } = await supabase
+    .from("page_captures")
+    .select("id,path,kind,status,url,error,created_at")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return data ?? [];
+}

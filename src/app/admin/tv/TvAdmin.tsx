@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import { Button } from "@/components/ui/Button";
-import { supabaseBrowser } from "@/lib/supabase/browser";
 import { COLOR as WARN_COLOR } from "@/lib/warnings/style";
 import {
   TRANSITIONS,
@@ -24,7 +23,7 @@ import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
 import { WIDGETS } from "@/features/tv/widgets";
 import { Rich } from "@/features/tv/Ticker";
 import { prepareLogo } from "./logo";
-import { saveTv } from "./actions";
+import { saveTv, uploadLogo } from "./actions";
 import s from "./TvAdmin.module.css";
 
 const TABS = [
@@ -264,18 +263,19 @@ function Partners({
     if (!prep) return;
     setBusy(true);
     setMsg("");
-    const path = `logos/${Date.now()}-${uid()}.${prep.type === "image/webp" ? "webp" : "png"}`;
-    const sb = supabaseBrowser();
-    const { error } = await sb.storage.from("tv").upload(path, prep.blob, {
-      contentType: prep.type,
-      cacheControl: "31536000",
-    });
+    const fd = new FormData();
+    fd.set(
+      "file",
+      prep.blob,
+      prep.type === "image/webp" ? "logo.webp" : "logo.png",
+    );
+    const res = await uploadLogo(fd).catch(() => ({
+      error: "Upload failed. Check your connection, then try again.",
+      src: undefined,
+    }));
     setBusy(false);
-    if (error)
-      return setMsg(
-        "Upload failed. Check you're signed in as an admin, then try again.",
-      );
-    const src = sb.storage.from("tv").getPublicUrl(path).data.publicUrl;
+    if (!res.src) return setMsg(res.error ?? "Upload failed. Try again.");
+    const src = res.src;
     setItems([
       ...items,
       {

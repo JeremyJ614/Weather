@@ -33,3 +33,21 @@ export async function saveTv(
   revalidatePath("/");
   return { ok: "Saved. The TV picks it up on its next load." };
 }
+
+/** Stores a partner logo (already resized in the browser) in the public "tv" bucket. */
+export async function uploadLogo(
+  fd: FormData,
+): Promise<{ src?: string; error?: string }> {
+  const { supabase } = await requireAdmin("tv");
+  const file = fd.get("file");
+  if (!(file instanceof Blob) || file.size > 1_000_000)
+    return { error: "That logo is too big. Try a smaller image." };
+  const type = file.type === "image/webp" ? "image/webp" : "image/png";
+  const path = `logos/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${type === "image/webp" ? "webp" : "png"}`;
+  const { error } = await supabase.storage.from("tv").upload(path, file, {
+    contentType: type,
+    cacheControl: "31536000",
+  });
+  if (error) return { error: "Upload failed. Try again." };
+  return { src: supabase.storage.from("tv").getPublicUrl(path).data.publicUrl };
+}

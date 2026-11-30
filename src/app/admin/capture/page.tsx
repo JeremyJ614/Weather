@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { ALL_PAGES } from "@/lib/nav/registry";
-import { SCENES } from "@/features/tv/scenes";
 import { CaptureForm } from "./CaptureForm";
 
 export const metadata: Metadata = {
@@ -19,10 +18,6 @@ export default async function CaptureAdmin({
   const pages = [
     { path: "/", label: "Homepage" },
     { path: "/tv?kiosk=1", label: "Weather Center TV (rotation)" },
-    ...SCENES.map((s) => ({
-      path: `/tv?kiosk=1&scene=${s.id}&secs=600`,
-      label: `TV screen: ${s.name}`,
-    })),
     ...ALL_PAGES.map((p) => ({ path: `/${p.slug}`, label: p.label })),
   ];
   return (
