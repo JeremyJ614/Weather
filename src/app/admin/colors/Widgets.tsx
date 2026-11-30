@@ -52,7 +52,6 @@ function basemap(style: StyleId, center: [number, number], zoom: number): W {
         className="h-64"
         style={style}
         colors={colors}
-        picker={false}
         actions={false}
         page="admin-preview"
       />

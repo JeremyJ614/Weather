@@ -1,0 +1,19 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tab {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tab[aria-selected="true"] {
+  color: var(--accent);
+  border-color: var(--lit-line);
+  box-shadow: var(--glow);
+}

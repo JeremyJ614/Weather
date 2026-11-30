@@ -2,21 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import { Download, Share2 } from "lucide-react";
 import type { Map as MapboxMap } from "mapbox-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { Colors } from "@/lib/colors/pick";
+import { viewFor, type MapView } from "@/lib/map/settings";
 import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
 import type { StyleId, StyleOpts } from "./styles/types";
 import type { Basemap } from "./basemap";
 
 type Runtime = typeof import("./runtime");
-const StylePicker = dynamic(
-  () => import("./StylePicker").then((m) => m.StylePicker),
-  { ssr: false },
-);
 
 export type AnyMap = MapboxMap | MaplibreMap;
 /** Swap the basemap, turn 3D terrain or the globe view on and off (TV, admin view editor). */
@@ -53,12 +49,12 @@ type Props = {
   page?: string;
   /** Forces a basemap (previews, Satellite Studio). */
   style?: StyleId;
-  /** The style menu (on unless a page turns it off). */
-  picker?: boolean;
   /** Color overrides on top of the saved ones (the color editor's live preview). */
   colors?: Colors;
   /** "maplibre" skips Mapbox (free tiles, no map load spent): homepage TV. */
   prefer?: MapProvider;
+  /** Opens with this view instead of the page's saved one (Admin → Maps view editor). */
+  view?: MapView;
 };
 
 /**
@@ -78,9 +74,9 @@ export function WeatherMap({
   card,
   page: pageProp,
   style: forced,
-  picker = true,
   colors: extra,
   prefer,
+  view: viewProp,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -94,8 +90,6 @@ export function WeatherMap({
   const [failed, setFailed] = useState(false);
   const [style, setStyle] = useState<StyleId | null>(null);
   const [terrain, setTerrainOn] = useState(false);
-  const [globe, setGlobeOn] = useState(false);
-  const [readable, setReadable] = useState(true);
   const live = useRef<AnyMap | null>(null);
   const base = useRef<Basemap | null>(null);
   const rt = useRef<Runtime | null>(null);
@@ -122,10 +116,19 @@ export function WeatherMap({
     }
   };
   // The first values are used to create the map; later changes are the page's to apply.
-  const init = useRef({ center, zoom, onReady, forced, page, extra, prefer });
+  const init = useRef({
+    center,
+    zoom,
+    onReady,
+    forced,
+    page,
+    extra,
+    prefer,
+    viewProp,
+  });
   const opts = (s: StyleId, t = terrain): StyleOpts => ({
     terrain: t,
-    readable,
+    readable: true,
     accent: readMapConfig().settings.accent[s]
       ? rt.current?.themeAccent()
       : undefined,
@@ -137,7 +140,7 @@ export function WeatherMap({
     if (!el) return;
     let map: AnyMap | null = null;
     let disposed = false;
-    const { center, zoom, onReady, forced, page, extra, prefer } = init.current;
+    const { onReady, forced, page, extra, prefer, viewProp } = init.current;
     const low = document.documentElement.dataset.tier === "low";
     const params = new URLSearchParams(location.search);
     const cfg = readMapConfig();
@@ -146,13 +149,25 @@ export function WeatherMap({
     let first: StyleId = "vip-gold";
     let t3d = false;
     let o: StyleOpts = {};
+    // The owner's view for this page (Admin → Maps): 3D, globe, and where the camera opens.
+    const v = viewProp ?? viewFor(cfg.settings, page);
+    const globeOn = !low && !!v.globe;
+    const cam = (globeOn ? v.globeCamera : v.camera) ?? null;
+    const center = cam?.center ?? init.current.center;
+    // Globe View without a saved camera opens far enough out to look like a globe.
+    const zoom =
+      cam?.zoom ??
+      (globeOn ? Math.min(init.current.zoom, 2) : init.current.zoom);
+    const pitch = cam?.pitch ?? 0;
+    const bearing = cam?.bearing ?? 0;
 
     const ready = (m: AnyMap, p: MapProvider) => {
       if (disposed) return;
       live.current = m;
       const R = rt.current!;
       base.current = R.startBasemap(m, first);
-      if (t3d) R.setTerrain(m, true, first);
+      if (t3d) R.setTerrain(m, true, first, cam ? pitch : undefined);
+      if (globeOn && p === "maplibre") R.setGlobe(m, p, true);
       setProvider(p);
       setStyle(first);
       setTerrainOn(t3d);
@@ -199,6 +214,8 @@ export function WeatherMap({
         style: rt.current!.buildStyle("maplibre", first, colors, o) as never,
         center,
         zoom,
+        pitch,
+        bearing,
         maxPitch: 80,
         fadeDuration: low ? 0 : 300,
         attributionControl: { compact: true },
@@ -227,7 +244,9 @@ export function WeatherMap({
         style: rt.current!.buildStyle("mapbox", first, colors, o) as never,
         center,
         zoom,
-        projection: "mercator",
+        pitch,
+        bearing,
+        projection: globeOn ? "globe" : "mercator",
         maxPitch: 80,
         antialias: !low,
         fadeDuration: low ? 0 : 300,
@@ -251,7 +270,8 @@ export function WeatherMap({
     (async () => {
       const R = (rt.current ??= await import("./runtime"));
       first = R.firstStyle(page, forced, cfg.settings);
-      t3d = !low && R.terrainByDefault(first);
+      t3d =
+        !low && first !== "classic" && (v.terrain ?? R.terrainByDefault(first));
       o = {
         terrain: t3d,
         readable: true,
@@ -326,58 +346,6 @@ export function WeatherMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [forced, provider]);
 
-  const pickStyle = (next: StyleId) => {
-    const m = live.current,
-      b = base.current;
-    const R = rt.current;
-    if (!m || !b || !R || !provider || next === b.style) return;
-    const low = document.documentElement.dataset.tier === "low";
-    const t3d =
-      !low && (terrain || R.terrainByDefault(next)) && next !== "classic";
-    R.swapBasemap(m, b, provider, next, colorsNow(), opts(next, t3d), () => {
-      R.setTerrain(m, t3d, next);
-      if (globe) R.setGlobe(m, provider, true);
-    });
-    setStyle(next);
-    setTerrainOn(t3d);
-    R.rememberStyle(page, next);
-  };
-  const toggleTerrain = (on: boolean) => {
-    const m = live.current,
-      b = base.current;
-    if (!m || !b || !rt.current) return;
-    rt.current.setTerrain(m, on, b.style);
-    setTerrainOn(on);
-  };
-  const toggleGlobe = (on: boolean) => {
-    if (!live.current || !provider || !rt.current) return;
-    rt.current.setGlobe(live.current, provider, on);
-    setGlobeOn(on);
-  };
-  const toggleReadable = (on: boolean) => {
-    const m = live.current as unknown as {
-      setPaintProperty: (l: string, k: string, v: number) => void;
-    } | null;
-    if (!m) return;
-    const paint = on
-      ? {
-          "raster-brightness-max": 0.5,
-          "raster-saturation": -0.6,
-          "raster-contrast": 0.1,
-        }
-      : {
-          "raster-brightness-max": 1,
-          "raster-saturation": 0,
-          "raster-contrast": 0,
-        };
-    for (const [k, v] of Object.entries(paint))
-      m.setPaintProperty("goes", k, v);
-    setReadable(on);
-  };
-  const low =
-    typeof document !== "undefined" &&
-    document.documentElement.dataset.tier === "low";
-
   return (
     <div
       className={`relative overflow-hidden rounded-2xl border border-line bg-surface ${className}`}
@@ -409,18 +377,6 @@ export function WeatherMap({
             </button>
           ))}
         </div>
-      )}
-      {picker && provider && style && !forced && (
-        <StylePicker
-          style={style}
-          onStyle={pickStyle}
-          terrain={terrain}
-          onTerrain={low || style === "classic" ? undefined : toggleTerrain}
-          globe={globe}
-          onGlobe={low ? undefined : toggleGlobe}
-          readable={readable}
-          onReadable={toggleReadable}
-        />
       )}
       {failed && (
         <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted">

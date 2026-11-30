@@ -398,7 +398,6 @@ export function Tv({ settings, mode = "full" }: Props) {
                 label="Weather Center TV map"
                 className={s.map}
                 style="vip-gold"
-                picker={false}
                 actions={false}
                 page="tv"
                 prefer={mode === "embed" ? "maplibre" : undefined}

@@ -57,7 +57,6 @@ export function MapsForm({ settings }: { settings: MapSettings }) {
           label={`${STYLE_META[def].label} preview`}
           className="h-64"
           style={def}
-          picker={false}
           actions={false}
           page="admin-preview"
         />
