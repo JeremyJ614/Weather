@@ -49,7 +49,7 @@ function rowsOf(cfg: TvSettings): SceneSetting[] {
     ...saved,
     ...SCENES.filter((d) => !have.has(d.id)).map((d) => ({
       id: d.id,
-      on: true,
+      on: !d.off,
       secs: d.secs,
     })),
   ];

@@ -11,7 +11,9 @@ function round(g: Geometry): Geometry {
       : Array.isArray(c)
         ? c.map(r)
         : c;
-  return g.coordinates === undefined ? g : { ...g, coordinates: r(g.coordinates) };
+  return g.coordinates === undefined
+    ? g
+    : { ...g, coordinates: r(g.coordinates) };
 }
 
 /**
@@ -37,16 +39,27 @@ export async function GET(req: Request) {
       }))
       .filter((p): p is { c: string; r: number; g: Geometry } => !!p.c && !!p.g)
       .sort((a, b) => a.r - b.r)
-      .map((p) => ({ type: "Feature", properties: { fill: p.c, i: p.r }, geometry: round(p.g) }));
+      .map((p) => ({
+        type: "Feature",
+        properties: { fill: p.c, i: p.r },
+        geometry: round(p.g),
+      }));
     return Response.json(
       {
         title: product.title,
         legend: legendFor(product.kind, colors),
         data: { type: "FeatureCollection", features },
       },
-      { headers: { "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600" } },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
+        },
+      },
     );
   } catch {
-    return Response.json({ error: "NOAA's map service isn't answering right now." }, { status: 502 });
+    return Response.json(
+      { error: "NOAA's map service isn't answering right now." },
+      { status: 502 },
+    );
   }
 }

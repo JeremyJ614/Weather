@@ -82,6 +82,26 @@ const CPC_SCENES: SceneDef[] = (
   ),
 );
 
+const ENGINE_LIST: [string, string][] = [
+  ["stp", "Significant Tornado"],
+  ["scp", "Supercell Composite"],
+  ["llj", "Nocturnal Low-Level Jet"],
+  ["sunset", "Sunset & Sunrise"],
+  ["rainbow", "Rainbow Chance (+60 min)"],
+  ["deer:0", "Deer Activity, Day 1"],
+  ["deer:1", "Deer Activity, Day 2"],
+  ["fish:0", "Fishing Bite, Day 1"],
+  ["dcp", "Derecho Composite"],
+  ["ltg", "Lightning Surge"],
+  ["nst", "Non-Supercell Tornado"],
+  ["bound", "Boundary Collisions"],
+  ["blizz", "Blizzard"],
+  ["first", "First Storms"],
+  ["rwrap", "Rain-Wrap"],
+  ["tctor", "Hurricane Tornadoes"],
+  ["pyro", "PyroCb"],
+];
+
 export const SCENES: SceneDef[] = [
   {
     id: "radar",
@@ -308,6 +328,30 @@ export const SCENES: SceneDef[] = [
     opt: { band: "ir" },
     load: () => import("./Satellite"),
   },
+  {
+    id: "engines",
+    group: "Weather Engines",
+    name: "Weather Engines (cycling)",
+    kick: "Weather Engines",
+    title: "Weather Engines",
+    sub: "Our engines, one after another",
+    secs: 32,
+    map: "full",
+    opt: { e: "stp,scp,llj,sunset,rainbow,deer:0,deer:1,fish:0" },
+    load: () => import("./Engines"),
+  },
+  ...ENGINE_LIST.map(([key, name]): SceneDef => ({
+    id: `engine-${key.replace(":", "-d")}`,
+    group: "Weather Engines",
+    name,
+    kick: "Weather Engines",
+    title: name,
+    secs: 12,
+    map: "full",
+    off: true,
+    opt: { e: key },
+    load: () => import("./Engines"),
+  })),
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */

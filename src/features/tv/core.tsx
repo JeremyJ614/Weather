@@ -91,6 +91,8 @@ export type SceneDef = {
   map: "full" | "top" | "bottom" | "none";
   /** Off on low-tier devices (3D, globes). */
   heavy?: boolean;
+  /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */
+  off?: boolean;
   /** Built-in options this screen reads (the admin can override them). */
   opt?: Record<string, string | number | boolean>;
   /** Scene options the admin can set (shown in Admin → Weather Center TV). */
@@ -311,6 +313,13 @@ export function bboxCenter(g: {
   };
   walk(g.coordinates);
   return Number.isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
+}
+
+/** The owner's color overrides (Map & data colors), shared by every screen. */
+export function useColors() {
+  return (
+    useFeed<Record<string, string>>("/api/tv/colors", 3_600_000).data ?? {}
+  );
 }
 
 /** Time ago in words for "Updated N min ago". */
