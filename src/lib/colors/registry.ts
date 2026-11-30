@@ -66,6 +66,7 @@ import {
   WATCH,
 } from "@/lib/tropical/style";
 import { KIND_TITLE, PROB_STEPS, SPC_PALETTES, type Kind } from "./spc";
+import { MAP_GROUPS } from "@/features/map/styles/palette";
 
 export type Entry = { key: string; label: string; def: string };
 export type Group = {
@@ -866,6 +867,7 @@ export const GROUPS: Group[] = [
       def: x.color,
     })),
   },
+  ...MAP_GROUPS,
 ];
 
 export const ALL_KEYS = new Set(

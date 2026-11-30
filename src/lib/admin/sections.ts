@@ -318,6 +318,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     phase: "33",
     href: "/admin/colors",
   },
+  {
+    id: "maps",
+    group: "look",
+    desc: "The app's default map, a map per page, and which maps follow the theme accent",
+    label: "Maps",
+    icon: "Map",
+    phase: "Fix list 43",
+    href: "/admin/maps",
+  },
 ];
 
 export const sectionIds = new Set(
