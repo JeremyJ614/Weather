@@ -327,6 +327,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     phase: "Fix list 43",
     href: "/admin/maps",
   },
+  {
+    id: "globes",
+    perm: "maps",
+    group: "look",
+    desc: "Which globe shows on Earth Watch, Weather Patterns and the homepage",
+    label: "Globes",
+    icon: "Globe",
+    phase: "Fix list 43",
+    href: "/admin/globes",
+  },
 ];
 
 export const sectionIds = new Set(

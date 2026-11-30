@@ -67,6 +67,7 @@ import {
 } from "@/lib/tropical/style";
 import { KIND_TITLE, PROB_STEPS, SPC_PALETTES, type Kind } from "./spc";
 import { MAP_GROUPS } from "@/features/map/styles/palette";
+import { PULSE } from "@/lib/map/globes";
 
 export type Entry = { key: string; label: string; def: string };
 export type Group = {
@@ -868,6 +869,16 @@ export const GROUPS: Group[] = [
     })),
   },
   ...MAP_GROUPS,
+  {
+    id: "globe-pulse",
+    label: "Globe · Planet Pulse",
+    note: "One pulse color per hazard type on the Planet Pulse globe.",
+    entries: PULSE.map((p) => ({
+      key: `globe:pulse:${p.k}`,
+      label: p.label,
+      def: p.def,
+    })),
+  },
 ];
 
 export const ALL_KEYS = new Set(

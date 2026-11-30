@@ -1,6 +1,7 @@
 import { TodayCard } from "@/features/weather/TodayCard";
 import { WeatherClock } from "@/features/home/WeatherClock";
 import { Panorama } from "@/features/map/Panorama";
+import { GlobeSlot } from "@/features/globe/GlobeSlot";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { getSiteDefaults } from "@/lib/settings";
 import { WeatherNews } from "@/features/news/WeatherNews";
@@ -42,6 +43,7 @@ export default async function Home() {
           <TodayCard />
         )}
         <Panorama />
+        <GlobeSlot slot="homepage" />
         <HomeTabs
           label="News"
           tabs={[
