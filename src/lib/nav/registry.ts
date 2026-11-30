@@ -93,6 +93,7 @@ export const MAIN_NAV: NavGroup[] = [
     icon: "Radar",
     pages: [
       p("radar-model-runs", "Radar & Model Runs", "Radar", "45"),
+      p("satellite-studio", "Satellite Studio", "Satellite", "Fix list 43"),
       p("earth-watch", "Earth Watch", "Globe", "B10"),
       p("river-flood-gauges", "River & Flood Gauges", "Droplets", "46"),
       p("3d-soundings", "3D Soundings", "Box", "47"),

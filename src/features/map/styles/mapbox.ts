@@ -1,6 +1,8 @@
 import type { Colors } from "@/lib/colors/pick";
 import { DOT_M, HYPSO_M, mapColor, rgba } from "./palette";
 import { dotLayers, dotSources } from "./dots";
+import { goesPaint } from "@/lib/sat/bands";
+export { goesPaint };
 import {
   DATA_ANCHOR,
   TERRAIN_SOURCE,
@@ -572,19 +574,3 @@ export function mapboxStyle(
     fog,
   };
 }
-
-/** GOES raster paint; "Readable" dims and desaturates the clouds (both libraries share it). */
-export const goesPaint = (readable: boolean) =>
-  readable
-    ? {
-        "raster-brightness-max": 0.5,
-        "raster-saturation": -0.6,
-        "raster-contrast": 0.1,
-        "raster-fade-duration": 0,
-      }
-    : {
-        "raster-brightness-max": 1,
-        "raster-saturation": 0,
-        "raster-contrast": 0,
-        "raster-fade-duration": 0,
-      };

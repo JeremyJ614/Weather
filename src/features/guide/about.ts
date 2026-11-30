@@ -48,6 +48,8 @@ export const ABOUT: Record<string, string> = {
     "Every surveyed tornado and storm report by year or window, on the map and in numbers, plus the Tornado Database tab: has a tornado ever hit your town? Every path in every county since 1950.",
   "radar-model-runs":
     "Live radar and HRRR, GFS and REFS maps drawn from NOAA's data, plus a side-by-side model comparison.",
+  "satellite-studio":
+    "Live GOES-19 satellite in six views with a two-hour loop, radar and risk on top, and every band explained.",
   "river-flood-gauges":
     "River gauges with their forecast crests and flood stages.",
   "3d-soundings":

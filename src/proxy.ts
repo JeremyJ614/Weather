@@ -37,7 +37,16 @@ export async function proxy(request: NextRequest) {
   const { data: claims } = await supabase.auth.getClaims();
   const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   const path = request.nextUrl.pathname;
-  if (!user && !GUEST_PATHS.test(path) && request.method === "GET") {
+  // Local testing only: `next dev` with SSWX_DEV_OPEN=1 lets a signed-out browser see members'
+  // pages (a production build is never "development", so this can't open the live site).
+  const devOpen =
+    process.env.NODE_ENV === "development" && process.env.SSWX_DEV_OPEN === "1";
+  if (
+    !user &&
+    !devOpen &&
+    !GUEST_PATHS.test(path) &&
+    request.method === "GET"
+  ) {
     const to = request.nextUrl.clone();
     to.pathname = "/";
     to.search = `?join=${encodeURIComponent(path)}`;
