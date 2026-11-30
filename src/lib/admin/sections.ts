@@ -328,6 +328,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/tv",
   },
   {
+    id: "stormscope",
+    group: "content",
+    desc: "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",
+    label: "StormScope scans",
+    icon: "Box",
+    phase: "Fix list 44",
+    href: "/admin/stormscope",
+  },
+  {
     id: "capture",
     group: "content",
     desc: "Any page or TV screen as a picture, GIF or video, to download or share",

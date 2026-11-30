@@ -1,7 +1,7 @@
 /**
- * GET /api/stormscope/live → { volumes } the newest StormScope builds on the scope-live branch
- * (.github/workflows/stormscope.yml), each with the base URL its files load from. Empty until
- * the first tornado warning (or owner lab build) after the pipeline went live.
+ * GET /api/stormscope/live → { volumes } the StormScope builds on the scope-live branch
+ * (.github/workflows/stormscope.yml): scans kept in History (`keep`) and the newest others, each
+ * with the base URL its files load from.
  */
 const RAW = "https://raw.githubusercontent.com/JeremyJ614/Weather/scope-live";
 
@@ -11,6 +11,10 @@ type Vol = {
   time: string;
   name: string;
   mode: string;
+  /** Kept in History from Admin → StormScope scans. */
+  keep?: boolean;
+  /** The couplet's ΔV (m/s), when the builder found one. */
+  dv?: number;
 };
 
 export async function GET() {
