@@ -76,6 +76,10 @@ Secrets are server-only env vars (names: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `S
 ## 7. Engines
 At launch: ProbTor, ProbHail, Nocturnal LLJ, Wildfire/PyroCb, Radar Blind Spot, Landspout/Waterspout, Rotation Track Persistence, Snow Squall, Landfalling Hurricane Tornado Risk. Post-launch engines are built in the private Engine Preview first. Access per engine is set in the admin panel.
 
+## 7b. Fix lists #42 + #43
+
+Build spec and phase order (F1–F19): `docs/13-FIX-LIST-43-SPEC.md`. Prototypes: `docs/prototypes/fix43/`.
+
 ## 8. Post-launch (on the plan, not on menus)
 Personal Warnings & Alerts, Affected Communities Outlook, FairWeather Tracking, Raffles, Virtual Store, Services, Partnerships, Non-Profit Campaigns, Members Suite (Forum, Active Roster, 2026 Storm Chases, New Members Onboarding), App Store and Google Play listings, post-launch engines. Notes for later: Google AlphaEarth satellite embeddings and Earth Engine datasets (damage, burn scars, drought, flooded land; commercial use needs an Earth Engine license); WeatherNext live data and Flood Hub API if the owner later requests access.
 
@@ -84,6 +88,7 @@ Personal Warnings & Alerts, Affected Communities Outlook, FairWeather Tracking, 
 - Pricing setup (before the signup phase).
 - Disaster Response starting organizations (at that phase).
 - Approval of any SSWXCon formula changes.
+- Fix list #43 keys (see `docs/13-FIX-LIST-43-SPEC.md` §0.2): `GEMINI_NOWCAST_KEY` (new Gemini key), `PIRATE_WEATHER_KEY`, `GITHUB_DISPATCH_TOKEN` (fine-grained, Actions read/write on this repo). `OPENROUTER_API_KEY` comes from the account details file.
 
 ## 10. Bug & glitch log
 | # | Where | Bug | Fix |

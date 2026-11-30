@@ -1,0 +1,42 @@
+{
+ "shape": [
+  39,
+  325,
+  375
+ ],
+ "bbox": [
+  -92.5,
+  30.5,
+  -85.0,
+  37.0
+ ],
+ "dz_km": 0.5,
+ "km": [
+  694,
+  721,
+  20
+ ],
+ "atlas": {
+  "cols": 8,
+  "rows": 5
+ },
+ "frames": [
+  {
+   "time": "2025-03-15 21:00Z",
+   "file": "MRMS MergedReflectivityQC, 33 heights",
+   "fields": {
+    "reflectivity": {
+     "file": "mrms_refl.png",
+     "lo": -10.0,
+     "hi": 75.0,
+     "units": "dBZ"
+    }
+   }
+  }
+ ],
+ "method": "NOAA MRMS 3D mosaic (all radars merged by NOAA), 0.02 deg, resampled to 0.5 km heights",
+ "origin": [
+  33.75,
+  -88.75
+ ]
+}

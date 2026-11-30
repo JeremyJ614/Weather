@@ -1,0 +1,130 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="mb/mapbox-gl.css">
+<style>
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}
+.m{position:absolute}#main{inset:0}#ak{left:22px;bottom:20px;width:404px;height:262px}#hi{left:428px;bottom:30px;width:210px;height:128px}
+.mapboxgl-ctrl-logo{display:none!important}
+.m.boxed{background:var(--bg);border-radius:14px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
+</style></head>
+<body><div id="main" class="m"></div><div id="ak" class="m"></div><div id="hi" class="m"></div>
+<script src="mb/mapbox-gl.js"></script>
+<script>
+// Weather Center map designs. Each takes a Weather Center theme's tokens (bg, surface2, accent):
+// dark surfaces, the accent as outline and glow, never a fill. Rendered with Mapbox GL JS (the app's mapbox-gl 3.32).
+const q = new URLSearchParams(location.search);
+const sid = q.get("style") || "signature", layer = q.get("layer") || "base";
+const O = location.origin + "/";
+mapboxgl.accessToken = window.__TOKEN;
+const T = {
+  signature: { theme: "VIP Gold", bg: "#0b0c14", land: "#171924", accent: "#d9b76f" },
+  contour:   { theme: "Twilight Silver", bg: "#0d0e12", land: "#1b1d24", accent: "#9aa8ff" },
+  relief:    { theme: "Storm Cell", bg: "#0b0d10", land: "#181b21", accent: "#2ee6ff" },
+  dots:      { theme: "Pastel Nebula", bg: "#11121a", land: "#14151e", accent: "#c3b5ff" },
+  lights:    { theme: "Midnight Ink", bg: "#07070c", land: "#121220", accent: "#cbbcff" },
+}[sid];
+const rgba = (hex, a) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+document.documentElement.style.setProperty("--bg", T.bg); document.documentElement.style.setProperty("--accent", T.accent);
+const REG = { main: [-135, 15, -55, 56], ak: [-180, 50, -128, 73], hi: [-162, 17, -153, 24] };
+const corners = (b) => [[b[0], b[3]], [b[2], b[3]], [b[2], b[1]], [b[0], b[1]]];
+const CITIES = [["Seattle",-122.33,47.61],["San Francisco",-122.42,37.77],["Los Angeles",-118.24,34.05],["Las Vegas",-115.14,36.17],["Phoenix",-112.07,33.45],["Salt Lake City",-111.89,40.76],["Denver",-104.99,39.74],["Dallas",-96.8,32.78],["Houston",-95.37,29.76],["Oklahoma City",-97.52,35.47],["Kansas City",-94.58,39.1],["Minneapolis",-93.27,44.98],["Chicago",-87.63,41.88],["Columbus",-83.0,39.96],["Nashville",-86.78,36.16],["Atlanta",-84.39,33.75],["New Orleans",-90.07,29.95],["Miami",-80.19,25.76],["Washington",-77.04,38.9],["New York",-74.0,40.71],["Boston",-71.06,42.36],["Billings",-108.5,45.78],["Anchorage",-149.9,61.22],["Fairbanks",-147.72,64.84],["Honolulu",-157.86,21.31],["Hilo",-155.09,19.72]];
+const TOWNS3D = [["Gunnison",-106.925,38.545],["Crested Butte",-106.988,38.870],["Almont",-106.846,38.664],["Taylor Park",-106.6,38.82]];
+const fc = (rows) => ({ type: "FeatureCollection", features: rows.map(([n, x, y]) => ({ type: "Feature", properties: { n }, geometry: { type: "Point", coordinates: [x, y] } })) });
+const is3d = layer === "3d", isGlobe = layer === "globe", single = is3d || isGlobe;
+const hasBase = layer === "base" || single, hasTop = layer === "top" || single;
+
+function style(region) {
+  const src = {
+    nation: { type: "geojson", data: O + "geo/us_nation.geojson" },
+    states: { type: "geojson", data: O + "geo/us_states.geojson" },
+    mb: { type: "vector", url: "mapbox://mapbox.mapbox-streets-v8,mapbox.country-boundaries-v1,mapbox.mapbox-terrain-v2" },
+    dem: { type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: is3d ? 512 : 256, maxzoom: 14 },
+    cities: { type: "geojson", data: fc(is3d ? TOWNS3D : CITIES) },
+  };
+  const L = [];
+  const notUS = ["all", ["match", ["get", "worldview"], ["all", "US"], true, false], ["!=", ["get", "iso_3166_1"], "US"]];
+  if (hasBase) {
+    L.push({ id: "bg", type: "background", paint: { "background-color": T.bg } });
+    if (sid !== "signature") L.push({ id: "neighbors", type: "fill", source: "mb", "source-layer": "country_boundaries", filter: notUS, paint: { "fill-color": T.land, "fill-opacity": sid === "dots" ? 0.35 : 0.5 } });
+    if (sid !== "dots" || is3d) L.push({ id: "land", type: "fill", source: is3d ? "mb" : "nation", ...(is3d ? { "source-layer": "country_boundaries" } : {}), paint: { "fill-color": T.land } });
+    if (is3d) { src.elev = { type: "raster", tiles: [O + "dem/{z}/{x}/{y}.png"], tileSize: 256, maxzoom: 11 };
+      L.push({ id: "hypso3d", type: "raster", source: "elev", paint: { "raster-color": ["interpolate", ["linear"], ["raster-value"], 2200, rgba(T.accent, 0.05), 2700, rgba(T.accent, 0.16), 3300, "rgba(225,230,255,0.42)", 4000, "rgba(255,255,255,0.75)"], "raster-color-mix": [255 * 256, 255, 255 / 256, -32768], "raster-color-range": [2200, 4000], "raster-resampling": "linear" } }); }
+    if (sid === "relief" || is3d) {
+      const hi = is3d ? "rgba(235,240,255,0.55)" : sid === "relief" ? rgba(T.accent, 0.36) : rgba(T.accent, 0.22);
+      L.push({ id: "relief-a", type: "hillshade", source: "dem", paint: { "hillshade-illumination-direction": 315, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": "rgba(0,0,0,0.88)", "hillshade-highlight-color": hi, "hillshade-accent-color": "rgba(0,0,0,0.25)", "hillshade-exaggeration": is3d ? 0.85 : 1 } });
+      L.push({ id: "relief-b", type: "hillshade", source: "dem", paint: { "hillshade-illumination-direction": 200, "hillshade-illumination-anchor": "map", "hillshade-shadow-color": "rgba(0,0,0,0.35)", "hillshade-highlight-color": "rgba(0,0,0,0)", "hillshade-accent-color": "rgba(0,0,0,0)", "hillshade-exaggeration": is3d ? 0.35 : 0.7 } });
+    }
+    if (sid === "lights") {
+      src.lights = { type: "raster", tiles: ["https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png"], tileSize: 256, maxzoom: 8 };
+      L.push({ id: "lights", type: "raster", source: "lights", paint: { "raster-color": ["interpolate", ["linear"], ["raster-value"], 0, "rgba(0,0,0,0)", 0.12, "rgba(0,0,0,0)", 0.25, rgba(T.accent, 0.35), 0.55, rgba(T.accent, 0.85), 0.9, "#ffffff"], "raster-color-mix": [0.3, 0.59, 0.11, 0], "raster-color-range": [0, 1], "raster-resampling": "linear" } });
+    }
+    if (sid !== "signature") L.push({ id: "mask-out", type: "fill", source: "mb", "source-layer": "country_boundaries", filter: notUS, paint: { "fill-color": T.bg, "fill-opacity": sid === "relief" || sid === "lights" ? 0.72 : 0 } });
+    if (sid === "contour" && !is3d) {
+      src.contours = { type: "geojson", data: O + "geo/contours.geojson" };
+      L.push({ id: "contours", type: "line", source: "contours", paint: { "line-color": T.accent, "line-opacity": ["case", ["==", ["get", "idx"], 1], 0.5, 0.17], "line-width": ["case", ["==", ["get", "idx"], 1], 1.1, 0.6] } });
+    }
+    if (is3d && (sid === "contour" || sid === "signature")) L.push({ id: "contours3d", type: "line", source: "mb", "source-layer": "contour", paint: { "line-color": T.accent, "line-opacity": ["case", ["==", ["get", "index"], 5], 0.55, 0.2], "line-width": ["case", ["==", ["get", "index"], 5], 1.4, 0.7] } });
+    if (sid === "dots" && !single) {
+      src.dots = { type: "geojson", data: O + "geo/" + (q.get("dots") || "dots") + ".geojson" };
+      L.push({ id: "dots", type: "circle", source: "dots", paint: { "circle-radius": Number(q.get("dr")) || (region === "main" ? 2.35 : region === "ak" ? 1.7 : 1.9), "circle-color": ["interpolate", ["linear"], ["get", "e"], 0, "#34364c", 400, "#4a4c6c", 1200, "#77739f", 2000, "#a89ad8", 2800, T.accent, 3600, "#ffffff"], "circle-opacity": 0.95 } });
+    }
+    if (is3d && sid === "dots") L.push({ id: "dots3d", type: "line", source: "mb", "source-layer": "contour", paint: { "line-color": T.accent, "line-opacity": 0.5, "line-width": 1.6, "line-dasharray": [0.1, 2.2] }, layout: { "line-cap": "round" } });
+    L.push({ id: "water", type: "fill", source: "mb", "source-layer": "water", paint: { "fill-color": T.bg } });
+    if (is3d) L.push({ id: "rivers", type: "line", source: "mb", "source-layer": "waterway", paint: { "line-color": rgba(T.accent, 0.55), "line-width": 1.6 } });
+  }
+  const ov = layer.startsWith("ov:") ? layer.slice(3) : isGlobe ? "radar_now" : null;
+  if (ov) {
+    const file = region === "main" ? ov : region + "_" + ov;
+    const ok = region === "main" || ["radar_now", "temp", "snow", "qpf", "cape", "gust"].includes(ov);
+    if (ok) { src.ov = { type: "image", url: O + "ov/" + file + ".png", coordinates: corners(REG[region]) }; L.push({ id: "ov", type: "raster", source: "ov", paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } }); }
+  }
+  if (layer.startsWith("sat:") && region === "main") { src.sat = { type: "image", url: O + "ov/sat_" + layer.slice(4) + ".png", coordinates: corners(REG.main) }; L.push({ id: "bg", type: "background", paint: { "background-color": "#020305" } }, { id: "sat", type: "raster", source: "sat", paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } }); }
+  const spc = layer.startsWith("spc:") ? layer.slice(4) : isGlobe ? "d2" : null;
+  if (spc && region === "main") {
+    src.spc = { type: "geojson", data: O + "data/spc_" + spc + ".geojson" };
+    const tst = ["==", ["get", "LABEL"], "TSTM"];
+    L.push({ id: "spc-fill", type: "fill", source: "spc", filter: ["!", tst], paint: { "fill-color": ["get", "fill"], "fill-opacity": 0.24 } });
+    L.push({ id: "spc-glow", type: "line", source: "spc", filter: ["!", tst], paint: { "line-color": ["get", "fill"], "line-width": 10, "line-blur": 8, "line-opacity": 0.65 } });
+    L.push({ id: "spc-line", type: "line", source: "spc", filter: ["!", tst], layout: { "line-join": "round" }, paint: { "line-color": ["get", "fill"], "line-width": 2.3 } });
+    L.push({ id: "spc-tstm", type: "line", source: "spc", filter: tst, layout: { "line-join": "round" }, paint: { "line-color": "#9be3a6", "line-width": 1.7, "line-dasharray": [3, 2.2], "line-opacity": 0.85 } });
+  }
+  if (layer === "mask") L.push({ id: "mask", type: "fill", source: "nation", paint: { "fill-color": "#ffffff", "fill-antialias": true } });
+  if (hasTop) {
+    L.push({ id: "states", type: "line", source: "states", layout: { "line-join": "round" }, paint: { "line-color": "rgba(255,255,255," + (sid === "dots" ? 0.14 : sid === "signature" ? 0.24 : 0.2) + ")", "line-width": is3d ? 1.6 : 1.2 } });
+    L.push({ id: "rim-glow", type: "line", source: "nation", paint: { "line-color": T.accent, "line-opacity": 0.22, "line-width": is3d ? 12 : 9, "line-blur": 5 } });
+    L.push({ id: "rim", type: "line", source: "nation", layout: { "line-join": "round" }, paint: { "line-color": T.accent, "line-opacity": 0.78, "line-width": 1.8 } });
+    if (sid !== "signature" && !isGlobe && region === "main" || is3d) {
+      L.push({ id: "dots-c", type: "circle", source: "cities", paint: { "circle-radius": is3d ? 4.5 : 3, "circle-color": "#ffffff", "circle-stroke-color": rgba(T.bg, 0.85), "circle-stroke-width": 1.5, ...(is3d ? { "circle-pitch-alignment": "viewport" } : {}) } });
+      L.push({ id: "labels", type: "symbol", source: "cities", layout: { "text-field": ["upcase", ["get", "n"]], "text-font": ["DIN Pro Bold", "Arial Unicode MS Bold"], "text-size": is3d ? 16 : 11.5, "text-letter-spacing": 0.2, "text-anchor": "top", "text-offset": [0, 0.55], "text-allow-overlap": true },
+        paint: { "text-color": "#ffffff", "text-halo-color": rgba(T.bg, 0.9), "text-halo-width": 1.8 } });
+    }
+  }
+  const st = { version: 8, glyphs: "mapbox://fonts/mapbox/{fontstack}/{range}.pbf", sources: src, layers: L };
+  if (single) st.fog = { color: T.bg, "high-color": rgba(T.accent, 0.25), "space-color": "#020205", "horizon-blend": isGlobe ? 0.05 : 0.14, "star-intensity": 0.3 };
+  return st;
+}
+const PROJ = {
+  main: { proj: { name: "albers", center: [-96, 37.5], parallels: [29.5, 45.5] }, center: [Number(q.get("mx") || -96.4), Number(q.get("my") || 38.25)], zoom: Number(q.get("mz") || 4.15) },
+  ak: { proj: { name: "albers", center: [-152, 50], parallels: [55, 65] }, center: [-150.6, 61.9], zoom: Number(q.get("az") || 2.3) },
+  hi: { proj: { name: "albers", center: [-157, 13], parallels: [8, 18] }, center: [-157.25, 20.45], zoom: Number(q.get("hz") || 4.45) },
+};
+window.__errs = []; window.__maps = [];
+let pending = 0;
+function make(id, region) {
+  const c = PROJ[region];
+  const opts = single
+    ? (is3d ? { center: [-106.93, 38.66], zoom: 10.35, pitch: 74, bearing: 12, projection: "mercator" } : { center: [-99, 39], zoom: 2.75, projection: "globe" })
+    : { center: c.center, zoom: c.zoom, projection: c.proj };
+  const map = new mapboxgl.Map({ container: id, style: style(region), ...opts, interactive: false, attributionControl: false, fadeDuration: 0, preserveDrawingBuffer: true, antialias: true, maxPitch: 85, renderWorldCopies: false });
+  map.on("error", (e) => window.__errs.push(region + ": " + String(e.error?.message || e.error || e)));
+  if (is3d) map.on("load", () => map.setTerrain({ source: "dem", exaggeration: 1.45 }));
+  pending++;
+  map.once("idle", () => setTimeout(() => { map.once("idle", () => { if (--pending === 0) window.__done = true; }); map.triggerRepaint(); }, 500));
+  window.__maps.push([region, map]);
+}
+if (single) { document.getElementById("ak").remove(); document.getElementById("hi").remove(); make("main", "main"); }
+else {
+  if (layer === "base") { for (const id of ["ak", "hi"]) if (sid !== "signature") document.getElementById(id).classList.add("boxed"); document.body.style.background = T.bg; }
+  make("main", "main"); if (q.get("noinset")) { document.getElementById("ak").remove(); document.getElementById("hi").remove(); } else { make("ak", "ak"); make("hi", "hi"); }
+}
+window.__project = (pts) => pts.map(([lon, lat, reg]) => { const m = window.__maps.find((x) => x[0] === (reg || "main"))[1]; const p = m.project([lon, lat]); const el = m.getContainer(); return [Math.round(p.x + el.offsetLeft), Math.round(p.y + el.offsetTop)]; });
+</script></body></html>
