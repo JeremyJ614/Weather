@@ -70,9 +70,13 @@ async function capture(chromium, row) {
     const ctx = await browser.newContext({
       viewport: v,
       deviceScaleFactor: moving ? 1 : row.w / v.width,
-      extraHTTPHeaders: { "x-sswx-capture": await oidc() },
       ...(moving ? { recordVideo: { dir, size: { width: row.w - (row.w % 2), height: row.h - (row.h % 2) } } } : {}),
     });
+    // The pass goes to this site only: a custom header on map or tile requests would fail their CORS checks.
+    const pass = await oidc();
+    await ctx.route(`${SITE}/**`, (route) =>
+      route.continue({ headers: { ...route.request().headers(), "x-sswx-capture": pass } }),
+    );
     await ctx.addInitScript(() => {
       try {
         for (const [k, val] of [

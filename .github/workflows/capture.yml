@@ -40,6 +40,7 @@ jobs:
           mkdir -p /tmp/cap && cp scripts/capture/run.mjs /tmp/cap/
           cd /tmp/cap && npm init -y > /dev/null && npm i --silent playwright@1.63.0
           npx playwright install --with-deps chromium
+          sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: Record
         if: steps.q.outputs.n != '0'
         run: node /tmp/cap/run.mjs run
