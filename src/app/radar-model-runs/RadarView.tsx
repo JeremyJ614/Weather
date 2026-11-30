@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { BarChart3, Clapperboard, Radar } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { RadarMap } from "@/features/radar/RadarMap";
+import { ArEntry } from "@/features/ar/ArEntry";
 
 import { Nowcast } from "@/features/models/Nowcast";
 import { usePlaces } from "@/features/location/usePlaces";
@@ -17,6 +18,7 @@ import s from "./RadarView.module.css";
 export function RadarView({ colors }: { colors: Colors }) {
   return (
     <div className="grid gap-4">
+      <ArEntry />
       <HomeTabs
         label="Radar"
         tabs={[

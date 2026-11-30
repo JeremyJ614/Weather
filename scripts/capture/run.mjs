@@ -70,7 +70,8 @@ async function capture(chromium, row) {
     const ctx = await browser.newContext({
       viewport: v,
       deviceScaleFactor: moving ? 1 : row.w / v.width,
-      ...(moving ? { recordVideo: { dir, size: { width: row.w - (row.w % 2), height: row.h - (row.h % 2) } } } : {}),
+      // Playwright records at the page's own size (it never scales up); ffmpeg scales to the file size.
+      ...(moving ? { recordVideo: { dir, size: v } } : {}),
     });
     // The pass goes to this site only: a custom header on map or tile requests would fail their CORS checks.
     const pass = await oidc();
@@ -105,11 +106,15 @@ async function capture(chromium, row) {
       const webm = join(dir, readdirSync(dir).find((f) => f.endsWith(".webm")));
       const ff = (args) => execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...args], { stdio: "inherit" });
       if (row.kind === "mp4")
-        ff(["-ss", String(settle), "-i", webm, "-t", String(row.secs), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", "-an", out]);
+        ff([
+          "-ss", String(settle), "-i", webm, "-t", String(row.secs),
+          "-vf", `scale=${row.w - (row.w % 2)}:${row.h - (row.h % 2)}:flags=lanczos`,
+          "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", "-an", out,
+        ]);
       else
         ff([
           "-ss", String(settle), "-t", String(row.secs), "-i", webm,
-          "-vf", "fps=12,scale='min(720,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4",
+          "-vf", `fps=12,scale=${Math.min(720, row.w)}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4`,
           out,
         ]);
     }
