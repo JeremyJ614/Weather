@@ -1,0 +1,121 @@
+.wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: calc(var(--u) * 40);
+  align-items: center;
+}
+@container tv (aspect-ratio < 1) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--u) * 20);
+  }
+}
+.dial {
+  position: relative;
+  justify-self: center;
+  width: min(100%, calc(var(--u) * 640));
+  aspect-ratio: 1;
+}
+@container tv (aspect-ratio < 1) {
+  .dial {
+    width: min(70%, calc(var(--u) * 640));
+  }
+}
+.dial svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.night {
+  fill: none;
+  stroke: #0b1024;
+  stroke-width: 16;
+}
+.astro,
+.naut,
+.civil,
+.day {
+  fill: none;
+  stroke-width: 16;
+}
+.astro {
+  stroke: #1e1a5c;
+}
+.naut {
+  stroke: #3a3196;
+}
+.civil {
+  stroke: #6b6bdc;
+}
+.day {
+  stroke: #f5c86b;
+  filter: drop-shadow(0 0 4px #f5c86b);
+}
+.tick {
+  stroke: rgb(244 239 226 / 0.35);
+  stroke-width: 0.7;
+}
+.hand {
+  stroke: rgb(255 255 255 / 0.5);
+  stroke-width: 0.8;
+}
+.sun {
+  fill: #fff3c4;
+  filter: drop-shadow(0 0 5px #f5c86b);
+}
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.center small {
+  font: 700 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(244 239 226 / 0.7);
+}
+.center b {
+  margin: calc(var(--u) * 10) 0;
+  font: 400 calc(var(--u) * 84) / 1 var(--ff-russo, sans-serif);
+  color: #f5c86b;
+  text-shadow: 0 0 calc(var(--u) * 30) rgb(245 200 107 / 0.6);
+}
+.center span {
+  font: 800 calc(var(--u) * 24) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7cc4ff;
+}
+.center span[data-up] {
+  color: #4ade80;
+}
+.side {
+  display: grid;
+  gap: calc(var(--u) * 18);
+}
+.curve {
+  width: 100%;
+  height: calc(var(--u) * 140);
+}
+.line {
+  fill: none;
+  stroke: #f5c86b;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 3px #f5c86b);
+}
+.today {
+  stroke: #ffffff;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 2;
+}
+.next {
+  margin-top: calc(var(--u) * 10);
+  font: 800 calc(var(--u) * 24) / 1.2 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(244 239 226 / 0.85);
+}

@@ -485,6 +485,44 @@ export const SCENES: SceneDef[] = [
     opt: { kind: "rain" },
     load: () => import("./SevenDay"),
   },
+  {
+    id: "daylight",
+    group: "Daylight Tracker",
+    name: "Daylight Tracker",
+    kick: "Daylight Tracker",
+    title: "Today's Daylight",
+    sub: "Sunrise, sunset, the twilights and the year's curve",
+    secs: 12,
+    map: "none",
+    load: () => import("./Daylight"),
+  },
+  ...(
+    [
+      ["hrrr", "HRRR", "refc"],
+      ["gfs", "GFS", "mslp"],
+      ["refs", "RRFS", "pm_refc"],
+    ] as const
+  ).map(([model, name, p]): SceneDef => ({
+    id: `model-${model}`,
+    group: "Model Runs",
+    name: `${name} Model Run`,
+    kick: "Model Runs",
+    title: `${name} Model Run`,
+    sub: "The newest run, played on fast",
+    secs: 14,
+    map: "full",
+    opt: { model, p },
+    opts: [
+      {
+        key: "p",
+        label:
+          "Field (the key from Radar & Model Runs, e.g. refc, sbcape, uphl, gust, mslp)",
+        type: "text",
+        def: p,
+      },
+    ],
+    load: () => import("./Models"),
+  })),
 ];
 
 /** Options a scene reads (set per scene id; the admin can override them). */
