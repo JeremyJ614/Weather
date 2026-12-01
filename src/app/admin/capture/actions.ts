@@ -1,6 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/auth/admin-guard";
+import { dispatch } from "@/lib/jobs/dispatch";
 
 export type CaptureState = { ok?: string; error?: string } | null;
 
@@ -36,19 +37,9 @@ export async function queueCapture(
     .from("page_captures")
     .insert({ path, kind, w, h, secs });
   if (error) return { error: "It couldn't be queued. Try again." };
-  const token = process.env.GITHUB_DISPATCH_TOKEN;
-  if (token)
-    await fetch("https://api.github.com/repos/JeremyJ614/Weather/dispatches", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/vnd.github+json",
-      },
-      body: JSON.stringify({ event_type: "capture" }),
-      signal: AbortSignal.timeout(8000),
-    }).catch(() => {});
+  const now = await dispatch("capture");
   return {
-    ok: token
+    ok: now
       ? "Queued. It's being recorded now (about a minute)."
       : "Queued. It starts within five minutes and takes about a minute.",
   };

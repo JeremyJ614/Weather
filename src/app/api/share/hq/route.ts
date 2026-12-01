@@ -9,6 +9,7 @@ import {
   type HqKind,
 } from "@/lib/share/hq";
 import { LIMITS, limited } from "@/lib/ratelimit";
+import { dispatch } from "@/lib/jobs/dispatch";
 
 /**
  * High-quality shares (Fix list #43 spec §17).
@@ -93,18 +94,8 @@ export async function POST(req: Request) {
       { error: "It couldn't be queued. Try again." },
       { status: 500 },
     );
-  const token = process.env.GITHUB_DISPATCH_TOKEN;
-  if (token)
-    await fetch("https://api.github.com/repos/JeremyJ614/Weather/dispatches", {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/vnd.github+json",
-      },
-      body: JSON.stringify({ event_type: "hq-share" }),
-      signal: AbortSignal.timeout(8000),
-    }).catch(() => {});
-  return Response.json({ id: data.id, now: !!token });
+  const now = await dispatch("hq-share");
+  return Response.json({ id: data.id, now });
 }
 
 export async function GET(req: Request) {

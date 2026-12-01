@@ -2,27 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
+import { dispatch } from "@/lib/jobs/dispatch";
 
 export type ScanState = { ok?: string; error?: string } | null;
 
 /** Starts the StormScope workflow at once when Vercel has GITHUB_DISPATCH_TOKEN. */
-async function kick() {
-  const token = process.env.GITHUB_DISPATCH_TOKEN;
-  if (!token) return false;
-  const r = await fetch(
-    "https://api.github.com/repos/JeremyJ614/Weather/dispatches",
-    {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: "application/vnd.github+json",
-      },
-      body: JSON.stringify({ event_type: "stormscope" }),
-      signal: AbortSignal.timeout(8000),
-    },
-  ).catch(() => null);
-  return !!r?.ok;
-}
+const kick = () => dispatch("stormscope");
 
 /** Queues a 3D scan: any place, its nearest radar (or a chosen one), the newest or any past scan. */
 export async function queueScan(
