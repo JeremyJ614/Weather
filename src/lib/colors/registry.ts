@@ -58,6 +58,7 @@ import {
 import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
+import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti";
 import {
   CONE,
   INTENSITY,
@@ -374,6 +375,19 @@ export const GROUPS: Group[] = [
       label: m.name,
       def: m.color,
     })),
+  },
+  {
+    id: "spaghetti",
+    label: "Model spaghetti",
+    note: "Tropical Outlook → Model Tracks → Spaghetti: ensemble member lines and the chance the center passes within 75 miles.",
+    entries: [
+      ...SPAG_FAMS.map((f) => ({ key: f.key, label: f.long, def: f.def })),
+      ...PROB_RAMP.map((r) => ({
+        key: r.key,
+        label: `${r.v}% chance`,
+        def: r.def,
+      })),
+    ],
   },
   {
     id: "usdm",

@@ -4,19 +4,40 @@ import { parseA, parseB, type Best, type Row } from "./atcf";
 
 const ATCF = "https://ftp.nhc.noaa.gov/atcf";
 
+/** This season's decks sit in `aid_public` and `btk`; past seasons move to `archive/<year>/`. */
+async function deckText(id: string, kind: "a" | "b"): Promise<string | null> {
+  const year = id.slice(-4);
+  const live =
+    kind === "a"
+      ? `${ATCF}/aid_public/a${id}.dat.gz`
+      : `${ATCF}/btk/b${id}.dat`;
+  const old = `${ATCF}/archive/${year}/${kind}${id}.dat.gz`;
+  for (const url of [live, old]) {
+    const r = await fetch(url, { cache: "no-store" }).catch(() => null);
+    if (!r?.ok) continue;
+    const buf = Buffer.from(await r.arrayBuffer());
+    // NHC answers some missing files with a small HTML page and 200.
+    if (url.endsWith(".gz")) {
+      if (buf[0] !== 0x1f || buf[1] !== 0x8b) continue;
+      return gunzipSync(buf).toString("utf8");
+    }
+    return buf.toString("utf8");
+  }
+  return null;
+}
+
+/** A storm's raw a-deck text (every model and ensemble member). */
+export async function loadADeck(id: string): Promise<string> {
+  const a = await deckText(id, "a");
+  if (a == null) throw new Error("a-deck");
+  return a;
+}
+
 /** A storm's roster rows (a-deck) and best track (b-deck). Callers cache their small results. */
 export async function loadDecks(
   id: string,
 ): Promise<{ rows: Row[]; best: Map<string, Best> }> {
-  const [a, b] = await Promise.all([
-    fetch(`${ATCF}/aid_public/a${id}.dat.gz`, { cache: "no-store" }),
-    fetch(`${ATCF}/btk/b${id}.dat`, { cache: "no-store" }),
-  ]);
-  if (!a.ok) throw new Error("a-deck");
-  return {
-    rows: parseA(
-      gunzipSync(Buffer.from(await a.arrayBuffer())).toString("utf8"),
-    ),
-    best: parseB(b.ok ? await b.text() : ""),
-  };
+  const [a, b] = await Promise.all([deckText(id, "a"), deckText(id, "b")]);
+  if (a == null) throw new Error("a-deck");
+  return { rows: parseA(a), best: parseB(b ?? "") };
 }
