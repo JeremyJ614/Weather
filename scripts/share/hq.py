@@ -396,11 +396,13 @@ PRODUCTS = {
 
 # --- Queue ------------------------------------------------------------------------------------
 def check():
-    rows = relay("rest/v1/hq_shares?select=id&status=eq.queued&limit=20") or []
+    rows = relay("rest/v1/hq_shares?select=id,kind&status=eq.queued&limit=20") or []
     n = len(rows)
-    print(f"{n} queued")
+    # GIFs and videos need ffmpeg and gifsicle; pictures skip that install.
+    media = int(any(r["kind"] != "png" for r in rows))
+    print(f"{n} queued, media={media}")
     if os.environ.get("GITHUB_OUTPUT"):
-        open(os.environ["GITHUB_OUTPUT"], "a").write(f"n={n}\n")
+        open(os.environ["GITHUB_OUTPUT"], "a").write(f"n={n}\nmedia={media}\n")
 
 
 def upload(id_, kind, path):

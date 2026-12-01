@@ -57,6 +57,8 @@ const keep = (j: Job | null) => {
   try {
     if (j) localStorage.setItem(KEEP, JSON.stringify(j));
     else localStorage.removeItem(KEEP);
+    // The chip that follows the wait across pages (features/share/hqTray.ts).
+    if (j) dispatchEvent(new Event("sswx-hq"));
   } catch {
     /* private mode */
   }
@@ -243,7 +245,7 @@ export function HqPanel({
               ? `Making it now, ${HQ_KINDS[st.job.kind].wait}…`
               : st.job.now || !st.job.id
                 ? "Starting…"
-                : "Queued. It starts within a few minutes; you can close this and come back."}
+                : "Queued. You can leave this page: a note at the bottom of the screen tells you when it's ready."}
           </span>
           <i className={s.bar} data-busy>
             <b />

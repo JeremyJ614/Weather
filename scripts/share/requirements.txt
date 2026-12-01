@@ -1,0 +1,6 @@
+cartopy
+matplotlib
+numpy
+pillow
+pygrib
+shapely
