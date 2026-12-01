@@ -200,11 +200,17 @@
   stroke-linejoin: round;
   stroke-width: calc(var(--px, 1) * 4px);
 }
+/* The glow is two wide soft strokes, never a filter: a drop-shadow is redrawn as one huge
+   bitmap at up to 60x zoom and ran phones out of memory (Fix list #44 follow-up). */
+.picked .glow {
+  stroke: var(--accent);
+  stroke-opacity: 0.22;
+  stroke-width: calc(var(--px, 1) * 20px);
+}
 .picked .halo {
   stroke: #fff;
   stroke-opacity: 0.85;
   stroke-width: calc(var(--px, 1) * 9px);
-  filter: drop-shadow(0 0 calc(var(--px, 1) * 6px) var(--accent));
 }
 .range {
   display: flex;
@@ -393,7 +399,13 @@
 .pickedPoly {
   stroke-width: calc(var(--px, 1) * 2.2px);
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 calc(var(--px, 1) * 6px) var(--accent));
+}
+.pickedGlow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.3;
+  stroke-linejoin: round;
+  stroke-width: calc(var(--px, 1) * 12px);
 }
 /* What's picked, under the map. */
 .pickedList {

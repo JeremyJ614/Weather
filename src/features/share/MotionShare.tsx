@@ -61,24 +61,32 @@ export default function MotionShare({
 }) {
   const [open, setOpen] = useState(false);
   const [job, setJob] = useState<{ f: Format; done: number; total: number }>();
-  const [out, setOut] = useState<{ blob: Blob; url: string; f: Format }>();
+  const [made, setMade] = useState<{
+    blob: Blob;
+    url: string;
+    f: Format;
+    /** The file name it was made for: a different hour or field never shows an old file. */
+    file: string;
+    size?: [number, number];
+  }>();
+  const out = made?.file === file ? made : undefined;
   const [err, setErr] = useState("");
-  useEffect(() => () => out && URL.revokeObjectURL(out.url), [out]);
+  useEffect(() => () => made && URL.revokeObjectURL(made.url), [made]);
   const kinds = KINDS.filter(([f]) => formats.includes(f));
   // The latest props and whether a file is being made: a choice changed mid-make waits for
   // that make to end, then the file is made again with the new choice.
-  const latest = useRef({ build, reel });
+  const latest = useRef({ build, reel, file });
   useEffect(() => {
-    latest.current = { build, reel };
+    latest.current = { build, reel, file };
   });
   const busy = useRef(false);
   const again = useRef(false);
   const go = async (f: Format) => {
     if (busy.current) return;
     busy.current = true;
-    const { build, reel } = latest.current;
+    const { build, reel, file } = latest.current;
     setErr("");
-    setOut(undefined);
+    setMade(undefined);
     setJob({ f, done: 0, total: 0 });
     try {
       const progress = (done: number, total: number) =>
@@ -88,7 +96,18 @@ export default function MotionShare({
         : await Promise.all([import("./motion"), reel!()]).then(
             ([{ make }, r]) => make(r, f, progress),
           );
-      setOut({ blob, url: URL.createObjectURL(blob), f });
+      // Its real size, shown under the preview (pictures and GIFs here, video once it loads).
+      const size =
+        f === "video"
+          ? undefined
+          : await createImageBitmap(blob)
+              .then((b): [number, number] => {
+                const d: [number, number] = [b.width, b.height];
+                b.close();
+                return d;
+              })
+              .catch(() => undefined);
+      setMade({ blob, url: URL.createObjectURL(blob), f, file, size });
     } catch {
       setErr(
         f === "video"
@@ -125,10 +144,10 @@ export default function MotionShare({
   const many = Math.min(frames, 48);
   const only = kinds.length === 1 ? kinds[0][0] : null;
   // A choice changed (a graph picked, say): the file made before no longer matches it.
-  const made = useRef(remake);
+  const madeFor = useRef(remake);
   useEffect(() => {
-    if (made.current === remake) return;
-    made.current = remake;
+    if (madeFor.current === remake) return;
+    madeFor.current = remake;
     if (!only || !open) return;
     if (busy.current) again.current = true;
     else void Promise.resolve().then(() => go(only));
@@ -142,6 +161,8 @@ export default function MotionShare({
         onClick={() => {
           // A picture-only share makes its file on the first tap.
           if (!open && only && !out && !job) void go(only);
+          // Closing lets the file go: the next open is made from the map as it is then.
+          if (open && !job) setMade(undefined);
           setOpen(!open);
         }}
       >
@@ -161,7 +182,10 @@ export default function MotionShare({
               type="button"
               className={s.close}
               aria-label="Close"
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                if (!job) setMade(undefined);
+                setOpen(false);
+              }}
             >
               <X aria-hidden />
             </button>
@@ -232,12 +256,33 @@ export default function MotionShare({
             <div className={s.out}>
               <div className={s.frame}>
                 {out.f === "video" ? (
-                  <video src={out.url} autoPlay muted loop playsInline />
+                  <video
+                    src={out.url}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    onLoadedMetadata={(e) => {
+                      const v = e.currentTarget;
+                      const size: [number, number] = [
+                        v.videoWidth,
+                        v.videoHeight,
+                      ];
+                      setMade((m) => (m && !m.size ? { ...m, size } : m));
+                    }}
+                  />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- a local preview of the file just made
                   <img src={out.url} alt="The file to share" />
                 )}
               </div>
+              <p className={s.size}>
+                {out.size ? `${out.size[0]} × ${out.size[1]} · ` : ""}
+                {(out.blob.size / 1048576).toFixed(1)} MB
+                {out.size && Math.min(...out.size) >= 2000
+                  ? " · full quality"
+                  : ""}
+              </p>
               <div className={s.acts}>
                 <button
                   type="button"

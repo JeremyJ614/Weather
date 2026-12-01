@@ -649,6 +649,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
               <g className={s.picked} aria-hidden>
                 {picked.map((t, i) => (
                   <g key={i}>
+                    <path d={t.d} className={s.glow} />
                     <path d={t.d} className={s.halo} />
                     <path d={t.d} stroke={c(t.ef)} />
                   </g>
@@ -1110,14 +1111,16 @@ function Warnings({ colors }: { colors: Colors }) {
           picked.length > 0 && (
             <g aria-hidden>
               {picked.map((p, i) => (
-                <path
-                  key={i}
-                  d={p.d}
-                  fill={c(p.kind)}
-                  fillOpacity={0.85}
-                  stroke="#fff"
-                  className={s.pickedPoly}
-                />
+                <g key={i}>
+                  <path d={p.d} className={s.pickedGlow} />
+                  <path
+                    d={p.d}
+                    fill={c(p.kind)}
+                    fillOpacity={0.85}
+                    stroke="#fff"
+                    className={s.pickedPoly}
+                  />
+                </g>
               ))}
             </g>
           )
