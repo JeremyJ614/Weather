@@ -8,7 +8,7 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
   repository_dispatch:
-    types: [capture]
+    types: [capture, hq-share]
 
 concurrency:
   group: page-capture
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   capture:
-    if: ${{ vars.JOBS_OFF != '1' }}
+    if: ${{ vars.JOBS_OFF != '1' && github.event.action != 'hq-share' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -44,3 +44,35 @@ jobs:
       - name: Record
         if: steps.q.outputs.n != '0'
         run: node /tmp/cap/run.mjs run
+
+  # High-quality shares (Fix list #43 spec §17): print-grade maps queued from the share sheet,
+  # drawn with Cartopy (scripts/share/hq.py), kept 24 hours in Storage bucket hq-shares.
+  hq:
+    if: ${{ vars.JOBS_OFF != '1' && github.event.action != 'capture' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: hq-share
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            scripts/share/
+            scripts/build-sevenday.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Anything waiting?
+        id: q
+        run: python3 scripts/share/hq.py check
+      - name: Tools
+        if: steps.q.outputs.n != '0'
+        run: |
+          pip install --quiet cartopy matplotlib numpy pillow pygrib shapely
+          sudo apt-get install -y -qq ffmpeg gifsicle > /dev/null
+      - name: Make
+        if: steps.q.outputs.n != '0'
+        run: python3 scripts/share/hq.py run

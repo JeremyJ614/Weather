@@ -1,11 +1,28 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Check, Download, Hand, Minus, Plus, Scan, Share2 } from "lucide-react";
+import {
+  Check,
+  Download,
+  Hand,
+  Minus,
+  Plus,
+  Scan,
+  Share2,
+  Sparkles,
+} from "lucide-react";
+import dynamic from "next/dynamic";
+import type { HqProduct } from "@/lib/share/hq";
 import { Button } from "@/components/ui/Button";
 import { pickCities, type City } from "@/lib/map/cityLabels";
 import { useZoom } from "./useZoom";
 import s from "./UsMap.module.css";
+
+// High quality (slower) loads only when a map offers it and it's opened.
+const HqPanel = dynamic(
+  () => import("@/features/share/HqPanel").then((m) => m.HqPanel),
+  { ssr: false },
+);
 
 /** A legend entry; `outline` draws it as an outlined box (a border color, not a fill). */
 export type Swatch = { label: string; color: string; outline?: boolean };
@@ -160,6 +177,7 @@ export function UsMap({
   legend,
   status,
   file,
+  hq,
   children,
   overlay,
   onTap,
@@ -199,6 +217,8 @@ export function UsMap({
   status: "loading" | "ready" | "error" | "empty";
   /** Download file name, without extension. */
   file: string;
+  /** Maps this one can also be made print-grade as (High quality, slower). */
+  hq?: HqProduct[];
   /** SVG content in canvas coordinates (975×610), drawn clipped to the US. */
   children?: ReactNode;
   /** SVG content drawn above the state lines (dots, markers). */
@@ -208,6 +228,7 @@ export function UsMap({
   // Unique per map: a shared id resolves to the first map, which may sit in a hidden tab and stop clipping.
   const uid = useId().replace(/:/g, "");
   const [busy, setBusy] = useState(false);
+  const [hqOpen, setHqOpen] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState(false);
   const z = useZoom(svg, W, H, live, onTap, view, maxZoom);
@@ -465,8 +486,16 @@ export function UsMap({
           >
             <Share2 className="size-4" aria-hidden /> Share
           </Button>
+          {hq?.length ? (
+            <Button onClick={() => setHqOpen(!hqOpen)} aria-expanded={hqOpen}>
+              <Sparkles className="size-4" aria-hidden /> High quality
+            </Button>
+          ) : null}
         </div>
       )}
+      {actions && hq?.length && hqOpen ? (
+        <HqPanel products={hq} file={file} />
+      ) : null}
     </figure>
   );
 }

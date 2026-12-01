@@ -223,6 +223,11 @@ export function OutlookView({
                 : "empty"
         }
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
+        hq={
+          t.hazard === "cat" && day <= 3
+            ? [`spc${day}` as "spc1" | "spc2" | "spc3"]
+            : undefined
+        }
         zoomable
       >
         <Hatch />

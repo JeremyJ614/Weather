@@ -244,6 +244,7 @@ export function RadarMap() {
       </div>
       {ready && (
         <MotionShare
+          hq={["radar"]}
           file={`sswx-${prod.id}`}
           frames={frames.length}
           reel={async () =>

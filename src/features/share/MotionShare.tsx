@@ -15,6 +15,8 @@ import {
   Share2,
   X,
 } from "lucide-react";
+import type { HqProduct } from "@/lib/share/hq";
+import { HqPanel } from "./HqPanel";
 import type { Format, Reel } from "./motion";
 import s from "./MotionShare.module.css";
 
@@ -40,7 +42,10 @@ export default function MotionShare({
   label = "Share",
   controls,
   remake,
+  hq,
 }: {
+  /** Maps that can also be made print-grade on our servers (High quality, slower). */
+  hq?: HqProduct[];
   /** Changes when a choice in `controls` changes the file: a picture is made again. */
   remake?: string;
   /** Extra choices shown in the sheet above the formats (a speed picker, say). */
@@ -265,6 +270,7 @@ export default function MotionShare({
               </div>
             </div>
           )}
+          {hq?.length ? <HqPanel products={hq} file={file} /> : null}
         </div>
       )}
     </div>
