@@ -944,7 +944,7 @@ export const GROUPS: Group[] = [
   {
     id: "outage",
     label: "Power Outages",
-    note: "Counties on the Power Outage map, by customers out.",
+    note: "Hazards & Droughts → Power Outages: each area by how many customers are without power.",
     entries: OUT_BANDS.map((b) => ({
       key: `outage:${b.key}`,
       label: b.label,
