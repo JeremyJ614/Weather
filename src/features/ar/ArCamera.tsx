@@ -115,7 +115,7 @@ export default function ArCamera({
         data: built.data,
         transparent: true,
         noControls: true,
-        markScale: 0.3,
+        markScale: 0.2,
         fov: s0.fov,
         pixelRatio: Math.min(
           window.devicePixelRatio || 1,

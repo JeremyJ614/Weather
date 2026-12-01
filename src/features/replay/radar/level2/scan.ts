@@ -37,6 +37,12 @@ export class NoScan extends Error {}
 
 // --- the decoding pool ------------------------------------------------------
 
+/** A single-file build (the standalone Storm Look-Around app) brings its own decoder worker. */
+let makeWorker: (() => Worker) | null = null;
+export const setDecoderWorker = (f: () => Worker) => {
+  makeWorker = f;
+};
+
 interface Job {
   resolve: (r: Radial[]) => void;
   reject: (e: Error) => void;
@@ -68,9 +74,11 @@ class Pool {
     );
     try {
       for (let i = 0; i < n; i += 1) {
-        const w = new Worker(new URL("./decoder.worker.ts", import.meta.url), {
-          type: "module",
-        });
+        const w = makeWorker
+          ? makeWorker()
+          : new Worker(new URL("./decoder.worker.ts", import.meta.url), {
+              type: "module",
+            });
         w.onmessage = (
           e: MessageEvent<{ id: number; radials?: Radial[]; error?: string }>,
         ) => {

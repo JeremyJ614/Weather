@@ -276,7 +276,9 @@ export function couplet(
     man.origin[0] + ((y + 0.5 - ny / 2) * man.dx) / KM_LAT,
     man.origin[1] + ((x + 0.5 - nx / 2) * man.dx) / kmLon(man.origin[0]),
   ];
-  const reach = Math.max(1, Math.round(2000 / man.dx));
+  // Follow the rotation upward a little at a time: at most about 600 m sideways per level, and never
+  // further from its base than its height (real columns tilt; noise wanders).
+  const reach = Math.max(1, Math.round(1000 / man.dx));
   const column: [number, number, number][] = [];
   let x0 = bx;
   let y0 = by;
@@ -301,14 +303,23 @@ export function couplet(
           my = y;
         }
       }
-    if (m < 0.005) {
+    const h = (z + 0.5) * man.dz;
+    if (
+      m < 0.004 ||
+      Math.hypot(mx - bx, my - by) * man.dx > Math.max(4000, h * 1.2)
+    ) {
       if (column.length) break;
       continue;
     }
     x0 = mx;
     y0 = my;
-    column.push([...ll(mx, my), ((z + 0.5) * man.dz) / 1000]);
+    column.push([...ll(mx, my), h / 1000]);
   }
+  // A light smoothing so the marker reads as one column.
+  for (let i = 1; i < column.length - 1; i++)
+    for (const k of [0, 1] as const)
+      column[i][k] =
+        (column[i - 1][k] + column[i][k] * 2 + column[i + 1][k]) / 4;
   if (!column.length) return;
   const [lat, lon] = ll(bx, by);
   return {
