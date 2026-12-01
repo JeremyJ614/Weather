@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CalendarRange,
   Droplets,
-  Landmark,
   Map as MapIcon,
   MapPin,
   PlugZap,
@@ -14,7 +13,6 @@ import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
 import { Polys } from "@/features/maps/useLayer";
-import { project } from "@/lib/map/usAlbers";
 import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -65,7 +63,7 @@ const week = (w: string | null) =>
       })
     : "";
 
-/** Hazards & Droughts: your area, live alerts and CPC hazards, the Drought Monitor, its outlook and Ohio. */
+/** Hazards & Droughts: your area, live alerts and CPC hazards, power outages, the Drought Monitor and its outlook. */
 export function HazardsView({
   hazards,
   national,
@@ -109,12 +107,6 @@ export function HazardsView({
             label: "Drought Outlook",
             icon: <CalendarRange aria-hidden />,
             panel: <Outlook ids={["dm", "ds"]} />,
-          },
-          {
-            id: "haz-ohio",
-            label: "Ohio",
-            icon: <Landmark aria-hidden />,
-            panel: <Ohio dc={dc} />,
           },
         ]}
       />
@@ -544,102 +536,5 @@ function DroughtMap({
         />
       ))}
     </UsMap>
-  );
-}
-
-/** Ohio's frame on the national canvas, with a little room around the state. */
-const OHIO = (() => {
-  const a = project(-85.1, 42.2);
-  const b = project(-80.3, 38.2);
-  const pad = 14;
-  const w = Math.max(b.x - a.x, ((b.y - a.y) * 975) / 610) + pad * 2;
-  return { x: a.x - pad, y: a.y - pad, w };
-})();
-
-type Weeks = { week: string; none: number; d: number[] }[];
-
-/** Ohio on its own: the Drought Monitor and alerts zoomed to the state, and its drought by week. */
-function Ohio({ dc }: { dc: (i: number) => string }) {
-  const [w, setW] = useState<Weeks | "error" | null>(null);
-  useEffect(() => {
-    let live = true;
-    fetch("/api/hazards/state?st=OH")
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((v: { weeks: Weeks }) => live && setW(v.weeks))
-      .catch(() => live && setW("error"));
-    return () => {
-      live = false;
-    };
-  }, []);
-  const weeks = w && w !== "error" ? w : [];
-  const now = weeks[0];
-  // Percent in each category or worse (the USDM convention).
-  const worse = (r: Weeks[number]) =>
-    r.d.map((_, i) => r.d.slice(i).reduce((a, b) => a + b, 0));
-  const series = [...weeks].reverse().map(worse);
-  const max = Math.max(1, ...series.map((x) => x[0]));
-  return (
-    <div className="grid gap-3">
-      <DroughtMap dc={dc} view={OHIO} title="Ohio drought" />
-      {w === "error" ? (
-        <p className={s.muted}>
-          The Drought Monitor&apos;s Ohio numbers aren&apos;t answering.
-        </p>
-      ) : !now ? (
-        <p className={s.muted}>Loading Ohio&apos;s drought numbers…</p>
-      ) : (
-        <section className={s.card}>
-          <h3>
-            <Droplets aria-hidden /> Ohio this week ·{" "}
-            {week(now.week.replace(/-/g, ""))}
-          </h3>
-          {USDM.map((d, i) => (
-            <div
-              key={d.code}
-              className={s.bar}
-              style={{ ["--c" as string]: dc(i) }}
-            >
-              <span>{i === 4 ? d.code : `${d.code}+`}</span>
-              <i>
-                <em style={{ transform: `scaleX(${worse(now)[i] / 100})` }} />
-              </i>
-              <b>{worse(now)[i].toFixed(1)}%</b>
-            </div>
-          ))}
-          {series.length > 2 && (
-            <>
-              <svg
-                viewBox="0 0 300 90"
-                className="w-full"
-                role="img"
-                aria-label="Ohio drought, 26 weeks"
-              >
-                {[0, 1, 2, 3, 4].map((k) => (
-                  <polygon
-                    key={k}
-                    fill={dc(k)}
-                    fillOpacity={0.85}
-                    points={[
-                      "0,90",
-                      ...series.map(
-                        (x, j) =>
-                          `${(j * 300) / (series.length - 1)},${90 - (x[k] / max) * 84}`,
-                      ),
-                      "300,90",
-                    ].join(" ")}
-                  />
-                ))}
-              </svg>
-              <p className={s.small}>
-                Share of Ohio in each category or worse over the last{" "}
-                {series.length} weeks. In drought (D1+) now:{" "}
-                {worse(now)[1].toFixed(1)}%.
-              </p>
-            </>
-          )}
-        </section>
-      )}
-      <ActiveAlerts view={OHIO} />
-    </div>
   );
 }
