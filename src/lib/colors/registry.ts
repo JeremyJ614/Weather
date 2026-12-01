@@ -789,6 +789,28 @@ export const GROUPS: Group[] = [
     })),
   },
   {
+    id: "engines-forecast",
+    label: "Forecast engines report card",
+    note: "Extras and Weather Engines → Forecast engines: one color per forecast engine.",
+    entries: [
+      {
+        key: "engines-forecast:pirate",
+        label: "Pirate Weather",
+        def: "#c27bff",
+      },
+      {
+        key: "engines-forecast:openmeteo",
+        label: "Open-Meteo",
+        def: "#f5c86b",
+      },
+      {
+        key: "engines-forecast:nws",
+        label: "National Weather Service",
+        def: "#5ac8fa",
+      },
+    ],
+  },
+  {
     id: "nowcast",
     label: "Nowcast (models side by side)",
     note: "Radar & Model Runs → Model Runs → Nowcast: one color per model, and the confidence meter.",
