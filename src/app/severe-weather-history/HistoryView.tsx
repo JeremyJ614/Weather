@@ -24,16 +24,9 @@ import {
 import type { Track, WarnPoly } from "@/lib/history/data";
 import type { TornadoHomeData } from "@/lib/tornado/home";
 import { RasterPaths } from "./RasterPaths";
-import {
-  boxArea,
-  distTo,
-  ends,
-  fitAll,
-  inside,
-  latLon,
-  middle,
-  nearTown,
-} from "./pick";
+// Picking helpers load with the first tap, not with the page.
+const loadPick = () => import("./pick");
+type Box = { x: number; y: number; w: number; key: string };
 // Loaded when its tab opens, so the page's first load stays light.
 const TornadoHome = dynamic(
   () => import("./tornado-database/Home").then((m) => m.TornadoHome),
@@ -380,11 +373,12 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
   // Picked tracks (tap one on the map or in the lists); Multi Select keeps adding.
   const [picked, setPicked] = useState<Track[]>([]);
   const [multi, setMulti] = useState(false);
-  const [fk, setFk] = useState(0);
+  const [box, setBox] = useState<Box>();
   const [where, setWhere] = useState<Record<string, readonly string[]>>({});
   const clear = () => {
     setPicked([]);
     setMulti(false);
+    setBox(undefined);
   };
   const mapId = useId();
   const data = useJson<{ tracks: Track[] }>(`/api/history/tornadoes?${period}`);
@@ -438,10 +432,22 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
         .join(" – ")
     : periods.find((p) => p.id === period)?.label;
   const choose = (t: Track) => {
-    setPicked((p) =>
-      multi ? (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]) : [t],
+    const next = multi
+      ? picked.includes(t)
+        ? picked.filter((x) => x !== t)
+        : [...picked, t]
+      : [t];
+    setPicked(next);
+    void loadPick().then((m) =>
+      setBox(
+        next.length
+          ? m.fitAll(
+              next.map((x) => x.d),
+              String(Math.random()),
+            )
+          : undefined,
+      ),
     );
-    setFk((k) => k + 1);
   };
   const go = (t: Track) => {
     choose(t);
@@ -450,27 +456,29 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   // A tap picks the nearest track within a few screen pixels.
-  const onTap = (x: number, y: number, px: number) => {
-    let best: Track | null = null;
-    let bd = 7 * px;
-    for (const t of shown) {
-      const d = distTo(t.d, x, y);
-      if (d < bd) {
-        bd = d;
-        best = t;
+  const onTap = (x: number, y: number, px: number) =>
+    void loadPick().then((m) => {
+      let best: Track | null = null;
+      let bd = 7 * px;
+      for (const t of shown) {
+        const d = m.distTo(t.d, x, y);
+        if (d < bd) {
+          bd = d;
+          best = t;
+        }
       }
-    }
-    if (best) choose(best);
-  };
+      if (best) choose(best);
+    });
   // Where each picked track went, in towns (looked up after the pick).
   useEffect(() => {
     let live = true;
     Promise.all(
       picked.map(async (t) => {
-        const { a, b } = ends(t.d);
+        const m = await loadPick();
+        const { a, b } = m.ends(t.d);
         const [from, to] = await Promise.all([
-          nearTown(a[0], a[1]),
-          nearTown(b[0], b[1]),
+          m.nearTown(a[0], a[1]),
+          m.nearTown(b[0], b[1]),
         ]);
         const st = t.st ? `, ${t.st}` : "";
         return [
@@ -479,7 +487,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
             from && to && from !== to
               ? `From near ${from} to near ${to}${st}`
               : `Near ${from ?? to ?? "?"}${st}`,
-            `Touchdown ${latLon(a[0], a[1])} · NWS ${t.wfo}`,
+            `Touchdown ${m.latLon(a[0], a[1])} · NWS ${t.wfo}`,
           ],
         ] as const;
       }),
@@ -617,14 +625,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
           file={`sswx-tornado-tracks-${period.replace(/[=&]/g, "-")}`}
           maxZoom={60}
           towns
-          focus={
-            picked.length
-              ? fitAll(
-                  picked.map((t) => t.d),
-                  String(fk),
-                )
-              : undefined
-          }
+          focus={box}
           onTap={onTap}
           details={details}
           tools={
@@ -798,11 +799,12 @@ function Warnings({ colors }: { colors: Colors }) {
   const [hideTag, setHideTag] = useState<Set<string>>(new Set());
   const [picked, setPicked] = useState<WarnPoly[]>([]);
   const [multi, setMulti] = useState(false);
-  const [fk, setFk] = useState(0);
+  const [box, setBox] = useState<Box>();
   const [where, setWhere] = useState<Record<string, string>>({});
   const clear = () => {
     setPicked([]);
     setMulti(false);
+    setBox(undefined);
   };
   const short = "days" in win && win.days <= 30;
   const range = useMemo(() => {
@@ -882,44 +884,58 @@ function Warnings({ colors }: { colors: Colors }) {
           : `last ${win.days} days`;
   const raster = polys.length > RASTER_FROM;
   const choose = (p: WarnPoly) => {
-    setPicked((a) =>
-      multi ? (a.includes(p) ? a.filter((x) => x !== p) : [...a, p]) : [p],
+    const next = multi
+      ? picked.includes(p)
+        ? picked.filter((x) => x !== p)
+        : [...picked, p]
+      : [p];
+    setPicked(next);
+    void loadPick().then((m) =>
+      setBox(
+        next.length
+          ? m.fitAll(
+              next.map((x) => x.d),
+              String(Math.random()),
+            )
+          : undefined,
+      ),
     );
-    setFk((k) => k + 1);
   };
   // A tap picks the smallest warning under it, or the closest one within a few pixels.
-  const onTap = (x: number, y: number, px: number) => {
-    let best: WarnPoly | null = null;
-    let area = Infinity;
-    for (const p of polys)
-      if (inside(p.d, x, y)) {
-        const a = boxArea(p.d);
-        if (a < area) {
-          area = a;
-          best = p;
+  const onTap = (x: number, y: number, px: number) =>
+    void loadPick().then((m) => {
+      let best: WarnPoly | null = null;
+      let area = Infinity;
+      for (const p of polys)
+        if (m.inside(p.d, x, y)) {
+          const a = m.boxArea(p.d);
+          if (a < area) {
+            area = a;
+            best = p;
+          }
+        }
+      if (!best) {
+        let bd = 8 * px;
+        for (const p of polys) {
+          const d = m.distTo(p.d, x, y);
+          if (d < bd) {
+            bd = d;
+            best = p;
+          }
         }
       }
-    if (!best) {
-      let bd = 8 * px;
-      for (const p of polys) {
-        const d = distTo(p.d, x, y);
-        if (d < bd) {
-          bd = d;
-          best = p;
-        }
-      }
-    }
-    if (best) choose(best);
-  };
+      if (best) choose(best);
+    });
   useEffect(() => {
     let live = true;
     Promise.all(
       picked.map(async (p) => {
-        const [x, y] = middle(p.d);
-        const town = await nearTown(x, y);
+        const m = await loadPick();
+        const [x, y] = m.middle(p.d);
+        const town = await m.nearTown(x, y);
         return [
           p.d,
-          `Near ${town ?? "?"}${p.st ? `, ${p.st}` : ""} · ${latLon(x, y)}`,
+          `Near ${town ?? "?"}${p.st ? `, ${p.st}` : ""} · ${m.latLon(x, y)}`,
         ] as const;
       }),
     ).then((rows) => live && setWhere(Object.fromEntries(rows)));
@@ -1073,14 +1089,7 @@ function Warnings({ colors }: { colors: Colors }) {
         file={`sswx-warnings-${"days" in win ? `${win.days}d` : `${win.from}-${win.to}`}`}
         onTap={onTap}
         details={details}
-        focus={
-          picked.length
-            ? fitAll(
-                picked.map((p) => p.d),
-                String(fk),
-              )
-            : undefined
-        }
+        focus={box}
         tools={
           picked.length > 0 && (
             <>

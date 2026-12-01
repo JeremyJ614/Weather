@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useRenameMode, useTabNames } from "@/features/ui/TabNames";
 import { flushSync } from "react-dom";
@@ -45,15 +45,26 @@ import { slideIn } from "@/features/motion/slide";
 const RenameTabs = dynamic(() => import("@/features/ui/RenameTabs"), {
   ssr: false,
 });
+// The 3D themed buttons (Fix list #44): their own chunk, only on the pages that use them.
+const CosmicBar = dynamic(() => import("./CosmicBar"));
 
 export function HomeTabs({
   tabs: given,
   label = "Sections",
   variant = "underline",
+  active: want,
+  onChange,
+  theme = "snow",
 }: {
+  /** `cosmic` only: the scene inside the buttons. */
+  theme?: "snow" | "ocean" | "fire" | "leaf";
+  /** Switch to this tab from outside (a button elsewhere on the page). */
+  active?: string;
+  /** Hears every switch. */
+  onChange?: (id: string) => void;
   tabs: Tab[];
   label?: string;
-  variant?: "underline" | "segment" | "pills" | "arcade" | "deck";
+  variant?: "underline" | "segment" | "pills" | "arcade" | "deck" | "cosmic";
 }) {
   // The owner's names for these subtabs, where they renamed any.
   const { path, name } = useTabNames();
@@ -77,6 +88,7 @@ export function HomeTabs({
         setActive(id);
         setSeen((x) => new Set(x).add(id));
       });
+      onChange?.(id);
       slideIn(wrap.current?.querySelector(`#panel-${id}`), dir);
     };
     if (!wrap.current || !morphEnabled()) return show();
@@ -95,6 +107,12 @@ export function HomeTabs({
     busy.current = false;
   };
 
+  useEffect(() => {
+    if (want && want !== active) queueMicrotask(() => void select(want));
+    // Only a new wanted tab switches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want]);
+
   const w = `${100 / tabs.length}%`;
   const shift = `translateX(${index * 100}%)`;
   return (
@@ -105,83 +123,119 @@ export function HomeTabs({
           tabs={given.map((t) => ({ id: t.id, label: name(t.id, t.label) }))}
         />
       )}
-      <div
-        role="tablist"
-        aria-label={label}
-        className={
-          variant === "segment"
-            ? s.segment
-            : variant === "pills"
-              ? s.pills
-              : variant === "deck"
-                ? s.deck
-                : variant === "arcade"
-                  ? s.arcade
-                  : s.underline
-        }
-        style={
-          variant === "pills" || variant === "arcade" || variant === "deck"
-            ? undefined
-            : { gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }
-        }
-      >
-        {variant === "pills" ||
-        variant === "arcade" ||
-        variant === "deck" ? null : variant === "segment" ? (
-          <Beam
-            still="fade"
-            className={s.pill}
-            style={{
-              position: "absolute",
-              top: 3,
-              bottom: 3,
-              left: 3,
-              width: `calc(${w} - 6px)`,
-              transform: shift,
-            }}
-            strength={0.9}
-          >
-            <span className={s.pillFill} />
-          </Beam>
-        ) : (
-          <span
-            aria-hidden
-            className={s.rule}
-            style={{ width: w, transform: shift }}
-          />
-        )}
-        {tabs.map((t) =>
-          variant === "arcade" ? (
-            <button
-              key={t.id}
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={t.id === active}
-              aria-controls={`panel-${t.id}`}
-              onClick={() => select(t.id)}
-              className={s.card}
+      {variant === "cosmic" ? (
+        <CosmicBar
+          label={label}
+          tabs={tabs}
+          active={active}
+          onSelect={select}
+          theme={theme}
+        />
+      ) : (
+        <div
+          role="tablist"
+          aria-label={label}
+          className={
+            variant === "segment"
+              ? s.segment
+              : variant === "pills"
+                ? s.pills
+                : variant === "deck"
+                  ? s.deck
+                  : variant === "arcade"
+                    ? s.arcade
+                    : s.underline
+          }
+          style={
+            variant === "pills" || variant === "arcade" || variant === "deck"
+              ? undefined
+              : { gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }
+          }
+        >
+          {variant === "pills" ||
+          variant === "arcade" ||
+          variant === "deck" ? null : variant === "segment" ? (
+            <Beam
+              still="fade"
+              className={s.pill}
+              style={{
+                position: "absolute",
+                top: 3,
+                bottom: 3,
+                left: 3,
+                width: `calc(${w} - 6px)`,
+                transform: shift,
+              }}
+              strength={0.9}
             >
-              <span className={s.cardSpin} aria-hidden />
-              <span className={s.cardBody}>
-                <span className={s.cardIcon}>{t.icon}</span>
-                <b>{t.label}</b>
-                {t.sub && <small>{t.sub}</small>}
-              </span>
-            </button>
-          ) : variant === "deck" ? (
-            t.id === active ? (
-              <Beam key={t.id} className={s.deckBeam} still="ring">
+              <span className={s.pillFill} />
+            </Beam>
+          ) : (
+            <span
+              aria-hidden
+              className={s.rule}
+              style={{ width: w, transform: shift }}
+            />
+          )}
+          {tabs.map((t) =>
+            variant === "arcade" ? (
+              <button
+                key={t.id}
+                role="tab"
+                id={`tab-${t.id}`}
+                aria-selected={t.id === active}
+                aria-controls={`panel-${t.id}`}
+                onClick={() => select(t.id)}
+                className={s.card}
+              >
+                <span className={s.cardSpin} aria-hidden />
+                <span className={s.cardBody}>
+                  <span className={s.cardIcon}>{t.icon}</span>
+                  <b>{t.label}</b>
+                  {t.sub && <small>{t.sub}</small>}
+                </span>
+              </button>
+            ) : variant === "deck" ? (
+              t.id === active ? (
+                <Beam key={t.id} className={s.deckBeam} still="ring">
+                  <button
+                    role="tab"
+                    id={`tab-${t.id}`}
+                    aria-selected
+                    aria-controls={`panel-${t.id}`}
+                    className={`${s.tile} ${s.scan}`}
+                  >
+                    <i className={s.scanFill} aria-hidden />
+                    <i className={s.scanSheen} aria-hidden />
+                    {t.icon}
+                    <span>{t.label}</span>
+                  </button>
+                </Beam>
+              ) : (
+                <button
+                  key={t.id}
+                  role="tab"
+                  id={`tab-${t.id}`}
+                  aria-selected={false}
+                  aria-controls={`panel-${t.id}`}
+                  onClick={() => select(t.id)}
+                  className={s.tile}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                </button>
+              )
+            ) : variant === "pills" && t.id === active ? (
+              <Beam key={t.id} className={s.pillBeam} still="ring">
                 <button
                   role="tab"
                   id={`tab-${t.id}`}
                   aria-selected
                   aria-controls={`panel-${t.id}`}
-                  className={`${s.tile} ${s.scan}`}
+                  className={s.tab}
                 >
-                  <i className={s.scanFill} aria-hidden />
-                  <i className={s.scanSheen} aria-hidden />
                   {t.icon}
-                  <span>{t.label}</span>
+                  {t.label}
                 </button>
               </Beam>
             ) : (
@@ -189,44 +243,18 @@ export function HomeTabs({
                 key={t.id}
                 role="tab"
                 id={`tab-${t.id}`}
-                aria-selected={false}
+                aria-selected={t.id === active}
                 aria-controls={`panel-${t.id}`}
                 onClick={() => select(t.id)}
-                className={s.tile}
-              >
-                {t.icon}
-                <span>{t.label}</span>
-              </button>
-            )
-          ) : variant === "pills" && t.id === active ? (
-            <Beam key={t.id} className={s.pillBeam} still="ring">
-              <button
-                role="tab"
-                id={`tab-${t.id}`}
-                aria-selected
-                aria-controls={`panel-${t.id}`}
                 className={s.tab}
               >
                 {t.icon}
                 {t.label}
               </button>
-            </Beam>
-          ) : (
-            <button
-              key={t.id}
-              role="tab"
-              id={`tab-${t.id}`}
-              aria-selected={t.id === active}
-              aria-controls={`panel-${t.id}`}
-              onClick={() => select(t.id)}
-              className={s.tab}
-            >
-              {t.icon}
-              {t.label}
-            </button>
-          ),
-        )}
-      </div>
+            ),
+          )}
+        </div>
+      )}
       <div ref={wrap}>
         {tabs.map((t) => (
           <div

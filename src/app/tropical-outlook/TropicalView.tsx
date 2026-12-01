@@ -6,12 +6,10 @@ import {
   ExternalLink,
   Globe2,
   History,
-  Orbit,
-  Satellite,
-  ScrollText,
+  Radio,
   Tornado,
-  Sparkles,
   Swords,
+  Undo2,
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { TropicalMap, type ReconDot } from "@/features/tropical/TropicalMap";
@@ -104,6 +102,10 @@ export function TropicalView({
       ?.id ??
     "AL";
   const risk = (k: string) => pick(colors, `trop:risk:${k}`, RISK[k]);
+  // Which tab and which Tropical History view: the playback globe takes over the main map.
+  const [tab, setTab] = useState("trop-storms");
+  const [histView, setHistView] = useState("hist-globe");
+  const globeUp = tab === "trop-hist" && histView === "hist-globe";
   const [recon, setRecon] = useState<Mission[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -127,18 +129,37 @@ export function TropicalView({
   return (
     <div className="grid gap-4">
       <section className={s.basin}>
-        <header>
-          <small>Live basin</small>
-          <h3>The tropics right now</h3>
+        <header className={s.basinHead}>
+          <span>
+            <small>{globeUp ? "Tropical history" : "Live basin"}</small>
+            <h3>
+              {globeUp ? "Every storm, played back" : "The tropics right now"}
+            </h3>
+          </span>
+          {globeUp && (
+            <button
+              type="button"
+              className={s.regular}
+              onClick={() => setTab("trop-storms")}
+            >
+              <Undo2 aria-hidden /> Regular
+            </button>
+          )}
         </header>
-        <TropicalMap
-          geo={data.geo}
-          start={busiest}
-          storms={data.storms}
-          recon={dots}
-          wide
-        />
-        <Legend colors={colors} />
+        {globeUp ? (
+          <HistoryView colors={colors} />
+        ) : (
+          <>
+            <TropicalMap
+              geo={data.geo}
+              start={busiest}
+              storms={data.storms}
+              recon={dots}
+              wide
+            />
+            <Legend colors={colors} />
+          </>
+        )}
       </section>
       <Summary
         data={data}
@@ -148,10 +169,12 @@ export function TropicalView({
       <HomeTabs
         label="Tropical"
         variant="deck"
+        active={tab}
+        onChange={setTab}
         tabs={[
           {
             id: "trop-storms",
-            label: `Storms${data.storms.length ? ` · ${data.storms.length}` : ""}`,
+            label: `Active Storms${data.storms.length ? ` · ${data.storms.length}` : ""}`,
             icon: <Tornado aria-hidden />,
             panel: data.storms.length ? (
               <StormPage
@@ -171,72 +194,111 @@ export function TropicalView({
             ),
           },
           {
-            id: "trop-ai",
-            label: "Google AI",
-            icon: <Sparkles aria-hidden />,
-            panel: (
-              <GoogleAi
-                colors={colors}
-                storms={data.storms.map((x) => ({
-                  id: x.id,
-                  title: x.title,
-                  lat: x.lat,
-                  lon: x.lon,
-                }))}
-              />
-            ),
-          },
-          {
             id: "trop-models",
             label: "Model Tracks",
             icon: <Swords aria-hidden />,
             panel: (
-              <ModelBattle
-                colors={colors}
-                storms={data.storms.map((x) => ({
-                  id: x.id,
-                  title: x.title,
-                  lat: x.lat,
-                  lon: x.lon,
-                }))}
+              <HomeTabs
+                label="Model Tracks"
+                variant="pills"
+                tabs={[
+                  {
+                    id: "mt-models",
+                    label: "Model Tracks",
+                    panel: (
+                      <ModelBattle
+                        colors={colors}
+                        storms={data.storms.map((x) => ({
+                          id: x.id,
+                          title: x.title,
+                          lat: x.lat,
+                          lon: x.lon,
+                        }))}
+                      />
+                    ),
+                  },
+                  {
+                    id: "mt-google",
+                    label: "Google DeepMind",
+                    panel: (
+                      <GoogleAi
+                        colors={colors}
+                        storms={data.storms.map((x) => ({
+                          id: x.id,
+                          title: x.title,
+                          lat: x.lat,
+                          lon: x.lon,
+                        }))}
+                      />
+                    ),
+                  },
+                ]}
               />
             ),
           },
           {
-            id: "trop-outlook",
-            label: "7-Day Outlook",
-            icon: <ScrollText aria-hidden />,
+            id: "trop-noaa",
+            label: "NOAA",
+            icon: <Radio aria-hidden />,
             panel: (
-              <div className="grid gap-3">
-                {data.text.map((t) => (
-                  <TextOutlook key={t.basin} t={t} risk={risk} />
-                ))}
-              </div>
+              <HomeTabs
+                label="NOAA"
+                variant="pills"
+                tabs={[
+                  {
+                    id: "noaa-outlook",
+                    label: "Outlook",
+                    panel: (
+                      <div className="grid gap-3">
+                        {data.text.map((t) => (
+                          <TextOutlook key={t.basin} t={t} risk={risk} />
+                        ))}
+                      </div>
+                    ),
+                  },
+                  {
+                    id: "noaa-sat",
+                    label: "Satellite",
+                    panel: <BasinLoop start={busiest} />,
+                  },
+                ]}
+              />
             ),
           },
           {
-            id: "trop-sat",
-            label: "Satellite",
-            icon: <Satellite aria-hidden />,
-            panel: <BasinLoop start={busiest} />,
-          },
-          {
             id: "trop-world",
-            label: `Worldwide${world?.length ? ` · ${world.length}` : ""}`,
+            label: `Worldwide Storms${world?.length ? ` · ${world.length}` : ""}`,
             icon: <Globe2 aria-hidden />,
             panel: <WorldView nhc={data.storms} colors={colors} />,
           },
           {
-            id: "trop-season",
-            label: "Season",
+            id: "trop-hist",
+            label: "Tropical History",
             icon: <History aria-hidden />,
-            panel: <SeasonView colors={colors} start={busiest} />,
-          },
-          {
-            id: "trop-history",
-            label: "History Globe",
-            icon: <Orbit aria-hidden />,
-            panel: <HistoryView colors={colors} />,
+            panel: (
+              <HomeTabs
+                label="Tropical History"
+                variant="pills"
+                onChange={setHistView}
+                tabs={[
+                  {
+                    id: "hist-globe",
+                    label: "Globe",
+                    panel: (
+                      <p className={s.empty}>
+                        The playback globe is on the map above. Tap Regular in
+                        its corner to go back to the live basin.
+                      </p>
+                    ),
+                  },
+                  {
+                    id: "hist-archive",
+                    label: "Archive",
+                    panel: <SeasonView colors={colors} start={busiest} />,
+                  },
+                ]}
+              />
+            ),
           },
         ]}
       />
