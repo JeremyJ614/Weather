@@ -107,8 +107,10 @@ export type SceneDef = {
   opts?: {
     key: string;
     label: string;
-    type: "select" | "text" | "number";
+    /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run). */
+    type: "select" | "text" | "number" | "field" | "run";
     choices?: [string, string][];
+    model?: string;
     def: string | number;
   }[];
   load: () => Promise<{ default: ComponentType }>;

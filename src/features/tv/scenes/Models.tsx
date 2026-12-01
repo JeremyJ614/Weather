@@ -43,7 +43,9 @@ export default function Models() {
   );
   const p = run?.params.find((x) => x.key === ctx.opt.p) ?? run?.params[0];
   const reg = run?.regions.find((x) => x.id === "conus") ?? run?.regions[0];
-  const cycle = run?.cycles[0] ?? "";
+  // A run picked in Admin → Weather Center TV, or the newest one.
+  const pin = String(ctx.opt.cycle ?? "");
+  const cycle = /^\d{10}$/.test(pin) ? pin : (run?.cycles[0] ?? "");
   const hours = useMemo(() => {
     const h = p?.hours ?? run?.hours ?? [];
     if (h.length <= FRAMES) return h;

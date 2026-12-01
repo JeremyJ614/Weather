@@ -511,15 +511,10 @@ export const SCENES: SceneDef[] = [
     sub: "The newest run, played on fast",
     secs: 14,
     map: "full",
-    opt: { model, p },
+    opt: { model, p, cycle: "" },
     opts: [
-      {
-        key: "p",
-        label:
-          "Field (the key from Radar & Model Runs, e.g. refc, sbcape, uphl, gust, mslp)",
-        type: "text",
-        def: p,
-      },
+      { key: "p", label: "Field", type: "field", model, def: p },
+      { key: "cycle", label: "Run", type: "run", model, def: "" },
     ],
     load: () => import("./Models"),
   })),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { GripVertical, Move, X } from "lucide-react";
 import type {
   SceneSetting,
@@ -12,6 +13,8 @@ import { SCENE_BY_ID } from "@/features/tv/scenes";
 import { TvPreview, SizeTabs, type PreviewEvent } from "./Preview";
 import { Switch, input, rowsOf } from "./parts";
 import s from "./TvAdmin.module.css";
+
+const ModelPick = dynamic(() => import("./ModelPick"));
 
 /**
  * Admin → Weather Center TV → Screens. The screens that play, in their order, at the top (drag
@@ -181,7 +184,15 @@ export function Screens({
                 {d.opts?.map((o) => (
                   <label key={o.key} className={s.opt}>
                     {o.label}
-                    {o.type === "select" ? (
+                    {o.type === "field" || o.type === "run" ? (
+                      <ModelPick
+                        o={o}
+                        value={String(r.opt?.[o.key] ?? o.def)}
+                        pick={(v) =>
+                          patch(r.id, { opt: { ...r.opt, [o.key]: v } })
+                        }
+                      />
+                    ) : o.type === "select" ? (
                       <select
                         className={input}
                         value={String(r.opt?.[o.key] ?? o.def)}

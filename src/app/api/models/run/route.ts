@@ -9,15 +9,18 @@ import {
 } from "@/lib/models/render";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-/** GET /api/models/run?model=hrrr|gfs|refs → recent cycles, forecast hours and every parameter with its legend. */
+/** GET /api/models/run?model=hrrr|gfs|refs[&n=4..12] → recent cycles, forecast hours and every parameter with its legend. */
 export async function GET(req: Request) {
   const slow = limited(req, "models/run", LIMITS.heavy);
   if (slow) return slow;
-  const model = new URL(req.url).searchParams.get("model") as ModelId;
+  const q = new URL(req.url).searchParams;
+  const model = q.get("model") as ModelId;
   const m = MODELS[model];
   if (!m) return Response.json({ error: "Unknown model." }, { status: 400 });
+  // Admin → Weather Center TV lists more runs to pick from (?n=12); viewers read the newest 4.
+  const n = Math.min(12, Math.max(4, Number(q.get("n")) || 4));
   const [cycles, colors] = await Promise.all([
-    recentCycles(model, 4),
+    recentCycles(model, n),
     getColors(),
   ]);
   if (!cycles.length)
