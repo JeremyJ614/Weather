@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { COLOR as WARN_COLOR } from "@/lib/warnings/style";
 import {
+  TICKER_FONTS,
   TRANSITIONS,
   type SceneSetting,
   type SponsorItem,
@@ -380,9 +381,17 @@ function Partners({
       </section>
 
       <section className="panel grid gap-3 p-4">
-        <h3 className="font-semibold text-accent">
-          When there are no partners
-        </h3>
+        <h3 className="font-semibold text-accent">The advertise line</h3>
+        <Switch
+          on={!!cfg.sponsors.always}
+          set={(always) =>
+            set({
+              ...cfg,
+              sponsors: { ...cfg.sponsors, always: always || undefined },
+            })
+          }
+          label="Always show it, after your partners every loop (otherwise only when there are no partners)"
+        />
         <textarea
           ref={fb}
           className={`${input} min-h-20 py-2`}
@@ -570,6 +579,38 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
 
       {tab === "ticker" && (
         <section className="panel grid gap-3 p-4">
+          <div className="grid gap-1 text-xs text-muted">
+            Typeface for both tickers
+            <div className={s.row}>
+              {TICKER_FONTS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={s.mini}
+                  data-on={
+                    (cfg.ticker.font ?? "broadcast") === f.id ? "" : undefined
+                  }
+                  title={f.desc}
+                  style={{
+                    fontFamily:
+                      f.id === "broadcast"
+                        ? "var(--ff-oswald)"
+                        : f.id === "bold"
+                          ? "var(--ff-russo)"
+                          : f.id === "digital"
+                            ? "var(--ff-orbitron)"
+                            : undefined,
+                    textTransform: f.id === "classic" ? undefined : "uppercase",
+                  }}
+                  onClick={() =>
+                    setCfg({ ...cfg, ticker: { ...cfg.ticker, font: f.id } })
+                  }
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <Switch
             on={cfg.ticker.alerts}
             set={(alerts) =>
