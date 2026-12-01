@@ -26,6 +26,12 @@ import type { TornadoHomeData } from "@/lib/tornado/home";
 import { RasterPaths } from "./RasterPaths";
 // Picking helpers load with the first tap, not with the page.
 const loadPick = () => import("./pick");
+// Fetched while the page settles: a pick then needs nothing new, so a deploy in between
+// (whose old pieces 404 and reload the page) can't reset what you picked.
+const warm = () => {
+  void loadPick().catch(() => undefined);
+  void import("@/features/maps/glide").catch(() => undefined);
+};
 type Box = { x: number; y: number; w: number; key: string };
 // Loaded when its tab opens, so the page's first load stays light.
 const TornadoHome = dynamic(
@@ -352,6 +358,10 @@ export function HistoryView({
 }
 
 function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
+  useEffect(() => {
+    const t = setTimeout(warm, 1500);
+    return () => clearTimeout(t);
+  }, []);
   const year = useThisYear(built);
   const periods = useMemo(
     () => [
@@ -790,6 +800,10 @@ function useMonths(range: { from: string; to: string } | null) {
 }
 
 function Warnings({ colors }: { colors: Colors }) {
+  useEffect(() => {
+    const t = setTimeout(warm, 1500);
+    return () => clearTimeout(t);
+  }, []);
   const [win, setWin] = useState<
     { days: number } | { from: string; to: string }
   >({ days: 3 });

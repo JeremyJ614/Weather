@@ -3,8 +3,9 @@
  * browsers too, where the browser's own pull is switched off (`overscroll-behavior-y`) so ours
  * takes its place: pull down at the top of a page and a small funnel
  * forms from the top edge, tightening as you pull; let go past the line and it spins while
- * the page reloads (instant reopen keeps that quick). Touches that start on a map, a canvas
- * or a horizontal swipe are left alone. A plain inline script, so no bundle cost. Transform
+ * the page reloads (instant reopen keeps that quick). Touches that start on a map (canvas or
+ * SVG), anything that handles its own drags (touch-action none) or a horizontal swipe are left
+ * alone: a drag on Severe Weather History's map used to reload the page (Fix list #44 follow-up). A plain inline script, so no bundle cost. Transform
  * and opacity only; no spin for Reduce Motion.
  */
 export const pullBootScript = `(function(){try{
@@ -17,7 +18,8 @@ el.innerHTML='<svg viewBox="0 0 80 90" width="34" height="38" fill="none" style=
 document.body.appendChild(el);svg=el.querySelector("g")}
 function set(v){d=v;make();var k=Math.min(1,v/LIM);el.style.transition="none";el.style.opacity=String(k);el.style.transform="scale("+(0.4+k*0.6)+","+(0.3+k*0.7)+") rotate("+((k-1)*20)+"deg)"}
 function reset(){if(!el)return;el.style.transition="transform .3s ease, opacity .3s ease";el.style.opacity="0";el.style.transform="scale(.4,.3)"}
-addEventListener("touchstart",function(e){if(busy||scrollY>0||e.touches.length!==1)return;var t=e.target;if(t&&t.closest&&t.closest("canvas,.maplibregl-map,.mapboxgl-map,[data-no-pull],input,textarea,select"))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;d=0},{passive:true});
+function gesture(n){for(;n&&n.nodeType===1;n=n.parentNode){var a=getComputedStyle(n).touchAction;if(a&&a!=="auto"&&a!=="manipulation"&&a.indexOf("pan-y")<0)return true}return false}
+addEventListener("touchstart",function(e){if(busy||scrollY>0||e.touches.length!==1)return;var t=e.target;if(t&&t.closest&&t.closest("canvas,svg,.maplibregl-map,.mapboxgl-map,[data-no-pull],input,textarea,select"))return;if(gesture(t))return;y0=e.touches[0].clientY;x0=e.touches[0].clientX;d=0},{passive:true});
 addEventListener("touchmove",function(e){if(y0===null)return;var dy=e.touches[0].clientY-y0,dx=Math.abs(e.touches[0].clientX-x0);if(dx>Math.abs(dy)||scrollY>0){y0=null;reset();return}if(dy>8)set(Math.min(130,(dy-8)*0.55))},{passive:true});
 addEventListener("touchend",function(){if(y0===null)return;y0=null;if(d<LIM){reset();return}busy=true;
 if(!still&&svg){svg.style.transformBox="view-box";svg.style.transformOrigin="40px 40px";svg.animate([{transform:"scaleX(1)"},{transform:"scaleX(-1)"},{transform:"scaleX(1)"}],{duration:500,iterations:Infinity})}
