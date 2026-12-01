@@ -205,3 +205,54 @@
     animation: none;
   }
 }
+
+/* Buttons over the map's top left (Multi Select, Clear). */
+.tools {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 120px);
+}
+.tools button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--lit-line, var(--line));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tools button[aria-pressed="true"] {
+  background: var(--lit, var(--surface));
+  color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.detailsToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.detailsToggle svg {
+  opacity: 0;
+}
+.detailsToggle[aria-pressed="true"] {
+  border-color: var(--lit-line, var(--accent));
+  color: var(--accent);
+}
+.detailsToggle[aria-pressed="true"] svg {
+  opacity: 1;
+}

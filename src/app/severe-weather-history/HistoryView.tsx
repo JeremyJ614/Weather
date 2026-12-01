@@ -11,7 +11,7 @@ import {
   Tornado,
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
-import { UsMap, W, H } from "@/features/maps/UsMap";
+import { UsMap, W, H, type MapDetail } from "@/features/maps/UsMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
 import {
@@ -24,6 +24,16 @@ import {
 import type { Track, WarnPoly } from "@/lib/history/data";
 import type { TornadoHomeData } from "@/lib/tornado/home";
 import { RasterPaths } from "./RasterPaths";
+import {
+  boxArea,
+  distTo,
+  ends,
+  fitAll,
+  inside,
+  latLon,
+  middle,
+  nearTown,
+} from "./pick";
 // Loaded when its tab opens, so the page's first load stays light.
 const TornadoHome = dynamic(
   () => import("./tornado-database/Home").then((m) => m.TornadoHome),
@@ -46,6 +56,19 @@ const TAG_CHIP: Record<WarnTag, string> = {
   considerable: "Considerable",
   observed: "Tornado observed",
 };
+/** A warning's time: date and time (Central) when it has one. */
+const when = (iso: string) =>
+  iso.length > 10
+    ? new Date(iso).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "America/Chicago",
+        timeZoneName: "short",
+      })
+    : day(iso);
 const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -82,25 +105,6 @@ function useThisYear(built: number) {
     queueMicrotask(() => setY(new Date().getFullYear()));
   }, []);
   return y;
-}
-
-/** A track's box on the map, padded and widened to the map's shape, to glide to. */
-function boxOf(d: string, key: string) {
-  const n = (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (let i = 0; i + 1 < n.length; i += 2) {
-    x0 = Math.min(x0, n[i]);
-    x1 = Math.max(x1, n[i]);
-    y0 = Math.min(y0, n[i + 1]);
-    y1 = Math.max(y1, n[i + 1]);
-  }
-  const w = Math.max(10, (x1 - x0) * 1.6, ((y1 - y0) * 1.6 * W) / H);
-  return {
-    x: (x0 + x1) / 2 - w / 2,
-    y: (y0 + y1) / 2 - (w * H) / W / 2,
-    w,
-    key,
-  };
 }
 
 /** Pick dates: a from/to pair, checked against the allowed span before it's used. */
@@ -373,7 +377,15 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
   const period = chosen ?? `year=${year}`;
   const [hide, setHide] = useState<Set<string>>(new Set());
   const [only, setOnly] = useState<Set<string> | null>(null);
-  const [focus, setFocus] = useState<{ t: Track; n: number } | null>(null);
+  // Picked tracks (tap one on the map or in the lists); Multi Select keeps adding.
+  const [picked, setPicked] = useState<Track[]>([]);
+  const [multi, setMulti] = useState(false);
+  const [fk, setFk] = useState(0);
+  const [where, setWhere] = useState<Record<string, readonly string[]>>({});
+  const clear = () => {
+    setPicked([]);
+    setMulti(false);
+  };
   const mapId = useId();
   const data = useJson<{ tracks: Track[] }>(`/api/history/tornadoes?${period}`);
   const all = useMemo(
@@ -425,12 +437,65 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
         .map((x) => day(x.slice(x.indexOf("=") + 1)))
         .join(" – ")
     : periods.find((p) => p.id === period)?.label;
+  const choose = (t: Track) => {
+    setPicked((p) =>
+      multi ? (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]) : [t],
+    );
+    setFk((k) => k + 1);
+  };
   const go = (t: Track) => {
-    setFocus((f) => ({ t, n: (f?.n ?? 0) + 1 }));
+    choose(t);
     document
       .getElementById(mapId)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
+  // A tap picks the nearest track within a few screen pixels.
+  const onTap = (x: number, y: number, px: number) => {
+    let best: Track | null = null;
+    let bd = 7 * px;
+    for (const t of shown) {
+      const d = distTo(t.d, x, y);
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    if (best) choose(best);
+  };
+  // Where each picked track went, in towns (looked up after the pick).
+  useEffect(() => {
+    let live = true;
+    Promise.all(
+      picked.map(async (t) => {
+        const { a, b } = ends(t.d);
+        const [from, to] = await Promise.all([
+          nearTown(a[0], a[1]),
+          nearTown(b[0], b[1]),
+        ]);
+        const st = t.st ? `, ${t.st}` : "";
+        return [
+          t.d,
+          [
+            from && to && from !== to
+              ? `From near ${from} to near ${to}${st}`
+              : `Near ${from ?? to ?? "?"}${st}`,
+            `Touchdown ${latLon(a[0], a[1])} · NWS ${t.wfo}`,
+          ],
+        ] as const;
+      }),
+    ).then((rows) => live && setWhere(Object.fromEntries(rows)));
+    return () => {
+      live = false;
+    };
+  }, [picked]);
+  const details: MapDetail[] = picked.map((t) => ({
+    title: `${t.ef} tornado · ${day(t.date)}`,
+    color: c(t.ef),
+    lines: [
+      `${t.miles} mi long${t.yards ? ` · ${t.yards.toLocaleString("en-US")} yd wide` : ""}${t.deaths || t.hurt ? ` · ${t.deaths} killed, ${t.hurt} hurt` : ""}`,
+      ...(where[t.d] ?? [`${t.st ? `${t.st} · ` : ""}NWS ${t.wfo}`]),
+    ],
+  }));
   const list = (ts: Track[], title: string) => (
     <section className={s.card}>
       <h3>{title}</h3>
@@ -440,7 +505,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
             <button
               type="button"
               onClick={() => go(t)}
-              aria-current={focus?.t === t || undefined}
+              aria-current={picked.includes(t) || undefined}
               aria-label={`${t.ef}, ${t.miles} miles, ${day(t.date)}${t.st ? `, ${t.st}` : ""}: show on the map`}
             >
               <b>{t.ef}</b>
@@ -470,7 +535,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
             aria-pressed={p.id === period}
             onClick={() => {
               setChosen(p.id);
-              setFocus(null);
+              clear();
             }}
           >
             {p.label}
@@ -485,13 +550,13 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
         maxDays={731}
         onDates={(from, to) => {
           setChosen(`from=${from}&to=${to}`);
-          setFocus(null);
+          clear();
         }}
         counts={stateCounts}
         only={only}
         setOnly={(v) => {
           setOnly(v);
-          setFocus(null);
+          clear();
         }}
       />
       <div className={s.band}>
@@ -552,12 +617,41 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
           file={`sswx-tornado-tracks-${period.replace(/[=&]/g, "-")}`}
           maxZoom={60}
           towns
-          focus={focus ? boxOf(focus.t.d, `${focus.n}`) : undefined}
+          focus={
+            picked.length
+              ? fitAll(
+                  picked.map((t) => t.d),
+                  String(fk),
+                )
+              : undefined
+          }
+          onTap={onTap}
+          details={details}
+          tools={
+            picked.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-pressed={multi}
+                  onClick={() => setMulti(!multi)}
+                >
+                  Multi Select
+                </button>
+                <button type="button" onClick={clear}>
+                  Clear
+                </button>
+              </>
+            )
+          }
           overlay={
-            focus && (
+            picked.length > 0 && (
               <g className={s.picked} aria-hidden>
-                <path d={focus.t.d} className={s.halo} />
-                <path d={focus.t.d} stroke={c(focus.t.ef)} />
+                {picked.map((t, i) => (
+                  <g key={i}>
+                    <path d={t.d} className={s.halo} />
+                    <path d={t.d} stroke={c(t.ef)} />
+                  </g>
+                ))}
               </g>
             )
           }
@@ -590,10 +684,12 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
             : "No surveyed tornado tracks in this period yet."}
         </p>
       )}
+      {details.length > 0 && <Picked items={details} />}
       {shown.length > 0 && (
         <p className={s.muted}>
-          Tap a tornado below to fly to its track. Zoom &amp; pan goes 60× in,
-          with town names as you get closer.
+          Tap a track on the map, or a tornado below, to highlight it; Multi
+          Select picks as many as you like. Zoom &amp; pan goes 60× in, with
+          town names as you get closer.
         </p>
       )}
       {strongest.length > 0 && list(strongest, "Strongest tornadoes")}
@@ -700,6 +796,14 @@ function Warnings({ colors }: { colors: Colors }) {
   // them ("none" = a plain warning). Everything shows until a chip is switched off.
   const [hideKind, setHideKind] = useState<Set<string>>(new Set());
   const [hideTag, setHideTag] = useState<Set<string>>(new Set());
+  const [picked, setPicked] = useState<WarnPoly[]>([]);
+  const [multi, setMulti] = useState(false);
+  const [fk, setFk] = useState(0);
+  const [where, setWhere] = useState<Record<string, string>>({});
+  const clear = () => {
+    setPicked([]);
+    setMulti(false);
+  };
   const short = "days" in win && win.days <= 30;
   const range = useMemo(() => {
     if (short) return null;
@@ -777,6 +881,60 @@ function Warnings({ colors }: { colors: Colors }) {
           ? "last 12 months"
           : `last ${win.days} days`;
   const raster = polys.length > RASTER_FROM;
+  const choose = (p: WarnPoly) => {
+    setPicked((a) =>
+      multi ? (a.includes(p) ? a.filter((x) => x !== p) : [...a, p]) : [p],
+    );
+    setFk((k) => k + 1);
+  };
+  // A tap picks the smallest warning under it, or the closest one within a few pixels.
+  const onTap = (x: number, y: number, px: number) => {
+    let best: WarnPoly | null = null;
+    let area = Infinity;
+    for (const p of polys)
+      if (inside(p.d, x, y)) {
+        const a = boxArea(p.d);
+        if (a < area) {
+          area = a;
+          best = p;
+        }
+      }
+    if (!best) {
+      let bd = 8 * px;
+      for (const p of polys) {
+        const d = distTo(p.d, x, y);
+        if (d < bd) {
+          bd = d;
+          best = p;
+        }
+      }
+    }
+    if (best) choose(best);
+  };
+  useEffect(() => {
+    let live = true;
+    Promise.all(
+      picked.map(async (p) => {
+        const [x, y] = middle(p.d);
+        const town = await nearTown(x, y);
+        return [
+          p.d,
+          `Near ${town ?? "?"}${p.st ? `, ${p.st}` : ""} · ${latLon(x, y)}`,
+        ] as const;
+      }),
+    ).then((rows) => live && setWhere(Object.fromEntries(rows)));
+    return () => {
+      live = false;
+    };
+  }, [picked]);
+  const details: MapDetail[] = picked.map((p) => ({
+    title: `${KIND[p.kind]} · ${when(p.date)}`,
+    color: c(p.kind),
+    lines: [
+      p.tag ? TAG_LABEL[p.tag] : "Base warning (no impact tag)",
+      where[p.d] ?? (p.st ? `In ${p.st}` : ""),
+    ].filter(Boolean),
+  }));
   return (
     <div className="grid gap-3">
       <div className={s.pills} role="group" aria-label="Period">
@@ -913,6 +1071,48 @@ function Warnings({ colors }: { colors: Colors }) {
         ]}
         status={status}
         file={`sswx-warnings-${"days" in win ? `${win.days}d` : `${win.from}-${win.to}`}`}
+        onTap={onTap}
+        details={details}
+        focus={
+          picked.length
+            ? fitAll(
+                picked.map((p) => p.d),
+                String(fk),
+              )
+            : undefined
+        }
+        tools={
+          picked.length > 0 && (
+            <>
+              <button
+                type="button"
+                aria-pressed={multi}
+                onClick={() => setMulti(!multi)}
+              >
+                Multi Select
+              </button>
+              <button type="button" onClick={clear}>
+                Clear
+              </button>
+            </>
+          )
+        }
+        overlay={
+          picked.length > 0 && (
+            <g aria-hidden>
+              {picked.map((p, i) => (
+                <path
+                  key={i}
+                  d={p.d}
+                  fill={c(p.kind)}
+                  fillOpacity={0.85}
+                  stroke="#fff"
+                  className={s.pickedPoly}
+                />
+              ))}
+            </g>
+          )
+        }
       >
         {raster ? (
           <RasterPaths
@@ -941,6 +1141,27 @@ function Warnings({ colors }: { colors: Colors }) {
           ))
         )}
       </UsMap>
+      {details.length > 0 && <Picked items={details} />}
+      <p className={s.muted}>
+        Tap a warning on the map to highlight it and see where and when it was;
+        Multi Select picks as many as you like.
+      </p>
     </div>
+  );
+}
+
+/** What's picked on a history map, under it: one card each. */
+function Picked({ items }: { items: MapDetail[] }) {
+  return (
+    <section className={s.pickedList} aria-live="polite" aria-label="Picked">
+      {items.map((it, i) => (
+        <article key={i} style={{ ["--c" as string]: it.color }}>
+          <b>{it.title}</b>
+          {it.lines.map((l, j) => (
+            <span key={j}>{l}</span>
+          ))}
+        </article>
+      ))}
+    </section>
   );
 }

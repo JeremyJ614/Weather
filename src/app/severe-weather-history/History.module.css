@@ -389,3 +389,33 @@
   border-radius: 18px;
   background: var(--surface);
 }
+/* A picked warning (Fix list #44 item 1): brighter, outlined and glowing. */
+.pickedPoly {
+  stroke-width: calc(var(--px, 1) * 2.2px);
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 calc(var(--px, 1) * 6px) var(--accent));
+}
+/* What's picked, under the map. */
+.pickedList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+.pickedList article {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--c);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pickedList b {
+  font-size: 14px;
+}
+.pickedList span {
+  color: var(--muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
