@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   useEffect,
   useState,
@@ -10,6 +11,7 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
+  ChartSpline,
   ChevronDown,
   Clock,
   CloudSun,
@@ -40,6 +42,15 @@ import type { WeatherBundle } from "@/lib/weather/types";
 import type { AirReport } from "@/lib/air/air";
 import { aqiBand } from "@/lib/air/scales";
 import { HourlyChart } from "./HourlyChart";
+
+// The ensemble chart loads only when its widget is on the dashboard.
+const Plume = dynamic(
+  () => import("@/features/forecast/Plume").then((m) => m.Plume),
+  {
+    ssr: false,
+    loading: () => <p className="text-sm text-muted">Loading 82 forecasts…</p>,
+  },
+);
 import { CountUp } from "./widgets/CountUp";
 import { Gauge } from "./widgets/Gauge";
 import { Scene } from "./widgets/Scene";
@@ -78,6 +89,7 @@ const LOOK: Record<WidgetId, { icon: LucideIcon; tint: string }> = {
   now: { icon: CloudSun, tint: "var(--accent)" },
   hourly: { icon: Clock, tint: "var(--accent)" },
   week: { icon: CalendarDays, tint: "#5ac8fa" },
+  plume: { icon: ChartSpline, tint: "#f5c86b" },
   spc: { icon: Zap, tint: "#ffcc00" },
   uv: { icon: SunMedium, tint: "#af52de" },
   sun: { icon: Sunrise, tint: "#ff9f43" },
@@ -89,7 +101,7 @@ const LOOK: Record<WidgetId, { icon: LucideIcon; tint: string }> = {
   aqi: { icon: Leaf, tint: "#4cd964" },
   pollen: { icon: Flower2, tint: "#e879f9" },
 };
-const WIDE: WidgetId[] = ["now", "hourly", "week"];
+const WIDE: WidgetId[] = ["now", "hourly", "week", "plume"];
 
 /**
  * Tap a widget: its outline lights up in a turning ring of every color and an inner bloom,
@@ -254,6 +266,7 @@ export function Dashboard() {
     ),
     hourly: w && <HourlyChart hours={w.hourly} timeZone={tz} />,
     week: w && <WeekRanges daily={w.daily} />,
+    plume: <Plume lat={active.lat} lon={active.lon} />,
     spc: cur && (
       <Gauge
         value={c?.spc ? SPC_LEVELS.indexOf(c.spc) + 1 : 0}

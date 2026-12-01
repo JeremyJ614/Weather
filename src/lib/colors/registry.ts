@@ -789,6 +789,18 @@ export const GROUPS: Group[] = [
     })),
   },
   {
+    id: "plume",
+    label: "Forecast confidence (ensemble plumes)",
+    note: "Dashboard → Forecast confidence and the bottom of Nowcast: every ensemble member, the middle 80% band and the mean.",
+    entries: [
+      { key: "plume:ecmwf", label: "ECMWF members", def: "#f5c86b" },
+      { key: "plume:gfs", label: "GFS members", def: "#5ac8fa" },
+      { key: "plume:control", label: "Control runs", def: "#ffffff" },
+      { key: "plume:mean", label: "Mean", def: "#ff7a45" },
+      { key: "plume:band", label: "Middle 80% band", def: "#8b9cff" },
+    ],
+  },
+  {
     id: "gauges",
     label: "River gauges",
     note: "Flood categories on River & Flood Gauges.",
