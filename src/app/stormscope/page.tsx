@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Box } from "lucide-react";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { PageHero } from "@/components/ui/PageHero";
 import { ScopeView } from "./ScopeView";
 
-export const metadata: Metadata = pageMeta(
-  "/stormscope",
-  "StormScope 3D",
-  "Real NEXRAD radar volumes in 3D: reflectivity, rotation, storm-relative velocity and debris signatures, built from Level II data.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/stormscope",
+    "StormScope 3D",
+    "Real NEXRAD radar volumes in 3D: reflectivity, rotation, storm-relative velocity and debris signatures, built from Level II data.",
+  );
 
 export default async function StormScope({
   searchParams,

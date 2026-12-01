@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
@@ -13,12 +13,10 @@ import { ChangePin } from "./ChangePin";
 import { BadgePlate } from "@/components/BadgeIcon";
 import { getColors } from "@/lib/colors/server";
 
-export const metadata: Metadata = pageMeta(
-  "/login",
-  "Sign in",
-  "Log in to StormSync Weather.",
-  { noindex: true },
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta("/login", "Sign in", "Log in to StormSync Weather.", {
+    noindex: true,
+  });
 
 export default async function Login({
   searchParams,

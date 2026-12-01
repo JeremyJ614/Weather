@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { supabaseServer } from "@/lib/supabase/server";
 import { stripeOn } from "@/lib/billing/stripe";
 import { DonateView, type Gift } from "@/features/donate/DonateView";
 
-export const metadata: Metadata = pageMeta(
-  "/donate",
-  "Donate",
-  "Support StormSync Weather with a one-time or monthly gift of any amount.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/donate",
+    "Donate",
+    "Support StormSync Weather with a one-time or monthly gift of any amount.",
+  );
 
 /** Donations (Fix-It List #16): give any amount, once or monthly, through Stripe. */
 export default async function Donate({

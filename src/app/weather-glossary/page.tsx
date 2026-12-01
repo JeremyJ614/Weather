@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { BookA } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
@@ -10,11 +10,12 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { termSet } from "@/lib/seo/schema";
 import { GlossaryView } from "./GlossaryView";
 
-export const metadata: Metadata = pageMeta(
-  "/weather-glossary",
-  "Weather Glossary",
-  "Every term on the site in plain words: what it measures, the units, and the numbers that matter.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/weather-glossary",
+    "Weather Glossary",
+    "Every term on the site in plain words: what it measures, the units, and the numbers that matter.",
+  );
 
 export default async function WeatherGlossary() {
   const { disabled } = await getSiteDefaults();

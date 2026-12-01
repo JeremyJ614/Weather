@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { allStories } from "@/lib/stories/build";
 import s from "./Stories.module.css";
 
 export const revalidate = 900;
-export const metadata: Metadata = pageMeta(
-  "/web-stories",
-  "Web Stories",
-  "Tap-through stories of America's most famous tornadoes and today's biggest storms.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/web-stories",
+    "Web Stories",
+    "Tap-through stories of America's most famous tornadoes and today's biggest storms.",
+  );
 
 /** Every Web Story (B8): today's big severe day when there is one, then the Tornado Archive. */
 export default async function WebStories() {

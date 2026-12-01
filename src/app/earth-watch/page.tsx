@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { earthNow } from "@/lib/earth/watch";
 import { getColors } from "@/lib/colors/server";
 import { MODELS, rampColors } from "@/lib/models/render";
@@ -8,11 +8,12 @@ import { WIND } from "@/lib/earth/wind";
 import { EarthWatch } from "./EarthWatch";
 
 export const revalidate = 300;
-export const metadata: Metadata = pageMeta(
-  "/earth-watch",
-  "Earth Watch",
-  "What's happening on the whole planet right now: tropical cyclones, floods, wildfires, volcanoes and earthquakes with live clouds, radar, wind, rain, snow and ocean temperature on a 3D globe.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/earth-watch",
+    "Earth Watch",
+    "What's happening on the whole planet right now: tropical cyclones, floods, wildfires, volcanoes and earthquakes with live clouds, radar, wind, rain, snow and ocean temperature on a 3D globe.",
+  );
 
 /** Earth Watch (post-launch A2, B10): the whole planet's weather and hazards on one globe. */
 export default async function EarthWatchPage() {

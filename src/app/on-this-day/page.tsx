@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { after } from "next/server";
 import { revalidateTag } from "next/cache";
 import { CalendarDays } from "lucide-react";
@@ -14,11 +14,12 @@ import { project } from "@/lib/map/usAlbers";
 import { getSiteDefaults } from "@/lib/settings";
 import { OnThisDayView, type Drawn } from "./OnThisDayView";
 
-export const metadata: Metadata = pageMeta(
-  "/on-this-day",
-  "On This Day in Weather History",
-  "One famous storm from today's date in history, told like a story, with its tornado tracks, reports or hurricane path on the map.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/on-this-day",
+    "On This Day in Weather History",
+    "One famous storm from today's date in history, told like a story, with its tornado tracks, reports or hurricane path on the map.",
+  );
 // Always today's date (Central time); the stored day is read through the data cache.
 export const dynamic = "force-dynamic";
 

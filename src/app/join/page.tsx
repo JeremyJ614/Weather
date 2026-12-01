@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { getRealViewer } from "@/lib/auth/viewer";
 import {
   activePromos,
@@ -30,11 +30,8 @@ import { stripeOn } from "@/lib/billing/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JoinView } from "./JoinView";
 
-export const metadata: Metadata = pageMeta(
-  "/join",
-  "Join",
-  "Pick a plan, build your own, or start free.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta("/join", "Join", "Pick a plan, build your own, or start free.");
 
 export default async function Join({
   searchParams,

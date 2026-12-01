@@ -62,7 +62,7 @@ Four weather models disagree about the next 48 hours at one place (hours are fro
 ${sums.map(line).join("\n")}
 Average temperature spread between them: ${c.temp}°F. Rain start times differ by ${c.timing} h.${c.split ? " Some models are wet and others dry." : ""}
 The HRRR is a 3 km model updated hourly, best for the next 18 hours and for storms; the NBM is the National Weather Service's blend of many models; the GFS and ECMWF are global models, better for timing big systems beyond a day.
-In 3 to 5 short sentences: say what they agree on, where they differ, which to lean on for this case and why, and what to watch for. No lists, no headings, no dashes, no numbers you can't see above.`;
+In 3 to 5 short sentences: say what they agree on, where they differ, which to lean on for this case and why, and what to watch for. Plain and calm: no greeting, no sign-off, no jokes or idioms. Write numbers as digits. No lists, no headings, no hyphens or dashes, no numbers you can't see above.`;
   const got = await askFrom({
     feature: "nowcast",
     task: "reason",

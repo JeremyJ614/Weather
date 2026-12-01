@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Sparkles } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
@@ -7,11 +7,12 @@ import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
 import { AuroraView } from "./AuroraView";
 
-export const metadata: Metadata = pageMeta(
-  "/aurora-center",
-  "Aurora Center",
-  "Whether the aurora can reach you tonight, the live oval on a map and as SWPC's image, Kp, and the solar wind that drives it.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/aurora-center",
+    "Aurora Center",
+    "Whether the aurora can reach you tonight, the live oval on a map and as SWPC's image, Kp, and the solar wind that drives it.",
+  );
 
 export default async function AuroraCenter() {
   const { disabled } = await getSiteDefaults();

@@ -66,6 +66,7 @@ export async function GET(request: Request) {
     db.from("sswxcon_snapshots").delete().lt("at", day(30)),
     db.from("ai_usage").delete().lt("day", day(90)),
     db.from("nowcast_opinions").delete().lt("created_at", day(2)),
+    db.from("copilot_messages").delete().lt("created_at", day(30)),
     db.from("donations").delete().lt("created_at", day(2557)),
     db
       .from("disaster_orgs")

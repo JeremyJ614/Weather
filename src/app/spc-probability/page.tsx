@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Map as MapIcon, Percent } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
@@ -12,11 +12,12 @@ import { getSiteDefaults } from "@/lib/settings";
 import { gameDate } from "@/lib/game/score";
 import { OutlookView, PlaceStrip, ProbabilityView } from "./SpcViews";
 
-export const metadata: Metadata = pageMeta(
-  "/spc-probability",
-  "SPC & Probability",
-  "Where the Storm Prediction Center expects severe weather, nationwide, for the next eight days \u2014 and how likely it is where you are.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/spc-probability",
+    "SPC & Probability",
+    "Where the Storm Prediction Center expects severe weather, nationwide, for the next eight days \u2014 and how likely it is where you are.",
+  );
 // Day labels ("Today", "Tomorrow") must not go stale past midnight.
 export const revalidate = 600;
 
