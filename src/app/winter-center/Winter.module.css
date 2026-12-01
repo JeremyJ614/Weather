@@ -249,3 +249,18 @@
   width: 110px;
   accent-color: var(--accent);
 }
+
+/* The odds under the Winter Map (Fix list #44 item 4). */
+.oddsHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text);
+}
+.oddsHead svg {
+  width: 18px;
+  height: 18px;
+  color: #8fc1e0;
+}

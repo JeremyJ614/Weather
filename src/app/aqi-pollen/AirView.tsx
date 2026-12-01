@@ -69,7 +69,8 @@ export function AirView() {
       {cur?.error && <Card className="text-sm text-muted">{cur.error}</Card>}
       {cur?.air && (
         <HomeTabs
-          variant="segment"
+          variant="cosmic"
+          theme="leaf"
           label="Air"
           tabs={[
             {

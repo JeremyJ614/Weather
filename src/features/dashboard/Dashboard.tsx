@@ -41,8 +41,12 @@ import type { Conditions } from "@/lib/weather/conditions";
 import type { WeatherBundle } from "@/lib/weather/types";
 import type { AirReport } from "@/lib/air/air";
 import { aqiBand } from "@/lib/air/scales";
-import { HourlyChart } from "./HourlyChart";
 
+// The hourly chart arrives with the forecast, so it loads alongside it (keeps the page light).
+const HourlyChart = dynamic(
+  () => import("./HourlyChart").then((m) => m.HourlyChart),
+  { loading: () => <div className="h-56 animate-pulse rounded-2xl" /> },
+);
 // The ensemble chart loads only when its widget is on the dashboard.
 const Plume = dynamic(
   () => import("@/features/forecast/Plume").then((m) => m.Plume),

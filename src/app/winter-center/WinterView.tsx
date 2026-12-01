@@ -64,13 +64,24 @@ export function WinterView({
       <YourWinter />
       <HomeTabs
         label="Winter"
-        variant="pills"
+        variant="cosmic"
+        theme="snow"
         tabs={[
           {
             id: "w-map",
-            label: "Storm Map",
+            label: "Winter Map",
             icon: <MapIcon aria-hidden />,
-            panel: <StormMap groups={groups} overlays={overlays} />,
+            panel: (
+              <div className="grid gap-5">
+                <StormMap groups={groups} overlays={overlays} />
+                <section className="grid gap-3">
+                  <h3 className={s.oddsHead}>
+                    <Percent aria-hidden /> Snow &amp; ice odds
+                  </h3>
+                  <Odds odds={odds} colors={colors} />
+                </section>
+              </div>
+            ),
           },
           {
             id: "w-week",
@@ -79,28 +90,35 @@ export function WinterView({
             panel: <SevenDayMap kind="snow" colors={colors} />,
           },
           {
-            id: "w-odds",
-            label: "Snow & Ice Odds",
-            icon: <Percent aria-hidden />,
-            panel: <Odds odds={odds} colors={colors} />,
-          },
-          {
-            id: "w-alerts",
-            label: "Alerts",
-            icon: <BellRing aria-hidden />,
-            panel: <Alerts alerts={alerts} />,
-          },
-          {
-            id: "w-time",
-            label: "Your Timeline",
-            icon: <Clock aria-hidden />,
-            panel: <Timeline />,
-          },
-          {
-            id: "w-cities",
-            label: "City Snowfall",
+            id: "w-index",
+            label: "US Index",
             icon: <Building2 aria-hidden />,
-            panel: <Cities cities={cities} />,
+            panel: (
+              <HomeTabs
+                label="US Index"
+                variant="pills"
+                tabs={[
+                  {
+                    id: "idx-snow",
+                    label: "Snowfall Index",
+                    icon: <Snowflake aria-hidden />,
+                    panel: <Cities cities={cities} />,
+                  },
+                  {
+                    id: "idx-alerts",
+                    label: "Alerts",
+                    icon: <BellRing aria-hidden />,
+                    panel: <Alerts alerts={alerts} />,
+                  },
+                  {
+                    id: "idx-temp",
+                    label: "Local Temperature",
+                    icon: <Clock aria-hidden />,
+                    panel: <Timeline />,
+                  },
+                ]}
+              />
+            ),
           },
         ]}
       />

@@ -168,7 +168,8 @@ export function TropicalView({
       />
       <HomeTabs
         label="Tropical"
-        variant="deck"
+        variant="cosmic"
+        theme="ocean"
         active={tab}
         onChange={setTab}
         tabs={[

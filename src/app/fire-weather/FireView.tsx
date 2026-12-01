@@ -78,6 +78,8 @@ export function FireView({
       <YourArea fires={fires} onShow={show} colors={colors} />
       <HomeTabs
         label="Fire"
+        variant="cosmic"
+        theme="fire"
         tabs={[
           {
             id: "fire-map",
