@@ -15,11 +15,12 @@ export default async function CaptureAdmin({
 }) {
   await requireAdmin("capture");
   const { path } = await searchParams;
+  // The page list has the homepage too ("/"); each address once.
   const pages = [
     { path: "/", label: "Homepage" },
     { path: "/tv?kiosk=1", label: "Weather Center TV (rotation)" },
     ...ALL_PAGES.map((p) => ({ path: `/${p.slug}`, label: p.label })),
-  ];
+  ].filter((p, i, all) => all.findIndex((q) => q.path === p.path) === i);
   return (
     <main className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-6 pb-24">
       <section className="grid gap-2">
