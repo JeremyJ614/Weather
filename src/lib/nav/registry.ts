@@ -98,7 +98,6 @@ export const MAIN_NAV: NavGroup[] = [
       p("earth-watch", "Earth Watch", "Globe", "B10"),
       p("river-flood-gauges", "River & Flood Gauges", "Droplets", "46"),
       p("3d-soundings", "3D Soundings", "Box", "47"),
-      p("traffic-cameras", "Traffic Cameras", "Cctv", "48", true),
     ],
   },
   {

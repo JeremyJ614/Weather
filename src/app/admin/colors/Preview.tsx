@@ -71,8 +71,6 @@ export function previewSource(
       return { url: "/api/aurora/preview", title: "The aurora oval now" };
     case "sky":
       return { url: "/api/sky/preview", title: "Stargazing tonight" };
-    case "cams":
-      return { url: "/api/cams/preview", title: "Every camera feed" };
     case "shelters":
       return {
         url: "/api/disaster/shelters?preview=1",

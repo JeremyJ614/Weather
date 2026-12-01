@@ -23,7 +23,6 @@ import { RARITY } from "@/lib/badges";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
 import { SHELTER_COLORS } from "@/lib/disaster/style";
 import { SND_BANDS, SND_LINES } from "@/lib/soundings/style";
-import { CAM_KINDS } from "@/lib/cams/style";
 import { SKY_BANDS, SKY_APERTURE } from "@/lib/sky/score";
 import { SCALES } from "@/lib/models/params";
 import { PAT_COLORS } from "@/lib/patterns/style";
@@ -787,16 +786,6 @@ export const GROUPS: Group[] = [
           ? `Targets: ${b.label}`
           : b.label,
       def: b.color,
-    })),
-  },
-  {
-    id: "cams",
-    label: "Cameras",
-    note: "Camera dots on Traffic Cameras.",
-    entries: CAM_KINDS.map((k) => ({
-      key: `cam:${k.key}`,
-      label: k.label,
-      def: k.color,
     })),
   },
   {

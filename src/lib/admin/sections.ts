@@ -24,16 +24,6 @@ export const ADMIN_GROUPS: { id: AdminGroup; label: string }[] = [
 
 export const ADMIN_SECTIONS: AdminSection[] = [
   {
-    id: "cams",
-    group: "content",
-    desc: "Live road and wildfire cameras: near you, inside warnings and on the map (owner-only until opened to members)",
-    label: "Traffic Cameras",
-    icon: "Cctv",
-    phase: "48",
-    href: "/traffic-cameras",
-    founderOnly: true,
-  },
-  {
     id: "revenue",
     group: "members",
     desc: "Monthly recurring revenue next to comped and unpaid plans, never mixed",
@@ -74,20 +64,11 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "inbox",
     group: "content",
-    desc: "Messages sent from every form in the app",
-    label: "Contact inbox",
+    desc: "Messages from every form in the app, and the Contact Us forms themselves",
+    label: "Contact box & forms",
     icon: "Inbox",
     phase: "Fix-It 5",
     href: "/admin/inbox",
-  },
-  {
-    id: "contact-forms",
-    group: "content",
-    desc: "The Contact Us tabs and their questions: add, rename, reorder and remove",
-    label: "Contact forms",
-    icon: "Mail",
-    phase: "Final Fix-It",
-    href: "/admin/contact-forms",
   },
   {
     id: "sswx",
@@ -155,8 +136,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "navigation",
     group: "look",
-    desc: "Arrange the menus: sections, order, names, icons and hidden pages",
-    label: "Menu editor",
+    desc: "Both menus for everyone, and the default menu styles, colors and fonts",
+    label: "Menus & theme",
     icon: "PanelsTopLeft",
     phase: "Fix-It 4",
     href: "/admin/navigation",
@@ -208,15 +189,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     phase: "17",
     href: "/admin/releases",
     perm: "news",
-  },
-  {
-    id: "menus",
-    group: "look",
-    desc: "The menu styles and theme new visitors start with",
-    label: "Menu & theme defaults",
-    icon: "PanelsTopLeft",
-    phase: "07",
-    href: "/admin/menus",
   },
   {
     id: "newsbreak",
@@ -344,6 +316,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     icon: "Camera",
     phase: "Fix list 44",
     href: "/admin/capture",
+  },
+  {
+    id: "subtabs",
+    perm: "menus",
+    group: "look",
+    desc: "Rename the subtabs on any page, right on the page",
+    label: "Subtab names",
+    icon: "PenLine",
+    phase: "Fix list 44",
+    href: "/admin/subtabs",
   },
   {
     id: "maps",

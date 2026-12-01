@@ -56,7 +56,6 @@ export const ABOUT: Record<string, string> = {
     "River gauges with their forecast crests and flood stages.",
   "3d-soundings":
     "Balloon and model soundings as a Skew-T, a hodograph and a 3D column you can spin.",
-  "traffic-cameras": "Live road, weather and wildfire cameras.",
   "star-gazing":
     "Tonight's viewing score: clouds, moon, darkness and what's worth looking at.",
   astronomy: "The moon, the planets and what's up in the sky.",

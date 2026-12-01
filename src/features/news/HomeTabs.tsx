@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useRenameMode, useTabNames } from "@/features/ui/TabNames";
 import { flushSync } from "react-dom";
 import { Beam } from "@/components/ui/Beam";
 import {
@@ -39,8 +41,13 @@ import { slideIn } from "@/features/motion/slide";
  * the multicolor ring and the "Xerox scan" (a dimmed fill rising and a sheen sweeping
  * across, after Nodws's Aura Button Effects #18, MIT). Fix list 2026-10-30 follow-up #1.
  */
+// Admin rename mode only (Admin → Subtab names): loaded on the devices that turned it on.
+const RenameTabs = dynamic(() => import("@/features/ui/RenameTabs"), {
+  ssr: false,
+});
+
 export function HomeTabs({
-  tabs,
+  tabs: given,
   label = "Sections",
   variant = "underline",
 }: {
@@ -48,6 +55,10 @@ export function HomeTabs({
   label?: string;
   variant?: "underline" | "segment" | "pills" | "arcade" | "deck";
 }) {
+  // The owner's names for these subtabs, where they renamed any.
+  const { path, name } = useTabNames();
+  const renaming = useRenameMode();
+  const tabs = given.map((t) => ({ ...t, label: name(t.id, t.label) }));
   const [active, setActive] = useState(tabs[0]?.id);
   const [seen, setSeen] = useState(() => new Set([tabs[0]?.id]));
   const wrap = useRef<HTMLDivElement>(null);
@@ -88,6 +99,12 @@ export function HomeTabs({
   const shift = `translateX(${index * 100}%)`;
   return (
     <div className="grid gap-4">
+      {renaming && (
+        <RenameTabs
+          path={path}
+          tabs={given.map((t) => ({ id: t.id, label: name(t.id, t.label) }))}
+        />
+      )}
       <div
         role="tablist"
         aria-label={label}

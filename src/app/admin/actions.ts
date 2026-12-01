@@ -8,6 +8,7 @@ import { LENS_COOKIE, LENS_NAME } from "@/lib/auth/lens-cookie";
 import { SITE_DEFAULTS_TAG, cleanDefaults } from "@/lib/settings";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { sectionIds } from "@/lib/admin/sections";
+import { cleanAdminLayout } from "@/lib/admin/layout";
 import { moduleIds } from "@/lib/ops/modules";
 import { cleanForm } from "@/lib/auth/signup-form";
 import { ICON_NAMES } from "@/components/NavIcon";
@@ -309,4 +310,24 @@ export async function setRecruit(fd: FormData) {
     p_target: String(fd.get("name") ?? ""),
   });
   revalidatePath(`/admin/members/${id}`);
+}
+
+/** The admin overview's order and sections (Founder); null puts the built-in layout back. */
+export async function saveAdminLayout(
+  layout: unknown,
+): Promise<{ ok?: boolean; error?: string }> {
+  const { supabase } = await founder();
+  const clean = layout === null ? {} : cleanAdminLayout(layout);
+  if (!clean) return { error: "Keep at least one section." };
+  const { error } = await supabase
+    .from("app_config")
+    .update({ value: clean })
+    .eq("key", "admin_layout");
+  if (error) return { error: "It couldn't be saved. Try again." };
+  await supabase.rpc("log_admin", {
+    p_action: "arrange_admin",
+    p_target: layout === null ? "reset" : "saved",
+  });
+  revalidatePath("/admin");
+  return { ok: true };
 }

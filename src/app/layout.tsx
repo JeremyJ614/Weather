@@ -27,6 +27,8 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteGraph } from "@/lib/seo/schema";
 import { SITE } from "@/lib/seo/site";
 import { getMapConfig } from "@/lib/map/settings-server";
+import { getUiLabels } from "@/lib/ui/labels-server";
+import { TabNamesProvider } from "@/features/ui/TabNames";
 import { MAP_CONFIG_ID } from "@/features/map/config";
 
 const verify = {
@@ -94,9 +96,10 @@ const css = themeCss();
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [defaults, mapConfig] = await Promise.all([
+  const [defaults, mapConfig, uiLabels] = await Promise.all([
     getSiteDefaults(),
     getMapConfig(),
+    getUiLabels(),
   ]);
   // Extras items with pages of their own join the main menu as an "Extras" section.
   const extra = extrasGroup(defaults.extras);
@@ -130,7 +133,7 @@ export default async function RootLayout({
             text={defaults.banner.text}
             until={defaults.banner.until}
           />
-          {children}
+          <TabNamesProvider tabs={uiLabels.tabs}>{children}</TabNamesProvider>
           <script
             id={MAP_CONFIG_ID}
             type="application/json"

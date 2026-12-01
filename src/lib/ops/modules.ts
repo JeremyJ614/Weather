@@ -33,7 +33,6 @@ export const MODULES = [
   { id: "radar", label: "Radar & Model Runs" },
   { id: "rivers", label: "River & Flood Gauges" },
   { id: "soundings", label: "3D Soundings" },
-  { id: "cams", label: "Traffic Cameras" },
   { id: "sky", label: "Star Gazing Forecast" },
   { id: "astronomy", label: "Astronomy" },
   { id: "aurora", label: "Aurora Center" },

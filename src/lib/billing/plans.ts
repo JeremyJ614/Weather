@@ -63,7 +63,6 @@ const BASIC = [
   "storm-timing-index",
   "hazards-droughts",
   "flooding-outlook",
-  "traffic-cameras",
   "tornado-archive",
   "climate-extremes",
 ];
