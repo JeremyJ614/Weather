@@ -30,6 +30,7 @@ ap.add_argument("--lat", type=float, required=True); ap.add_argument("--lon", ty
 ap.add_argument("--u", type=float); ap.add_argument("--v", type=float); ap.add_argument("--name", default="")
 ap.add_argument("--km", type=float, default=48.0); ap.add_argument("--top", type=float, default=14000.0)
 ap.add_argument("--search", type=float, default=14.0, help="km around the point to look for the couplet")
+ap.add_argument("--key", help="build this exact Level II object (a loop frame) instead of the scan nearest --time")
 a = ap.parse_args()
 s3 = boto3.client("s3", config=Config(signature_version=UNSIGNED))
 B = "unidata-nexrad-level2"
@@ -52,7 +53,11 @@ def pick_key():
     return best
 
 
-key, scan = pick_key()
+if a.key:
+    key = a.key
+    scan = datetime.strptime(re.search(r"(\d{8}_\d{6})", key).group(1), "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc)
+else:
+    key, scan = pick_key()
 os.makedirs(a.out, exist_ok=True)
 path = os.path.join("/tmp", os.path.basename(key)); s3.download_file(B, key, path)
 t0 = time.time(); radar = pyart.io.read_nexrad_archive(path)

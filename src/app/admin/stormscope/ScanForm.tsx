@@ -152,7 +152,7 @@ export function DropButton({ volume }: { volume: string }) {
         disabled={pending || !!msg?.ok}
         onClick={() => start(async () => setMsg(await dropScan(volume)))}
       >
-        {msg?.ok ? "Removing" : "Remove from History"}
+        {msg?.ok ? "Deleting" : "Delete"}
       </Button>
       {(msg?.ok || msg?.error) && (
         <span className="text-xs text-muted">{msg.ok ?? msg.error}</span>

@@ -128,6 +128,8 @@ export async function createScope(three, el, opts) {
   const footprint = man.km ? [1, man.km[1] / man.km[0]] : [1, 1];
   const zkm = man.km ? man.km[2] / man.km[0] : (NZ * man.dz) / (NX * man.dx);
   const st = {
+    // Which scan of a loop (requests and history events can hold up to 24).
+    frame: 0,
     field: "reflectivity",
     overlay: "",
     thresh: 26,
@@ -295,9 +297,11 @@ export async function createScope(three, el, opts) {
     }
     return (cache["b" + file] = out);
   }
+  const frameOf = () => man.frames[st.frame] ?? man.frames[0];
   async function tex(field) {
-    if (cache[field]) return cache[field];
-    const f = man.frames[0].fields[field];
+    const key = `${field}@${st.frame}`;
+    if (cache[key]) return cache[key];
+    const f = frameOf().fields[field];
     if (!f) return null;
     const t = new THREE.Data3DTexture(await bytes(f.file), NX, NY, NZ);
     t.format = THREE.RedFormat;
@@ -305,7 +309,7 @@ export async function createScope(three, el, opts) {
     t.minFilter = t.magFilter = THREE.LinearFilter;
     t.unpackAlignment = 1;
     t.needsUpdate = true;
-    return (cache[field] = t);
+    return (cache[key] = t);
   }
   function tfTex(name, field) {
     const key = name + field;
@@ -357,7 +361,7 @@ export async function createScope(three, el, opts) {
     frameBox.position.y = h / 2;
     group.add(frameBox);
     placeMark();
-    const f = man.frames[0].fields[st.field];
+    const f = frameOf().fields[st.field];
     mat.uniforms.vol.value = await tex(st.field);
     const tfName =
       st.overlay && st.field === "reflectivity" ? "refl_faint" : st.field;

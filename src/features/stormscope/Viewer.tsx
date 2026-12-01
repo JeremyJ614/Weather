@@ -16,7 +16,7 @@ type Man = {
   couplet?: Couplet;
   shape: number[];
   dz: number;
-  frames: { fields: Record<string, unknown> }[];
+  frames: { time?: string; fields: Record<string, unknown> }[];
 };
 type Api = {
   set: (p: object) => Promise<void>;
@@ -76,6 +76,10 @@ export function Viewer({
   /** The fields this scan has (no correlation coefficient before dual polarization). */
   const [has, setHas] = useState<string[] | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "error">("loading");
+  // Loops (several scans): which one is showing, and whether it plays.
+  const [times, setTimes] = useState<string[]>([]);
+  const [frame, setFrame] = useState(0);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     const el = box.current;
@@ -101,6 +105,8 @@ export function Viewer({
       api.current = a;
       const c = a.man.couplet;
       setHas(Object.keys(a.man.frames[0].fields));
+      setTimes(a.man.frames.map((x) => x.time ?? ""));
+      setFrame(0);
       setCp(c ? { c, topKm: (a.man.shape[0] * a.man.dz) / 1000 } : null);
       setState("ok");
     })().catch(() => !gone && setState("error"));
@@ -112,6 +118,38 @@ export function Viewer({
   }, [base, reflOnly]);
 
   const set = (p: object) => void api.current?.set(p);
+  // Play the loop: the next scan shows once the one before has drawn (textures load once).
+  useEffect(() => {
+    if (!playing || times.length < 2) return;
+    let on = true;
+    let i = frame;
+    (async () => {
+      while (on) {
+        i = (i + 1) % times.length;
+        await api.current?.set({ frame: i });
+        if (!on) break;
+        setFrame(i);
+        await new Promise((r) =>
+          setTimeout(r, i === times.length - 1 ? 1400 : 550),
+        );
+      }
+    })();
+    return () => {
+      on = false;
+    };
+    // frame only seeds where playing starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, times]);
+  const scanTime = (t: string) =>
+    t
+      ? new Date(t.replace(" ", "T")).toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        })
+      : "";
   const f = FIELDS[field];
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -128,6 +166,35 @@ export function Viewer({
           </p>
         )}
       </div>
+      {state === "ok" && times.length > 1 && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface px-3 py-2">
+          <button
+            type="button"
+            onClick={() => setPlaying(!playing)}
+            className="min-h-10 rounded-full border border-[var(--lit-line)] bg-[var(--lit)] px-4 text-sm font-bold text-accent"
+            aria-label={playing ? "Pause the loop" : "Play the loop"}
+          >
+            {playing ? "Pause" : "Play"}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={times.length - 1}
+            value={frame}
+            onChange={(e) => {
+              setPlaying(false);
+              const i = Number(e.target.value);
+              setFrame(i);
+              set({ frame: i });
+            }}
+            aria-label="Scan"
+            className="min-w-0 flex-1"
+          />
+          <span className="text-xs text-muted tabular-nums">
+            Scan {frame + 1} of {times.length} · {scanTime(times[frame])}
+          </span>
+        </div>
+      )}
       <div
         className="flex gap-1.5 overflow-x-auto"
         role="group"

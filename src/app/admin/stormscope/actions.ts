@@ -69,3 +69,63 @@ export async function dropScan(volume: string): Promise<ScanState> {
     ok: (await kick()) ? "Removing it now." : "It goes within ten minutes.",
   };
 }
+
+export type LoopAsk = {
+  radar: string;
+  at: string;
+  until: string;
+  scans: number;
+  lat: number;
+  lon: number;
+  km: number;
+  area: [number, number][] | null;
+  name: string;
+  keep: boolean;
+};
+
+/** Queues a 3D loop (Fix list #44 item 6): 1 to 24 scans over a time range inside a drawn area. */
+export async function queueLoop(a: LoopAsk): Promise<ScanState> {
+  const { supabase } = await requireAdmin("stormscope");
+  const t = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  if (!/^[A-Z]{4}$/.test(a.radar)) return { error: "Pick a radar." };
+  if (!t.test(a.at) || !t.test(a.until))
+    return { error: "Pick the time range." };
+  const span = Date.parse(`${a.until}Z`) - Date.parse(`${a.at}Z`);
+  if (!(span > 0 && span <= 6.5 * 3600_000))
+    return { error: "Keep the range between a minute and 6 hours." };
+  if (Date.parse(`${a.at}Z`) < Date.UTC(1991, 5, 1))
+    return { error: "NOAA's Level II archive starts in June 1991." };
+  const scans = Math.round(a.scans);
+  if (!(scans >= 1 && scans <= 24)) return { error: "Pick 1 to 24 scans." };
+  if (!(a.lat >= 10 && a.lat <= 72 && a.lon >= -180 && a.lon <= -60))
+    return { error: "Pick the place first." };
+  const area =
+    Array.isArray(a.area) && a.area.length >= 3 && a.area.length <= 12
+      ? a.area
+          .filter((p) => p.every(Number.isFinite))
+          .map((p) => [
+            Math.round(p[0] * 1e4) / 1e4,
+            Math.round(p[1] * 1e4) / 1e4,
+          ])
+      : null;
+  const { error } = await supabase.from("scope_requests").insert({
+    radar: a.radar,
+    at: a.at,
+    until: a.until,
+    scans,
+    lat: Math.round(a.lat * 1e4) / 1e4,
+    lon: Math.round(a.lon * 1e4) / 1e4,
+    km: Math.max(10, Math.min(160, Math.round(a.km))),
+    area,
+    name: a.name.trim().slice(0, 80) || null,
+    keep: !!a.keep,
+  });
+  if (error) return { error: "It couldn't be queued. Try again." };
+  revalidatePath("/admin/stormscope");
+  const mins = `${Math.ceil(scans * 0.75)} to ${Math.ceil(scans * 1.5)} minutes`;
+  return {
+    ok: (await kick())
+      ? `Queued. Building ${scans} scan${scans === 1 ? "" : "s"} now: about ${mins}.`
+      : `Queued. It starts within ten minutes and takes about ${mins}.`,
+  };
+}

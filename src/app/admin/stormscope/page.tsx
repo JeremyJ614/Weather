@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { DropButton, ScanForm } from "./ScanForm";
+import { LoopBuilder } from "./LoopBuilder";
 
 export const metadata: Metadata = {
   title: "StormScope scans · Admin · StormSync Media",
@@ -27,6 +28,8 @@ type Vol = {
   time: string;
   name: string;
   keep?: boolean;
+  /** Scans in a loop (Fix list #44 item 6); one when missing. */
+  frames?: number;
 };
 const STATUS: Record<string, string> = {
   queued: "Waiting to start",
@@ -52,7 +55,10 @@ export default async function ScopeAdmin() {
       .catch((): { volumes?: Vol[] } => ({})),
   ]);
   const reqs = (data ?? []) as Req[];
-  const kept = (idx.volumes ?? []).filter((v) => v.keep);
+  const all = idx.volumes ?? [];
+  // About 1.2 MB a scan; the branch holding them stays comfortable under about 500 MB.
+  const scansSaved = all.reduce((n, v) => n + (v.frames ?? 1), 0);
+  const mb = Math.round(scansSaved * 1.2);
   return (
     <main className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-6 pb-24">
       <section className="grid gap-2">
@@ -65,6 +71,7 @@ export default async function ScopeAdmin() {
         </p>
       </section>
       <ScanForm />
+      <LoopBuilder />
       <section className="panel grid gap-2 p-4">
         <h2 className="text-lg font-semibold text-accent">Recent requests</h2>
         {reqs.length ? (
@@ -109,13 +116,26 @@ export default async function ScopeAdmin() {
         )}
       </section>
       <section className="panel grid gap-2 p-4">
-        <h2 className="text-lg font-semibold text-accent">Kept in History</h2>
+        <h2 className="text-lg font-semibold text-accent">Saved scans</h2>
         <p className="text-xs text-muted">
-          These show in StormScope&apos;s History after the famous tornadoes.
+          {scansSaved} scan{scansSaved === 1 ? "" : "s"} saved, about {mb} MB of
+          a comfortable 500 MB ({Math.max(0, Math.floor((500 - mb) / 1.2))} more
+          scans fit). Delete what you don&apos;t need; History ones show in
+          StormScope after the famous tornadoes.
         </p>
-        {kept.length ? (
+        <div
+          className="h-2 overflow-hidden rounded-full bg-[var(--line)]"
+          role="img"
+          aria-label={`${mb} of 500 MB used`}
+        >
+          <i
+            className="block h-full rounded-full bg-[var(--accent)]"
+            style={{ width: `${Math.min(100, (mb / 500) * 100)}%` }}
+          />
+        </div>
+        {all.length ? (
           <ul className="grid gap-2">
-            {kept.map((v) => (
+            {all.map((v) => (
               <li
                 key={v.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm"
@@ -124,6 +144,8 @@ export default async function ScopeAdmin() {
                   <b>{v.name}</b>
                   <span className="block text-xs text-muted">
                     {v.radar} · {v.time}
+                    {(v.frames ?? 1) > 1 ? ` · ${v.frames} scans` : ""}
+                    {v.keep ? " · History" : ""}
                   </span>
                 </span>
                 <DropButton volume={v.id} />

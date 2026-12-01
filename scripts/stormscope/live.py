@@ -9,7 +9,7 @@
 Kept scans (Admin → "Keep in History") stay; the newest 12 others stay. Admin requests are read and
 updated through the site's OIDC-checked relay (/api/jobs/sb), so no key lives here.
 """
-import json, math, os, shutil, subprocess, sys, urllib.request
+import json, math, os, shutil, subprocess, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 SITE = "https://weather.sswx.space"
@@ -90,6 +90,73 @@ def build(j):
     return e
 
 
+def keys_between(radar, t0, t1):
+    """Every Level II volume from `radar` between t0 and t1 (NOAA's archive on AWS), oldest first."""
+    import re
+    out, d = [], t0.date()
+    while d <= t1.date():
+        token = ""
+        while True:
+            u = f"https://unidata-nexrad-level2.s3.amazonaws.com/?list-type=2&prefix={d:%Y/%m/%d}/{radar}/" + (f"&continuation-token={urllib.parse.quote(token)}" if token else "")
+            x = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60).read().decode()
+            for k in re.findall(r"<Key>([^<]+)</Key>", x):
+                m = re.search(r"(\d{8}_\d{6})", k)
+                if not m or k.endswith("_MDM"): continue
+                t = datetime.strptime(m.group(1), "%Y%m%d_%H%M%S").replace(tzinfo=timezone.utc)
+                if t0 - timedelta(minutes=3) <= t <= t1 + timedelta(minutes=3): out.append((k, t))
+            nt = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", x)
+            if not nt: break
+            token = nt.group(1)
+        d += timedelta(days=1)
+    return sorted(out, key=lambda kt: kt[1])
+
+
+def build_loop(j):
+    """A 3D loop: one frame per scan (up to 24, evenly spread over the time range) inside the drawn
+    area, all on the same box, joined into one manifest the viewer plays."""
+    t0 = datetime.fromisoformat(j["time"]).replace(tzinfo=timezone.utc)
+    t1 = datetime.fromisoformat(j["until"]).replace(tzinfo=timezone.utc)
+    ks = keys_between(j["radar"], t0, t1)
+    if not ks: raise RuntimeError("no scans from that radar in that time range")
+    n = max(1, min(int(j.get("scans") or 1), 24, len(ks)))
+    sel = [ks[round(i * (len(ks) - 1) / (n - 1))] for i in range(n)] if n > 1 else [ks[len(ks) // 2]]
+    vid = f"{j['radar']}-{t0:%Y%m%d%H%M}-L{n}"[:40]
+    out = os.path.join(site, vid)
+    shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
+    man = None
+    for i, (k, t) in enumerate(sel):
+        fd = os.path.join(out, f"f{i:02d}")
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "build_volume.py"), "--radar", j["radar"], "--time", t.strftime("%Y-%m-%dT%H:%M"),
+                            "--key", k, "--lat", str(j["lat"]), "--lon", str(j["lon"]), "--km", str(j.get("km") or 48), "--out", fd, "--name", j["name"]],
+                           capture_output=True, text=True)
+        if r.returncode:
+            print("frame skipped", k, (r.stderr.strip().splitlines() or ["?"])[-1][:200]); shutil.rmtree(fd, ignore_errors=True); continue
+        m = json.load(open(os.path.join(fd, "manifest.json")))
+        fr = m["frames"][0]
+        for f in fr["fields"].values(): f["file"] = f"f{i:02d}/" + f["file"]
+        if m.get("couplet"): fr["couplet"] = m["couplet"]
+        if man is None:
+            man = m; man["frames"] = []
+            if os.path.exists(os.path.join(fd, "ground.webp")): shutil.copy(os.path.join(fd, "ground.webp"), os.path.join(out, "ground.webp"))
+        man["frames"].append(fr)
+        for extra in ("manifest.json", "ground.webp"):
+            try: os.remove(os.path.join(fd, extra))
+            except FileNotFoundError: pass
+        print(f"frame {i + 1}/{n}", t.isoformat())
+    if not man:
+        shutil.rmtree(out, ignore_errors=True); raise RuntimeError("none of the scans could be built")
+    # The marker follows the strongest couplet of the loop.
+    best = max((f.get("couplet") for f in man["frames"] if f.get("couplet")), key=lambda c: c.get("dv", 0), default=None)
+    if best: man["couplet"] = best
+    json.dump(man, open(os.path.join(out, "manifest.json"), "w"), indent=1)
+    index["volumes"] = [v for v in index["volumes"] if v["id"] != vid]
+    e = {"id": vid, "radar": j["radar"], "time": man["frames"][0]["time"], "until": man["frames"][-1]["time"], "frames": len(man["frames"]),
+         "name": j["name"], "mode": j["mode"], "keep": bool(j.get("keep"))}
+    if best: e["dv"] = best["dv"]
+    index["volumes"].insert(0, e)
+    return e
+
+
 def prune():
     """Finished requests over 30 days old go (the table's retention rule)."""
     old = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -113,9 +180,10 @@ else:
                 shutil.rmtree(os.path.join(site, q["volume"]), ignore_errors=True)
                 patch(q["id"], status="done", done_at=datetime.now(timezone.utc).isoformat()); continue
             radar = q.get("radar") or nearest_radar(q["lat"], q["lon"])
-            e = build({"radar": radar, "time": q["at"], "lat": q["lat"], "lon": q["lon"], "name": q.get("name") or f"{radar} scan",
-                       "mode": "admin", "keep": q.get("keep")})
-            patch(q["id"], status="done", volume=e["id"], radar=radar, done_at=datetime.now(timezone.utc).isoformat())
+            job = {"radar": radar, "time": q["at"], "lat": q["lat"], "lon": q["lon"], "name": q.get("name") or f"{radar} scan",
+                   "mode": "admin", "keep": q.get("keep"), "until": q.get("until"), "scans": q.get("scans") or 1, "km": q.get("km")}
+            e = build_loop(job) if q.get("until") and q["at"] != "latest" else build(job)
+            patch(q["id"], status="done", volume=e["id"], radar=radar, frames=e.get("frames", 1), done_at=datetime.now(timezone.utc).isoformat())
         except Exception as ex:
             patch(q["id"], status="failed", error=str(ex)[:280], done_at=datetime.now(timezone.utc).isoformat())
     for w in warnings()[:3]:
