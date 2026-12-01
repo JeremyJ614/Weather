@@ -3,4 +3,5 @@ matplotlib
 numpy
 pillow
 pygrib
+scipy
 shapely
