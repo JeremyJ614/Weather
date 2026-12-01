@@ -1,5 +1,5 @@
 import "server-only";
-import { gemini } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createHash } from "node:crypto";
 import {
@@ -76,7 +76,9 @@ export async function draftQuestion(
         .join("\n")}`
     : "";
   // Two passes: a duplicate or a malformed reply asks again, with a fresh seed each time.
-  const draft = await gemini({
+  const draft = await ask({
+    feature: "trivia",
+    task: "fast",
     key,
     prompt: "",
     vary: () =>

@@ -4,9 +4,13 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
 
-// The ensemble chart (F7) loads with the Nowcast tab, not with the Radar page.
+// The ensemble chart (F7) and the model comparison (F8) load with the Nowcast tab.
 const Plume = dynamic(
   () => import("@/features/forecast/Plume").then((m) => m.Plume),
+  { ssr: false },
+);
+const Compare = dynamic(
+  () => import("@/features/nowcast/Compare").then((m) => m.Compare),
   { ssr: false },
 );
 import s from "./Models.module.css";
@@ -112,6 +116,7 @@ export function Nowcast() {
         Bars: rain in each 15 minutes (tallest {maxP.toFixed(2)}″). Open-Meteo,
         driven by the HRRR and NOAA&apos;s rapid-update models.
       </p>
+      <Compare lat={active.lat} lon={active.lon} />
       <section className="grid gap-2">
         <h3 className="text-base font-semibold text-accent">
           Forecast confidence, 10 days

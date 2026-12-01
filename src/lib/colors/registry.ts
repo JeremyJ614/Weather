@@ -789,6 +789,20 @@ export const GROUPS: Group[] = [
     })),
   },
   {
+    id: "nowcast",
+    label: "Nowcast (models side by side)",
+    note: "Radar & Model Runs → Model Runs → Nowcast: one color per model, and the confidence meter.",
+    entries: [
+      { key: "nowcast:hrrr", label: "HRRR", def: "#ff7a45" },
+      { key: "nowcast:nbm", label: "NBM (NWS blend)", def: "#59e0c2" },
+      { key: "nowcast:gfs", label: "GFS", def: "#5ac8fa" },
+      { key: "nowcast:ecmwf", label: "ECMWF", def: "#f5c86b" },
+      { key: "nowcast:low", label: "Confidence: low", def: "#ff5a5f" },
+      { key: "nowcast:mid", label: "Confidence: medium", def: "#ffcc00" },
+      { key: "nowcast:high", label: "Confidence: high", def: "#4cd964" },
+    ],
+  },
+  {
     id: "plume",
     label: "Forecast confidence (ensemble plumes)",
     note: "Dashboard → Forecast confidence and the bottom of Nowcast: every ensemble member, the middle 80% band and the mean.",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Ensemble } from "@/app/api/ensemble/route";
 import { pick, type Colors } from "@/lib/colors/pick";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
 import s from "./Plume.module.css";
 
 type Kind = "temp" | "rain";
@@ -11,13 +12,6 @@ const alpha = (hex: string, a: number) =>
   `${hex}${Math.round(a * 255)
     .toString(16)
     .padStart(2, "0")}`;
-
-// The owner's colors (Map & data colors), fetched once for pages that don't pass them.
-let shared: Promise<Colors> | null = null;
-const ownColors = () =>
-  (shared ??= fetch("/api/tv/colors")
-    .then((r) => (r.ok ? r.json() : {}))
-    .catch(() => ({}))) as Promise<Colors>;
 
 /** p in 0..1 of a sorted array. */
 const q = (a: number[], p: number) => {
@@ -42,16 +36,7 @@ export function Plume({
   colors?: Colors;
 }) {
   const [kind, setKind] = useState<Kind>("temp");
-  const [fetched, setFetched] = useState<Colors | undefined>(undefined);
-  const colors = given ?? fetched;
-  useEffect(() => {
-    if (given) return;
-    let on = true;
-    void ownColors().then((c) => on && setFetched(c));
-    return () => {
-      on = false;
-    };
-  }, [given]);
+  const colors = useOwnColors(given);
   const [data, setData] = useState<{ k: string; v: Ensemble | "error" } | null>(
     null,
   );
