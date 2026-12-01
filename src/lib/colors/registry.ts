@@ -58,7 +58,7 @@ import {
 import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
-import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti";
+import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
   INTENSITY,

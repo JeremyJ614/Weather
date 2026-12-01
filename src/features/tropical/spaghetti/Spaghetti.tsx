@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { PROB_RAMP, SPAG_FAMS, type Ensemble } from "@/lib/tropical/spaghetti";
+import type { Ensemble } from "@/lib/tropical/spaghetti";
+import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import type { ProbOut } from "./prob.worker";
 import s from "../ModelBattle.module.css";
 
