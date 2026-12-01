@@ -33,7 +33,20 @@ async function relay(path, init = {}) {
 const patch = (id, body) =>
   relay(`rest/v1/page_captures?id=eq.${id}`, { method: "PATCH", body: JSON.stringify(body), headers: { prefer: "return=minimal" } });
 
+/** Admin → AR timed saves past their time: files, then rows (Fix list #44 Weather 8). */
+async function arExpiry() {
+  const now = new Date().toISOString();
+  const rows = (await relay(`rest/v1/ar_saves?select=id,path&expires_at=lt.${now}`)) || [];
+  if (!rows.length) return;
+  await relay("storage/v1/object/ar-scans", {
+    method: "DELETE",
+    body: JSON.stringify({ prefixes: rows.map((r) => r.path) }),
+  }).catch(() => {});
+  await relay(`rest/v1/ar_saves?id=in.(${rows.map((r) => r.id).join(",")})`, { method: "DELETE", headers: { prefer: "return=minimal" } });
+}
+
 async function cleanup() {
+  await arExpiry().catch((e) => console.log("ar expiry:", String(e)));
   const old = new Date(Date.now() - 2 * 864e5).toISOString();
   const rows = (await relay(`rest/v1/page_captures?select=id,kind&created_at=lt.${old}`)) || [];
   if (!rows.length) return;

@@ -7,7 +7,7 @@ import {
   type VolumeHeader,
 } from "./format";
 import { siteById } from "./sites";
-import { LowestScan, type Sweep } from "./sweep";
+import { LowestScan, buildSweep, type Sweep } from "./sweep";
 import { pickVolume, volumesAround, type VolumeRef } from "./volumes";
 
 /**
@@ -174,17 +174,23 @@ const join = (a: Uint8Array, b: Uint8Array): Uint8Array => {
   return out;
 };
 
+/** What collects a volume's radials as they arrive, and says when it has enough. */
+interface Sink {
+  add(r: Radial): void;
+  readonly done: boolean;
+  readonly radials: number;
+  site: { lat: number; lon: number; height: number } | null;
+}
+
 /**
- * Read a volume's lowest scan and stop.
- *
- * The file streams in; the moment the antenna is seen to leave the lowest
- * angle, the download is cancelled. That is three or four megabytes of a
- * twenty-megabyte volume, and for the older gzipped ones two or three.
+ * Stream a volume into `scan` until it says it is done (or the file ends). Records are
+ * unpacked by the worker pool; a damaged record costs only its own radials.
  */
-export async function readLowestScan(
+async function pump(
   volume: VolumeRef,
-  opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void } = {},
-): Promise<SiteScan> {
+  scan: Sink,
+  opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void },
+): Promise<{ bytes: number; lost: number }> {
   const stop = new AbortController();
   const outer = opts.signal;
   const onOuterAbort = () => stop.abort();
@@ -214,7 +220,6 @@ export async function readLowestScan(
       : counted;
     const reader = stream.getReader();
 
-    const scan = new LowestScan();
     const queue: Promise<Radial[]>[] = [];
     // One bad record (a damaged or cut short block in the archive) costs its own radials,
     // not the whole scan: it is skipped and counted, and only a scan with nothing readable
@@ -302,28 +307,119 @@ export async function readLowestScan(
       throw new NoScan(
         `${volume.site}'s scan from this moment is damaged in the archive. Try a minute earlier or later, or another radar.`,
       );
-
-    const sweeps = scan.sweeps();
-    if (!sweeps.REF && !sweeps.VEL)
-      throw new NoScan(
-        `${volume.site}'s volume held no scan that could be read.`,
-      );
-    const known = siteById(volume.site);
-    const at =
-      scan.site ??
-      (known ? { lat: known.lat, lon: known.lon, height: 0 } : null);
-    if (!at) throw new NoScan(`Where ${volume.site} stands is not known.`);
-    return {
-      site: volume.site,
-      lat: at.lat,
-      lon: at.lon,
-      volume,
-      sweeps,
-      bytes,
-    };
+    return { bytes, lost };
   } finally {
     outer?.removeEventListener("abort", onOuterAbort);
   }
+}
+
+/**
+ * Read a volume's lowest scan and stop.
+ *
+ * The file streams in; the moment the antenna is seen to leave the lowest
+ * angle, the download is cancelled. That is three or four megabytes of a
+ * twenty-megabyte volume, and for the older gzipped ones two or three.
+ */
+export async function readLowestScan(
+  volume: VolumeRef,
+  opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void } = {},
+): Promise<SiteScan> {
+  const scan = new LowestScan();
+  const { bytes } = await pump(volume, scan, opts);
+  const sweeps = scan.sweeps();
+  if (!sweeps.REF && !sweeps.VEL)
+    throw new NoScan(
+      `${volume.site}'s volume held no scan that could be read.`,
+    );
+  const known = siteById(volume.site);
+  const at =
+    scan.site ?? (known ? { lat: known.lat, lon: known.lon, height: 0 } : null);
+  if (!at) throw new NoScan(`Where ${volume.site} stands is not known.`);
+  return {
+    site: volume.site,
+    lat: at.lat,
+    lon: at.lon,
+    volume,
+    sweeps,
+    bytes,
+  };
+}
+
+/** Every radial of a volume, kept by cut: for 3D (Admin → AR builds its own volumes from these). */
+class AllCuts implements Sink {
+  readonly cuts = new Map<number, Radial[]>();
+  site: { lat: number; lon: number; height: number } | null = null;
+  private n = 0;
+  private end = false;
+  add(r: Radial) {
+    if (this.end) return;
+    if (r.site && !this.site) this.site = r.site;
+    if (!Object.keys(r.moments).length) return;
+    let l = this.cuts.get(r.elev);
+    if (!l) this.cuts.set(r.elev, (l = []));
+    l.push(r);
+    this.n += 1;
+    // 4: the end of the volume.
+    if (r.status === 4) this.end = true;
+  }
+  get done() {
+    return this.end;
+  }
+  get radials() {
+    return this.n;
+  }
+}
+
+export interface WholeVolume {
+  site: string;
+  lat: number;
+  lon: number;
+  /** Metres above sea level. */
+  height: number;
+  volume: VolumeRef;
+  /** Every cut's sweeps, lowest first; a moment appears in the cuts that carry it. */
+  cuts: {
+    elev: number;
+    angle: number;
+    sweeps: Partial<Record<Moment, Sweep>>;
+  }[];
+  bytes: number;
+}
+
+/** Read a whole volume, every cut: about 10 to 20 MB from the archive. */
+export async function readWholeVolume(
+  volume: VolumeRef,
+  opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void } = {},
+): Promise<WholeVolume> {
+  const sink = new AllCuts();
+  const { bytes } = await pump(volume, sink, opts);
+  const known = siteById(volume.site);
+  const at =
+    sink.site ?? (known ? { lat: known.lat, lon: known.lon, height: 0 } : null);
+  if (!at) throw new NoScan(`Where ${volume.site} stands is not known.`);
+  const cuts = [...sink.cuts.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([elev, rs]) => {
+      const sweeps: Partial<Record<Moment, Sweep>> = {};
+      for (const m of ["REF", "VEL", "RHO"] as Moment[]) {
+        if (!rs.some((r) => r.moments[m])) continue;
+        const sw = buildSweep(rs, m);
+        if (sw) sweeps[m] = sw;
+      }
+      return { elev, angle: sweepAngle(rs), sweeps };
+    })
+    .filter((c) => Object.keys(c.sweeps).length);
+  if (!cuts.length)
+    throw new NoScan(
+      `${volume.site}'s volume held no scan that could be read.`,
+    );
+  return { site: volume.site, ...at, volume, cuts, bytes };
+}
+
+/** A cut's angle: the middle of its radials' angles (the antenna wobbles a little). */
+function sweepAngle(rs: readonly Radial[]) {
+  const a = rs.map((r) => r.angle).sort((x, y) => x - y);
+  return a[a.length >> 1] ?? 0;
 }
 
 // --- the whole errand -------------------------------------------------------

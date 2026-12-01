@@ -82,7 +82,6 @@ export const MAP_PAGES: {
     label: "Hazards & Droughts · Power Outages",
     at: [[-96.5, 38.5], 3.2],
   },
-  { id: "ar", label: "AR Storm View (map view)", at: [[-97.5, 35.5], 6.5] },
 ];
 
 const PAGE_ID = /^[a-z0-9-]{1,60}(:[a-z0-9-]{1,40})?$/;

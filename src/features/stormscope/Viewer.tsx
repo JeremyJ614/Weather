@@ -39,7 +39,7 @@ const FIELDS: { id: string; overlay: string; label: string; cut?: number }[] = [
 ];
 
 /** A dark map for volumes built without one (live builds): Mapbox's static image of the box. */
-function groundUrl(m: {
+export function groundUrl(m: {
   origin: [number, number];
   shape: number[];
   dx: number;

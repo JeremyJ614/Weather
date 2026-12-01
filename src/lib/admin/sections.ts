@@ -309,6 +309,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/stormscope",
   },
   {
+    id: "ar",
+    founderOnly: true,
+    group: "content",
+    desc: "Camera AR: the newest 3D radar scan near you, or a famous storm, over your phone's camera; save to your phone, the site, or until a set time",
+    label: "AR",
+    icon: "Scan",
+    phase: "Fix list 44",
+    href: "/admin/ar",
+  },
+  {
     id: "capture",
     group: "content",
     desc: "Any page or TV screen as a picture, GIF or video, to download or share",
