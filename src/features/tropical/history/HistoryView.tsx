@@ -870,8 +870,8 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           }
           hints={{
             image: "This view",
-            gif: `Smooth · ${6 * slow} s · 20 fps · 1080p`,
-            video: `MP4 · ${8 * slow} s · 30 fps · 1080p`,
+            gif: `Smooth · ${6 * slow} s · 20 fps · 2160 × 2700`,
+            video: `MP4 · ${8 * slow} s · 30 fps · 2160 × 2700`,
           }}
           controls={
             <div

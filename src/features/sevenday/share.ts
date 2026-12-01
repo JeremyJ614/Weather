@@ -6,7 +6,7 @@
  * total; the GIF and video play the week piling up. Every frame is drawn here from the map's
  * own data, never read off the screen.
  */
-import { tokens } from "@/features/share/card";
+import { S, tokens } from "@/features/share/card";
 import {
   gifSink,
   mp4Sink,
@@ -116,9 +116,10 @@ export async function makeSevenDay(
   const [big, mid, small] = headline(m);
   const tickMax = TICKS[m.kind].at(-1)!;
   const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
+  out.width = W * S;
+  out.height = H * S;
   const g = out.getContext("2d")! as Ctx;
+  g.scale(S, S);
 
   // Places to label in the frame (the biggest weekly totals), in card pixels. A label near
   // the card's edge is nudged inside it (its dot stays put), so no name is cut off.
@@ -422,9 +423,12 @@ export async function makeSevenDay(
       // Full 1080p, one palette from the first, middle and last frames, only changed pixels.
       const sample: ImageData[] = [];
       for (const i of [total - 1, Math.floor(total / 2), 0])
-        sample.push((await at(i)).getContext("2d")!.getImageData(0, 0, W, H));
-      sink = await gifSink(W, H, true, sample);
-    } else sink = (await mp4Sink(W, H, FPS)) ?? recordSink(W, H);
+        sample.push(
+          (await at(i)).getContext("2d")!.getImageData(0, 0, W * S, H * S),
+        );
+      sink = await gifSink(W * S, H * S, true, sample);
+    } else
+      sink = (await mp4Sink(W * S, H * S, FPS)) ?? recordSink(W * S, H * S);
     if (!sink) throw new Error("no encoder");
     for (let i = 0; i < total; i++) {
       progress(i, total);

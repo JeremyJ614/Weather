@@ -162,7 +162,7 @@ export function modelReel(d: {
         frame: d.frame,
         view: d.view,
         values: d.values(k),
-        width: 1080,
+        width: 2160,
       });
     },
     restore: () => {

@@ -17,10 +17,6 @@ import { Picker } from "@/features/maps/Section";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
 import type { Hazard } from "@/lib/colors/spc";
 
-// High quality (slower) loads only on the overview, when it's shown.
-const HqButton = dynamic(() => import("@/features/share/HqButton"), {
-  ssr: false,
-});
 import s from "./Spc.module.css";
 
 export type Step = {
@@ -246,12 +242,6 @@ export function OutlookView({
           </g>
         ))}
       </UsMap>
-      {t.hazard === "cat" && day <= 3 && (
-        <HqButton
-          products={[`spc${day}` as "spc1" | "spc2" | "spc3"]}
-          file={`sswx-spc-day${day}`}
-        />
-      )}
       <div className={s.row}>
         {data?.top && (
           <span className={s.top}>

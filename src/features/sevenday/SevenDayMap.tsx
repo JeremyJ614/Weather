@@ -652,14 +652,13 @@ export function SevenDayMap({
 
           {ready && (
             <MotionShare
-              hq={kind === "rain" ? ["rain7", "qpe24"] : ["snow7"]}
               file={`sswx-7-day-${noun}`}
               frames={48}
               heading={`Share the week's ${noun} as`}
               hints={{
                 image: "The 7-day total",
                 gif: "The week piling up",
-                video: "MP4 · 8 s · 1080p",
+                video: "MP4 · 8 s · 2160 × 2700",
               }}
               build={async (f, progress) => {
                 setPlaying(false);

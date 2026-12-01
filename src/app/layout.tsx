@@ -11,7 +11,6 @@ import { MenuHost } from "@/features/menus/MenuHost";
 import { AppHeader } from "@/components/AppHeader";
 import { introBootScript } from "@/features/intro/schedule";
 import { decodeBootScript } from "@/features/motion/decode";
-import { hqTrayScript } from "@/features/share/hqTray";
 import { pullBootScript } from "@/features/motion/pull";
 import { tapMorphBootScript } from "@/features/motion/tapmorph";
 import { holoBootScript } from "@/features/motion/holo";
@@ -121,7 +120,6 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: pullBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: tapMorphBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: staleBootScript }} />
-        <script dangerouslySetInnerHTML={{ __html: hqTrayScript }} />
         <script dangerouslySetInnerHTML={{ __html: holoBootScript }} />
       </head>
       <body>

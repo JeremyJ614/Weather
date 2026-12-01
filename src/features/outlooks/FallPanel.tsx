@@ -212,7 +212,7 @@ export function FallPanel({ report }: { report: FallReport | null }) {
         hints={{
           image: `The map on ${fmt(asOf)}`,
           gif: "The color sweeping south",
-          video: "MP4 · 9 s · 1080p",
+          video: "MP4 · 9 s · 2160 × 2700",
         }}
         build={async (f, progress) => {
           setPlaying(false);

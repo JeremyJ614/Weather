@@ -5,6 +5,7 @@
  * one encoder loop for picture, GIF and video. Everything is drawn on the phone and loaded only
  * when someone taps Share.
  */
+import { S } from "./card";
 import type { Tokens } from "./card";
 import { gifSink, mp4Sink, recordSink, type Format, type Sink } from "./motion";
 
@@ -12,11 +13,13 @@ export const SW = 1080;
 export const SH = 1350;
 export type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
+/** A drawing laid out in 1080-wide units, saved at twice the pixels (Fix list #44 item 5). */
 export function canvas(w = SW, h = SH) {
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
+  c.width = w * S;
+  c.height = h * S;
   const g = c.getContext("2d")! as Ctx;
+  g.scale(S, S);
   return { c, g };
 }
 
@@ -225,13 +228,14 @@ export async function encode(
     holdMs?: number;
   } = {},
 ): Promise<Blob> {
-  const w = o.w ?? SW;
-  const h = o.h ?? SH;
+  const w = (o.w ?? SW) * S;
+  const h = (o.h ?? SH) * S;
   if (f === "image") {
     progress(0, 1);
     return png(await frame(0, 1));
   }
-  const gifFrames = o.gifFrames ?? 120;
+  // Full-size GIF frames are four times the pixels: half as many keep it within phone memory.
+  const gifFrames = Math.min(60, o.gifFrames ?? 120);
   const fps = o.fps ?? 30;
   const total = f === "gif" ? gifFrames : Math.round(fps * (o.secs ?? 8));
   const hold = o.holdMs ?? 2200;

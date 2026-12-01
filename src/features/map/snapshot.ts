@@ -21,7 +21,22 @@ export function grab(map: AnyMap) {
 }
 
 export async function mapPng(map: AnyMap, title: string): Promise<Blob> {
-  const shot = await grab(map);
+  // Sharp enough for a 2160-pixel-wide picture, then the map goes back as it was.
+  const undo = sharpen(map);
+  let shot: HTMLCanvasElement;
+  try {
+    await new Promise<void>((ok) => {
+      const t = setTimeout(ok, 8000);
+      (map as { once: (e: string, f: () => void) => void }).once("idle", () => {
+        clearTimeout(t);
+        ok();
+      });
+      map.triggerRepaint();
+    });
+    shot = await grab(map);
+  } finally {
+    undo();
+  }
   const css = getComputedStyle(document.documentElement);
   const font = getComputedStyle(document.body).fontFamily;
   const k = shot.width / Math.max(1, map.getCanvas().clientWidth);
@@ -339,4 +354,47 @@ export async function saveOrShare(
   a.download = f.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/**
+ * Renders the map sharper while a share is made (Fix list #44 item 5): enough pixels for the
+ * map to fill a 2160-pixel-wide picture. MapLibre has a setting for it; Mapbox reads the
+ * screen's pixel ratio when it resizes, so that is raised for the moment. Returns the undo.
+ */
+export function sharpen(map: AnyMap, width = 2160): () => void {
+  const m = map as unknown as {
+    getCanvas: () => HTMLCanvasElement;
+    getContainer?: () => HTMLElement;
+    resize: () => void;
+    setPixelRatio?: (r: number) => void;
+    getPixelRatio?: () => number;
+    painter?: { context?: { gl?: WebGLRenderingContext } };
+  };
+  const box = m.getContainer?.() ?? m.getCanvas();
+  const css = Math.max(1, box.clientWidth, box.clientHeight * 0.8);
+  const gl =
+    m.getCanvas().getContext("webgl2") ?? m.getCanvas().getContext("webgl");
+  const maxTex = gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096;
+  const ratio = Math.min(
+    width / css,
+    (maxTex * 0.95) / Math.max(box.clientWidth, box.clientHeight, 1),
+    8,
+  );
+  if (ratio <= devicePixelRatio) return () => {};
+  if (m.setPixelRatio && m.getPixelRatio) {
+    const was = m.getPixelRatio();
+    m.setPixelRatio(ratio);
+    return () => m.setPixelRatio!(was);
+  }
+  const own = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+  Object.defineProperty(window, "devicePixelRatio", {
+    configurable: true,
+    get: () => ratio,
+  });
+  m.resize();
+  return () => {
+    if (own) Object.defineProperty(window, "devicePixelRatio", own);
+    else delete (window as { devicePixelRatio?: number }).devicePixelRatio;
+    m.resize();
+  };
 }

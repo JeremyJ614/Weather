@@ -100,7 +100,8 @@ export async function toPng(
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   await img.decode();
-  const k = 2;
+  // 2925 pixels across: past 2160 on the short side, like every share (Fix list #44 item 5).
+  const k = 3;
   if (bare) {
     const c = document.createElement("canvas");
     c.width = W * k;

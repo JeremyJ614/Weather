@@ -6,7 +6,7 @@
  * sources. Place names ride along when Places is on, and in Storm View the camera follows the
  * storm with its name, strength and the land glow it leaves. Loaded only when someone shares.
  */
-import { tokens, type Tokens } from "@/features/share/card";
+import { S, tokens, type Tokens } from "@/features/share/card";
 import {
   gifSink,
   mp4Sink,
@@ -51,9 +51,10 @@ type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
 function framer(t: Tokens, clip: Clip) {
   const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
+  out.width = W * S;
+  out.height = H * S;
   const g = out.getContext("2d")! as Ctx;
+  g.scale(S, S);
   const mono =
     getComputedStyle(document.documentElement)
       .getPropertyValue("--font-mono")
@@ -213,10 +214,13 @@ export async function makeGlobe(
     if (f === "gif") {
       // One palette for the whole GIF, from its first, middle and last frames.
       const sample = [n - 1, Math.floor(n / 2), 0].map((i) =>
-        at(i).getContext("2d")!.getImageData(0, 0, W, H),
+        at(i)
+          .getContext("2d")!
+          .getImageData(0, 0, W * S, H * S),
       );
-      sink = await gifSink(W, H, true, sample);
-    } else sink = (await mp4Sink(W, H, FPS)) ?? recordSink(W, H);
+      sink = await gifSink(W * S, H * S, true, sample);
+    } else
+      sink = (await mp4Sink(W * S, H * S, FPS)) ?? recordSink(W * S, H * S);
     if (!sink) throw new Error("no encoder");
     for (let i = 0; i < n; i++) {
       progress(i, n);

@@ -390,7 +390,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                   hints={{
                     image: model ? "This hour" : "This launch",
                     gif: "Camera still; the winds change hour by hour",
-                    video: "MP4 · 1080p · camera still",
+                    video: "MP4 · 2160 × 2700 · camera still",
                   }}
                   controls={
                     <div
