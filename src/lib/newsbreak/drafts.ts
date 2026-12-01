@@ -1,13 +1,14 @@
 import "server-only";
 import { PLACES } from "@/lib/geo/places.data";
 import { parsePlaces } from "@/lib/geo/search";
-import { SITE } from "@/lib/seo/site";
 
 /**
  * NewsBreak Creator Program (post-launch A10, B9): original local posts drafted from live data
  * for the owner to post as a NewsBreak creator. A storm-day explainer whenever SPC has a Slight
  * risk or higher, naming the biggest towns inside it, and a short forecast for each of those
- * towns from the National Weather Service. Every post ends with a link back to the app.
+ * towns from the National Weather Service. NewsBreak's contributor rules (creators.newsbreak.com/legal):
+ * at least 250 words, at least one credited image, a plain factual headline, and no links in the
+ * article, so posts name their sources and StormSync Weather in words and carry no address.
  */
 const UA = {
   "User-Agent": "StormSync Weather (https://weather.sswx.space)",
@@ -24,7 +25,27 @@ export type Draft = {
   title: string;
   body: string;
   town?: string;
+  /** Words in the body (NewsBreak needs 250 or more). */
+  words: number;
+  /** Which picture to attach and how to credit it. */
+  image: string;
 };
+export const NB_MIN_WORDS = 250;
+const count = (t: string) => t.split(/\s+/).filter(Boolean).length;
+const MEANS: Record<string, string> = {
+  SLGT: "scattered severe storms are possible",
+  ENH: "numerous severe storms are possible",
+  MDT: "widespread severe storms are likely",
+  HIGH: "a major severe weather outbreak is expected",
+};
+const SHELTER =
+  "Know where you would shelter now, before anything is on radar: the lowest floor of a sturdy building, in an interior room without windows such as a closet, bathroom or hallway. Mobile homes and vehicles are not safe in a tornado, so know the nearest sturdy building you can reach in a few minutes. For hail, move cars under cover and stay away from windows. For damaging winds, bring in or tie down patio furniture, trash cans and anything else that can blow around.";
+const WARN =
+  "Have at least two ways to get warnings, such as a weather radio, the alerts on your phone and local television or radio, and charge your phone before storms arrive. A watch means conditions are right for severe storms to form. A warning means a storm is happening or about to happen near you, and it is time to take shelter right away.";
+const SOURCES =
+  "Forecasts can change through the day as the outlook is updated. Sources: NOAA Storm Prediction Center and the National Weather Service. Written by StormSync Weather.";
+const IMAGE =
+  "Attach today's SPC Day 1 outlook card (Spc Probability page, High quality, Picture). Credit: StormSync Weather, data from NOAA Storm Prediction Center.";
 
 const ORDER = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
 const NAME: Record<string, string> = {
@@ -103,7 +124,7 @@ async function nwsToday(lat: number, lon: number) {
         properties?: { periods?: { name: string; detailedForecast: string }[] };
       }
     ).properties?.periods ?? [];
-  return periods.slice(0, 2);
+  return periods.slice(0, 4);
 }
 
 let rows: ReturnType<typeof parsePlaces> | null = null;
@@ -171,18 +192,31 @@ export async function newsbreakDrafts(): Promise<{
         ].filter(Boolean) as string[];
       })()
     : [];
+  const level = NAME[label];
+  const explainer = [
+    `The Storm Prediction Center has placed ${list.length ? list.join(", ") : "parts of the country"} under a ${level} for severe thunderstorms on ${day}. On the center's five level scale, that means ${MEANS[label]}.`,
+    threats.length
+      ? `The main threats are ${threats.join(", ")}. Those numbers are the chance of that kind of severe weather within 25 miles of any point in the area, so even a 15 percent chance is a serious signal, not a small one.`
+      : "",
+    "Storms like these usually build in the afternoon and evening as the day heats up, and they can keep going after dark. Storms at night are the most dangerous because they are hard to see coming and many people are asleep.",
+    "The outlook is issued several times a day, and the risk area can grow, shrink or move as forecasters see how the morning plays out. If you have plans outdoors this afternoon or evening, keep an eye on the sky and on your alerts, and have a plan to get inside quickly.",
+    SHELTER,
+    WARN,
+    SOURCES,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
   const drafts: Draft[] = [
     {
       kind: "explainer",
-      title: `Severe storms possible ${day}${list.length ? ` in ${list.slice(0, 2).join(" and ")}` : ""}: what to know`,
-      body: [
-        `The Storm Prediction Center has placed ${list.length ? list.join(", ") : "parts of the country"} under a ${NAME[label]} for severe thunderstorms today.`,
-        threats.length ? `The main threats are ${threats.join(", ")}.` : "",
-        "Storms like these can build quickly in the afternoon and evening. Know where you'll shelter: the lowest floor, an interior room, away from windows. Keep two ways to get warnings and charge your phone before storms arrive.",
-        `Follow the storms live, with radar, warnings and the storm timing for your town, on StormSync Weather: ${SITE.url}/spc-probability`,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
+      title:
+        `Severe storms possible ${day}${list.length ? ` in ${list.slice(0, 2).join(" and ")}` : ""}: what to know`.slice(
+          0,
+          99,
+        ),
+      body: explainer,
+      words: count(explainer),
+      image: IMAGE,
     },
   ];
   const forecasts = await Promise.all(
@@ -191,15 +225,35 @@ export async function newsbreakDrafts(): Promise<{
   towns.slice(0, 3).forEach((t, i) => {
     const p = forecasts[i];
     if (!p?.length) return;
+    const tw = probAt(wind, t.lon, t.lat);
+    const th = probAt(hail, t.lon, t.lat);
+    const tt = probAt(torn, t.lon, t.lat);
+    const odds = [
+      tw ? `${tw} percent for damaging winds` : null,
+      th ? `${th} percent for large hail` : null,
+      tt ? `${tt} percent for a tornado` : null,
+    ].filter(Boolean);
+    const parts = [
+      `${t.name} is inside today's ${NAME[t.cat]} for severe thunderstorms from the Storm Prediction Center. Here is the National Weather Service forecast for ${t.name}, followed by what to do if storms reach you.`,
+      ...p.map((x) => `${x.name}: ${x.detailedForecast}`),
+      odds.length
+        ? `For ${t.name}, the Storm Prediction Center gives a ${odds.join(", ")} within 25 miles. Even small numbers matter on days like this: they are chances for any point near town, not for the whole region.`
+        : "",
+      SHELTER,
+      WARN,
+      SOURCES,
+    ].filter(Boolean);
+    const body = parts.join("\n\n");
     drafts.push({
       kind: "town",
       town: `${t.name}, ${t.st}`,
-      title: `${t.name} weather: ${p[0].name.toLowerCase()} and tonight`,
-      body: [
-        `${t.name} sits inside today's ${NAME[t.cat].replace(/ \(.*/, "")} for severe storms.`,
-        ...p.map((x) => `${x.name}: ${x.detailedForecast}`),
-        `Live radar and warnings for ${t.name}: ${SITE.url}/warnings-reports`,
-      ].join("\n\n"),
+      title: `${t.name} weather: ${p[0].name.toLowerCase()} and tonight`.slice(
+        0,
+        99,
+      ),
+      body,
+      words: count(body),
+      image: `Attach a picture of ${t.name}'s radar or the SPC outlook card. Credit: StormSync Weather, data from NOAA.`,
     });
   });
   return { at, risk: NAME[label], drafts };
