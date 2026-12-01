@@ -19,6 +19,10 @@ import s from "./Radar.module.css";
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
 });
+// Rotation Tracks (F11): its controls and drawing load after the radar.
+const Rotation = dynamic(() => import("./Rotation").then((m) => m.Rotation), {
+  ssr: false,
+});
 
 const OPACITY = 0.85;
 const now = () => Date.now();
@@ -92,16 +96,20 @@ export function RadarMap() {
         tileSize: 256,
         maxzoom: prod.source === "iem" ? 10 : 8,
       });
-      m.addLayer({
-        id: `radar-${i}`,
-        type: "raster",
-        source: `radar-${i}`,
-        paint: {
-          "raster-opacity": i === frames.length - 1 ? OPACITY : 0,
-          "raster-fade-duration": 0,
-          "raster-opacity-transition": { duration: 350 },
+      m.addLayer(
+        {
+          id: `radar-${i}`,
+          type: "raster",
+          source: `radar-${i}`,
+          paint: {
+            "raster-opacity": i === frames.length - 1 ? OPACITY : 0,
+            "raster-fade-duration": 0,
+            "raster-opacity-transition": { duration: 350 },
+          },
         },
-      });
+        // Radar frames stay under the rotation tracks when those are on.
+        m.getLayer("rotation") ? "rotation" : undefined,
+      );
     });
     queueMicrotask(() => setFrame(frames.length - 1));
   }, [prod, bust, ready, frameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- frameKey is the frames
@@ -252,6 +260,7 @@ export function RadarMap() {
           }
         />
       )}
+      <Rotation map={map} ready={ready} />
       <p className={s.desc}>{prod.desc}</p>
       {prod.legend.length > 0 && (
         <div className={s.legend}>

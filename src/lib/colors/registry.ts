@@ -789,6 +789,19 @@ export const GROUPS: Group[] = [
     })),
   },
   {
+    id: "rotation",
+    label: "Rotation tracks",
+    note: "Radar & Model Runs → Radar → Rotation tracks (NOAA MRMS), weakest to strongest.",
+    entries: [
+      { key: "rotation:4", label: "0.004 s⁻¹ (fades in)", def: "#3b1a5a" },
+      { key: "rotation:6", label: "0.006 s⁻¹", def: "#8b2fc9" },
+      { key: "rotation:8", label: "0.008 s⁻¹", def: "#e040a0" },
+      { key: "rotation:10", label: "0.010 s⁻¹", def: "#ff7a50" },
+      { key: "rotation:14", label: "0.014 s⁻¹", def: "#ffe08a" },
+      { key: "rotation:20", label: "0.020 s⁻¹", def: "#ffffff" },
+    ],
+  },
+  {
     id: "engines-forecast",
     label: "Forecast engines report card",
     note: "Extras and Weather Engines → Forecast engines: one color per forecast engine.",
