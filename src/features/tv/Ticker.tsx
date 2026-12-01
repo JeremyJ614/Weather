@@ -67,8 +67,9 @@ export function Tickers({
 
   const top = useMemo(() => {
     const msgs = settings.ticker.messages.filter((m) => m.on);
-    const msg = (m: (typeof msgs)[number]) => (
-      <span key={`m${m.id}`}>
+    // A message repeats between alerts, so its key carries where it sits.
+    const msg = (m: (typeof msgs)[number], at: number | string = 0) => (
+      <span key={`m${m.id}-${at}`}>
         {m.badge && (
           <span className={s.chip} style={{ ["--c" as string]: m.badge.color }}>
             {m.badge.label}
@@ -86,7 +87,7 @@ export function Tickers({
           <b style={{ color: "#4ade80" }}>All clear</b>
           No warnings in effect in the lower 48 right now
         </span>,
-        ...msgs.map(msg),
+        ...msgs.map((m) => msg(m)),
       ];
     const out: ReactNode[] = [];
     let mi = 0;
@@ -105,25 +106,26 @@ export function Tickers({
         </span>,
       );
       if (msgs.length && (i + 1) % settings.ticker.every === 0)
-        out.push(msg(msgs[mi++ % msgs.length]));
+        out.push(msg(msgs[mi % msgs.length], mi++));
     });
-    if (msgs.length && mi === 0) out.push(...msgs.map(msg));
+    if (msgs.length && mi === 0) out.push(...msgs.map((m) => msg(m)));
     return out;
   }, [alerts, settings.ticker]);
 
   const bottom = useMemo(() => {
     const items = settings.sponsors.items.filter((m) => m.on);
-    if (!items.length)
-      return [
-        <span key="f">
-          <Rich text={settings.sponsors.fallback} />
-        </span>,
-        <span key="c">
-          <b style={{ color: "#f5c86b" }}>Contact us</b>
-          {settings.sponsors.contact}
-        </span>,
-      ];
-    return items.map((m) =>
+    // "Advertise with us": alone when there are no partners, or every loop when the owner asks.
+    const ad = [
+      <span key="f">
+        <Rich text={settings.sponsors.fallback} />
+      </span>,
+      <span key="c">
+        <b style={{ color: "#f5c86b" }}>Contact us</b>
+        {settings.sponsors.contact}
+      </span>,
+    ];
+    if (!items.length) return ad;
+    const list = items.map((m) =>
       m.kind === "logo" ? (
         <span key={m.id}>
           {/* eslint-disable-next-line @next/next/no-img-element -- sponsor logos come from Storage */}
@@ -143,10 +145,11 @@ export function Tickers({
         </span>
       ),
     );
+    return settings.sponsors.always ? [...list, ...ad] : list;
   }, [settings.sponsors]);
 
   return (
-    <div className={s.band}>
+    <div className={s.band} data-font={settings.ticker.font ?? "broadcast"}>
       <div className={s.row}>
         <span className={s.tag}>
           <span>SSWX</span>

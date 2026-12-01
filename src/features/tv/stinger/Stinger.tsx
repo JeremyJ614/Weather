@@ -50,14 +50,29 @@ export const Stinger = forwardRef<StingerApi>(function Stinger(_, ref) {
   const gl = useRef<Gl | null | undefined>(undefined);
   const busy = useRef(false);
 
-  useEffect(() => () => gl.current?.dispose(), []);
+  // Build the WebGL transitions while the first screen plays, not during the first change
+  // (shader setup used to stall it). Low-end devices skip them for the CSS ones.
+  useEffect(() => {
+    const low = document.documentElement.dataset.tier === "low";
+    const idle =
+      (window as { requestIdleCallback?: (f: () => void) => number })
+        .requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
+    if (!low)
+      idle(() => {
+        if (gl.current === undefined && canvas.current)
+          gl.current = makeGl(canvas.current);
+      });
+    return () => gl.current?.dispose();
+  }, []);
 
   useImperativeHandle(ref, () => ({
     async play(k, text, swap) {
       if (busy.current) return swap();
       busy.current = true;
       const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const low = document.documentElement.dataset.tier === "low";
       let use: TransitionId = calm ? "fade" : k;
+      if (low && (use === "distortion" || use === "liquid")) use = "loader";
       const webgl = use === "distortion" || use === "liquid";
       if (webgl && gl.current === undefined && canvas.current)
         gl.current = makeGl(canvas.current);

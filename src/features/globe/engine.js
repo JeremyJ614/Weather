@@ -441,7 +441,7 @@ export function createGlobe(three, el, o) {
     }
   // labels (HTML so they stay crisp): states when zoomed in, big cities
   const L =
-    look !== "dots" && o.mapinfo
+    look !== "dots" && o.mapinfo && o.labels !== false
       ? o.mapinfo.labels.map((x) => {
           const d = document.createElement("div");
           d.textContent = x.k === "state" ? x.n.toUpperCase() : x.n;

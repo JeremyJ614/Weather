@@ -93,12 +93,27 @@ Notes:
 ## 5. Change what plays
 
 Admin → **Weather Center TV**:
-- **Screens**: switch screens on or off, set seconds, move them up or down, Shuffle.
+- **Screens**: the screens that play sit at the top in their order. Drag a screen by its grip, or
+  use **Move to** to jump it to any place (First, Last or a number). **×** stops a screen
+  playing; every screen is listed below with an on/off switch (a screen you switch on joins the
+  end of the order). Seconds and the screen's options are on its row.
+- **Start view** (screens with a map): the real TV opens below the row. Drag, pinch or scroll the
+  map (right drag or two fingers tilt and turn it), tap **Keep this view**, then **Save the TV**.
+  The screen's own motion starts from there.
 - **Transitions**: one transition, or Mix.
-- **Ticker**: your own messages with colored words and badges.
+- **Ticker**: your own messages with colored words and badges, and the ticker's typeface
+  (Broadcast, Bold, Digital or Classic).
 - **Partners ticker**: upload logos (resized automatically; "Remove the background" button), add
-  names or messages, and the line shown when there are no partners.
-- **Widgets**: drag them where you want, change their size, and give any screen its own spot.
+  names or messages, the line shown when there are no partners, and **Always show the advertise
+  line** (it then runs every loop, after your partners).
+- **Widgets**: the preview is the real TV. Pick a shape at the top (TV and computer, Phone
+  sideways, Tablet sideways, Square, Homepage card on phones, Phone upright) and a screen, then
+  drag any widget right on it. A widget lands in exactly that spot on every TV of that shape.
+  - **Move for this shape only**: gives the widget its own spot on that shape (a dot marks shapes
+    that have their own spots).
+  - **Move for this screen only**: its own spot on the screen in the preview.
+  - Each widget shows on **All screens**, or **Select screens** with a checklist of the screens
+    that play.
 - **Warning filter**: which warnings the warning history screens show.
 
 Everything you save shows on every TV, embed and live stream the next time the TV loads.

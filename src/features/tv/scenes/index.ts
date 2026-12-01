@@ -616,3 +616,41 @@ export function sceneOpt(
 }
 
 export const SCENE_BY_ID = new Map(SCENES.map((x) => [x.id, x]));
+
+/**
+ * The data a screen reads, fetched while the screen before it plays so it opens drawn
+ * (Climate Extremes took seconds on a cold cache). Each URL must match the screen's own.
+ */
+export function sceneData(
+  id: string,
+  opt: Record<string, string | number | boolean>,
+): string[] {
+  if (/^(spc-d|prob-d)/.test(id))
+    return [
+      `/api/tv/spc?day=${Number(opt.day ?? 1)}&hazard=${opt.hazard ?? "cat"}&intensity=${opt.intensity ? 1 : 0}&prob=${opt.prob ? 1 : 0}`,
+    ];
+  if (id.startsWith("tracks-")) {
+    const span = String(opt.span ?? "year");
+    return [
+      span === "year"
+        ? `/api/history/tornadoes?year=${new Date().getFullYear()}`
+        : `/api/history/tornadoes?days=${span}`,
+    ];
+  }
+  if (id.startsWith("warnhist-"))
+    return [
+      `/api/history/warnings?days=${Math.min(30, Number(opt.days ?? 7))}`,
+    ];
+  const fixed: Record<string, string[]> = {
+    warnings: ["/api/maps/geo?k=warnings", "/api/warnings"],
+    score: ["/api/sswxcon"],
+    outages: ["/api/outages"],
+    fires: ["/api/fire/map?layer=fires"],
+    "fires-top": ["/api/fire/map?layer=fires"],
+    extremes: ["/api/tv/extremes"],
+    season: ["/api/tv/season"],
+    "climo-split": ["/api/climo/lightning?grid"],
+    chase: ["/api/tv/chase"],
+  };
+  return fixed[id] ?? [];
+}

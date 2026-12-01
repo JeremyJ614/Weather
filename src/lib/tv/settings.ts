@@ -52,6 +52,14 @@ export type TransitionId = (typeof TRANSITIONS)[number]["id"];
 export const isTransition = (v: unknown): v is TransitionId =>
   TRANSITIONS.some((t) => t.id === v);
 
+/** Where a screen's map starts (its own motion continues from here). */
+export type TvView = {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+};
+
 export type SceneSetting = {
   id: string;
   on: boolean;
@@ -59,7 +67,62 @@ export type SceneSetting = {
   secs: number;
   /** Scene options (an engine id, a model and field, a place for the sounding ad...). */
   opt?: Record<string, string | number | boolean>;
+  /** The owner's start view for the screen's map. */
+  view?: TvView;
 };
+
+/**
+ * Screen shapes. A widget can sit in a different spot on each (the TV fills whatever it is shown
+ * on: a television, a phone held either way, the homepage card). The TV picks the shape from its
+ * own width over height; the editor previews each at `ar`.
+ */
+export const SIZES = [
+  {
+    id: "ultra",
+    label: "Phone sideways",
+    hint: "full screen, about 19.5:9",
+    ar: 19.5 / 9,
+    min: 2,
+  },
+  {
+    id: "wide",
+    label: "TV and computer",
+    hint: "16:9 and 16:10, the homepage card on computers",
+    ar: 16 / 9,
+    min: 1.45,
+  },
+  {
+    id: "standard",
+    label: "Tablet sideways",
+    hint: "about 4:3",
+    ar: 4 / 3,
+    min: 1.1,
+  },
+  {
+    id: "square",
+    label: "Square",
+    hint: "square embeds and posts",
+    ar: 1,
+    min: 0.9,
+  },
+  {
+    id: "portrait",
+    label: "Homepage card on phones",
+    hint: "4:5, tablets upright",
+    ar: 4 / 5,
+    min: 0.62,
+  },
+  {
+    id: "tall",
+    label: "Phone upright",
+    hint: "full screen, about 9:19.5",
+    ar: 9 / 19.5,
+    min: 0,
+  },
+] as const;
+export type SizeId = (typeof SIZES)[number]["id"];
+export const sizeOf = (ar: number): SizeId =>
+  (SIZES.find((z) => ar >= z.min) ?? SIZES[SIZES.length - 1]).id;
 
 export type TickerMessage = {
   id: string;
@@ -92,9 +155,44 @@ export type WidgetSetting = {
   id: string;
   on: boolean;
   pos: WidgetPos;
-  /** A different place (or hidden) on one screen. */
+  /** Its spot on one screen shape (every TV screen). */
+  sizes?: Partial<Record<SizeId, WidgetPos>>;
+  /** Its spot (or hidden) on one TV screen ("radar"), or one screen on one shape ("radar@tall"). */
   per?: Record<string, WidgetPos>;
+  /** Only on these TV screens (none: every screen). */
+  only?: string[];
 };
+
+/**
+ * Where a widget sits on a screen and shape, or null when it isn't shown there. The most
+ * specific spot wins: this screen on this shape, this shape, this screen, then its usual spot.
+ */
+export function placeFor(
+  w: WidgetSetting,
+  scene: string | undefined,
+  size: SizeId,
+): WidgetPos | null {
+  if (scene && w.only?.length && !w.only.includes(scene)) return null;
+  const p =
+    (scene && w.per?.[`${scene}@${size}`]) ||
+    w.sizes?.[size] ||
+    (scene && w.per?.[scene]) ||
+    w.pos;
+  return p.hidden ? null : p;
+}
+
+/** Ticker typefaces (Admin → Weather Center TV → Ticker). */
+export const TICKER_FONTS = [
+  {
+    id: "broadcast",
+    label: "Broadcast",
+    desc: "Tall condensed capitals, like a news channel",
+  },
+  { id: "bold", label: "Bold", desc: "Heavy wide capitals" },
+  { id: "digital", label: "Digital", desc: "Squared, screen-style letters" },
+  { id: "classic", label: "Classic", desc: "The app's own font" },
+] as const;
+export type TickerFont = (typeof TICKER_FONTS)[number]["id"];
 
 export type TvSettings = {
   v: 1;
@@ -103,8 +201,19 @@ export type TvSettings = {
   transition: TransitionId | "mix";
   /** The transitions "mix" rotates through. */
   mix: TransitionId[];
-  ticker: { messages: TickerMessage[]; alerts: boolean; every: number };
-  sponsors: { items: SponsorItem[]; fallback: string; contact: string };
+  ticker: {
+    messages: TickerMessage[];
+    alerts: boolean;
+    every: number;
+    font?: TickerFont;
+  };
+  sponsors: {
+    items: SponsorItem[];
+    fallback: string;
+    contact: string;
+    /** Show the "advertise here" line every loop, even with partners on the ticker. */
+    always?: boolean;
+  };
   widgets: WidgetSetting[];
   /** Warning types the warning history screens show (empty = all). */
   warnTypes: string[];
@@ -118,7 +227,7 @@ export const DEFAULT_TV: TvSettings = {
   shuffle: false,
   transition: "mix",
   mix: ["loader", "distortion", "liquid", "section", "iris", "radar"],
-  ticker: { messages: [], alerts: true, every: 4 },
+  ticker: { messages: [], alerts: true, every: 4, font: "broadcast" },
   sponsors: {
     items: [],
     fallback:
@@ -140,6 +249,23 @@ const num = (v: unknown, lo: number, hi: number, d: number) => {
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const obj = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+
+const PER = /^[a-z0-9-]{1,40}(@[a-z]{1,10})?$/;
+
+function cleanView(v: unknown): TvView | undefined {
+  const o = obj(v);
+  const c = arr(o.center);
+  const lon = num(c[0], -180, 180, NaN);
+  const lat = num(c[1], -85, 85, NaN);
+  const zoom = num(o.zoom, 0, 20, NaN);
+  if (![lon, lat, zoom].every(Number.isFinite)) return undefined;
+  return {
+    center: [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4],
+    zoom: Math.round(zoom * 100) / 100,
+    pitch: num(o.pitch, 0, 80, 0),
+    bearing: num(o.bearing, -180, 180, 0),
+  };
+}
 
 function cleanPos(v: unknown, d: WidgetPos): WidgetPos {
   const o = obj(v);
@@ -169,11 +295,13 @@ export function cleanTv(raw: unknown): TvSettings {
       )
         opt[k] =
           typeof v === "string" ? v.slice(0, 120) : (v as number | boolean);
+    const view = cleanView(o.view);
     scenes.push({
       id,
       on: o.on !== false,
       secs: num(o.secs, 5, 120, 12),
       ...(Object.keys(opt).length ? { opt } : {}),
+      ...(view ? { view } : {}),
     });
   }
   const ticker = obj(r.ticker);
@@ -224,12 +352,21 @@ export function cleanTv(raw: unknown): TvSettings {
     const pos = cleanPos(o.pos, { x: 70, y: 4, scale: 1 });
     const per: Record<string, WidgetPos> = {};
     for (const [k, v] of Object.entries(obj(o.per)))
-      if (ID.test(k)) per[k] = cleanPos(v, pos);
+      if (PER.test(k)) per[k] = cleanPos(v, pos);
+    const sizes: Partial<Record<SizeId, WidgetPos>> = {};
+    for (const z of SIZES)
+      if (obj(o.sizes)[z.id]) sizes[z.id] = cleanPos(obj(o.sizes)[z.id], pos);
+    const only = arr(o.only)
+      .map((v) => str(v, 40))
+      .filter((v) => ID.test(v))
+      .slice(0, 200);
     widgets.push({
       id,
       on: o.on !== false,
       pos,
+      ...(Object.keys(sizes).length ? { sizes } : {}),
       ...(Object.keys(per).length ? { per } : {}),
+      ...(only.length ? { only: [...new Set(only)] } : {}),
     });
   }
   const mix = arr(r.mix).filter(isTransition);
@@ -246,11 +383,15 @@ export function cleanTv(raw: unknown): TvSettings {
       messages,
       alerts: ticker.alerts !== false,
       every: num(ticker.every, 1, 20, 4),
+      font: TICKER_FONTS.some((f) => f.id === ticker.font)
+        ? (ticker.font as TickerFont)
+        : "broadcast",
     },
     sponsors: {
       items,
       fallback: str(sp.fallback, 300) || DEFAULT_TV.sponsors.fallback,
       contact: str(sp.contact, 120) || DEFAULT_TV.sponsors.contact,
+      ...(sp.always === true ? { always: true } : {}),
     },
     widgets,
     warnTypes: arr(r.warnTypes)

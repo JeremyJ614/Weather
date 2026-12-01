@@ -49,7 +49,7 @@ export async function GET() {
         : { day: null, quiet: true, spcTop: 0, targets: [] },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=900, stale-while-revalidate=1800",
+          "Cache-Control": "public, s-maxage=900, stale-while-revalidate=21600",
         },
       },
     );

@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { MapCtl } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
-import type { TvSettings } from "@/lib/tv/settings";
+import type { TvSettings, TvView } from "@/lib/tv/settings";
 
 /** The calls the TV makes on the shared map (both map libraries have them). */
 export type TvMap = {
@@ -28,6 +28,10 @@ export type TvMap = {
   flyTo: (o: object) => void;
   stop: () => void;
   resize: () => void;
+  getCenter: () => { lng: number; lat: number };
+  getZoom: () => number;
+  getPitch: () => number;
+  getBearing: () => number;
   addImage: (id: string, img: unknown, o?: object) => void;
   hasImage: (id: string) => boolean;
   removeImage: (id: string) => void;
@@ -69,6 +73,10 @@ export type SceneCtx = {
   tier: Tier;
   calm: boolean;
   settings: TvSettings;
+  /** The owner's start view for this screen's map (Admin → Weather Center TV → Screens). */
+  view?: TvView;
+  /** Admin preview: the map takes touches and the camera holds still. */
+  editing?: boolean;
   /** Call once the scene has drawn (the transition waits for it, up to 1.5 s). */
   done: () => void;
   /** Change the lower third (counts, names). */
@@ -175,7 +183,12 @@ export type Kit = {
   clear: () => void;
 };
 
-export function makeKit(m: TvMap, secs: number, calm: boolean): Kit {
+export function makeKit(
+  m: TvMap,
+  secs: number,
+  calm: boolean,
+  view?: TvView,
+): Kit {
   const layers: string[] = [];
   const sources: string[] = [];
   const images: string[] = [];
@@ -228,6 +241,22 @@ export function makeKit(m: TvMap, secs: number, calm: boolean): Kit {
       return { center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: 3.3 };
     },
     shot(from, to) {
+      // The owner's start view: begin there, and keep the screen's own motion from it.
+      if (view) {
+        const d = to && {
+          x: to.center[0] - from.center[0],
+          y: to.center[1] - from.center[1],
+          z: to.zoom - from.zoom,
+          b: (to.bearing ?? 0) - (from.bearing ?? 0),
+        };
+        from = { ...view };
+        to = d && {
+          center: [view.center[0] + d.x, view.center[1] + d.y],
+          zoom: view.zoom + d.z,
+          pitch: view.pitch,
+          bearing: view.bearing + d.b,
+        };
+      }
       m.stop();
       m.jumpTo({ pitch: 0, bearing: 0, ...from });
       if (!to || calm) return;
@@ -277,7 +306,7 @@ export function useMapScene(
   const run = useEffectEvent((k: Kit) => setup(k, ctx));
   useEffect(() => {
     if (!ctx.ready || !ctx.map) return;
-    const k = makeKit(ctx.map, ctx.secs, ctx.calm);
+    const k = makeKit(ctx.map, ctx.secs, ctx.calm || !!ctx.editing, ctx.view);
     let off: void | (() => void);
     try {
       off = run(k);

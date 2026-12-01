@@ -212,9 +212,11 @@ export function makeGlobe(kind: "pulse" | "jet") {
         globe: kind,
         look: kind === "jet" ? "map" : "merge",
         level: "jet",
-        lat: 32,
+        lat: 28,
         lon: -96,
-        dist: 3.2,
+        // The whole sphere floating on its own: no names, no backdrop.
+        dist: 4.6,
+        labels: false,
         spin: 0.8,
         pixelRatio: Math.min(devicePixelRatio || 1, 1.5),
       })

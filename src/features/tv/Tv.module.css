@@ -546,3 +546,81 @@
   composes: fullBtn;
   right: calc(var(--u) * 210);
 }
+
+/* Admin editor preview: widgets drag; framing mode hands the map every touch. */
+.widgets[data-edit] {
+  pointer-events: auto;
+}
+.widgets[data-edit] .widget {
+  cursor: grab;
+  touch-action: none;
+  outline: 1px dashed rgb(245 200 107 / 0.35);
+  outline-offset: 4px;
+}
+.widgets[data-edit] .widget[data-picked] {
+  outline: 2px solid var(--gold);
+}
+.widgets[data-edit] .widget[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+.widgets[data-edit] .widget > * {
+  pointer-events: none;
+}
+.root[data-framing] .scene,
+.root[data-framing] .title,
+.root[data-framing] .widgets,
+.root[data-framing] .scanlines {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.root[data-framing] .mapPane {
+  z-index: 3;
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* Ticker typefaces (Admin → Weather Center TV → Ticker), all bundled with the app. */
+.band[data-font="broadcast"] .run > * {
+  font: 500 calc(var(--u) * 27) / 1
+    var(--ff-oswald, var(--ff-barlowc, sans-serif));
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.band[data-font="broadcast"] .run b {
+  font: 700 calc(var(--u) * 28) / 1
+    var(--ff-oswald, var(--ff-barlowc, sans-serif));
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 calc(var(--u) * 14)
+    color-mix(in srgb, currentColor 45%, transparent);
+}
+.band[data-font="broadcast"] .sponsor .run > * {
+  font-size: calc(var(--u) * 31);
+}
+.band[data-font="bold"] .run > * {
+  font: 400 calc(var(--u) * 24) / 1 var(--ff-russo, sans-serif);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.band[data-font="bold"] .run b {
+  font: 400 calc(var(--u) * 25) / 1 var(--ff-russo, sans-serif);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 calc(var(--u) * 16)
+    color-mix(in srgb, currentColor 50%, transparent);
+}
+.band[data-font="bold"] .sponsor .run > * {
+  font-size: calc(var(--u) * 27);
+}
+.band[data-font="digital"] .run > * {
+  font: 600 calc(var(--u) * 22) / 1 var(--ff-orbitron, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.band[data-font="digital"] .run b {
+  font: 800 calc(var(--u) * 22) / 1 var(--ff-orbitron, monospace);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 calc(var(--u) * 12) currentColor;
+}
+.band[data-font="digital"] .sponsor .run > * {
+  font-size: calc(var(--u) * 24);
+}

@@ -15,6 +15,8 @@ export type GlobeOpts = {
   spin?: number;
   pulse?: Record<string, string>;
   pixelRatio?: number;
+  /** Place names on the map looks (on unless false). */
+  labels?: boolean;
 };
 export type GlobeApi = { dispose: () => void };
 
@@ -76,6 +78,7 @@ export async function mountGlobe(
     stars: o.stars,
     spin: o.spin,
     pixelRatio: o.pixelRatio,
+    labels: o.labels,
   }) as unknown as GlobeApi;
   return {
     ...api,

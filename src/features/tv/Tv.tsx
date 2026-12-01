@@ -8,6 +8,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useEffectEvent,
   useState,
   type ComponentType,
   type LazyExoticComponent,
@@ -18,12 +19,17 @@ import type { MapCtl, ReadyMap } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
 import {
   DEFAULT_TRANSITION,
+  placeFor,
+  sizeOf,
+  type SizeId,
   type TransitionId,
   type TvSettings,
+  type TvView,
   type WidgetPos,
 } from "@/lib/tv/settings";
 import {
   SceneContext,
+  feed,
   useFeed,
   type SceneCtx,
   type SceneDef,
@@ -31,7 +37,7 @@ import {
   type Tier,
   type TvMap,
 } from "./core";
-import { SCENES, SCENE_BY_ID, sceneOpt } from "./scenes";
+import { SCENES, SCENE_BY_ID, sceneData, sceneOpt } from "./scenes";
 import { WIDGETS } from "./widgets";
 import { Tickers, type TvAlert } from "./Ticker";
 import { Stinger, type StingerApi } from "./stinger/Stinger";
@@ -107,8 +113,26 @@ type Props = {
  * Weather Center TV: one shared 3D map for every map screen (layers swap under a transition,
  * the camera drifts), screens that load only when they play, two tickers and pinned widgets.
  */
-export function Tv({ settings, mode = "full" }: Props) {
+/** Messages between the admin editor and a TV preview inside it (same origin only). */
+type EditMsg =
+  | { t: "settings"; settings: TvSettings }
+  | { t: "scene"; id: string }
+  | { t: "view-mode"; on: boolean }
+  | { t: "get-view" }
+  | { t: "select"; id: string | null };
+
+export function Tv({ settings: given, mode = "full" }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  // The admin editor's unsaved settings, while this TV is its preview (?edit=1).
+  const [draft, setDraft] = useState<TvSettings | null>(null);
+  const settings = draft ?? given;
+  const [size, setSize] = useState<SizeId>("wide");
+  const [viewMode, setViewMode] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(
+    null,
+  );
   const stinger = useRef<StingerApi>(null);
   const [tier, setTier] = useState<Tier>("mid");
   const [portrait, setPortrait] = useState(false);
@@ -123,6 +147,8 @@ export function Tv({ settings, mode = "full" }: Props) {
     noWidgets?: boolean;
     /** Widgets shown whatever the settings say (`?w=a,b`, previews). */
     force?: string[];
+    /** The admin editor's preview: widgets drag, the map can be framed. */
+    edit?: boolean;
   }>({
     obs: false,
     kiosk: false,
@@ -173,6 +199,8 @@ export function Tv({ settings, mode = "full" }: Props) {
           mode === "full" && q.get("w")
             ? q.get("w")!.split(",").filter(Boolean)
             : undefined,
+        edit:
+          mode === "full" && q.get("edit") === "1" && window.parent !== window,
       });
     });
   }, [mode]);
@@ -180,9 +208,11 @@ export function Tv({ settings, mode = "full" }: Props) {
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) =>
-      setPortrait(e.contentRect.width < e.contentRect.height),
-    );
+    const ro = new ResizeObserver(([e]) => {
+      const { width, height } = e.contentRect;
+      setPortrait(width < height);
+      if (height > 0) setSize(sizeOf(width / height));
+    });
     ro.observe(el);
     let io: IntersectionObserver | null = null;
     if (mode === "embed") {
@@ -196,6 +226,46 @@ export function Tv({ settings, mode = "full" }: Props) {
       io?.disconnect();
     };
   }, [mode]);
+
+  // The admin editor's preview: take its draft settings, switch screens, frame the map.
+  const post = useCallback(
+    (m: object) =>
+      window.parent.postMessage({ sswx: "tv", ...m }, location.origin),
+    [],
+  );
+  const mapRef = useRef<TvMap | null>(null);
+  const onEdit = useEffectEvent((e: MessageEvent) => {
+    if (e.origin !== location.origin || e.source !== window.parent) return;
+    const d = e.data as { sswx?: string } & EditMsg;
+    if (d?.sswx !== "tv") return;
+    if (d.t === "settings") setDraft(d.settings);
+    else if (d.t === "scene" && SCENE_BY_ID.has(d.id)) {
+      setParams((p) => ({ ...p, only: [d.id] }));
+    } else if (d.t === "view-mode") setViewMode(d.on);
+    else if (d.t === "select") setPicked(d.id);
+    else if (d.t === "get-view") {
+      const m = mapRef.current;
+      if (!m) return;
+      const c = m.getCenter();
+      const view: TvView = {
+        center: [c.lng, c.lat],
+        zoom: m.getZoom(),
+        pitch: Math.round(m.getPitch()),
+        bearing: Math.round(m.getBearing()),
+      };
+      post({ t: "view", view });
+    }
+  });
+  useEffect(() => {
+    if (!params.edit) return;
+    const fn = (e: MessageEvent) => onEdit(e);
+    addEventListener("message", fn);
+    post({ t: "ready" });
+    return () => removeEventListener("message", fn);
+  }, [params.edit, post]);
+  useEffect(() => {
+    if (params.edit) post({ t: "size", size });
+  }, [params.edit, size, post]);
 
   // Build the playlist (shuffled per cycle when the owner asks for it).
   useEffect(() => {
@@ -243,9 +313,16 @@ export function Tv({ settings, mode = "full" }: Props) {
   const cur = list.length ? list[pos % list.length] : null;
   const nextItem = list.length ? list[(pos + 1) % list.length] : null;
 
-  // Preload the next screen's code while this one plays.
+  // Preload the next screen's code at once and its data a few seconds in (so this screen's
+  // own loading goes first): it opens already drawn.
   useEffect(() => {
-    if (nextItem) void nextItem.def.load();
+    if (!nextItem) return;
+    void nextItem.def.load();
+    const t = setTimeout(() => {
+      for (const u of sceneData(nextItem.def.id, nextItem.opt))
+        feed(u).catch(() => {});
+    }, 3000);
+    return () => clearTimeout(t);
   }, [nextItem]);
 
   const transitionFor = useCallback(
@@ -334,6 +411,7 @@ export function Tv({ settings, mode = "full" }: Props) {
     root.current
       ?.querySelector(".maplibregl-compact-show")
       ?.classList.remove("maplibregl-compact-show");
+    mapRef.current = m as unknown as TvMap;
     setMap({ m: m as unknown as TvMap, ctl, provider });
   };
 
@@ -352,11 +430,13 @@ export function Tv({ settings, mode = "full" }: Props) {
       tier,
       calm,
       settings,
+      view: settings.scenes.find((x) => x.id === id)?.view,
+      editing: viewMode,
       done: () => doneBox.fn(),
       title: (t) =>
         setTitles((all) => ({ ...all, [id]: { ...all[id], ...t } })),
     };
-  }, [cur, map, portrait, tier, calm, settings, doneBox]);
+  }, [cur, map, portrait, tier, calm, settings, doneBox, viewMode]);
 
   const widgets = useMemo(() => {
     const saved = new Map(settings.widgets.map((w) => [w.id, w]));
@@ -364,11 +444,49 @@ export function Tv({ settings, mode = "full" }: Props) {
       (w) =>
         params.force?.includes(w.id) ||
         ((saved.get(w.id)?.on ?? w.on) && !(w.heavy && tier === "low")),
-    ).map((w) => {
-      const sv = saved.get(w.id);
-      return { def: w, pos: sv?.pos ?? w.pos, per: sv?.per ?? {} };
-    });
+    ).map((w) => ({
+      def: w,
+      set: saved.get(w.id) ?? { id: w.id, on: true, pos: w.pos },
+    }));
   }, [settings.widgets, tier, params.force]);
+
+  // Editor preview: drag a widget; its spot is reported as a share of the widget layer.
+  const grab = (id: string) => (e: React.PointerEvent) => {
+    const box = layer.current?.getBoundingClientRect();
+    if (!params.edit || !box) return;
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setPicked(id);
+    post({ t: "select", id });
+    const at = (ev: { clientX: number; clientY: number }) => ({
+      id,
+      x:
+        Math.round(
+          Math.min(
+            100,
+            Math.max(0, ((ev.clientX - box.left) / box.width) * 100),
+          ) * 10,
+        ) / 10,
+      y:
+        Math.round(
+          Math.min(
+            100,
+            Math.max(0, ((ev.clientY - box.top) / box.height) * 100),
+          ) * 10,
+        ) / 10,
+    });
+    let last = at(e);
+    setDrag(last);
+    const move = (ev: PointerEvent) => setDrag((last = at(ev)));
+    const up = () => {
+      removeEventListener("pointermove", move);
+      removeEventListener("pointerup", up);
+      post({ t: "pos", id, x: last.x, y: last.y, size, scene: cur?.def.id });
+      setDrag(null);
+    };
+    addEventListener("pointermove", move);
+    addEventListener("pointerup", up);
+  };
 
   const Scene = cur ? LAZY.get(cur.def.id) : null;
   const title = cur
@@ -387,7 +505,12 @@ export function Tv({ settings, mode = "full" }: Props) {
   ].join(" ");
 
   return (
-    <div ref={root} className={cls} data-tier={tier}>
+    <div
+      ref={root}
+      className={cls}
+      data-tier={tier}
+      data-framing={viewMode ? "" : undefined}
+    >
       <div className={s.frame}>
         <div className={s.picture}>
           {!params.obs && (visible || map) && (
@@ -440,14 +563,31 @@ export function Tv({ settings, mode = "full" }: Props) {
             </header>
           )}
         </div>
-        <div className={s.widgets}>
+        <div
+          ref={layer}
+          className={s.widgets}
+          data-edit={params.edit && !viewMode ? "" : undefined}
+        >
           {!params.noWidgets &&
-            widgets.map(({ def, pos: p, per }) => {
-              const here = (cur && per[cur.def.id]) || p;
-              if (here.hidden) return null;
+            widgets.map(({ def, set: w }) => {
+              const spot = params.force?.includes(def.id)
+                ? w.pos
+                : placeFor(w, cur?.def.id, size);
+              if (!spot) return null;
+              const here =
+                drag?.id === def.id ? { ...spot, x: drag.x, y: drag.y } : spot;
               const W = def.C;
               return (
-                <div key={def.id} className={s.widget} style={placeStyle(here)}>
+                <div
+                  key={def.id}
+                  className={s.widget}
+                  style={placeStyle(here)}
+                  data-picked={
+                    params.edit && picked === def.id ? "" : undefined
+                  }
+                  data-dragging={drag?.id === def.id ? "" : undefined}
+                  onPointerDown={params.edit ? grab(def.id) : undefined}
+                >
                   <Suspense fallback={null}>
                     <W />
                   </Suspense>
