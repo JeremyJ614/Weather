@@ -72,7 +72,8 @@ jobs:
         if: steps.q.outputs.n != '0'
         run: |
           pip install --quiet cartopy matplotlib numpy pillow pygrib shapely
-          sudo apt-get install -y -qq ffmpeg gifsicle > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg gifsicle > /dev/null
       - name: Make
         if: steps.q.outputs.n != '0'
         run: python3 scripts/share/hq.py run
