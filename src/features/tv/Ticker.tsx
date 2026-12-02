@@ -2,6 +2,8 @@
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BREAKING, inWindow, marks, type TvSettings } from "@/lib/tv/settings";
+import { tvc } from "@/lib/tv/colors";
+import { useColors } from "./core";
 import s from "./Tv.module.css";
 
 export type TvAlert = {
@@ -73,6 +75,8 @@ export function Tickers({
   settings: TvSettings;
 }) {
   const t = settings.ticker;
+  const colors = useColors();
+  const plain = tvc(colors, "tv:alert");
   const [now, setNow] = useState({ label: "", minute: 0 });
   useEffect(() => {
     const tick = () =>
@@ -166,8 +170,8 @@ export function Tickers({
         <b
           className={BREAKING.test(event) ? s.hot : undefined}
           style={{
-            color: color ?? "var(--gold)",
-            textShadow: `0 0 12px ${color ?? "#f5c86b"}55`,
+            color: color ?? plain,
+            textShadow: `0 0 12px ${color ?? plain}55`,
           }}
         >
           {event}
@@ -215,7 +219,7 @@ export function Tickers({
         ...partners.map((p, i) => <Fragment key={`p${i}`}>{p}</Fragment>),
       );
     return out;
-  }, [shown, t, partners, now.minute]);
+  }, [shown, t, partners, now.minute, plain]);
 
   const speed = t.speed ?? 1;
   const rows = t.rows ?? "two";

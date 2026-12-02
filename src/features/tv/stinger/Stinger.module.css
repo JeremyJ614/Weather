@@ -22,7 +22,11 @@
   left: 0;
   right: 0;
   background:
-    linear-gradient(135deg, rgb(245 200 107 / 0.05) 0 1px, transparent 1px 22px)
+    linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--gold) 5%, transparent) 0 1px,
+        transparent 1px 22px
+      )
       0 0 / 22px 22px,
     linear-gradient(180deg, #060912, #0b1020);
 }
@@ -36,14 +40,14 @@
 .loader .top {
   top: 0;
   transform: translateY(-101%);
-  border-bottom: 1px solid rgb(245 200 107 / 0.7);
-  box-shadow: 0 0 40px rgb(245 200 107 / 0.3);
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--gold) 30%, transparent);
 }
 .loader .bot {
   bottom: 0;
   transform: translateY(101%);
-  border-top: 1px solid rgb(245 200 107 / 0.7);
-  box-shadow: 0 0 40px rgb(245 200 107 / 0.3);
+  border-top: 1px solid color-mix(in srgb, var(--gold) 70%, transparent);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--gold) 30%, transparent);
 }
 .loader[data-phase="in"] .top,
 .loader[data-phase="hold"] .top,
@@ -85,8 +89,8 @@
   margin-right: 1.6cqmin;
   font: 800 4.4cqmin/1 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.18em;
-  color: #f5c86b;
-  text-shadow: 0 0 2cqmin rgb(245 200 107 / 0.6);
+  color: var(--gold);
+  text-shadow: 0 0 2cqmin color-mix(in srgb, var(--gold) 60%, transparent);
 }
 @keyframes bar {
   0%,
@@ -117,7 +121,7 @@
   background:
     radial-gradient(
       ellipse at 50% 60%,
-      rgb(245 200 107 / 0.16),
+      color-mix(in srgb, var(--gold) 16%, transparent),
       transparent 60%
     ),
     linear-gradient(180deg, #050810, #0c1224);
@@ -144,14 +148,14 @@
 .cardTitle small {
   font: 700 2cqmin/1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.5em;
-  color: #f5c86b;
+  color: var(--gold);
 }
 .cardTitle h2 {
   font: 800 9.5cqmin/0.95 var(--ff-barlowc, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #f4efe2;
-  text-shadow: 0 0 4cqmin rgb(245 200 107 / 0.35);
+  color: var(--tv-text);
+  text-shadow: 0 0 4cqmin color-mix(in srgb, var(--gold) 35%, transparent);
 }
 .cardTitle h2 span {
   display: inline-block;
@@ -183,13 +187,13 @@
   transition: transform 0.75s cubic-bezier(0.7, 0, 0.3, 1);
 }
 .iris .disc {
-  background: radial-gradient(circle, #0b1020 40%, #04060c 70%);
+  background: radial-gradient(circle, #0b1020 40%, var(--ink) 70%);
 }
 .iris .ring {
-  border: 0.6cqmin solid #f5c86b;
+  border: 0.6cqmin solid var(--gold);
   box-shadow:
-    0 0 4cqmin #f5c86b,
-    inset 0 0 4cqmin #f5c86b;
+    0 0 4cqmin var(--gold),
+    inset 0 0 4cqmin var(--gold);
   opacity: 0.9;
 }
 .iris[data-phase="in"] .disc,
@@ -215,7 +219,7 @@
   height: 100%;
   margin-right: -1px;
   background: linear-gradient(180deg, #070b16, #0c1224);
-  border-right: 1px solid rgb(245 200 107 / 0.25);
+  border-right: 1px solid color-mix(in srgb, var(--gold) 25%, transparent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.55s cubic-bezier(0.7, 0, 0.3, 1);
@@ -237,7 +241,7 @@
     repeating-radial-gradient(
       circle at 50% 55%,
       transparent 0 9cqmin,
-      rgb(245 200 107 / 0.16) 9cqmin calc(9cqmin + 1px)
+      color-mix(in srgb, var(--gold) 16%, transparent) 9cqmin calc(9cqmin + 1px)
     ),
     radial-gradient(circle at 50% 55%, #08101c, #030509 75%);
   opacity: 0;
@@ -253,8 +257,8 @@
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgb(245 200 107 / 0.55),
-    rgb(245 200 107 / 0.08) 22deg,
+    color-mix(in srgb, var(--gold) 55%, transparent),
+    color-mix(in srgb, var(--gold) 8%, transparent) 22deg,
     transparent 60deg
   );
   opacity: 0;
@@ -289,7 +293,7 @@
   background: linear-gradient(
     90deg,
     transparent 0,
-    #04060c 12%,
+    var(--ink) 12%,
     #0b1020 88%,
     transparent 100%
   );
@@ -303,8 +307,8 @@
   top: 0;
   bottom: 0;
   width: 0.5cqmin;
-  background: #f5c86b;
-  box-shadow: 0 0 3cqmin 0.6cqmin #f5c86b;
+  background: var(--gold);
+  box-shadow: 0 0 3cqmin 0.6cqmin var(--gold);
 }
 .sweep .bar::before {
   left: 12%;
@@ -324,7 +328,7 @@
 .fade .shade {
   position: absolute;
   inset: 0;
-  background: #04060c;
+  background: var(--ink);
   opacity: 0;
   transition: opacity 0.45s ease;
 }

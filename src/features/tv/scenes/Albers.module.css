@@ -33,12 +33,12 @@
   top: calc(var(--u) * 10);
   padding: calc(var(--u) * 8) calc(var(--u) * 16);
   border-radius: 999px;
-  border: 1px solid rgb(245 200 107 / 0.45);
-  background: rgb(4 6 12 / 0.8);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
   font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #f5c86b;
+  color: var(--gold);
 }
 @keyframes drift {
   from {
@@ -61,7 +61,7 @@
   gap: calc(var(--u) * 10);
   background:
     radial-gradient(ellipse at 50% 40%, rgb(40 60 140 / 0.18), transparent 65%),
-    #04060c;
+    var(--ink);
 }
 @container tv (aspect-ratio < 1) {
   .split {
@@ -74,7 +74,7 @@
   display: grid;
   background:
     radial-gradient(ellipse at 50% 40%, rgb(40 60 140 / 0.18), transparent 65%),
-    #04060c;
+    var(--ink);
 }
 .single .tilt {
   width: min(100%, calc((100cqh - var(--u) * 330) * 975 / 610));
@@ -94,5 +94,5 @@
   top: 45%;
   transform: translate(-50%, -50%);
   font-size: calc(var(--u) * 28);
-  color: rgb(244 239 226 / 0.75);
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
 }

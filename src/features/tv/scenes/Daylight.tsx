@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePlaces } from "@/features/location/usePlaces";
 import { seasonEvents, sunTimes } from "@/lib/sky/astro";
-import { useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useScene } from "../core";
 import b from "./Boards.module.css";
 import d from "./Daylight.module.css";
 
@@ -21,6 +22,7 @@ const frac = (x: Date | null, day0: number) =>
  */
 export default function Daylight() {
   const ctx = useScene();
+  const colors = useColors();
   const { active } = usePlaces();
   const place = active
     ? { label: active.label, lat: active.lat, lon: active.lon }
@@ -168,12 +170,16 @@ export default function Daylight() {
           <div className={b.tiles}>
             {(
               [
-                ["Sunrise", today.sunrise, "#f5c86b"],
-                ["Sunset", today.sunset, "#ff7a3d"],
-                ["Solar noon", today.solarNoon, "#fff3c4"],
-                ["First light", today.civilDawn, "#7cc4ff"],
-                ["Last light", today.civilDusk, "#9a8cff"],
-                ["Dark sky", today.astronomicalDusk, "#5b4bd6"],
+                ["Sunrise", today.sunrise, tvc(colors, "tv:sun:rise")],
+                ["Sunset", today.sunset, tvc(colors, "tv:sun:set")],
+                ["Solar noon", today.solarNoon, tvc(colors, "tv:sun:noon")],
+                ["First light", today.civilDawn, tvc(colors, "tv:sun:dawn")],
+                ["Last light", today.civilDusk, tvc(colors, "tv:sun:dusk")],
+                [
+                  "Dark sky",
+                  today.astronomicalDusk,
+                  tvc(colors, "tv:sun:dark"),
+                ],
               ] as const
             ).map(([label, v, c], i) => (
               <div

@@ -49,11 +49,11 @@
   stroke: #6b6bdc;
 }
 .day {
-  stroke: #f5c86b;
-  filter: drop-shadow(0 0 4px #f5c86b);
+  stroke: var(--gold);
+  filter: drop-shadow(0 0 4px var(--gold));
 }
 .tick {
-  stroke: rgb(244 239 226 / 0.35);
+  stroke: color-mix(in srgb, var(--tv-text) 35%, transparent);
   stroke-width: 0.7;
 }
 .hand {
@@ -62,7 +62,7 @@
 }
 .sun {
   fill: #fff3c4;
-  filter: drop-shadow(0 0 5px #f5c86b);
+  filter: drop-shadow(0 0 5px var(--gold));
 }
 .center {
   position: absolute;
@@ -76,13 +76,14 @@
   font: 700 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: rgb(244 239 226 / 0.7);
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
 }
 .center b {
   margin: calc(var(--u) * 10) 0;
   font: 400 calc(var(--u) * 84) / 1 var(--ff-russo, sans-serif);
-  color: #f5c86b;
-  text-shadow: 0 0 calc(var(--u) * 30) rgb(245 200 107 / 0.6);
+  color: var(--gold);
+  text-shadow: 0 0 calc(var(--u) * 30)
+    color-mix(in srgb, var(--gold) 60%, transparent);
 }
 .center span {
   font: 800 calc(var(--u) * 24) / 1 var(--ff-barlowc, sans-serif);
@@ -103,9 +104,9 @@
 }
 .line {
   fill: none;
-  stroke: #f5c86b;
+  stroke: var(--gold);
   stroke-width: 1.4;
-  filter: drop-shadow(0 0 3px #f5c86b);
+  filter: drop-shadow(0 0 3px var(--gold));
 }
 .today {
   stroke: #ffffff;
@@ -117,5 +118,5 @@
   font: 800 calc(var(--u) * 24) / 1.2 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgb(244 239 226 / 0.85);
+  color: color-mix(in srgb, var(--tv-text) 85%, transparent);
 }

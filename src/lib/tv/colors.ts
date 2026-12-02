@@ -1,0 +1,178 @@
+import { pick, type Colors } from "@/lib/colors/pick";
+
+/**
+ * Every color the Weather Center TV paints itself (Fix list #44, 3rd round): the frame, the
+ * tickers, each screen's own colors, the widgets and the ads. Listed in Map & data colors and in
+ * Admin → Weather Center TV → Colors; the TV reads them through `tvc`. Colors that come inside
+ * pictures from NWS or NASA (satellite, winter impacts, snow totals, NASA layers) are not here:
+ * their legends have to match the pictures.
+ */
+type E = readonly [key: string, label: string, def: string];
+export const TV_GROUPS: {
+  id: string;
+  label: string;
+  note?: string;
+  entries: readonly E[];
+}[] = [
+  {
+    id: "tv-frame",
+    label: "TV · Frame, titles and tickers",
+    note: "The TV's own look: gold accents and glows, the background, text, and the tickers' tags.",
+    entries: [
+      ["tv:gold", "Gold accent: titles, frames, glows", "#f5c86b"],
+      ["tv:gold2", "Soft gold", "#d9b76f"],
+      ["tv:ink", "Background", "#04060c"],
+      ["tv:text", "Text", "#f4efe2"],
+      ["tv:live", "Live dot by the screen's name", "#ff3b30"],
+      ["tv:clear", "Ticker: All clear", "#4ade80"],
+      ["tv:partners", "Ticker: Partners tag", "#59e0c2"],
+      ["tv:breaking", "Ticker: Breaking tag", "#ff3b30"],
+      ["tv:alert", "Ticker: a warning with no color of its own", "#f5c86b"],
+      ["tv:muted", "Notes like No data right now", "#8a8f99"],
+    ],
+  },
+  {
+    id: "tv-extremes",
+    label: "TV · Climate Extremes",
+    entries: [
+      ["tv:ext:hot", "Hottest now", "#ff7a3d"],
+      ["tv:ext:cold", "Coldest now", "#7cc4ff"],
+      ["tv:ext:gust", "Strongest wind", "#c27bff"],
+      ["tv:ext:humid", "Most humid", "#59e0c2"],
+      ["tv:ext:pressure", "Lowest pressure", "#f5c86b"],
+      ["tv:rec:high", "Record high", "#ff7a3d"],
+      ["tv:rec:warmLow", "Record warm low", "#ffb347"],
+      ["tv:rec:low", "Record low", "#7cc4ff"],
+      ["tv:rec:coldHigh", "Record cold high", "#9ab8ff"],
+      ["tv:rec:rain", "Record rain", "#4cc9f0"],
+      ["tv:rec:snow", "Record snow", "#e6f0ff"],
+    ],
+  },
+  {
+    id: "tv-season",
+    label: "TV · Season so far",
+    entries: [
+      ["tv:season:neutral", "Near normal", "#f5c86b"],
+      ["tv:season:up", "Above normal", "#ff7a3d"],
+      ["tv:season:down", "Below normal", "#7cc4ff"],
+      ["tv:season:hot", "Far above normal", "#ff3b6b"],
+    ],
+  },
+  {
+    id: "tv-daylight",
+    label: "TV · Daylight",
+    entries: [
+      ["tv:sun:rise", "Sunrise", "#f5c86b"],
+      ["tv:sun:set", "Sunset", "#ff7a3d"],
+      ["tv:sun:noon", "Solar noon", "#fff3c4"],
+      ["tv:sun:dawn", "First light", "#7cc4ff"],
+      ["tv:sun:dusk", "Last light", "#9a8cff"],
+      ["tv:sun:dark", "Dark sky", "#5b4bd6"],
+    ],
+  },
+  {
+    id: "tv-screens",
+    label: "TV · Globes, chases, outlooks and maps",
+    entries: [
+      ["tv:wind:1", "Jet stream globe: slowest winds", "#4cc9f0"],
+      ["tv:wind:2", "Jet stream globe: light", "#90e0ef"],
+      ["tv:wind:3", "Jet stream globe: moderate", "#f5c86b"],
+      ["tv:wind:4", "Jet stream globe: strong", "#ff7a3d"],
+      ["tv:wind:5", "Jet stream globe: strongest", "#ff3b6b"],
+      ["tv:chase:1", "Chase targets: first", "#f5c86b"],
+      ["tv:chase:2", "Chase targets: second", "#59e0c2"],
+      [
+        "tv:spc:tstm",
+        "SPC outlook: general thunder (brighter on TV)",
+        "#9be3a6",
+      ],
+      ["tv:land", "Drawn U.S. map: land", "#0c1020"],
+      ["tv:line", "Seven day chart: line", "#ffffff"],
+      ["tv:outline", "Fire dots: outline", "#000000"],
+    ],
+  },
+  {
+    id: "tv-climo",
+    label: "TV · Lightning per year (climatology screen)",
+    note: "Flashes per square kilometer a year, low to high.",
+    entries: [
+      ["tv:climo:1", "0.5 flashes", "#1b2a6b"],
+      ["tv:climo:2", "2 flashes", "#2f6bff"],
+      ["tv:climo:3", "5 flashes", "#22d3ee"],
+      ["tv:climo:4", "10 flashes", "#a3e635"],
+      ["tv:climo:5", "20 flashes", "#facc15"],
+      ["tv:climo:6", "35 flashes", "#fb923c"],
+      ["tv:climo:7", "50 flashes and up", "#f43f5e"],
+    ],
+  },
+  {
+    id: "tv-widgets",
+    label: "TV · Widgets",
+    entries: [
+      ["tv:w:snow", "City snowfall totals", "#bfe3ff"],
+      ["tv:w:up", "SSWXCon trend rising", "#ff7a3d"],
+      ["tv:w:down", "SSWXCon trend falling", "#4ade80"],
+      ["tv:w:cat:0", "Region outlook: thunder", "#6ee7a0"],
+      ["tv:w:cat:1", "Region outlook: marginal", "#83ebf2"],
+      ["tv:w:cat:2", "Region outlook: slight", "#6395ee"],
+      ["tv:w:cat:3", "Region outlook: enhanced", "#3b4fd8"],
+      ["tv:w:cat:4", "Region outlook: moderate", "#9b30ff"],
+      ["tv:w:cat:5", "Region outlook: high", "#ccccff"],
+      ["tv:w:lv:0", "Earth events: level 0", "#64748b"],
+      ["tv:w:lv:1", "Earth events: level 1", "#4ade80"],
+      ["tv:w:lv:2", "Earth events: level 2", "#facc15"],
+      ["tv:w:lv:3", "Earth events: level 3", "#fb923c"],
+      ["tv:w:lv:4", "Earth events: level 4", "#ef4444"],
+      ["tv:w:lv:5", "Earth events: level 5", "#d946ef"],
+      ["tv:w:moon", "Sky calendar: moon phases", "#e6edf7"],
+      ["tv:w:meteor", "Sky calendar: meteor showers", "#a78bfa"],
+      ["tv:w:season", "Sky calendar: solstices and equinoxes", "#f5c86b"],
+    ],
+  },
+  {
+    id: "tv-motion",
+    label: "TV · Transitions and ads",
+    entries: [
+      ["tv:fx:1", "Transition color 1", "#c27bff"],
+      ["tv:fx:2", "Transition color 2", "#2f9bff"],
+      ["tv:fx:3", "Transition color 3", "#59e0c2"],
+      ["tv:fx:4", "Transition color 4", "#f5c86b"],
+      ["tv:fx:5", "Transition color 5", "#ff9a3d"],
+      ["tv:fx:6", "Transition color 6", "#ff3b6b"],
+      ["tv:ad:weather", "Weather Center ads: accent", "#f5c86b"],
+      ["tv:ad:weather2", "Weather Center ads: second accent", "#4cc9f0"],
+      ["tv:ad:academy", "Academy ads: accent", "#f0c14b"],
+      ["tv:ad:academy2", "Academy ads: second accent", "#a78bfa"],
+      ["tv:ad:studio", "Studio ads: accent", "#e0b45a"],
+      ["tv:ad:studio2", "Studio ads: second accent", "#c084fc"],
+    ],
+  },
+];
+
+const DEF = new Map<string, string>(
+  TV_GROUPS.flatMap((g) => g.entries.map(([k, , d]) => [k, d] as const)),
+);
+/** A TV color: the owner's override, or its default. */
+export const tvc = (colors: Colors, key: string) =>
+  pick(colors, key, DEF.get(key) ?? "#ffffff");
+
+/** The frame's CSS variables from the owner's colors (set on the TV's root). */
+export function tvVars(colors: Colors): Record<string, string> {
+  return {
+    "--gold": tvc(colors, "tv:gold"),
+    "--gold2": tvc(colors, "tv:gold2"),
+    "--ink": tvc(colors, "tv:ink"),
+    "--tv-text": tvc(colors, "tv:text"),
+    "--tv-live": tvc(colors, "tv:live"),
+    "--tv-clear": tvc(colors, "tv:clear"),
+    "--tv-partners": tvc(colors, "tv:partners"),
+    "--tv-breaking": tvc(colors, "tv:breaking"),
+    "--tv-muted": tvc(colors, "tv:muted"),
+    ...Object.fromEntries(
+      [1, 2, 3, 4, 5, 6].map((n) => [
+        `--tv-fx-${n}`,
+        tvc(colors, `tv:fx:${n}`),
+      ]),
+    ),
+  };
+}

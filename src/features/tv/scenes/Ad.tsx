@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 import { ADS, BRANDS } from "../ads";
-import { useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useScene } from "../core";
 import s from "./Ad.module.css";
 
 /** A full-screen ad for one of the StormSync apps: three real screens fanned in 3D, the pitch beside them. */
 export default function Ad() {
   const ctx = useScene();
+  const colors = useColors();
   const ad = ADS[Number(ctx.opt.ad ?? 0)] ?? ADS[0];
   const b = BRANDS[ad.brand];
   useEffect(() => {
@@ -20,7 +22,10 @@ export default function Ad() {
   return (
     <div
       className={s.ad}
-      style={{ ["--a" as string]: b.accent, ["--a2" as string]: b.accent2 }}
+      style={{
+        ["--a" as string]: tvc(colors, `tv:ad:${ad.brand}`),
+        ["--a2" as string]: tvc(colors, `tv:ad:${ad.brand}2`),
+      }}
     >
       <i className={s.orb} />
       <i className={`${s.orb} ${s.orb2}`} />

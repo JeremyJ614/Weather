@@ -2,9 +2,11 @@
 
 import { lit } from "@/lib/colors/lit";
 import { useEffect } from "react";
+import { tvc } from "@/lib/tv/colors";
 import {
   CONUS,
   bboxCenter,
+  useColors,
   useFeed,
   useMapScene,
   useScene,
@@ -68,9 +70,11 @@ export function drawAreas(
   data: object,
   tier: string,
   tstm = false,
+  /** General thunder's line (Admin → Weather Center TV → Colors). */
+  green = "#9be3a6",
 ) {
   const lineColor = tstm
-    ? ["case", ["==", ["get", "i"], 0], "#9be3a6", ["get", "fill"]]
+    ? ["case", ["==", ["get", "i"], 0], green, ["get", "fill"]]
     : ["get", "fill"];
   const solid = tstm ? ["!=", ["get", "i"], 0] : ["has", "i"];
   kit.src(id, { type: "geojson", data });
@@ -120,7 +124,7 @@ export function drawAreas(
       source: id,
       filter: ["==", ["get", "i"], 0],
       paint: {
-        "line-color": "#9be3a6",
+        "line-color": green,
         "line-width": 2,
         "line-dasharray": [2, 2],
       },
@@ -130,6 +134,7 @@ export function drawAreas(
 /** Any SPC Day 1–2 outlook (overview, tornado, hail, wind, likelihood or intensity, probability). */
 export default function Spc() {
   const ctx = useScene();
+  const colors = useColors();
   const day = Number(ctx.opt.day ?? 1);
   const q = `day=${day}&hazard=${ctx.opt.hazard ?? "cat"}&intensity=${ctx.opt.intensity ? 1 : 0}&prob=${ctx.opt.prob ? 1 : 0}`;
   const { data, failed } = useFeed<Out>(`/api/tv/spc?${q}`, 600_000);
@@ -142,11 +147,12 @@ export default function Spc() {
         data.data,
         ctx.tier,
         !ctx.opt.prob && (ctx.opt.hazard ?? "cat") === "cat",
+        tvc(colors, "tv:spc:tstm"),
       );
       focus(kit, data.data.features, data.top, ctx.portrait, ctx.tier);
       ctx.done();
     },
-    [data],
+    [data, colors],
   );
   useEffect(() => {
     if (failed) ctx.done();
@@ -189,7 +195,11 @@ export default function Spc() {
             >
               <i />
               <span>
-                <b style={{ color: i <= data.top ? undefined : "#f4efe2" }}>
+                <b
+                  style={{
+                    color: i <= data.top ? undefined : "var(--tv-text)",
+                  }}
+                >
                   {l.label}
                 </b>
               </span>

@@ -2,7 +2,9 @@
 
 import { useMemo } from "react";
 import { EF_COLORS } from "@/lib/colors/ef";
-import { CONUS, useFeed, useMapScene, useScene } from "../core";
+import { pick } from "@/lib/colors/pick";
+import { tvc } from "@/lib/tv/colors";
+import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
 import { LegendCard, lineFeature } from "./kit";
 
 type Track = {
@@ -19,6 +21,7 @@ const ORDER = ["EFU", "EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
 /** Tornado tracks (this year, the last 30 or 7 days), glowing by EF rating. */
 export default function Tracks() {
   const ctx = useScene();
+  const colors = useColors();
   const span = String(ctx.opt.span ?? "year");
   const url =
     span === "year"
@@ -46,7 +49,7 @@ export default function Tracks() {
         type: "FeatureCollection",
         features: tracks.map((x) =>
           lineFeature(x.d, {
-            c: EF_COLORS[x.ef] ?? "#ffffff",
+            c: pick(colors, `ef:${x.ef}`, EF_COLORS[x.ef] ?? "#ffffff"),
             r: ORDER.indexOf(x.ef),
           }),
         ),
@@ -104,13 +107,13 @@ export default function Tracks() {
             : `${tracks.length} Tornadoes, Last ${span} Days`,
       });
     },
-    [tracks],
+    [tracks, colors],
   );
 
   if (!data) return null;
   const items = ORDER.filter((k) => counts.has(k)).map((k) => ({
     label: `${k} · ${counts.get(k)}`,
-    color: EF_COLORS[k],
+    color: pick(colors, `ef:${k}`, EF_COLORS[k]),
   }));
   return (
     <LegendCard
@@ -118,7 +121,12 @@ export default function Tracks() {
       items={
         items.length
           ? items
-          : [{ label: "No tornadoes in this window", color: "#8fa3bf" }]
+          : [
+              {
+                label: "No tornadoes in this window",
+                color: tvc(colors, "tv:muted"),
+              },
+            ]
       }
       foot="NWS damage surveys and SPC reports"
     />

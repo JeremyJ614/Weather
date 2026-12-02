@@ -17,6 +17,8 @@ export type GlobeOpts = {
   pixelRatio?: number;
   /** Place names on the map looks (on unless false). */
   labels?: boolean;
+  /** Jet Stream wind colors, slowest to strongest (five hex colors); the globe's own otherwise. */
+  windRamp?: string[];
 };
 export type GlobeApi = { dispose: () => void };
 
@@ -79,6 +81,7 @@ export async function mountGlobe(
     spin: o.spin,
     pixelRatio: o.pixelRatio,
     labels: o.labels,
+    windRamp: o.windRamp,
   }) as unknown as GlobeApi;
   return {
     ...api,

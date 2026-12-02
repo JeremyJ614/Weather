@@ -140,6 +140,9 @@ Admin → **Weather Center TV**:
     screen apply to (shape) only** to set a different spot or size on one shape.
   - **Start view** (screens with a map): drag, pinch or scroll the map in the preview, then
     **Keep for (shape)** or **Keep for every shape**. The screen's own motion starts from there.
+- **Colors**: every color the TV paints. Type in the finder (flood, sunrise, ticker…) to jump to it.
+  Warnings come first; a warning color changed here changes on the site's maps too. Groups starting
+  with TV change only the TV.
 - **Warning filter**: which warnings the warning history screens show.
 
 Everything you save shows on every TV, embed and live stream the next time the TV loads.

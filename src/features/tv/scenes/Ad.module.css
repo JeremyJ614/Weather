@@ -140,7 +140,7 @@
   font: 800 calc(var(--u) * 92) / 0.95 var(--ff-barlowc, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.01em;
-  color: #f4efe2;
+  color: var(--tv-text);
   text-shadow: 0 0 calc(var(--u) * 40)
     color-mix(in srgb, var(--a) 40%, transparent);
 }
@@ -156,7 +156,7 @@
 .sub {
   max-width: calc(var(--u) * 860);
   font: 500 calc(var(--u) * 28) / 1.35 var(--ff-dmsans, sans-serif);
-  color: rgb(244 239 226 / 0.85);
+  color: color-mix(in srgb, var(--tv-text) 85%, transparent);
 }
 .points {
   display: grid;
@@ -169,7 +169,7 @@
   position: relative;
   padding-left: calc(var(--u) * 36);
   font: 700 calc(var(--u) * 26) / 1.2 var(--ff-dmsans, sans-serif);
-  color: #f4efe2;
+  color: var(--tv-text);
   animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 .points li::before {
@@ -201,7 +201,7 @@
   padding: calc(var(--u) * 14) calc(var(--u) * 26);
   border-radius: 999px;
   border: calc(var(--u) * 2) solid var(--a);
-  background: rgb(4 6 12 / 0.75);
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
   box-shadow: 0 0 calc(var(--u) * 40) -8px var(--a);
   animation:
     rise 0.8s 1.1s cubic-bezier(0.2, 0.9, 0.2, 1) both,
@@ -215,7 +215,7 @@
   font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #f4efe2;
+  color: var(--tv-text);
 }
 @keyframes rise {
   from {

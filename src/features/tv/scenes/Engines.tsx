@@ -5,6 +5,7 @@ import { pick } from "@/lib/colors/pick";
 import { FIELD_BANDS, OUTDOOR_BANDS, OUTMAP_BANDS } from "@/lib/engines/colors";
 import { unpackAreas, type Packed } from "@/lib/engines/pack";
 import type { Areas } from "@/lib/engines/areas";
+import { tvc } from "@/lib/tv/colors";
 import { CONUS, feed, useColors, useMapScene, useScene } from "../core";
 import { LegendCard } from "./kit";
 
@@ -255,7 +256,10 @@ export default function Engines() {
       <LegendCard
         title={cur.name}
         items={[
-          { label: "This engine has no map right now", color: "#8a8f99" },
+          {
+            label: "This engine has no map right now",
+            color: tvc(colors, "tv:muted"),
+          },
         ]}
       />
     );

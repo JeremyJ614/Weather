@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useFeed, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useScene } from "../core";
 import b from "./Boards.module.css";
 
 type Tile = {
@@ -12,16 +13,11 @@ type Tile = {
   tone: "neutral" | "up" | "down" | "hot";
 };
 type Out = { season: { year: number; tiles: Tile[] } | null };
-const TONE = {
-  neutral: "#f5c86b",
-  up: "#ff7a3d",
-  down: "#7cc4ff",
-  hot: "#ff3b6b",
-};
 
 /** Weather Patterns' "Season so far": the year's tiles as a broadcast board. */
 export default function Season() {
   const ctx = useScene();
+  const colors = useColors();
   const { data } = useFeed<Out>("/api/tv/season", 1_800_000);
   useEffect(() => {
     if (data) ctx.done();
@@ -43,7 +39,7 @@ export default function Season() {
               key={t.id}
               className={b.tile}
               style={{
-                ["--c" as string]: TONE[t.tone],
+                ["--c" as string]: tvc(colors, `tv:season:${t.tone}`),
                 animationDelay: `${0.1 + i * 0.06}s`,
               }}
             >

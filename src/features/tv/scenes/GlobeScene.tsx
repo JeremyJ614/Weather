@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PULSE } from "@/lib/map/globes";
 import { mountGlobe, type GlobeApi } from "@/features/globe/mount";
-import { useFeed, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useScene } from "../core";
 import { LegendCard } from "./kit";
 import s from "./Scenes.module.css";
 
@@ -14,12 +15,13 @@ const LEVEL: Record<string, [string, number[]]> = {
   low: ["850 mb winds", [5, 12, 20, 30]],
   sfc: ["Surface winds", [3, 7, 11, 16]],
 };
-const SPEED = ["#4cc9f0", "#90e0ef", "#f5c86b", "#ff7a3d", "#ff3b6b"];
 const mph = (ms: number) => Math.round(ms * 2.237);
 
 /** The Planet Pulse or Jet Stream globe: backed off to show the whole Earth and space, turning slowly from the US. */
 export default function GlobeScene() {
   const ctx = useScene();
+  const colors = useColors();
+  const SPEED = [1, 2, 3, 4, 5].map((n) => tvc(colors, `tv:wind:${n}`));
   const box = useRef<HTMLDivElement>(null);
   const kind = ctx.opt.globe === "jet" ? "jet" : "pulse";
   const level = String(ctx.opt.level ?? "jet");
@@ -53,6 +55,7 @@ export default function GlobeScene() {
       dist: ctx.portrait ? 5.4 : 4.6,
       stars: true,
       spin: 0.55,
+      windRamp: SPEED,
       pixelRatio: Math.min(
         devicePixelRatio || 1,
         ctx.tier === "high" ? 2 : ctx.tier === "mid" ? 1.5 : 1,

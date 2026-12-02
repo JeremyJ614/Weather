@@ -10,7 +10,7 @@
   background: linear-gradient(
     150deg,
     color-mix(in srgb, var(--a) 14%, #070a14),
-    rgb(4 6 12 / 0.92)
+    color-mix(in srgb, var(--ink) 92%, transparent)
   );
   box-shadow: 0 0 calc(var(--u) * 40) -14px var(--a);
   animation: glow 3s ease-in-out infinite;
@@ -48,7 +48,7 @@
 .text b {
   font: 800 calc(var(--u) * 25) / 1.05 var(--ff-barlowc, sans-serif);
   text-transform: uppercase;
-  color: #f4efe2;
+  color: var(--tv-text);
 }
 .text em {
   font: 700 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);

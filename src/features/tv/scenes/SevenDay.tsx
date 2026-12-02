@@ -9,6 +9,7 @@ import {
   type CodeTable,
   type Kind,
 } from "@/features/sevenday/codes";
+import { tvc } from "@/lib/tv/colors";
 import { useColors, useScene } from "../core";
 import { AlbersPanel } from "./Albers";
 import { LegendCard } from "./kit";
@@ -88,16 +89,16 @@ export default function SevenDay() {
           if (img) g.drawImage(img, 0, 0, 975, 610);
           if (meta?.max && meta.max.in > 0) {
             const { x, y } = meta.max;
-            g.strokeStyle = "#ffffff";
+            g.strokeStyle = tvc(colors, "tv:line");
             g.lineWidth = 2;
-            g.shadowColor = "#f5c86b";
+            g.shadowColor = tvc(colors, "tv:gold");
             g.shadowBlur = 12;
             g.beginPath();
             g.arc(x, y, 14, 0, Math.PI * 2);
             g.stroke();
             g.shadowBlur = 0;
             g.font = "700 15px system-ui, sans-serif";
-            g.fillStyle = "#ffffff";
+            g.fillStyle = tvc(colors, "tv:line");
             g.fillText(`${fmt(meta.max.in)}" ${meta.max.near}`, x + 20, y + 5);
           }
         }}

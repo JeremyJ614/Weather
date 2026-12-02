@@ -348,9 +348,7 @@ export function bboxCenter(g: {
 
 /** The owner's color overrides (Map & data colors), shared by every screen. */
 export function useColors() {
-  return (
-    useFeed<Record<string, string>>("/api/tv/colors", 3_600_000).data ?? {}
-  );
+  return useFeed<Record<string, string>>("/api/tv/colors", 600_000).data ?? {};
 }
 
 /** Time ago in words for "Updated N min ago". */

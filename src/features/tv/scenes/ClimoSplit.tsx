@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { project } from "@/lib/map/usAlbers";
-import { useFeed, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useScene } from "../core";
 import { AlbersPanel } from "./Albers";
 import s from "./Albers.module.css";
 
@@ -18,19 +19,16 @@ type Grid = {
   x10: number[];
 };
 const EF = ["EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
-const RAMP: [number, string][] = [
-  [0.5, "#1b2a6b"],
-  [2, "#2f6bff"],
-  [5, "#22d3ee"],
-  [10, "#a3e635"],
-  [20, "#facc15"],
-  [35, "#fb923c"],
-  [50, "#f43f5e"],
-];
+/** Flashes per km² a year where each color starts (colors: Admin → Weather Center TV → Colors). */
+const STEPS = [0.5, 2, 5, 10, 20, 35, 50];
 
 /** Climatology: where strong tornadoes have tracked since 1950 (top) and where lightning strikes most (bottom). */
 export default function ClimoSplit() {
   const ctx = useScene();
+  const colors = useColors();
+  const RAMP = STEPS.map(
+    (t, i) => [t, tvc(colors, `tv:climo:${i + 1}`)] as const,
+  );
   const { data: tracks } = useFeed<[number, number, number, number, number][]>(
     "/api/climo/tornado?tracks&min=2&since=1950",
     86_400_000,
@@ -65,7 +63,7 @@ export default function ClimoSplit() {
       />
       <AlbersPanel
         label={`Lightning flashes per km² a year${grid ? ` · ${grid.first}–${grid.last}` : ""}`}
-        deps={[grid]}
+        deps={[grid, colors]}
         draw={(g) => {
           if (!grid) return;
           for (let j = 0; j < grid.h; j++)

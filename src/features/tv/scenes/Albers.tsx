@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { MAP_W, MAP_H } from "@/lib/map/usAlbers";
-import { useFeed } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed } from "../core";
 import s from "./Albers.module.css";
 
 type Base = { states: { id: string; d: string }[]; nation: string };
@@ -24,6 +25,9 @@ export function AlbersPanel({
 }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const { data: base } = useFeed<Base>("/api/maps/base", 86_400_000);
+  const colors = useColors();
+  const land = tvc(colors, "tv:land");
+  const gold = tvc(colors, "tv:gold");
   useEffect(() => {
     const c = cv.current;
     if (!c || !base) return;
@@ -34,7 +38,7 @@ export function AlbersPanel({
     g.setTransform(k, 0, 0, k, 0, 0);
     g.clearRect(0, 0, MAP_W, MAP_H);
     const nation = new Path2D(base.nation);
-    g.fillStyle = "#0c1020";
+    g.fillStyle = land;
     g.fill(nation);
     g.save();
     g.clip(nation);
@@ -43,14 +47,14 @@ export function AlbersPanel({
     g.strokeStyle = "rgba(205,191,154,0.35)";
     g.lineWidth = 0.6;
     for (const st of base.states) g.stroke(new Path2D(st.d));
-    g.shadowColor = "#f5c86b";
+    g.shadowColor = gold;
     g.shadowBlur = 10;
-    g.strokeStyle = "#f5c86b";
+    g.strokeStyle = gold;
     g.lineWidth = 1.3;
     g.stroke(nation);
     // Redrawn when the data arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [base, ...deps]);
+  }, [base, land, gold, ...deps]);
   return (
     <figure className={`${s.panel} ${className}`}>
       <div className={s.tilt}>

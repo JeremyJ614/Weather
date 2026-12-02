@@ -17,6 +17,8 @@ import { Screens } from "./Screens";
 import { ColorTool } from "./ColorTool";
 import { TickerTab } from "./TickerTab";
 import { Studio, type StudioMode } from "./Studio";
+import { TvColors } from "./TvColors";
+import type { Group } from "@/lib/colors/registry";
 import s from "./TvAdmin.module.css";
 
 const TABS = [
@@ -25,6 +27,7 @@ const TABS = [
   ["transitions", "Transitions"],
   ["ticker", "Ticker"],
   ["partners", "Partners ticker"],
+  ["colors", "Colors"],
   ["warnings", "Warning filter"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -323,7 +326,16 @@ function TextPartner({ onAdd }: { onAdd: (it: SponsorItem) => void }) {
   );
 }
 
-export function TvAdmin({ initial }: { initial: TvSettings }) {
+export function TvAdmin({
+  initial,
+  colors,
+  colorGroups,
+}: {
+  initial: TvSettings;
+  /** The owner's saved color overrides (Map & data colors), for the Colors tab. */
+  colors: Record<string, string>;
+  colorGroups: Group[];
+}) {
   const [cfg, setCfg] = useState<TvSettings>(initial);
   const [tab, setTab] = useState<Tab>("screens");
   const [studio, setStudio] = useState<{ scene: string; mode: StudioMode }>(
@@ -341,23 +353,34 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
     "Flash Flood Warning",
   ];
 
+  const tabs = (
+    <div className={s.tabs} role="tablist">
+      {TABS.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="tab"
+          aria-selected={tab === id}
+          className={s.tab}
+          onClick={() => setTab(id)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+  // Each color group is its own form (it saves on its own), so the tab sits outside the TV's form.
+  if (tab === "colors")
+    return (
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+        {tabs}
+        <TvColors groups={colorGroups} current={colors} />
+      </div>
+    );
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="json" value={JSON.stringify(cfg)} />
-      <div className={s.tabs} role="tablist">
-        {TABS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={s.tab}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {tabs}
 
       {tab === "screens" && (
         <Screens

@@ -6,7 +6,8 @@ import { mountGlobe, type GlobeApi } from "@/features/globe/mount";
 import { moonPhases, nightWindow, seasonEvents } from "@/lib/sky/astro";
 import { nextShowers } from "@/lib/sky/showers";
 import { targetsTonight, USABLE_ALTITUDE } from "@/lib/sky/deep-sky";
-import { useFeed } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed } from "../core";
 import w from "./Widgets.module.css";
 
 const FALLBACK = { lat: 39.1, lon: -94.58 };
@@ -26,6 +27,7 @@ function Box({ head, children }: { head: string; children: React.ReactNode }) {
 
 /** City Snowfall (Winter Center): the cities with the most snow in the next week. */
 export function Snow() {
+  const colors = useColors();
   const { data } = useFeed<{
     cities: { city: string; total: number }[] | null;
   }>("/api/tv/widgets?w=snow", 1_800_000);
@@ -42,7 +44,9 @@ export function Snow() {
           top.map((c) => (
             <div key={c.city} className={w.row}>
               <span>{c.city}</span>
-              <b style={{ color: "#bfe3ff" }}>{c.total.toFixed(1)}&quot;</b>
+              <b style={{ color: tvc(colors, "tv:w:snow") }}>
+                {c.total.toFixed(1)}&quot;
+              </b>
             </div>
           ))
         )}
@@ -53,6 +57,7 @@ export function Snow() {
 
 /** The SSWXCon score over the last 48 hours. */
 export function Trend() {
+  const colors = useColors();
   const { data } = useFeed<{ snaps: { at: string; total: number }[] }>(
     "/api/tv/widgets?w=trend",
     900_000,
@@ -77,7 +82,11 @@ export function Trend() {
       </svg>
       <div className={w.row}>
         <span className={w.muted}>Now {Math.round(last)}</span>
-        <b style={{ color: last >= first ? "#ff7a3d" : "#4ade80" }}>
+        <b
+          style={{
+            color: tvc(colors, last >= first ? "tv:w:up" : "tv:w:down"),
+          }}
+        >
           {last >= first ? "▲" : "▼"} {Math.abs(Math.round(last - first))}
         </b>
       </div>
@@ -95,17 +104,11 @@ const REGIONS = [
   ["ne", "NE"],
 ] as const;
 const CATS = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
-const CAT_C = [
-  "#6ee7a0",
-  "#83ebf2",
-  "#6395ee",
-  "#3b4fd8",
-  "#9b30ff",
-  "#ccccff",
-];
 
 /** Weather Patterns' 7-day outlook by region, as a lit grid. */
 export function Regions() {
+  const colors = useColors();
+  const CAT_C = CATS.map((_, i) => tvc(colors, `tv:w:cat:${i}`));
   const { data } = useFeed<{
     days:
       | {
@@ -170,10 +173,11 @@ type Ev = {
   place: string;
   level: number;
 };
-const LV = ["#64748b", "#4ade80", "#facc15", "#fb923c", "#ef4444", "#d946ef"];
 
 /** Earth Watch: the five most severe events on Earth right now. */
 export function Earth() {
+  const colors = useColors();
+  const LV = [0, 1, 2, 3, 4, 5].map((i) => tvc(colors, `tv:w:lv:${i}`));
   const { data } = useFeed<{ events: Ev[] }>("/api/earth-watch", 900_000);
   const top = [...(data?.events ?? [])]
     .sort((a, b) => b.level - a.level)
@@ -240,6 +244,7 @@ export function makeGlobe(kind: "pulse" | "jet") {
 
 /** Astronomy's Sky Calendar: the next moon phases, meteor showers and the next solstice or equinox. */
 export function SkyCal() {
+  const colors = useColors();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setNow(new Date()), 0);
@@ -249,16 +254,21 @@ export function SkyCal() {
     if (!now) return [];
     const out: { at: Date; label: string; c: string }[] = [];
     for (const p of moonPhases(now, 4))
-      out.push({ at: p.at, label: p.name, c: "#e6edf7" });
+      out.push({ at: p.at, label: p.name, c: tvc(colors, "tv:w:moon") });
     for (const m of nextShowers(now, 3))
-      out.push({ at: m.at, label: `${m.name} peak`, c: "#a78bfa" });
+      out.push({
+        at: m.at,
+        label: `${m.name} peak`,
+        c: tvc(colors, "tv:w:meteor"),
+      });
     const ev = [
       ...seasonEvents(now.getFullYear()),
       ...seasonEvents(now.getFullYear() + 1),
     ].find((e) => e.at > now);
-    if (ev) out.push({ at: ev.at, label: ev.name, c: "#f5c86b" });
+    if (ev)
+      out.push({ at: ev.at, label: ev.name, c: tvc(colors, "tv:w:season") });
     return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 5);
-  }, [now]);
+  }, [now, colors]);
   if (!items.length) return null;
   return (
     <Box head="Sky calendar">

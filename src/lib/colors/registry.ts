@@ -10,6 +10,7 @@ import { PASTEL } from "@/lib/ingredients/calc";
 import { HAZ, HAZARDS, RISK } from "@/lib/timing/calc";
 import { KIND } from "@/lib/warnings/reports";
 import type { Colors } from "./pick";
+import { TV_GROUPS } from "@/lib/tv/colors";
 import { BANDS } from "@/lib/sswxcon/score";
 import { WORDLE_COLORS } from "@/lib/weatherdle/colors";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
@@ -962,6 +963,16 @@ export const GROUPS: Group[] = [
     })),
   },
 ];
+
+// The Weather Center TV's own colors (Fix list #44, 3rd round), also under Admin → Weather Center TV.
+GROUPS.push(
+  ...TV_GROUPS.map((g) => ({
+    id: g.id,
+    label: g.label,
+    note: g.note,
+    entries: g.entries.map(([key, label, def]) => ({ key, label, def })),
+  })),
+);
 
 export const ALL_KEYS = new Set(
   GROUPS.flatMap((g) => g.entries.map((e) => e.key)),

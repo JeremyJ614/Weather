@@ -33,10 +33,12 @@ import {
   type TvView,
   type WidgetPos,
 } from "@/lib/tv/settings";
+import { tvVars } from "@/lib/tv/colors";
 import { boxAt, busyBoxes, costAt, snapTo, solve, type Box } from "./layout";
 import {
   SceneContext,
   feed,
+  useColors,
   useFeed,
   type SceneCtx,
   type SceneDef,
@@ -163,6 +165,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   const sceneEl = useRef<HTMLDivElement>(null);
   const titleEl = useRef<HTMLElement>(null);
   const stinger = useRef<StingerApi>(null);
+  // The owner's TV colors (Admin → Weather Center TV → Colors) as the frame's CSS variables.
+  const colors = useColors();
   const [tier, setTier] = useState<Tier>("mid");
   const [portrait, setPortrait] = useState(false);
   const [calm, setCalm] = useState(false);
@@ -706,7 +710,10 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       data-tier={tier}
       data-framing={viewMode ? "" : undefined}
       data-fit={params.fit ? "" : undefined}
-      style={params.fit ? { ["--fit" as string]: params.fit } : undefined}
+      style={{
+        ...tvVars(colors),
+        ...(params.fit ? { ["--fit" as string]: params.fit } : {}),
+      }}
     >
       <div className={s.frame} data-rows={settings.ticker.rows ?? "two"}>
         <div className={s.picture}>

@@ -32,14 +32,8 @@ const TIMING: Record<TransitionId, [number, number, number]> = {
   sweep: [700, 120, 720],
   fade: [460, 120, 600],
 };
-const LOADER = [
-  "#c27bff",
-  "#2f9bff",
-  "#59e0c2",
-  "#f5c86b",
-  "#ff9a3d",
-  "#ff3b6b",
-];
+/** The loader's six colors (Admin → Weather Center TV → Colors). */
+const LOADER = [1, 2, 3, 4, 5, 6].map((n) => `var(--tv-fx-${n})`);
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const Stinger = forwardRef<StingerApi>(function Stinger(_, ref) {

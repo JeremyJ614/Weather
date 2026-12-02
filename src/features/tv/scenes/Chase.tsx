@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { BANDS, BUST_STEPS, bustStep } from "@/lib/chase/score";
-import { useFeed, useMapScene, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useMapScene, useScene } from "../core";
 import { drawAreas } from "./Spc";
 import s from "./Chase.module.css";
 
@@ -17,7 +18,6 @@ type T = {
   why: string[];
 };
 type Out = { day: string | null; quiet: boolean; targets: T[] };
-const TC = ["#f5c86b", "#59e0c2"];
 const band = (v: number) =>
   [...BANDS].reverse().find((b) => v >= b.min) ?? BANDS[0];
 const time = (iso: string) =>
@@ -26,6 +26,8 @@ const time = (iso: string) =>
 /** Storm Chasing Outlook as a TV page: both targets on the map, storm mode and bust odds below, the score in the corner. */
 export default function Chase() {
   const ctx = useScene();
+  const colors = useColors();
+  const TC = [tvc(colors, "tv:chase:1"), tvc(colors, "tv:chase:2")];
   const { data } = useFeed<Out>("/api/tv/chase", 900_000);
   const { data: spc } = useFeed<{ data: object }>(
     "/api/tv/spc?day=1&hazard=cat&intensity=0&prob=0",
@@ -36,7 +38,15 @@ export default function Chase() {
   useMapScene(
     (kit) => {
       if (!data) return;
-      if (spc) drawAreas(kit, "tvc-spc", spc.data, "low", true);
+      if (spc)
+        drawAreas(
+          kit,
+          "tvc-spc",
+          spc.data,
+          "low",
+          true,
+          tvc(colors, "tv:spc:tstm"),
+        );
       kit.src("tvc", {
         type: "geojson",
         data: {
@@ -65,7 +75,7 @@ export default function Chase() {
         source: "tvc",
         paint: {
           "circle-radius": 15,
-          "circle-color": "#04060c",
+          "circle-color": tvc(colors, "tv:ink"),
           "circle-stroke-color": ["get", "c"],
           "circle-stroke-width": 3,
         },
@@ -102,7 +112,7 @@ export default function Chase() {
       }
       ctx.done();
     },
-    [data, spc],
+    [data, spc, colors],
   );
   useEffect(() => {
     if (data && !ts.length) ctx.title({ title: "No Chase Targets Today" });

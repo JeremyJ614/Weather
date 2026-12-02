@@ -14,10 +14,10 @@
     ),
     radial-gradient(
       ellipse at 80% 30%,
-      rgb(245 200 107 / 0.07),
+      color-mix(in srgb, var(--gold) 7%, transparent),
       transparent 55%
     ),
-    #04060c;
+    var(--ink);
 }
 @container tv (aspect-ratio < 1) {
   .wrap {
@@ -84,7 +84,7 @@
 .center small {
   font: 700 calc(var(--u) * 20) / 1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.4em;
-  color: rgb(244 239 226 / 0.7);
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
 }
 .num {
   margin-top: calc(var(--u) * 10);
@@ -100,12 +100,12 @@
   font: 800 calc(var(--u) * 52) / 1 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #f4efe2;
+  color: var(--tv-text);
 }
 .of {
   margin-top: calc(var(--u) * 8);
   font: 600 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
-  color: rgb(244 239 226 / 0.55);
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
 }
 .side {
   display: grid;
@@ -116,8 +116,9 @@
   font: 800 calc(var(--u) * 34) / 1 var(--ff-barlowc, sans-serif);
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #f5c86b;
-  text-shadow: 0 0 calc(var(--u) * 20) rgb(245 200 107 / 0.4);
+  color: var(--gold);
+  text-shadow: 0 0 calc(var(--u) * 20)
+    color-mix(in srgb, var(--gold) 40%, transparent);
 }
 .rows {
   display: grid;
@@ -152,13 +153,13 @@
   font: 800 calc(var(--u) * 34) / 1 var(--ff-barlowc, sans-serif);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #f4efe2;
+  color: var(--tv-text);
 }
 .row small {
   display: block;
   margin-top: calc(var(--u) * 4);
   font: 600 calc(var(--u) * 18) / 1.2 var(--ff-dmsans, sans-serif);
-  color: rgb(244 239 226 / 0.72);
+  color: color-mix(in srgb, var(--tv-text) 72%, transparent);
 }
 .bar {
   margin-top: calc(var(--u) * 8);
@@ -188,12 +189,12 @@
   display: inline;
   margin-left: calc(var(--u) * 4);
   font: 600 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
-  color: rgb(244 239 226 / 0.5);
+  color: color-mix(in srgb, var(--tv-text) 50%, transparent);
   text-shadow: none;
 }
 .drivers {
   font: 500 calc(var(--u) * 22) / 1.35 var(--ff-dmsans, sans-serif);
-  color: rgb(244 239 226 / 0.85);
+  color: color-mix(in srgb, var(--tv-text) 85%, transparent);
 }
 @container tv (aspect-ratio < 1) {
   .row {

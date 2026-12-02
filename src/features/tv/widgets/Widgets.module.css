@@ -5,26 +5,30 @@
   gap: calc(var(--u) * 4);
   padding: calc(var(--u) * 12) calc(var(--u) * 18);
   border-radius: calc(var(--u) * 18);
-  border: 1px solid rgb(245 200 107 / 0.3);
-  background: rgb(4 6 12 / 0.7);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
   backdrop-filter: blur(8px);
 }
 .clock b {
   font: 600 calc(var(--u) * 46) / 1 var(--ff-jetbrains, monospace);
-  color: #f4efe2;
+  color: var(--tv-text);
 }
 .clock span {
   font: 700 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #f5c86b;
+  color: var(--gold);
 }
 .box {
   width: calc(var(--u) * 380);
   padding: calc(var(--u) * 16) calc(var(--u) * 18);
   border-radius: calc(var(--u) * 20);
-  border: 1px solid rgb(245 200 107 / 0.28);
-  background: linear-gradient(160deg, rgb(10 14 28 / 0.88), rgb(4 6 12 / 0.82));
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  background: linear-gradient(
+    160deg,
+    rgb(10 14 28 / 0.88),
+    color-mix(in srgb, var(--ink) 82%, transparent)
+  );
   backdrop-filter: blur(10px);
   box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 40) -18px #000;
 }
@@ -36,13 +40,17 @@
   font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: #f5c86b;
+  color: var(--gold);
 }
 .head::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, rgb(245 200 107 / 0.5), transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 50%, transparent),
+    transparent
+  );
 }
 .rows {
   display: grid;
@@ -64,7 +72,7 @@
   font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
 }
 .muted {
-  color: rgb(244 239 226 / 0.6);
+  color: color-mix(in srgb, var(--tv-text) 60%, transparent);
   font-size: calc(var(--u) * 16);
 }
 .spark {
@@ -72,14 +80,14 @@
   height: calc(var(--u) * 90);
 }
 .area {
-  fill: rgb(245 200 107 / 0.15);
+  fill: color-mix(in srgb, var(--gold) 15%, transparent);
   stroke: none;
 }
 .line {
   fill: none;
-  stroke: #f5c86b;
+  stroke: var(--gold);
   stroke-width: 2;
-  filter: drop-shadow(0 0 3px #f5c86b);
+  filter: drop-shadow(0 0 3px var(--gold));
 }
 .grid {
   display: grid;

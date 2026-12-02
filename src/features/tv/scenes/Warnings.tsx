@@ -3,7 +3,8 @@
 import { lit } from "@/lib/colors/lit";
 import { useEffect, useMemo } from "react";
 import { isMarine } from "@/lib/warnings/style";
-import { CONUS, useFeed, useMapScene, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
 import t from "../Tv.module.css";
 import s from "./Scenes.module.css";
 
@@ -18,6 +19,7 @@ type W = {
 /** Every land warning in effect, on the map and in a legend card with counts and where they are. */
 export default function Warnings() {
   const ctx = useScene();
+  const colors = useColors();
   const { data: geo } = useFeed<object>("/api/maps/geo?k=warnings", 120_000);
   const { data: list } = useFeed<{ items: W[] }>("/api/warnings", 120_000);
   const groups = useMemo(() => {
@@ -35,7 +37,7 @@ export default function Warnings() {
       if (isMarine(w.event) || !/Warning|Emergency/.test(w.event)) continue;
       const g = m.get(w.event) ?? {
         event: w.event,
-        color: w.color ?? "#f5c86b",
+        color: w.color ?? tvc(colors, "tv:alert"),
         n: 0,
         rank: w.rank ?? 0,
         states: new Map(),
@@ -46,7 +48,7 @@ export default function Warnings() {
       m.set(w.event, g);
     }
     return [...m.values()].sort((a, b) => a.rank - b.rank || b.n - a.n);
-  }, [list]);
+  }, [list, colors]);
   const total = groups.reduce((a, g) => a + g.n, 0);
 
   useEffect(() => {

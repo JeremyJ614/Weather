@@ -2,7 +2,8 @@
 
 import { lit } from "@/lib/colors/lit";
 import { useMemo } from "react";
-import { CONUS, useFeed, useMapScene, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
 import t from "../Tv.module.css";
 import { LegendCard } from "./kit";
 import s from "./Scenes.module.css";
@@ -31,6 +32,7 @@ const acres = (n: number) =>
 /** Active wildfires as SPC-style report dots (sized by acres) or the five biggest as a list. */
 export default function Fires() {
   const ctx = useScene();
+  const colors = useColors();
   const list = ctx.opt.view === "list";
   const { data } = useFeed<FC>("/api/fire/map?layer=fires", 900_000);
   const top = useMemo(
@@ -89,7 +91,7 @@ export default function Fires() {
             12,
             12,
           ],
-          "circle-stroke-color": "#000000",
+          "circle-stroke-color": tvc(colors, "tv:outline"),
           "circle-stroke-width": 1.6,
         },
       });
@@ -121,7 +123,7 @@ export default function Fires() {
           : `${data.features.length} Active Wildfires`,
       });
     },
-    [data, list],
+    [data, list, colors],
   );
 
   if (!data) return null;

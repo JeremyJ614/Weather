@@ -345,16 +345,26 @@ export function createGlobe(three, el, o) {
         }),
       ),
     );
+    // The owner's wind colors when given (the TV's legend uses the same five), else the built in ones.
+    const own =
+      Array.isArray(o.windRamp) && o.windRamp.length === 5
+        ? o.windRamp.map((h) => {
+            const n = parseInt(String(h).slice(1), 16) || 0;
+            return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+          })
+        : null;
     const ramp = (s) =>
-      s < th[0]
-        ? [0.25, 0.3, 0.45]
-        : s < th[1]
-          ? [0.35, 0.62, 1.0]
-          : s < th[2]
-            ? [0.45, 0.95, 0.85]
-            : s < th[3]
-              ? [1.0, 0.88, 0.4]
-              : [1.0, 0.45, 0.6];
+      own
+        ? own[s < th[0] ? 0 : s < th[1] ? 1 : s < th[2] ? 2 : s < th[3] ? 3 : 4]
+        : s < th[0]
+          ? [0.25, 0.3, 0.45]
+          : s < th[1]
+            ? [0.35, 0.62, 1.0]
+            : s < th[2]
+              ? [0.45, 0.95, 0.85]
+              : s < th[3]
+                ? [1.0, 0.88, 0.4]
+                : [1.0, 0.45, 0.6];
     const dt =
       lv === "jet" ? 0.018 : lv === "mid" ? 0.028 : lv === "low" ? 0.04 : 0.05;
     tick = () => {

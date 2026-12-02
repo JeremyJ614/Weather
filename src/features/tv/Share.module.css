@@ -21,9 +21,9 @@
   overflow-y: auto;
   padding: 18px;
   border-radius: 22px;
-  border: 1px solid rgb(245 200 107 / 0.35);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
   background: #090c16;
-  color: #f4efe2;
+  color: var(--tv-text);
   font:
     500 14px/1.4 var(--ff-dmsans, system-ui),
     sans-serif;
@@ -49,7 +49,7 @@
   font: 700 12px/1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #f5c86b;
+  color: var(--gold);
 }
 .row {
   display: flex;
@@ -64,7 +64,7 @@
   white-space: nowrap;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #04060c;
+  background: var(--ink);
   border: 1px solid rgb(255 255 255 / 0.1);
 }
 .sheet button,
@@ -75,13 +75,13 @@
   min-height: 40px;
   padding: 0 14px;
   border-radius: 12px;
-  border: 1px solid rgb(245 200 107 / 0.4);
-  color: #f4efe2;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  color: var(--tv-text);
   font-weight: 700;
 }
 .sheet button[aria-pressed="true"] {
-  color: #f5c86b;
-  box-shadow: 0 0 14px -4px #f5c86b;
+  color: var(--gold);
+  box-shadow: 0 0 14px -4px var(--gold);
 }
 .btns {
   display: flex;
@@ -92,7 +92,7 @@
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #04060c;
+  background: var(--ink);
   border: 1px solid rgb(255 255 255 / 0.1);
   color: #c9c3b4;
   font: 12px/1.4 var(--ff-jetbrains, monospace);
@@ -105,7 +105,7 @@
 }
 .note {
   font-size: 12.5px;
-  color: rgb(244 239 226 / 0.65);
+  color: color-mix(in srgb, var(--tv-text) 65%, transparent);
 }
 /* Where the TV is going: one card per shape, the shape drawn to scale. */
 .fits {
@@ -121,14 +121,14 @@
   min-height: 108px;
   padding: 10px 6px;
   border-color: rgb(255 255 255 / 0.12);
-  background: #04060c;
+  background: var(--ink);
   text-align: center;
 }
 .sheet .fits button[aria-checked="true"] {
-  border-color: #f5c86b;
+  border-color: var(--gold);
   box-shadow:
-    0 0 0 1px #f5c86b,
-    0 0 18px -6px #f5c86b;
+    0 0 0 1px var(--gold),
+    0 0 18px -6px var(--gold);
 }
 .fits b {
   font-size: 12.5px;
@@ -136,7 +136,7 @@
 }
 .fits small {
   font: 600 11px/1 var(--ff-jetbrains, monospace);
-  color: rgb(244 239 226 / 0.6);
+  color: color-mix(in srgb, var(--tv-text) 60%, transparent);
 }
 .shape {
   display: block;
@@ -144,7 +144,7 @@
   aspect-ratio: var(--ar);
   max-width: 64px;
   margin-bottom: 4px;
-  border: 2px solid rgb(244 239 226 / 0.55);
+  border: 2px solid color-mix(in srgb, var(--tv-text) 55%, transparent);
   border-radius: 4px;
 }
 .shape[data-any] {
@@ -152,8 +152,8 @@
   border-style: dashed;
 }
 [aria-checked="true"] .shape {
-  border-color: #f5c86b;
-  box-shadow: inset 0 0 12px -4px #f5c86b;
+  border-color: var(--gold);
+  box-shadow: inset 0 0 12px -4px var(--gold);
 }
 .sheet > *,
 .sheet section > * {

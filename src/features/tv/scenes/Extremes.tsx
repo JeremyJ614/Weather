@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { RECORD_LABEL } from "@/lib/extremes/records";
-import { useFeed, useScene } from "../core";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useScene } from "../core";
 import b from "./Boards.module.css";
 
 type St = { name: string; st: string; value: number } | null;
@@ -23,29 +24,34 @@ type Out = {
 };
 
 const TILES = [
-  ["hot", "Hottest now", "#ff7a3d", (v: number) => `${Math.round(v)}°`],
-  ["cold", "Coldest now", "#7cc4ff", (v: number) => `${Math.round(v)}°`],
-  ["gust", "Strongest wind", "#c27bff", (v: number) => `${Math.round(v)} mph`],
-  ["humid", "Most humid", "#59e0c2", (v: number) => `${Math.round(v)}° dew`],
+  ["hot", "Hottest now", "tv:ext:hot", (v: number) => `${Math.round(v)}°`],
+  ["cold", "Coldest now", "tv:ext:cold", (v: number) => `${Math.round(v)}°`],
+  [
+    "gust",
+    "Strongest wind",
+    "tv:ext:gust",
+    (v: number) => `${Math.round(v)} mph`,
+  ],
+  [
+    "humid",
+    "Most humid",
+    "tv:ext:humid",
+    (v: number) => `${Math.round(v)}° dew`,
+  ],
   [
     "pressure",
     "Lowest pressure",
-    "#f5c86b",
+    "tv:ext:pressure",
     (v: number) => `${v.toFixed(1)} mb`,
   ],
 ] as const;
-const REC_COLOR: Record<string, string> = {
-  high: "#ff7a3d",
-  warmLow: "#ffb347",
-  low: "#7cc4ff",
-  coldHigh: "#9ab8ff",
-  rain: "#4cc9f0",
-  snow: "#e6f0ff",
-};
+/** Record types and their TV color keys (Admin → Weather Center TV → Colors). */
+const REC_KEY = (type: string) => `tv:rec:${type}`;
 
 /** Climate Extremes: the country's five extremes right now and the week's five biggest records. */
 export default function Extremes() {
   const ctx = useScene();
+  const colors = useColors();
   const { data } = useFeed<Out>("/api/tv/extremes", 600_000);
   useEffect(() => {
     if (data) ctx.done();
@@ -56,7 +62,8 @@ export default function Extremes() {
   return (
     <div className={b.board}>
       <div className={b.tiles}>
-        {TILES.map(([k, label, c, fmt], i) => {
+        {TILES.map(([k, label, key, fmt], i) => {
+          const c = tvc(colors, key);
           const s = data.now?.[k];
           return (
             <div
@@ -87,7 +94,7 @@ export default function Extremes() {
               key={r.place + r.day + r.type}
               className={b.row}
               style={{
-                ["--c" as string]: REC_COLOR[r.type],
+                ["--c" as string]: tvc(colors, REC_KEY(r.type)),
                 animationDelay: `${0.5 + i * 0.09}s`,
               }}
             >
