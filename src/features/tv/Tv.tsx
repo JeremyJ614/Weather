@@ -19,6 +19,7 @@ import type { MapCtl, ReadyMap } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
 import {
   DEFAULT_TRANSITION,
+  fitOf,
   placeFor,
   sizeOf,
   type SizeId,
@@ -149,6 +150,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     force?: string[];
     /** The admin editor's preview: widgets drag, the map can be framed. */
     edit?: boolean;
+    /** `?fit=facebook` and the like: the picture held at that exact shape. */
+    fit?: number;
   }>({
     obs: false,
     kiosk: false,
@@ -201,6 +204,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
             : undefined,
         edit:
           mode === "full" && q.get("edit") === "1" && window.parent !== window,
+        fit: mode === "full" ? fitOf(q.get("fit"))?.ar : undefined,
       });
     });
   }, [mode]);
@@ -504,12 +508,14 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     idle ? s.idle : "",
   ].join(" ");
 
-  return (
+  const tv = (
     <div
       ref={root}
       className={cls}
       data-tier={tier}
       data-framing={viewMode ? "" : undefined}
+      data-fit={params.fit ? "" : undefined}
+      style={params.fit ? { ["--fit" as string]: params.fit } : undefined}
     >
       <div className={s.frame}>
         <div className={s.picture}>
@@ -631,4 +637,6 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       </div>
     </div>
   );
+  // A fitted TV sits centered on a dark stage, the same shape on every screen it plays on.
+  return params.fit ? <div className={s.stage}>{tv}</div> : tv;
 }

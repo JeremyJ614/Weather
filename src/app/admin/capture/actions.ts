@@ -7,6 +7,8 @@ export type CaptureState = { ok?: string; error?: string } | null;
 
 const SHAPES: Record<string, [number, number]> = {
   phone: [1080, 2400],
+  facebook: [1080, 1350],
+  link: [1200, 628],
   story: [1080, 1920],
   square: [1080, 1080],
   wide: [1920, 1080],

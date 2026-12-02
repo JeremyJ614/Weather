@@ -17,6 +17,8 @@ type Row = {
 };
 const SHAPES = [
   ["phone", "Phone"],
+  ["facebook", "Facebook feed 4:5"],
+  ["link", "Link card 1.91:1"],
   ["story", "Story 9:16"],
   ["square", "Square"],
   ["wide", "Wide 16:9"],

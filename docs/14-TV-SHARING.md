@@ -17,11 +17,32 @@ plan locks are switched on.
   - `?kiosk=1` hides the Share and Full screen buttons (for a TV on a wall).
   - `?mode=obs` makes the background see-through (for OBS overlays, section 5).
 
+## 1b. A link for every place you post (nothing cut off)
+
+Facebook and Instagram show a feed post at 4:5 at most, Stories and Reels at 9:16, and a shared
+link as a 1.91:1 card. A TV recorded or streamed at another shape gets its top and bottom cut.
+On the TV, tap **Share** and pick **Where is it going?** first; the link and the embed code then
+hold the TV at exactly that shape, centered with dark bars around it, so every title, widget and
+both tickers stay inside the part that is shown.
+
+| Pick | Link ends with | Use it for |
+| --- | --- | --- |
+| Facebook feed | `?fit=facebook` (4:5) | Feed posts, and phone screen recordings you will post |
+| Link card | `?fit=link` (1.91:1) | Recording the link card shape for Facebook, X or texts |
+| Square post | `?fit=square` (1:1) | Square posts and chat apps |
+| Stories and Reels | `?fit=story` (9:16) | Stories, Reels, TikTok, Shorts |
+| Websites and live video | `?fit=wide` (16:9) | Web pages, YouTube, Facebook Live in OBS, TVs |
+| Any screen | no `fit` | Fills whatever screen opens it |
+
+`fit` works with every other option, for example `/tv?fit=story&scene=radar&kiosk=1`.
+Admin → Page capture also offers **Facebook feed 4:5** and **Link card 1.91:1** for pictures,
+GIFs and videos of any page or TV screen.
+
 ## 2. Put it on any website
 
 1. Open https://weather.sswx.space/tv and tap **Share**.
-2. Under **Put it on a website**, pick a shape: **Wide** (most pages), **Tall** (sidebars and
-   phones) or **Square**.
+2. Under **Where is it going?**, pick a shape: **Websites and live video** (most pages),
+   **Stories and Reels** (sidebars and phones) or **Square post**.
 3. Tap **Copy embed code**.
 4. Paste it where the site takes code:
    - **WordPress**: edit the page → add a **Custom HTML** block → paste → Update.
@@ -58,7 +79,7 @@ You need a computer (Windows, Mac or Linux) that can stay on while you are live.
 1. Install **OBS Studio** (free): https://obsproject.com → Download → install → open it. Skip the
    setup wizard or choose "Optimize for streaming".
 2. In OBS, under **Sources**, tap **+** → **Browser** → name it "Weather Center TV" → OK.
-   - URL: `https://weather.sswx.space/tv?kiosk=1`
+   - URL: `https://weather.sswx.space/tv?kiosk=1&fit=wide`
    - Width `1920`, Height `1080`, FPS `30`.
    - Tick **Control audio via OBS** (the TV is silent) → OK. Right click the source →
      Transform → **Fit to screen**.
