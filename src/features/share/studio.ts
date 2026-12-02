@@ -33,7 +33,8 @@ export function mono() {
 
 /** Ground, two glows (accent top left, `second` bottom right) and a faint 54 px grid. */
 export function backdrop(g: Ctx, t: Tokens, second = t.accent, w = SW, h = SH) {
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  // Back to the drawing scale (1080-wide units at S× the pixels), not to raw pixels.
+  g.setTransform(S, 0, 0, S, 0, 0);
   g.globalAlpha = 1;
   g.shadowBlur = 0;
   g.fillStyle = t.bg;

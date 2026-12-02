@@ -8,7 +8,7 @@
  * forecast hours the profile is blended level by level and re-analyzed, so the soundings morph
  * smoothly instead of jumping. The 3D view never turns in a share. Drawn on the phone.
  */
-import { tokens } from "@/features/share/card";
+import { S, tokens } from "@/features/share/card";
 import type { Format } from "@/features/share/motion";
 import {
   backdrop,
@@ -247,7 +247,7 @@ export async function makeSounding(
   const ring3 = Math.ceil(vmax / 20) * 20;
   const ringH = Math.ceil(vmax / 10) * 10;
   const scale = look === "social" ? 1.18 : 1;
-  const grid = look === "social" ? skewGridLayer(scale, ink) : null;
+  const grid = look === "social" ? skewGridLayer(scale * S, ink) : null;
 
   const draw = (a: Analysis, fr: SndFrame, s: number) => {
     const p = a[clip.parcel];
@@ -393,7 +393,7 @@ export async function makeSounding(
     if (small) {
       small.g.setTransform(1, 0, 0, 1, 0, 0);
       small.g.imageSmoothingQuality = "high";
-      small.g.drawImage(full, 0, 0, 720, 1280);
+      small.g.drawImage(full, 0, 0, small.c.width, small.c.height);
       return small.c;
     }
     return full;

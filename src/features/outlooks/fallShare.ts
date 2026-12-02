@@ -5,7 +5,7 @@
  * and the key. The picture is the date on the scrubber; the GIF and video replay the season up
  * to it, the color sweeping south while maple leaves drift through the card. Drawn on the phone.
  */
-import { tokens } from "@/features/share/card";
+import { S, tokens } from "@/features/share/card";
 import type { Format } from "@/features/share/motion";
 import {
   backdrop,
@@ -123,7 +123,7 @@ export async function makeFall(
     backdrop(g, t, red);
     // Map.
     g.save();
-    g.setTransform(k, 0, 0, k, ox, oy);
+    g.setTransform(k * S, 0, 0, k * S, ox * S, oy * S);
     g.fillStyle = land;
     g.fill(nation);
     g.fillStyle = "rgba(0,0,0,0.22)";

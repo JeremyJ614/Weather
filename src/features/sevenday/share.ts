@@ -177,7 +177,7 @@ export async function makeSevenDay(
     // s: the step as a fraction (for the clock, the counts and the reports).
     const step = Math.min(n - 1, Math.floor(s));
     const frac = s - step;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(S, 0, 0, S, 0, 0);
     g.globalAlpha = 1;
     g.shadowBlur = 0;
     g.letterSpacing = "0px";
@@ -196,7 +196,7 @@ export async function makeSevenDay(
     g.beginPath();
     g.rect(0, MAP_Y, W, MAP_H);
     g.clip();
-    g.setTransform(k, 0, 0, k, -box.x * k, MAP_Y - box.y * k);
+    g.setTransform(k * S, 0, 0, k * S, -box.x * k * S, (MAP_Y - box.y * k) * S);
     g.fillStyle = land;
     g.fill(nation);
     g.fillStyle = "rgba(0,0,0,0.18)";
@@ -223,7 +223,7 @@ export async function makeSevenDay(
     g.lineWidth = 1.8 / k;
     g.stroke(nation);
     g.globalAlpha = 1;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(S, 0, 0, S, 0, 0);
     // Reports so far.
     const hrs =
       (new Date(m.steps[step]).getTime() - new Date(m.start).getTime()) /
