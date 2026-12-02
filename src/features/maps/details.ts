@@ -14,8 +14,9 @@ export async function addDetails(png: Blob, items: MapDetail[]): Promise<Blob> {
   const muted = css.getPropertyValue("--muted").trim() || "#a3a8bd";
   const accent = css.getPropertyValue("--accent").trim() || "#d9b76f";
   const k = img.width / 975; // the map pictures are drawn at 2×
-  const shown = items.slice(0, 24);
-  const cols = shown.length > 1 ? 2 : 1;
+  // A founder's campaign can list many more, three across.
+  const shown = items.slice(0, 60);
+  const cols = shown.length > 24 ? 3 : shown.length > 1 ? 2 : 1;
   const colW = (img.width - 56 * k - (cols - 1) * 20 * k) / cols;
   const rowH = (i: MapDetail) => (30 + i.lines.length * 19) * k;
   const rows: MapDetail[][] = [];

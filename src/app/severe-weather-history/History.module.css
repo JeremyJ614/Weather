@@ -431,3 +431,214 @@
   font-size: 12.5px;
   overflow-wrap: anywhere;
 }
+/* Campaigns (Fix list #44, 3rd round, item 2): the founder's picks across every year. */
+.camp {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.camp[data-on] {
+  border-color: var(--lit-line);
+  box-shadow:
+    0 0 0 1px var(--lit-line),
+    0 0 24px -8px var(--accent);
+}
+.campHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.campHead > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.campHead > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.campHead b {
+  font-size: 15px;
+}
+.campHead small,
+.campCount small {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.campName {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text);
+}
+.campName:hover,
+.campName:focus {
+  border-color: var(--line);
+  background: var(--bg);
+  outline: none;
+}
+.campSave {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.campSave[data-s="saved"] {
+  color: var(--accent);
+}
+.campSave[data-s="error"] {
+  max-width: 40%;
+  color: var(--bad, #ff8a8a);
+  text-align: right;
+}
+.campCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.campCount span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.campCount b {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  color: var(--accent);
+}
+.campCount small {
+  flex-basis: 100%;
+}
+.campActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.campActions button,
+.campForm button,
+.campList button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.campActions svg,
+.campList svg {
+  width: 15px;
+  height: 15px;
+}
+.campActions button[aria-pressed="true"],
+.campForm button[type="submit"]:not(:disabled) {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  color: var(--accent);
+}
+.campActions button[data-warn] {
+  border-color: var(--bad, #ff8a8a);
+  color: var(--bad, #ff8a8a);
+}
+.campForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.campForm input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font-size: 16px;
+}
+.campForm button:disabled {
+  opacity: 0.5;
+}
+.campForm small {
+  flex-basis: 100%;
+  color: var(--bad, #ff8a8a);
+  font-size: 12px;
+}
+.campList {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.campList > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.campList > div[data-on] {
+  border-color: var(--lit-line);
+}
+.campList > div > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.campList > div b {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.campList > div small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.campList button[aria-label] {
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.pickedList article {
+  position: relative;
+}
+.unpick {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.unpick svg {
+  width: 14px;
+  height: 14px;
+}
+.pickedList article:has(.unpick) b {
+  padding-right: 34px;
+}
