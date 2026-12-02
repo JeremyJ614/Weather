@@ -120,8 +120,10 @@ Admin → **Weather Center TV**:
   end of the order). Seconds and the screen's options are on its row.
 - **Start view** and **Widgets** on a screen's row open that screen in the **Studio**.
 - **Transitions**: one transition, or Mix.
-- **Ticker**: your own messages with colored words and badges, and the ticker's typeface
-  (Broadcast, Bold, Digital or Classic).
+- **Ticker**: a live preview first (Sample warnings shows a busy day). Layout (Two rows, One row,
+  Warnings only), typeface, speed, the mark between items, the clock and its time zone; which
+  warnings it carries, Group by type, Breaking for tornado warnings; your own messages with colored
+  words, badges and an optional start and end time.
 - **Partners ticker**: upload logos (resized automatically; "Remove the background" button), add
   names or messages, the line shown when there are no partners, and **Always show the advertise
   line** (it then runs every loop, after your partners).

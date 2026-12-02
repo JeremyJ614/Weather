@@ -708,7 +708,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       data-fit={params.fit ? "" : undefined}
       style={params.fit ? { ["--fit" as string]: params.fit } : undefined}
     >
-      <div className={s.frame}>
+      <div className={s.frame} data-rows={settings.ticker.rows ?? "two"}>
         <div className={s.picture}>
           {!params.obs && (visible || map) && (
             <div className={s.mapPane} data-rect={rect}>

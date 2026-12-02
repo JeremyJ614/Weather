@@ -1,32 +1,21 @@
 "use client";
 
-import {
-  useActionState,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { COLOR as WARN_COLOR } from "@/lib/warnings/style";
 import {
-  TICKER_FONTS,
   TRANSITIONS,
-  type SceneSetting,
   type SponsorItem,
-  type TickerMessage,
   type TransitionId,
   type TvSettings,
-  type WidgetPos,
-  type WidgetSetting,
 } from "@/lib/tv/settings";
-import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
-import { WIDGETS } from "@/features/tv/widgets";
 import { Rich } from "@/features/tv/Ticker";
 import { prepareLogo } from "./logo";
 import { saveTv, uploadLogo } from "./actions";
 import { Switch, input, swap, uid } from "./parts";
 import { Screens } from "./Screens";
+import { ColorTool } from "./ColorTool";
+import { TickerTab } from "./TickerTab";
 import { Studio, type StudioMode } from "./Studio";
 import s from "./TvAdmin.module.css";
 
@@ -39,146 +28,6 @@ const TABS = [
   ["warnings", "Warning filter"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
-
-/** Wraps the selected words of a textarea in [#hex]…[/] so the ticker colors them. */
-function ColorTool({
-  area,
-  onText,
-}: {
-  area: React.RefObject<HTMLTextAreaElement | null>;
-  onText: (t: string) => void;
-}) {
-  const [c, setC] = useState("#f5c86b");
-  return (
-    <div className={s.tool}>
-      <input
-        type="color"
-        value={c}
-        onChange={(e) => setC(e.target.value)}
-        aria-label="Word color"
-      />
-      <button
-        type="button"
-        className={s.mini}
-        onClick={() => {
-          const el = area.current;
-          if (!el) return;
-          const { selectionStart: a, selectionEnd: b, value } = el;
-          if (a === b) return;
-          onText(
-            `${value.slice(0, a)}[${c}]${value.slice(a, b)}[/]${value.slice(b)}`,
-          );
-        }}
-      >
-        Color the selected words
-      </button>
-      <button
-        type="button"
-        className={s.mini}
-        onClick={() =>
-          area.current &&
-          onText(area.current.value.replace(/\[#[0-9a-f]{6}\]|\[\/\]/gi, ""))
-        }
-      >
-        Clear colors
-      </button>
-    </div>
-  );
-}
-
-function MessageEditor({
-  m,
-  set,
-  remove,
-  move,
-}: {
-  m: TickerMessage;
-  set: (m: TickerMessage) => void;
-  remove: () => void;
-  move: (d: number) => void;
-}) {
-  const area = useRef<HTMLTextAreaElement>(null);
-  return (
-    <div className={s.item}>
-      <div className={s.row}>
-        <Switch on={m.on} set={(on) => set({ ...m, on })} label="Show" />
-        <span className={s.grow} />
-        <button
-          type="button"
-          className={s.mini}
-          onClick={() => move(-1)}
-          aria-label="Move up"
-        >
-          ↑
-        </button>
-        <button
-          type="button"
-          className={s.mini}
-          onClick={() => move(1)}
-          aria-label="Move down"
-        >
-          ↓
-        </button>
-        <button type="button" className={s.mini} onClick={remove}>
-          Remove
-        </button>
-      </div>
-      <textarea
-        ref={area}
-        className={`${input} min-h-20 py-2`}
-        value={m.text}
-        maxLength={400}
-        onChange={(e) => set({ ...m, text: e.target.value })}
-        placeholder="Type a message. Select words and color them below."
-      />
-      <ColorTool area={area} onText={(text) => set({ ...m, text })} />
-      <div className={s.row}>
-        <label className="grid flex-1 gap-1 text-xs text-muted">
-          Badge (optional)
-          <input
-            className={input}
-            value={m.badge?.label ?? ""}
-            maxLength={24}
-            placeholder="e.g. NEW, LIVE, TIP"
-            onChange={(e) =>
-              set({
-                ...m,
-                badge: e.target.value
-                  ? {
-                      label: e.target.value,
-                      color: m.badge?.color ?? "#f5c86b",
-                    }
-                  : undefined,
-              })
-            }
-          />
-        </label>
-        <label className="grid gap-1 text-xs text-muted">
-          Badge color
-          <input
-            type="color"
-            value={m.badge?.color ?? "#f5c86b"}
-            onChange={(e) =>
-              m.badge &&
-              set({ ...m, badge: { ...m.badge, color: e.target.value } })
-            }
-          />
-        </label>
-      </div>
-      <div className={s.preview}>
-        {m.badge && (
-          <span
-            className={s.badge}
-            style={{ ["--c" as string]: m.badge.color }}
-          >
-            {m.badge.label}
-          </span>
-        )}
-        <Rich text={m.text || "Preview"} />
-      </div>
-    </div>
-  );
-}
 
 function Partners({
   cfg,
@@ -492,10 +341,6 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
     "Flash Flood Warning",
   ];
 
-  const msgs = cfg.ticker.messages;
-  const setMsgs = (m: TickerMessage[]) =>
-    setCfg({ ...cfg, ticker: { ...cfg.ticker, messages: m } });
-
   return (
     <form action={action} className="grid gap-4">
       <input type="hidden" name="json" value={JSON.stringify(cfg)} />
@@ -603,85 +448,7 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
         </section>
       )}
 
-      {tab === "ticker" && (
-        <section className="panel grid gap-3 p-4">
-          <div className="grid gap-1 text-xs text-muted">
-            Typeface for both tickers
-            <div className={s.row}>
-              {TICKER_FONTS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={s.mini}
-                  data-on={
-                    (cfg.ticker.font ?? "broadcast") === f.id ? "" : undefined
-                  }
-                  title={f.desc}
-                  style={{
-                    fontFamily:
-                      f.id === "broadcast"
-                        ? "var(--ff-oswald)"
-                        : f.id === "bold"
-                          ? "var(--ff-russo)"
-                          : f.id === "digital"
-                            ? "var(--ff-orbitron)"
-                            : undefined,
-                    textTransform: f.id === "classic" ? undefined : "uppercase",
-                  }}
-                  onClick={() =>
-                    setCfg({ ...cfg, ticker: { ...cfg.ticker, font: f.id } })
-                  }
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <Switch
-            on={cfg.ticker.alerts}
-            set={(alerts) =>
-              setCfg({ ...cfg, ticker: { ...cfg.ticker, alerts } })
-            }
-            label="Show live NWS warnings on the ticker"
-          />
-          <label className="grid gap-1 text-xs text-muted">
-            Put one of your messages in after every
-            <input
-              className={input}
-              type="number"
-              min={1}
-              max={20}
-              value={cfg.ticker.every}
-              onChange={(e) =>
-                setCfg({
-                  ...cfg,
-                  ticker: { ...cfg.ticker, every: Number(e.target.value) || 4 },
-                })
-              }
-            />
-            warnings
-          </label>
-          {msgs.map((m, i) => (
-            <MessageEditor
-              key={m.id}
-              m={m}
-              set={(next) =>
-                setMsgs(msgs.map((x) => (x.id === m.id ? next : x)))
-              }
-              remove={() => setMsgs(msgs.filter((x) => x.id !== m.id))}
-              move={(d) => setMsgs(swap(msgs, i, i + d))}
-            />
-          ))}
-          <Button
-            type="button"
-            onClick={() =>
-              setMsgs([...msgs, { id: uid(), text: "", on: true }])
-            }
-          >
-            Add a message
-          </Button>
-        </section>
-      )}
+      {tab === "ticker" && <TickerTab cfg={cfg} set={setCfg} />}
 
       {tab === "partners" && <Partners cfg={cfg} set={setCfg} />}
 

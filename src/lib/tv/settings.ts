@@ -183,7 +183,50 @@ export type TickerMessage = {
   text: string;
   badge?: { label: string; color: string };
   on: boolean;
+  /** Shown only from and until these times (ISO, either may be missing). */
+  from?: string;
+  to?: string;
 };
+
+/** Ticker layouts: warnings and partners on two rows, both on one row, or warnings only. */
+export const TICKER_ROWS = [
+  {
+    id: "two",
+    label: "Two rows",
+    desc: "Warnings and messages on top, partners under",
+  },
+  {
+    id: "one",
+    label: "One row",
+    desc: "Partners join the warnings row, a slimmer band",
+  },
+  {
+    id: "alerts",
+    label: "Warnings only",
+    desc: "No partners row, a slimmer band",
+  },
+] as const;
+export type TickerRows = (typeof TICKER_ROWS)[number]["id"];
+export const TICKER_SEPS = [
+  { id: "diamond", label: "◆" },
+  { id: "dot", label: "•" },
+  { id: "bar", label: "|" },
+  { id: "none", label: "None" },
+] as const;
+export type TickerSep = (typeof TICKER_SEPS)[number]["id"];
+export const TICKER_TZ = [
+  { id: "", label: "Each viewer's own" },
+  { id: "America/New_York", label: "Eastern" },
+  { id: "America/Chicago", label: "Central" },
+  { id: "America/Denver", label: "Mountain" },
+  { id: "America/Los_Angeles", label: "Pacific" },
+] as const;
+/** Warnings that turn the ticker's tag into a pulsing BREAKING. */
+export const BREAKING =
+  /Tornado Warning|Tornado Emergency|Flash Flood Emergency|Extreme Wind Warning|Hurricane Warning/i;
+/** Is a ticker message inside its time window? */
+export const inWindow = (m: TickerMessage, now = Date.now()) =>
+  (!m.from || Date.parse(m.from) <= now) && (!m.to || Date.parse(m.to) > now);
 
 export type SponsorItem = {
   id: string;
@@ -315,6 +358,19 @@ export type TvSettings = {
     alerts: boolean;
     every: number;
     font?: TickerFont;
+    /** Crawl speed, 0.5 (slow) to 2 (fast). */
+    speed?: number;
+    rows?: TickerRows;
+    sep?: TickerSep;
+    /** Warning types on the ticker (empty: every type). */
+    kinds?: string[];
+    /** One entry per warning type with its places, instead of one per warning. */
+    group?: boolean;
+    /** Tornado warnings and emergencies turn the tag into BREAKING and lead the crawl. */
+    breaking?: boolean;
+    clock?: "12" | "24" | "off";
+    /** IANA zone for the clock; empty: each viewer's own. */
+    tz?: string;
   };
   sponsors: {
     items: SponsorItem[];
@@ -336,7 +392,20 @@ export const DEFAULT_TV: TvSettings = {
   shuffle: false,
   transition: "mix",
   mix: ["loader", "distortion", "liquid", "section", "iris", "radar"],
-  ticker: { messages: [], alerts: true, every: 4, font: "broadcast" },
+  ticker: {
+    messages: [],
+    alerts: true,
+    every: 4,
+    font: "broadcast",
+    speed: 1,
+    rows: "two",
+    sep: "diamond",
+    kinds: [],
+    group: false,
+    breaking: true,
+    clock: "12",
+    tz: "",
+  },
   sponsors: {
     items: [],
     fallback:
@@ -432,10 +501,18 @@ export function cleanTv(raw: unknown): TvSettings {
       const o = obj(m);
       const b = obj(o.badge);
       const label = str(b.label, 24).trim();
+      const when = (v: unknown) => {
+        const t = str(v, 40);
+        return t && Number.isFinite(Date.parse(t)) ? t : undefined;
+      };
+      const from = when(o.from);
+      const to = when(o.to);
       return {
         id: str(o.id, 40) || Math.random().toString(36).slice(2, 10),
         text: str(o.text, 400),
         on: o.on !== false,
+        ...(from ? { from } : {}),
+        ...(to ? { to } : {}),
         ...(label
           ? {
               badge: {
@@ -507,6 +584,22 @@ export function cleanTv(raw: unknown): TvSettings {
       font: TICKER_FONTS.some((f) => f.id === ticker.font)
         ? (ticker.font as TickerFont)
         : "broadcast",
+      speed: num(ticker.speed, 0.5, 2, 1),
+      rows: TICKER_ROWS.some((x) => x.id === ticker.rows)
+        ? (ticker.rows as TickerRows)
+        : "two",
+      sep: TICKER_SEPS.some((x) => x.id === ticker.sep)
+        ? (ticker.sep as TickerSep)
+        : "diamond",
+      kinds: arr(ticker.kinds)
+        .map((v) => str(v, 60))
+        .filter(Boolean)
+        .slice(0, 80),
+      group: ticker.group === true,
+      breaking: ticker.breaking !== false,
+      clock:
+        ticker.clock === "24" || ticker.clock === "off" ? ticker.clock : "12",
+      tz: TICKER_TZ.some((z) => z.id === ticker.tz) ? str(ticker.tz, 40) : "",
     },
     sponsors: {
       items,

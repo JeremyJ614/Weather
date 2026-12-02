@@ -83,19 +83,15 @@ export function TvPreview({
     if (!up) return;
     const t = setTimeout(() => send({ t: "settings", settings: cfg }), 80);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg, up]);
   useEffect(() => {
     if (up) send({ t: "scene", id: scene });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, up]);
   useEffect(() => {
     if (up) send({ t: "view-mode", on: framing });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [framing, up]);
   useEffect(() => {
     if (up) send({ t: "select", id: selected ?? null });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, up]);
   useEffect(() => {
     if (up && ask) send({ t: "get-view" });

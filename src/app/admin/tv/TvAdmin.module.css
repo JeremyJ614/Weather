@@ -567,3 +567,55 @@
 .addCard b {
   font-size: 13.5px;
 }
+/* Ticker tab. */
+.tickerPreview {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+}
+.choices button {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  text-align: left;
+}
+.choices button b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.choices button small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.choices button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  box-shadow: 0 0 0 1px var(--lit-line);
+}
+.choices button[aria-pressed="true"] b {
+  color: var(--accent);
+}
+.state {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.state[data-live] {
+  color: var(--accent);
+}
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 2px;
+  border-radius: 3px;
+}

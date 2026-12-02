@@ -342,6 +342,63 @@
     animation: none;
   }
 }
+/* Ticker options (Admin → Weather Center TV → Ticker). */
+.frame[data-rows="one"],
+.frame[data-rows="alerts"] {
+  --band: calc(var(--u) * 88);
+}
+.band[data-rows="one"],
+.band[data-rows="alerts"] {
+  grid-template-rows: 1fr;
+}
+.gold {
+  color: var(--gold);
+}
+.clear {
+  color: var(--tv-clear, #4ade80);
+}
+.partnersTag {
+  --tagc: var(--tv-partners, #59e0c2);
+}
+.hot {
+  text-decoration: underline;
+  text-decoration-thickness: calc(var(--u) * 3);
+  text-underline-offset: calc(var(--u) * 7);
+}
+.tag[data-breaking] {
+  --tagc: var(--tv-breaking, #ff3b30);
+  overflow: hidden;
+}
+.tag[data-breaking]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tagc) 55%, transparent),
+    color-mix(in srgb, var(--tagc) 15%, transparent)
+  );
+  animation: blink 1.1s infinite;
+}
+.band[data-sep="dot"] .run > *::after {
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: none;
+}
+.band[data-sep="bar"] .run > *::after {
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 34);
+  border: 0;
+  background: color-mix(in srgb, var(--gold) 70%, transparent);
+  transform: none;
+}
+.band[data-sep="none"] .run > *::after {
+  display: none;
+}
 
 /* Widgets */
 .widgets {
