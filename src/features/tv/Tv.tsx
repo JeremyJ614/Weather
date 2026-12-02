@@ -19,15 +19,21 @@ import type { MapCtl, ReadyMap } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
 import {
   DEFAULT_TRANSITION,
+  MAX_WIDGETS,
+  SLOTS,
+  SLOT_ORDER,
   fitOf,
   placeFor,
   sizeOf,
+  spotXY,
   type SizeId,
+  type SlotId,
   type TransitionId,
   type TvSettings,
   type TvView,
   type WidgetPos,
 } from "@/lib/tv/settings";
+import { boxAt, busyBoxes, costAt, snapTo, solve, type Box } from "./layout";
 import {
   SceneContext,
   feed,
@@ -97,12 +103,15 @@ function shuffled<T>(a: T[], avoid?: T): T[] {
   return b;
 }
 
-const placeStyle = (p: WidgetPos) => ({
-  left: `${p.x}%`,
-  top: `${p.y}%`,
-  transform: `translate(-${p.x}%, -${p.y}%) scale(${p.scale})`,
-  transformOrigin: `${p.x}% ${p.y}%`,
-});
+const placeStyle = (p: WidgetPos) => {
+  const { x, y, scale } = spotXY(p);
+  return {
+    left: `${x}%`,
+    top: `${y}%`,
+    transform: `translate(-${x}%, -${y}%) scale(${scale})`,
+    transformOrigin: `${x}% ${y}%`,
+  };
+};
 
 type Props = {
   settings: TvSettings;
@@ -122,6 +131,16 @@ type EditMsg =
   | { t: "get-view" }
   | { t: "select"; id: string | null };
 
+/** What the editor's preview reports about the screen in it (spots and where widgets went). */
+export type LayoutReport = {
+  scene: string;
+  size: SizeId;
+  /** Widget id → the spot it asked for and the spot it got (null: dragged by hand). */
+  spots: Record<string, { want: SlotId | null; got: SlotId | null }>;
+  /** Widgets that didn't fit (more than four on this screen). */
+  over: string[];
+};
+
 export function Tv({ settings: given, mode = "full" }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -131,9 +150,18 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   const [size, setSize] = useState<SizeId>("wide");
   const [viewMode, setViewMode] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(
+  // The widget being dragged and the set spot under the finger (the widget itself moves
+  // without a render, so dragging stays smooth).
+  const [drag, setDrag] = useState<{ id: string; near: SlotId | null } | null>(
     null,
   );
+  // Where each widget ended up on this screen, after moving off covered spots.
+  const [moved, setMoved] = useState<Record<string, SlotId>>({});
+  const [laid, setLaid] = useState("");
+  const [free, setFree] = useState<Partial<Record<SlotId, boolean>>>({});
+  const wEls = useRef(new Map<string, HTMLDivElement>());
+  const sceneEl = useRef<HTMLDivElement>(null);
+  const titleEl = useRef<HTMLElement>(null);
   const stinger = useRef<StingerApi>(null);
   const [tier, setTier] = useState<Tier>("mid");
   const [portrait, setPortrait] = useState(false);
@@ -271,11 +299,19 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     if (params.edit) post({ t: "size", size });
   }, [params.edit, size, post]);
 
-  // Build the playlist (shuffled per cycle when the owner asks for it).
+  // Build the playlist (shuffled per cycle when the owner asks for it). Edits that leave the
+  // playlist as it was (a widget moved in the editor) keep the screen playing undisturbed.
+  const sig = useRef("");
   useEffect(() => {
     const base = playlist(settings, tier, params.only).map((x) =>
       params.secs ? { ...x, secs: params.secs } : x,
     );
+    const key = JSON.stringify([
+      settings.shuffle,
+      base.map((x) => [x.def.id, x.secs, x.opt]),
+    ]);
+    if (key === sig.current) return;
+    sig.current = key;
     queueMicrotask(() => {
       setList(settings.shuffle && !params.only ? shuffled(base) : base);
       setPos(0);
@@ -434,36 +470,173 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       tier,
       calm,
       settings,
-      view: settings.scenes.find((x) => x.id === id)?.view,
+      view: (() => {
+        const sc = settings.scenes.find((x) => x.id === id);
+        return sc?.views?.[size] ?? sc?.view;
+      })(),
       editing: viewMode,
       done: () => doneBox.fn(),
       title: (t) =>
         setTitles((all) => ({ ...all, [id]: { ...all[id], ...t } })),
     };
-  }, [cur, map, portrait, tier, calm, settings, doneBox, viewMode]);
+  }, [cur, map, portrait, tier, calm, settings, doneBox, viewMode, size]);
 
-  const widgets = useMemo(() => {
+  // This screen's widgets, at most four, in the owner's order (newest last, so a widget just
+  // added is the one that moves when its spot is taken).
+  const sceneId = cur?.def.id;
+  const { placed, over } = useMemo(() => {
+    if (params.noWidgets) return { placed: [], over: [] as string[] };
     const saved = new Map(settings.widgets.map((w) => [w.id, w]));
-    return WIDGETS.filter(
+    const rank = new Map(settings.widgets.map((w, i) => [w.id, i]));
+    const all = WIDGETS.filter(
       (w) =>
         params.force?.includes(w.id) ||
         ((saved.get(w.id)?.on ?? w.on) && !(w.heavy && tier === "low")),
-    ).map((w) => ({
-      def: w,
-      set: saved.get(w.id) ?? { id: w.id, on: true, pos: w.pos },
-    }));
-  }, [settings.widgets, tier, params.force]);
+    )
+      .map((w) => {
+        const set = saved.get(w.id) ?? { id: w.id, on: true, pos: w.pos };
+        const spot = params.force?.includes(w.id)
+          ? set.pos
+          : placeFor(set, sceneId, size);
+        return { def: w, spot };
+      })
+      .filter((x): x is { def: (typeof WIDGETS)[number]; spot: WidgetPos } =>
+        Boolean(x.spot),
+      )
+      .sort(
+        (a, b) =>
+          (rank.get(a.def.id) ?? 999) - (rank.get(b.def.id) ?? 999) ||
+          WIDGETS.indexOf(a.def) - WIDGETS.indexOf(b.def),
+      );
+    return {
+      placed: all.slice(0, MAX_WIDGETS),
+      over: all.slice(MAX_WIDGETS).map((x) => x.def.id),
+    };
+  }, [settings.widgets, tier, params.force, params.noWidgets, sceneId, size]);
+  const layoutKey = `${sceneId}@${size}@${pos}`;
 
-  // Editor preview: drag a widget; its spot is reported as a share of the widget layer.
-  const grab = (id: string) => (e: React.PointerEvent) => {
+  // Measure what this screen draws and move widgets off covered or taken spots. Runs as the
+  // screen settles (its cards slide in), on resize, and whenever a widget changes size.
+  const relayout = useEffectEvent(() => {
+    const lay = layer.current;
+    if (!lay || !placed.length) {
+      setLaid(layoutKey);
+      return;
+    }
+    const L = lay.getBoundingClientRect();
+    if (L.width < 10) return;
+    const busy = busyBoxes([sceneEl.current, titleEl.current], L);
+    const boxOf = (id: string): Box | null => {
+      const el = wEls.current.get(id);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - L.left, y: r.top - L.top, w: r.width, h: r.height };
+    };
+    const wants = placed
+      .map(({ def, spot }) => ({
+        id: def.id,
+        slot: spot.slot ?? null,
+        box: boxOf(def.id),
+      }))
+      .filter((w): w is { id: string; slot: SlotId | null; box: Box } =>
+        Boolean(w.box && w.box.w > 0),
+      );
+    const got = solve(wants, busy, SLOT_ORDER[size], L.width, L.height);
+    setMoved((m) => (JSON.stringify(m) === JSON.stringify(got) ? m : got));
+    setLaid(layoutKey);
+    if (params.edit) {
+      // Which spots the picked widget would fit on (for the targets drawn over the preview).
+      const me = wants.find((w) => w.id === picked);
+      if (me) {
+        const others = wants
+          .filter((w) => w.id !== me.id)
+          .map((w) =>
+            w.slot
+              ? boxAt(got[w.id] ?? w.slot, w.box.w, w.box.h, L.width, L.height)
+              : w.box,
+          );
+        setFree(
+          Object.fromEntries(
+            SLOTS.map((sl) => [
+              sl.id,
+              costAt(
+                sl.id,
+                me.box.w,
+                me.box.h,
+                busy,
+                others,
+                L.width,
+                L.height,
+              ) === 0,
+            ]),
+          ),
+        );
+      }
+      post({
+        t: "layout",
+        report: {
+          scene: sceneId ?? "",
+          size,
+          over,
+          spots: Object.fromEntries(
+            placed.map(({ def, spot }) => [
+              def.id,
+              {
+                want: spot.slot ?? null,
+                got: spot.slot ? (got[def.id] ?? spot.slot) : null,
+              },
+            ]),
+          ),
+        } satisfies LayoutReport,
+      });
+    }
+  });
+  useEffect(() => {
+    queueMicrotask(() => setMoved({}));
+    const ts = [150, 700, 1600, 3200].map((ms) => setTimeout(relayout, ms));
+    return () => ts.forEach(clearTimeout);
+  }, [layoutKey, placed]);
+  useEffect(() => {
+    const lay = layer.current;
+    if (!lay) return;
+    let t: ReturnType<typeof setTimeout>;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(relayout, 200);
+    });
+    ro.observe(lay);
+    for (const el of wEls.current.values()) ro.observe(el);
+    return () => {
+      ro.disconnect();
+      clearTimeout(t);
+    };
+  }, [placed]);
+  useEffect(() => {
+    if (params.edit) relayout();
+  }, [picked, params.edit]);
+  // A widget that moves after it has shown fades in at its new spot.
+  const lastMoved = useRef<Record<string, SlotId>>({});
+  useEffect(() => {
+    const before = lastMoved.current;
+    lastMoved.current = moved;
+    for (const [id, slot] of Object.entries(moved))
+      if (before[id] && before[id] !== slot)
+        wEls.current
+          .get(id)
+          ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420 });
+  }, [moved]);
+
+  // Editor preview: drag a widget. It follows the finger without re-rendering the TV; let go
+  // near a set spot to snap onto it, anywhere else to keep it exactly there.
+  const grab = (id: string, scale: number) => (e: React.PointerEvent) => {
     const box = layer.current?.getBoundingClientRect();
+    const el = e.currentTarget as HTMLDivElement;
     if (!params.edit || !box) return;
     e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    el.setPointerCapture(e.pointerId);
     setPicked(id);
     post({ t: "select", id });
-    const at = (ev: { clientX: number; clientY: number }) => ({
-      id,
+    const pct = (ev: { clientX: number; clientY: number }) => ({
       x:
         Math.round(
           Math.min(
@@ -479,14 +652,32 @@ export function Tv({ settings: given, mode = "full" }: Props) {
           ) * 10,
         ) / 10,
     });
-    let last = at(e);
-    setDrag(last);
-    const move = (ev: PointerEvent) => setDrag((last = at(ev)));
+    const start = pct(e);
+    let last = start;
+    let near: SlotId | null = null;
+    let moving = false;
+    const move = (ev: PointerEvent) => {
+      last = pct(ev);
+      if (!moving && Math.hypot(last.x - start.x, last.y - start.y) < 1.2)
+        return;
+      if (!moving) {
+        moving = true;
+        setDrag({ id, near: null });
+      }
+      Object.assign(el.style, placeStyle({ x: last.x, y: last.y, scale }));
+      const n = snapTo(last.x, last.y);
+      if (n !== near) {
+        near = n;
+        setDrag({ id, near: n });
+      }
+    };
     const up = () => {
       removeEventListener("pointermove", move);
       removeEventListener("pointerup", up);
-      post({ t: "pos", id, x: last.x, y: last.y, size, scene: cur?.def.id });
       setDrag(null);
+      if (!moving) return;
+      if (near) post({ t: "slot", id, slot: near, size, scene: sceneId });
+      else post({ t: "pos", id, x: last.x, y: last.y, size, scene: sceneId });
     };
     addEventListener("pointermove", move);
     addEventListener("pointerup", up);
@@ -538,13 +729,14 @@ export function Tv({ settings: given, mode = "full" }: Props) {
           {!params.obs && <div className={s.scanlines} />}
           {ctx && Scene && (
             <SceneContext.Provider value={ctx}>
-              <div className={s.scene} key={cur!.def.id + pos}>
+              <div ref={sceneEl} className={s.scene} key={cur!.def.id + pos}>
                 <Suspense fallback={null}>{createElement(Scene)}</Suspense>
               </div>
             </SceneContext.Provider>
           )}
           {title && (
             <header
+              ref={titleEl}
               className={s.title}
               key={`t${cur!.def.id}${pos}${title.title}`}
             >
@@ -574,32 +766,66 @@ export function Tv({ settings: given, mode = "full" }: Props) {
           className={s.widgets}
           data-edit={params.edit && !viewMode ? "" : undefined}
         >
-          {!params.noWidgets &&
-            widgets.map(({ def, set: w }) => {
-              const spot = params.force?.includes(def.id)
-                ? w.pos
-                : placeFor(w, cur?.def.id, size);
-              if (!spot) return null;
-              const here =
-                drag?.id === def.id ? { ...spot, x: drag.x, y: drag.y } : spot;
-              const W = def.C;
-              return (
-                <div
-                  key={def.id}
-                  className={s.widget}
-                  style={placeStyle(here)}
-                  data-picked={
-                    params.edit && picked === def.id ? "" : undefined
+          {placed.map(({ def, spot }) => {
+            const at =
+              spot.slot && moved[def.id]
+                ? { ...spot, slot: moved[def.id] }
+                : spot;
+            const W = def.C;
+            return (
+              <div
+                key={def.id}
+                ref={(el) => {
+                  if (el) wEls.current.set(def.id, el);
+                  else wEls.current.delete(def.id);
+                }}
+                data-tv-widget=""
+                className={s.widget}
+                style={placeStyle(at)}
+                data-ready={laid === layoutKey ? "" : undefined}
+                data-picked={params.edit && picked === def.id ? "" : undefined}
+                data-dragging={drag?.id === def.id ? "" : undefined}
+                onPointerDown={
+                  params.edit ? grab(def.id, spotXY(spot).scale) : undefined
+                }
+              >
+                <Suspense fallback={null}>
+                  <W />
+                </Suspense>
+              </div>
+            );
+          })}
+          {params.edit && !viewMode && (picked || drag) && (
+            <div className={s.slots} aria-hidden={!picked}>
+              {SLOTS.map((sl) => (
+                <button
+                  key={sl.id}
+                  type="button"
+                  className={s.slotDot}
+                  // Anchored like a widget on that spot, so edge spots stay inside the frame.
+                  style={{
+                    left: `${sl.x}%`,
+                    top: `${sl.y}%`,
+                    transform: `translate(-${sl.x}%, -${sl.y}%)`,
+                  }}
+                  data-free={free[sl.id] ? "" : undefined}
+                  data-near={drag?.near === sl.id ? "" : undefined}
+                  title={sl.label}
+                  aria-label={`Put it at ${sl.label}`}
+                  onClick={() =>
+                    picked &&
+                    post({
+                      t: "slot",
+                      id: picked,
+                      slot: sl.id,
+                      size,
+                      scene: sceneId,
+                    })
                   }
-                  data-dragging={drag?.id === def.id ? "" : undefined}
-                  onPointerDown={params.edit ? grab(def.id) : undefined}
-                >
-                  <Suspense fallback={null}>
-                    <W />
-                  </Suspense>
-                </div>
-              );
-            })}
+                />
+              ))}
+            </div>
+          )}
         </div>
         <Tickers alerts={visible ? alerts : []} settings={settings} />
         <Stinger ref={stinger} />

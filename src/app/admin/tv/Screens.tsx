@@ -2,15 +2,9 @@
 
 import { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { GripVertical, Move, X } from "lucide-react";
-import type {
-  SceneSetting,
-  SizeId,
-  TvSettings,
-  TvView,
-} from "@/lib/tv/settings";
+import { GripVertical, LayoutGrid, Move, X } from "lucide-react";
+import type { SceneSetting, TvSettings } from "@/lib/tv/settings";
 import { SCENE_BY_ID } from "@/features/tv/scenes";
-import { TvPreview, SizeTabs, type PreviewEvent } from "./Preview";
 import { Switch, input, rowsOf } from "./parts";
 import s from "./TvAdmin.module.css";
 
@@ -24,15 +18,17 @@ const ModelPick = dynamic(() => import("./ModelPick"));
 export function Screens({
   cfg,
   set,
+  openStudio,
 }: {
   cfg: TvSettings;
   set: (c: TvSettings) => void;
+  /** Opens this screen in the Studio (widgets or start view). */
+  openStudio: (scene: string, mode: "widgets" | "view") => void;
 }) {
   const rows = useMemo(() => rowsOf(cfg), [cfg]);
   const active = rows.filter((r) => r.on);
   const idle = rows.filter((r) => !r.on);
   const [filter, setFilter] = useState("");
-  const [viewFor, setViewFor] = useState<string | null>(null);
   const setRows = (next: SceneSetting[]) => set({ ...cfg, scenes: next });
   const patch = (id: string, p: Partial<SceneSetting>) =>
     setRows(rows.map((x) => (x.id === id ? { ...x, ...p } : x)));
@@ -131,7 +127,7 @@ export function Screens({
                   <b>{d.name}</b>
                   <small>
                     {d.group}
-                    {r.view ? " · start view set" : ""}
+                    {r.view || r.views ? " · start view set" : ""}
                   </small>
                 </span>
                 <label className={s.secs}>
@@ -167,12 +163,18 @@ export function Screens({
                   <button
                     type="button"
                     className={s.mini}
-                    data-on={viewFor === r.id ? "" : undefined}
-                    onClick={() => setViewFor(viewFor === r.id ? null : r.id)}
+                    onClick={() => openStudio(r.id, "view")}
                   >
                     <Move className="size-3.5" aria-hidden /> Start view
                   </button>
                 )}
+                <button
+                  type="button"
+                  className={s.mini}
+                  onClick={() => openStudio(r.id, "widgets")}
+                >
+                  <LayoutGrid className="size-3.5" aria-hidden /> Widgets
+                </button>
                 <button
                   type="button"
                   className={s.mini}
@@ -228,14 +230,6 @@ export function Screens({
                     )}
                   </label>
                 ))}
-                {viewFor === r.id && (
-                  <StartView
-                    cfg={cfg}
-                    scene={r.id}
-                    view={r.view}
-                    save={(view) => patch(r.id, { view })}
-                  />
-                )}
               </li>
             );
           })}
@@ -303,67 +297,6 @@ export function Screens({
           })}
         </ul>
       </section>
-    </div>
-  );
-}
-
-/** Frame a screen's map in the live preview, then keep that as where its motion starts. */
-function StartView({
-  cfg,
-  scene,
-  view,
-  save,
-}: {
-  cfg: TvSettings;
-  scene: string;
-  view?: TvView;
-  save: (v: TvView | undefined) => void;
-}) {
-  const [size, setSize] = useState<SizeId>("wide");
-  const [ask, setAsk] = useState(0);
-  const onEvent = (e: PreviewEvent) => {
-    if (e.t === "view") save(e.view);
-  };
-  return (
-    <div className={s.startView}>
-      <p className="text-xs text-muted">
-        Drag, pinch or scroll the map in the preview (right drag or two fingers
-        tilt and turn it), then keep the view. The screen&apos;s own motion
-        starts from there.
-      </p>
-      <SizeTabs size={size} set={setSize} />
-      <TvPreview
-        cfg={cfg}
-        size={size}
-        scene={scene}
-        framing
-        onEvent={onEvent}
-        ask={ask}
-      />
-      <div className={s.row}>
-        <button
-          type="button"
-          className={s.mini}
-          onClick={() => setAsk((n) => n + 1)}
-        >
-          Keep this view
-        </button>
-        {view && (
-          <button
-            type="button"
-            className={s.mini}
-            onClick={() => save(undefined)}
-          >
-            Back to the built-in view
-          </button>
-        )}
-        {view && (
-          <span className="text-xs text-muted">
-            Saved: zoom {view.zoom.toFixed(1)}, tilt {view.pitch}°, turn{" "}
-            {view.bearing}°
-          </span>
-        )}
-      </div>
     </div>
   );
 }

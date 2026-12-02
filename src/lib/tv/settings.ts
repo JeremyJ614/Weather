@@ -69,6 +69,8 @@ export type SceneSetting = {
   opt?: Record<string, string | number | boolean>;
   /** The owner's start view for the screen's map. */
   view?: TvView;
+  /** A start view of its own on one screen shape (wins over `view` there). */
+  views?: Partial<Record<SizeId, TvView>>;
 };
 
 /**
@@ -195,13 +197,69 @@ export type SponsorItem = {
 };
 
 export type WidgetPos = {
-  /** Left and top edge in percent of the screen. */
+  /** Left and top edge in percent of the screen (a spot dragged by hand). */
   x: number;
   y: number;
   /** 0.5 to 2.5 times the widget's normal size. */
   scale: number;
   hidden?: boolean;
+  /** A set spot on the edge of the picture; wins over x and y (Fix list #44, 3rd round, 1D). */
+  slot?: SlotId;
+  /** Small, Medium or Large; wins over scale. */
+  size?: WSize;
 };
+
+/**
+ * Set spots for widgets, around the edge of every screen shape (in percent, anchored to that
+ * point of the widget, so a widget at the right edge grows leftward). The TV moves a widget off
+ * a spot that something else already covers (a data card, the title or another widget), to the
+ * first free spot in the shape's order below.
+ */
+export const SLOTS = [
+  { id: "tr", label: "Top right", x: 98, y: 2.5 },
+  { id: "rt", label: "Right, upper", x: 98, y: 27 },
+  { id: "r", label: "Right, middle", x: 98, y: 50 },
+  { id: "rb", label: "Right, lower", x: 98, y: 73 },
+  { id: "br", label: "Bottom right", x: 98, y: 97.5 },
+  { id: "bc", label: "Bottom middle", x: 50, y: 97.5 },
+  { id: "bl", label: "Bottom left", x: 2, y: 97.5 },
+  { id: "lb", label: "Left, lower", x: 2, y: 73 },
+  { id: "l", label: "Left, middle", x: 2, y: 50 },
+  { id: "lt", label: "Left, upper", x: 2, y: 27 },
+  { id: "tc", label: "Top middle", x: 50, y: 2.5 },
+] as const;
+export type SlotId = (typeof SLOTS)[number]["id"];
+export const SLOT_BY_ID = new Map<string, (typeof SLOTS)[number]>(
+  SLOTS.map((x) => [x.id, x]),
+);
+/** Where to look for a free spot first, per shape: the edges the map and title leave clear. */
+export const SLOT_ORDER: Record<SizeId, SlotId[]> = {
+  ultra: ["tr", "br", "rb", "r", "rt", "bl", "lb", "bc", "l", "lt", "tc"],
+  wide: ["tr", "br", "rb", "r", "rt", "bl", "lb", "bc", "l", "lt", "tc"],
+  standard: ["tr", "br", "rb", "r", "rt", "bl", "lb", "bc", "l", "lt", "tc"],
+  square: ["tr", "br", "bl", "rb", "lb", "r", "l", "bc", "rt", "lt", "tc"],
+  portrait: ["br", "bl", "tr", "rb", "lb", "bc", "r", "l", "rt", "lt", "tc"],
+  tall: ["br", "bl", "bc", "rb", "lb", "tr", "r", "l", "rt", "lt", "tc"],
+};
+export const WSIZES = [
+  { id: "s", label: "Small", scale: 0.72 },
+  { id: "m", label: "Medium", scale: 1 },
+  { id: "l", label: "Large", scale: 1.4 },
+] as const;
+export type WSize = (typeof WSIZES)[number]["id"];
+/** At most this many widgets on one screen at once. */
+export const MAX_WIDGETS = 4;
+
+/** A spot's real anchor and scale: a set spot and a size win over the dragged values. */
+export function spotXY(p: WidgetPos) {
+  const sl = p.slot ? SLOT_BY_ID.get(p.slot) : undefined;
+  const sz = p.size ? WSIZES.find((z) => z.id === p.size) : undefined;
+  return {
+    x: sl?.x ?? p.x,
+    y: sl?.y ?? p.y,
+    scale: sz?.scale ?? p.scale,
+  };
+}
 export type WidgetSetting = {
   id: string;
   on: boolean;
@@ -320,11 +378,17 @@ function cleanView(v: unknown): TvView | undefined {
 
 function cleanPos(v: unknown, d: WidgetPos): WidgetPos {
   const o = obj(v);
+  const slot = SLOT_BY_ID.has(str(o.slot, 4)) ? (o.slot as SlotId) : undefined;
+  const size = WSIZES.some((z) => z.id === o.size)
+    ? (o.size as WSize)
+    : undefined;
   return {
     x: num(o.x, 0, 100, d.x),
     y: num(o.y, 0, 100, d.y),
     scale: num(o.scale, 0.4, 3, d.scale),
     ...(o.hidden === true ? { hidden: true } : {}),
+    ...(slot ? { slot } : {}),
+    ...(size ? { size } : {}),
   };
 }
 
@@ -347,12 +411,18 @@ export function cleanTv(raw: unknown): TvSettings {
         opt[k] =
           typeof v === "string" ? v.slice(0, 120) : (v as number | boolean);
     const view = cleanView(o.view);
+    const views: Partial<Record<SizeId, TvView>> = {};
+    for (const z of SIZES) {
+      const v = cleanView(obj(o.views)[z.id]);
+      if (v) views[z.id] = v;
+    }
     scenes.push({
       id,
       on: o.on !== false,
       secs: num(o.secs, 5, 120, 12),
       ...(Object.keys(opt).length ? { opt } : {}),
       ...(view ? { view } : {}),
+      ...(Object.keys(views).length ? { views } : {}),
     });
   }
   const ticker = obj(r.ticker);

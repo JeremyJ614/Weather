@@ -4,9 +4,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   SIZES,
   type SizeId,
+  type SlotId,
   type TvSettings,
   type TvView,
 } from "@/lib/tv/settings";
+import type { LayoutReport } from "@/features/tv/Tv";
 import s from "./TvAdmin.module.css";
 
 export type PreviewEvent =
@@ -14,6 +16,8 @@ export type PreviewEvent =
   | { t: "size"; size: SizeId }
   | { t: "select"; id: string }
   | { t: "pos"; id: string; x: number; y: number }
+  | { t: "slot"; id: string; slot: SlotId }
+  | { t: "layout"; report: LayoutReport }
   | { t: "view"; view: TvView };
 
 /**

@@ -597,6 +597,41 @@
 .widgets[data-edit] .widget > * {
   pointer-events: none;
 }
+/* A widget shows once the TV has found it a clear spot on this screen. */
+.widget:not([data-ready]) {
+  opacity: 0;
+}
+/* Editor preview: the set spots, green where the picked widget fits clear of everything. */
+.slots {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.slotDot {
+  position: absolute;
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 50%;
+  border: 2px dashed rgb(255 255 255 / 0.5);
+  background: rgb(4 6 12 / 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    scale 0.2s,
+    opacity 0.2s;
+}
+.slotDot[data-free] {
+  border: 2px solid #4ade80;
+  box-shadow: 0 0 calc(var(--u) * 18) -2px #4ade80;
+}
+.slotDot[data-near] {
+  border-color: var(--gold);
+  box-shadow: 0 0 calc(var(--u) * 24) var(--gold);
+  scale: 1.45;
+}
 .root[data-framing] .scene,
 .root[data-framing] .title,
 .root[data-framing] .widgets,

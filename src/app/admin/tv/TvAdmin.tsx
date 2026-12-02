@@ -27,15 +27,15 @@ import { prepareLogo } from "./logo";
 import { saveTv, uploadLogo } from "./actions";
 import { Switch, input, swap, uid } from "./parts";
 import { Screens } from "./Screens";
-import { WidgetsEditor } from "./WidgetsEditor";
+import { Studio, type StudioMode } from "./Studio";
 import s from "./TvAdmin.module.css";
 
 const TABS = [
   ["screens", "Screens"],
+  ["studio", "Studio"],
   ["transitions", "Transitions"],
   ["ticker", "Ticker"],
   ["partners", "Partners ticker"],
-  ["widgets", "Widgets"],
   ["warnings", "Warning filter"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -477,6 +477,12 @@ function TextPartner({ onAdd }: { onAdd: (it: SponsorItem) => void }) {
 export function TvAdmin({ initial }: { initial: TvSettings }) {
   const [cfg, setCfg] = useState<TvSettings>(initial);
   const [tab, setTab] = useState<Tab>("screens");
+  const [studio, setStudio] = useState<{ scene: string; mode: StudioMode }>(
+    () => ({
+      scene: initial.scenes.find((x) => x.on)?.id ?? "radar",
+      mode: "widgets",
+    }),
+  );
   const [preview, setPreview] = useState<TransitionId | null>(null);
   const [state, action, pending] = useActionState(saveTv, null);
   // The warning archive keeps tornado, severe thunderstorm and flash flood warnings.
@@ -508,7 +514,27 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
         ))}
       </div>
 
-      {tab === "screens" && <Screens cfg={cfg} set={setCfg} />}
+      {tab === "screens" && (
+        <Screens
+          cfg={cfg}
+          set={setCfg}
+          openStudio={(scene, mode) => {
+            setStudio({ scene, mode });
+            setTab("studio");
+            scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      )}
+      {tab === "studio" && (
+        <Studio
+          cfg={cfg}
+          set={setCfg}
+          scene={studio.scene}
+          setScene={(scene) => setStudio((x) => ({ ...x, scene }))}
+          mode={studio.mode}
+          setMode={(mode) => setStudio((x) => ({ ...x, mode }))}
+        />
+      )}
 
       {tab === "transitions" && (
         <section className="panel grid gap-3 p-4">
@@ -658,7 +684,6 @@ export function TvAdmin({ initial }: { initial: TvSettings }) {
       )}
 
       {tab === "partners" && <Partners cfg={cfg} set={setCfg} />}
-      {tab === "widgets" && <WidgetsEditor cfg={cfg} set={setCfg} />}
 
       {tab === "warnings" && (
         <section className="panel grid gap-3 p-4">
