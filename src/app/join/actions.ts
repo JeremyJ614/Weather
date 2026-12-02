@@ -100,11 +100,17 @@ export async function savePlan(
     .select("status, stripe_customer, stripe_subscription")
     .eq("user_id", viewer.id)
     .maybeSingle();
-  // A second checkout would start a second subscription; changes go through billing.
-  if (had?.status === "active" && had.stripe_subscription)
+  // A second checkout would start a second subscription; changes go through billing. That
+  // includes a plan whose renewal failed: Stripe still holds it and retries the card.
+  if (had?.stripe_subscription && had.status === "active")
     return {
       error:
         "You already have a paid plan. Use Manage billing to change or cancel it first.",
+    };
+  if (had?.stripe_subscription && had.status === "awaiting_payment")
+    return {
+      error:
+        "Your plan's last payment didn't go through. Use Manage billing to update your card first; your plan turns back on once it's paid.",
     };
   const [billing, claims] = await Promise.all([getBilling(), getClaims()]);
   const q = quote(

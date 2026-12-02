@@ -13,6 +13,31 @@ type Event = {
   data: { object: Record<string, unknown> };
 };
 
+/** Tells a member their plan's payment didn't go through, in the app and on their phone. */
+async function unpaid(
+  db: ReturnType<typeof supabaseAdmin>,
+  user: string,
+  ref: string,
+) {
+  if (!/^[0-9a-f-]{36}$/.test(user)) return;
+  const title = "Your payment didn't go through";
+  const body =
+    "Your plan is paused until it's paid. Open Plans & Pricing → Manage billing to update your card.";
+  await db
+    .from("notifications")
+    .insert({ user_id: user, level: "warning", title, body });
+  await send([
+    {
+      user_id: user,
+      topic: "news",
+      key: `unpaid-${ref}`,
+      title,
+      body,
+      url: "/join",
+    },
+  ]).catch(() => null);
+}
+
 /**
  * Stripe → our plans. Checkout completing makes the member's plan active; subscription
  * changes and cancellations follow it; every paid invoice sends our receipt. Only signed
@@ -119,6 +144,18 @@ export async function POST(req: Request) {
       .from("subscriptions")
       .update({ status, updated_at: now })
       .eq("stripe_subscription", String(o.id));
+    // A renewal that didn't go through: tell the member how to fix it (Fix list #44, 3rd round).
+    const prev = (
+      (ev.data as { previous_attributes?: { status?: string } })
+        .previous_attributes ?? {}
+    ).status;
+    if (
+      o.status === "past_due" &&
+      prev &&
+      prev !== "past_due" &&
+      meta.kind !== "donation"
+    )
+      await unpaid(db, String(meta.user_id ?? ""), String(o.id));
   } else if (ev.type === "invoice.paid") {
     const sub =
       (

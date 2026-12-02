@@ -93,34 +93,34 @@ const TIPS: Step["tips"] = [
 /** What changed lately: in the tour, and on its own for members who toured before. */
 const NEW: Step["tips"] = [
   {
-    icon: "Menu",
-    title: "Five new menus",
-    text: "Liquid Metal, Kinetic Type and Jelly Drawer for the main menu; Switcher and Keycaps for the Quick Menu. Hive now sits centred and Ribbon Fold opens cleanly. Live Bento and Card Fan are gone.",
+    icon: "Tv",
+    title: "Weather Center TV",
+    text: "A live weather channel on the Homepage and full screen at /tv: radar, outlooks, warnings, globes and the SSWXCon score, with its own tickers. Share picks the shape for where it's going (Facebook feed, Stories, square or websites), so nothing gets cut off.",
   },
   {
-    icon: "MapPin",
-    title: "Deer and fishing outlooks",
-    text: "Deer Activity and Fishing Bite are outlooks for the whole lower 48, Days 1 to 3, drawn like SPC's: Fair to Peak areas from the GFS model, with the best spots for dawn or dusk each day.",
+    icon: "History",
+    title: "Tap into history",
+    text: "On Severe Weather History, tap any tornado track or warning to see where and when it was. Multi Select compares as many as you like, and Share can add the details under the map.",
   },
   {
-    icon: "Sparkles",
-    title: "Four new Randoms",
-    text: "In Extras: Ink Flow, Murmuration, Falling Sand and Galaxy Forge. Touch them and they answer.",
+    icon: "Globe",
+    title: "Jet Stream Globe",
+    text: "Radar & Model Runs opens on a 3D globe of the jet stream and the winds below it, and every model run shares as a sharp picture.",
   },
   {
-    icon: "Zap",
-    title: "Always up to date",
-    text: "Pages and data always load live, and the app moves onto each new version by itself. With no signal at all, pages you've opened before show from your last visit and update themselves when you reconnect. Warnings and alerts are always live.",
+    icon: "Radar",
+    title: "StormScope loops",
+    text: "Pick a radar and a time, draw the area, and play 1 to 24 real scans in 3D.",
   },
   {
-    icon: "Rocket",
-    title: "Smoother and lighter",
-    text: "Your Quick Menu pages load ahead of time on Wi-Fi, satellite loops play from the graphics chip, archive radar decodes in the background, and long lists scroll lighter.",
+    icon: "Waves",
+    title: "River Outlook search",
+    text: "Find any river or town on Flooding Outlook and see its gauges, crests and flood stages. Hazards & Droughts adds live power outages by county.",
   },
   {
-    icon: "Megaphone",
-    title: "Share a story",
-    text: "On This Day, library articles and news have a Share button, and links you send show a preview card with the page's picture.",
+    icon: "Camera",
+    title: "Sharper shares",
+    text: "Every Share button now makes a full resolution picture, and maps can include what you picked.",
   },
 ];
 

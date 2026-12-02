@@ -58,14 +58,21 @@ export default async function Join({
       await supabaseServer()
     )
       .from("subscriptions")
-      .select("tier, cycle, pages, addons, status, stripe_customer")
+      .select(
+        "tier, cycle, pages, addons, status, stripe_customer, stripe_subscription",
+      )
       .eq("user_id", viewer.id)
       .maybeSingle();
     if (data) {
-      // Stripe's customer id stays on the server.
-      const { stripe_customer, ...plan } = data;
-      current = plan;
-      billingOpen = stripeOn() && plan.status === "active" && !!stripe_customer;
+      // Stripe's ids stay on the server.
+      const { stripe_customer, stripe_subscription, ...plan } = data;
+      // A renewal that didn't go through leaves the plan waiting for payment: the member
+      // still needs billing, to update the card (Fix list #44, 3rd round).
+      const unpaid =
+        plan.status === "awaiting_payment" && !!stripe_subscription;
+      current = { ...plan, unpaid };
+      billingOpen =
+        stripeOn() && !!stripe_customer && (plan.status === "active" || unpaid);
     }
   }
   const lockedPage = SELLABLE.find((p) => p.slug === lockedSlug);
