@@ -1,0 +1,61 @@
+name: Ship to production
+
+# Every push to an agent branch (ccr-*, claude/*) is merged into main right away.
+# Vercel deploys main to production, so the owner never has to merge a pull request.
+# The repository's default branch is then brought level with main, so scheduled
+# workflows (data.yml, jobs.yml, stormscope.yml) always run the newest version.
+on:
+  push:
+    branches: ["ccr-**", "claude/**"]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to ship (defaults to the one this runs on)
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ship-to-production
+  cancel-in-progress: false
+
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Merge the branch into main
+        env:
+          BRANCH: ${{ inputs.branch || github.ref_name }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          if [ "$BRANCH" = "$DEFAULT" ]; then echo "The default branch is synced from main, not shipped."; exit 0; fi
+          git fetch origin "$BRANCH"
+          if git merge-base --is-ancestor "origin/$BRANCH" HEAD; then
+            echo "main already has $BRANCH"
+          else
+            git merge --no-edit "origin/$BRANCH" -m "Ship $BRANCH to production"
+            for i in 1 2 3 4; do
+              git push origin HEAD:main && break
+              sleep $((i * 5)); git fetch origin main; git merge --no-edit origin/main
+            done
+          fi
+      - name: Bring the default branch level with main
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [ "$DEFAULT" = "main" ] && exit 0
+          git fetch origin main "$DEFAULT"
+          if [ "$(git rev-parse "origin/$DEFAULT^{tree}")" = "$(git rev-parse "origin/main^{tree}")" ]; then exit 0; fi
+          git checkout -B sync origin/main
+          # Keep main's files exactly; record the default branch as a parent so the push fast-forwards.
+          git merge -s ours --no-edit "origin/$DEFAULT" -m "Sync $DEFAULT with main"
+          git push origin "sync:$DEFAULT"

@@ -3,6 +3,7 @@ export const WIDGETS = [
   { id: "now", title: "Right now" },
   { id: "hourly", title: "Next 24 hours" },
   { id: "week", title: "7-day" },
+  { id: "plume", title: "Forecast confidence" },
   { id: "spc", title: "SPC severe risk" },
   { id: "uv", title: "UV index" },
   { id: "sun", title: "Sunrise & sunset" },
@@ -29,8 +30,17 @@ export function cleanLayout(v: unknown): Layout {
       ? a.filter((x): x is WidgetId => ids.includes(x as WidgetId))
       : [];
   const order = [...new Set(known(o.order))];
+  // A widget added since the layout was saved goes in after the one before it in the default order.
+  for (const id of ids) {
+    if (order.includes(id)) continue;
+    const before = ids
+      .slice(0, ids.indexOf(id))
+      .reverse()
+      .find((x) => order.includes(x));
+    order.splice(before ? order.indexOf(before) + 1 : order.length, 0, id);
+  }
   return {
-    order: [...order, ...ids.filter((i) => !order.includes(i))],
+    order,
     hidden: [...new Set(known(o.hidden))],
   };
 }

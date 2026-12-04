@@ -1,0 +1,163 @@
+.score {
+  position: absolute;
+  top: calc(var(--u) * 200);
+  right: calc(var(--u) * 30);
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  padding: calc(var(--u) * 12) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 18);
+  border: 2px solid var(--c);
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
+  box-shadow: 0 0 calc(var(--u) * 26) -6px var(--c);
+}
+.score small {
+  font: 700 calc(var(--u) * 13) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+}
+.score b {
+  font: 400 calc(var(--u) * 52) / 1 var(--ff-russo, sans-serif);
+  color: var(--c);
+  text-shadow: 0 0 calc(var(--u) * 18) var(--c);
+}
+.score span {
+  font: 800 calc(var(--u) * 18) / 1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--c);
+}
+.lower {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  bottom: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: calc(var(--u) * 18);
+  padding: calc(var(--u) * 18) calc(var(--u) * 26) calc(var(--u) * 20);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--gold) 6%, transparent),
+      transparent 30%
+    ),
+    var(--ink);
+  border-top: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+}
+@container tv (aspect-ratio < 1) {
+  .lower {
+    grid-auto-flow: row;
+    grid-auto-rows: 1fr;
+  }
+}
+.target {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: calc(var(--u) * 12);
+  min-height: 0;
+  animation: up 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+.head i {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 40);
+  border-radius: 50%;
+  border: calc(var(--u) * 3) solid var(--c);
+  font: 400 calc(var(--u) * 22) / 1 var(--ff-russo, sans-serif);
+  font-style: normal;
+  color: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 16) -2px var(--c);
+}
+.head b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 calc(var(--u) * 34) / 1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+}
+.head span {
+  font: 700 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
+  color: var(--c);
+}
+.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 12);
+  min-height: 0;
+}
+.box {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c) 12%, #070a14),
+    color-mix(in srgb, var(--ink) 90%, transparent)
+  );
+  overflow: hidden;
+}
+.box small {
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.box b {
+  font: 800 calc(var(--u) * 30) / 1.05 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+}
+.box span {
+  font-size: calc(var(--u) * 18);
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
+}
+.meter {
+  height: calc(var(--u) * 12);
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    #22c55e,
+    #facc15 40%,
+    #f97316 65%,
+    #ef4444
+  );
+  opacity: 0.95;
+  overflow: hidden;
+  position: relative;
+}
+/* The part above the odds is shaded from the right. */
+.meter i {
+  position: absolute;
+  inset: 0;
+  transform-origin: right;
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+}
+.quiet {
+  align-self: center;
+  justify-self: center;
+  max-width: 80%;
+  text-align: center;
+  font: 800 calc(var(--u) * 34) / 1.2 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 80%, transparent);
+}
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 40));
+  }
+}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { FlaskConical } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
@@ -7,11 +7,12 @@ import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
 import { ExtrasView } from "./ExtrasView";
 
-export const metadata: Metadata = pageMeta(
-  "/extras",
-  "Extras",
-  "Experimental weather engines built on live NOAA data, and a few visual toys for when the sky is quiet.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/extras",
+    "Extras",
+    "Experimental weather engines built on live NOAA data, and a few visual toys for when the sky is quiet.",
+  );
 
 export default async function Extras() {
   const [{ disabled, extras, confidence }, colors] = await Promise.all([

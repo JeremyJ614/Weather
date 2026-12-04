@@ -7,7 +7,7 @@ import { cleanForms } from "@/lib/help/forms";
 export type SaveState = { error?: string; saved?: boolean };
 
 export async function saveContactForms(json: string): Promise<SaveState> {
-  const { supabase } = await requireAdmin("contact-forms");
+  const { supabase } = await requireAdmin("inbox");
   let raw: unknown;
   try {
     raw = JSON.parse(json);

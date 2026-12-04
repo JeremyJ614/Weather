@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { History } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
@@ -8,11 +8,12 @@ import { getSiteDefaults } from "@/lib/settings";
 import { tornadoHome } from "@/lib/tornado/home";
 import { HistoryView } from "./HistoryView";
 
-export const metadata: Metadata = pageMeta(
-  "/severe-weather-history",
-  "Severe Weather History",
-  "Every surveyed tornado track and every severe warning, by day, month or year, on one fast map, and the Tornado Database: every tornado in every US county since 1950.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/severe-weather-history",
+    "Severe Weather History",
+    "Every surveyed tornado track and every severe warning, by day, month or year, on one fast map, and the Tornado Database: every tornado in every US county since 1950.",
+  );
 
 export default async function SevereWeatherHistory() {
   const [{ disabled }, colors, db] = await Promise.all([

@@ -1,5 +1,6 @@
 import "server-only";
-import { gemini, parseJson } from "@/lib/ai/gemini";
+import { parseJson } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { checkWord, WORDS, type WordPick } from "./words";
 
@@ -16,7 +17,9 @@ async function fromGemini(used: Set<string>): Promise<WordPick | null> {
   const prompt = `Pick today's word for Weatherdle, a daily word-guessing game for weather fans (like Wordle, but the word can be any length). Choose ONE real word about weather, severe weather, storms, clouds, forecasting, the atmosphere or climate, between 4 and 12 letters, written as one word with no spaces or hyphens (for example TORNADO, MESOCYCLONE, HABOOB, GRAUPEL). Vary it: sometimes easy, sometimes a word a storm chaser would know. Do not use any of these recent words: ${recent || "none"}.
 Also write a one-sentence hint, under 120 characters, that helps without naming the word or any form of it.
 Answer with JSON only: {"word": string, "hint": string}`;
-  return gemini({
+  return ask({
+    feature: "weatherdle",
+    task: "fast",
     key,
     prompt,
     temperature: 1,

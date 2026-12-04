@@ -31,6 +31,49 @@ permissions:
   id-token: write
 
 jobs:
+  # GitHub never registered the schedules of the workflows added after the auto-ship setup
+  # (their files reached the default branch through the ship bot's token), so this registered
+  # schedule starts them when they have work: queued StormScope scans or a tornado warning,
+  # queued page captures, and the Jet Stream winds once they are over six hours old.
+  kick:
+    if: ${{ github.event_name == 'schedule' && vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+      id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/stormscope
+            scripts/capture
+            scripts/share
+      - name: StormScope
+        id: scope
+        run: python3 scripts/stormscope/live.py --check || echo "go=0" >> "$GITHUB_OUTPUT"
+      - if: steps.scope.outputs.go == '1'
+        run: gh api -X POST "repos/${{ github.repository }}/dispatches" -f event_type=stormscope
+      - name: Page capture
+        id: cap
+        run: node scripts/capture/run.mjs check || echo "n=0" >> "$GITHUB_OUTPUT"
+      - if: steps.cap.outputs.n != '0' && steps.cap.outputs.n != ''
+        run: gh api -X POST "repos/${{ github.repository }}/dispatches" -f event_type=capture
+      - name: High-quality shares
+        id: hq
+        run: python3 scripts/share/hq.py check || echo "n=0" >> "$GITHUB_OUTPUT"
+      - if: steps.hq.outputs.n != '0' && steps.hq.outputs.n != ''
+        run: gh api -X POST "repos/${{ github.repository }}/dispatches" -f event_type=hq-share
+      - name: Jet Stream winds
+        run: |
+          built=$(curl -s https://raw.githubusercontent.com/${{ github.repository }}/data/latest.json | python3 -c "import json,sys;print(json.load(sys.stdin).get('globe',{}).get('built',''))" || true)
+          age=$(python3 -c "import sys,datetime as d;b=sys.argv[1];print(int((d.datetime.now(d.UTC)-d.datetime.strptime(b,'%Y-%m-%dT%H:%MZ').replace(tzinfo=d.UTC)).total_seconds()//3600) if b else 99)" "$built")
+          echo "winds built $built ($age h ago)"
+          if [ "$age" -ge 6 ]; then gh workflow run winds.yml --ref main; fi
+
   run:
     # On by default; set the repository variable JOBS_OFF to 1 to pause.
     if: ${{ vars.JOBS_OFF != '1' }}

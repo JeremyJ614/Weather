@@ -14,17 +14,21 @@ export function GlobesForm({ slots }: { slots: Record<string, GlobeChoice> }) {
       {GLOBE_SLOTS.map((s) => (
         <section key={s.id} className="panel grid gap-2 p-4">
           <h2 className="font-semibold text-accent">{s.label}</h2>
-          <select
-            name={`g:${s.id}`}
-            defaultValue={slots[s.id].globe}
-            className={sel}
-          >
-            {Object.entries(GLOBE_NAMES).map(([id, n]) => (
-              <option key={id} value={id}>
-                {n}
-              </option>
-            ))}
-          </select>
+          {s.only ? (
+            <p className="text-xs text-muted">{GLOBE_NAMES[s.only]}</p>
+          ) : (
+            <select
+              name={`g:${s.id}`}
+              defaultValue={slots[s.id].globe}
+              className={sel}
+            >
+              {Object.entries(GLOBE_NAMES).map(([id, n]) => (
+                <option key={id} value={id}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             name={`l:${s.id}`}
             defaultValue={slots[s.id].look}

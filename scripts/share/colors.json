@@ -1,0 +1,143 @@
+{
+ "spc-cat": [
+  {
+   "key": "spc:cat:0",
+   "label": "General Thunder",
+   "def": "#3a4a52"
+  },
+  {
+   "key": "spc:cat:1",
+   "label": "Level 1 · Low",
+   "def": "#83EBF2"
+  },
+  {
+   "key": "spc:cat:2",
+   "label": "Level 2",
+   "def": "#6395EE"
+  },
+  {
+   "key": "spc:cat:3",
+   "label": "Level 3",
+   "def": "#191970"
+  },
+  {
+   "key": "spc:cat:4",
+   "label": "Level 4",
+   "def": "#560591"
+  },
+  {
+   "key": "spc:cat:5",
+   "label": "Level 5 · Extreme",
+   "def": "#CCCCFF"
+  }
+ ],
+ "sevenday-rain": [
+  {
+   "key": "seven:rain:0",
+   "label": "Rain 0.01″",
+   "def": "#0b3d5c"
+  },
+  {
+   "key": "seven:rain:1",
+   "label": "Rain 0.5″",
+   "def": "#0f7ea3"
+  },
+  {
+   "key": "seven:rain:2",
+   "label": "Rain 1″",
+   "def": "#19b3b0"
+  },
+  {
+   "key": "seven:rain:3",
+   "label": "Rain 2″",
+   "def": "#3ccf74"
+  },
+  {
+   "key": "seven:rain:4",
+   "label": "Rain 4″",
+   "def": "#e9dc4c"
+  },
+  {
+   "key": "seven:rain:5",
+   "label": "Rain 8″",
+   "def": "#f7953a"
+  },
+  {
+   "key": "seven:rain:6",
+   "label": "Rain 12″",
+   "def": "#ef4a4f"
+  },
+  {
+   "key": "seven:rain:7",
+   "label": "Rain 16″",
+   "def": "#de46b8"
+  },
+  {
+   "key": "seven:rain:8",
+   "label": "Rain 24″",
+   "def": "#f6c2ff"
+  },
+  {
+   "key": "seven:report:flood",
+   "label": "Flood reports",
+   "def": "#58e1ff"
+  },
+  {
+   "key": "seven:max",
+   "label": "Biggest total ring",
+   "def": "#ffe08a"
+  }
+ ],
+ "sevenday-snow": [
+  {
+   "key": "seven:snow:0",
+   "label": "Snow 0.1″",
+   "def": "#22416f"
+  },
+  {
+   "key": "seven:snow:1",
+   "label": "Snow 1″",
+   "def": "#2f78cf"
+  },
+  {
+   "key": "seven:snow:2",
+   "label": "Snow 3″",
+   "def": "#57abf7"
+  },
+  {
+   "key": "seven:snow:3",
+   "label": "Snow 6″",
+   "def": "#8b85f2"
+  },
+  {
+   "key": "seven:snow:4",
+   "label": "Snow 12″",
+   "def": "#b65ce6"
+  },
+  {
+   "key": "seven:snow:5",
+   "label": "Snow 18″",
+   "def": "#e04fb5"
+  },
+  {
+   "key": "seven:snow:6",
+   "label": "Snow 24″",
+   "def": "#ff7fa9"
+  },
+  {
+   "key": "seven:snow:7",
+   "label": "Snow 36″",
+   "def": "#ffd3ec"
+  },
+  {
+   "key": "seven:snow:8",
+   "label": "Snow 48″",
+   "def": "#ffffff"
+  },
+  {
+   "key": "seven:report:snow",
+   "label": "Snow reports",
+   "def": "#f4f8ff"
+  }
+ ]
+}

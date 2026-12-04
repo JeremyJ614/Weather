@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useEffect, useState } from "react";
 import {
   CloudHail,
@@ -14,6 +16,7 @@ import { usePlaces } from "@/features/location/usePlaces";
 import { Picker } from "@/features/maps/Section";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
 import type { Hazard } from "@/lib/colors/spc";
+
 import s from "./Spc.module.css";
 
 export type Step = {

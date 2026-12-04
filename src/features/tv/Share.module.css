@@ -1,0 +1,161 @@
+.back {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: end center;
+  padding: 16px;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+}
+@media (min-width: 640px) {
+  .back {
+    place-items: center;
+  }
+}
+.sheet {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 520px);
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  background: #090c16;
+  color: var(--tv-text);
+  font:
+    500 14px/1.4 var(--ff-dmsans, system-ui),
+    sans-serif;
+  box-shadow: 0 30px 80px -20px #000;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+}
+.top button {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid rgb(255 255 255 / 0.15);
+}
+.sheet section {
+  display: grid;
+  gap: 8px;
+}
+.sheet h4 {
+  font: 700 12px/1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.row code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ink);
+  border: 1px solid rgb(255 255 255 / 0.1);
+}
+.sheet button,
+.sheet a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  color: var(--tv-text);
+  font-weight: 700;
+}
+.sheet button[aria-pressed="true"] {
+  color: var(--gold);
+  box-shadow: 0 0 14px -4px var(--gold);
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sheet textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ink);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  color: #c9c3b4;
+  font: 12px/1.4 var(--ff-jetbrains, monospace);
+  resize: none;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.note {
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--tv-text) 65%, transparent);
+}
+/* Where the TV is going: one card per shape, the shape drawn to scale. */
+.fits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.sheet .fits button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  min-height: 108px;
+  padding: 10px 6px;
+  border-color: rgb(255 255 255 / 0.12);
+  background: var(--ink);
+  text-align: center;
+}
+.sheet .fits button[aria-checked="true"] {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 1px var(--gold),
+    0 0 18px -6px var(--gold);
+}
+.fits b {
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.fits small {
+  font: 600 11px/1 var(--ff-jetbrains, monospace);
+  color: color-mix(in srgb, var(--tv-text) 60%, transparent);
+}
+.shape {
+  display: block;
+  height: 40px;
+  aspect-ratio: var(--ar);
+  max-width: 64px;
+  margin-bottom: 4px;
+  border: 2px solid color-mix(in srgb, var(--tv-text) 55%, transparent);
+  border-radius: 4px;
+}
+.shape[data-any] {
+  width: 44px;
+  border-style: dashed;
+}
+[aria-checked="true"] .shape {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 12px -4px var(--gold);
+}
+.sheet > *,
+.sheet section > * {
+  min-width: 0;
+}

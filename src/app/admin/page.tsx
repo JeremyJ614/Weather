@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ADMIN_GROUPS, ADMIN_SECTIONS } from "@/lib/admin/sections";
+import { arrange, cleanAdminLayout } from "@/lib/admin/layout";
 import { AdminIndex } from "./AdminIndex";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 
@@ -16,9 +17,24 @@ export default async function Admin() {
     isFounder ? true : !s.founderOnly && allowed.has(s.perm ?? s.id),
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [
+    {
+      data: { user },
+    },
+    { data: layoutRow },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "admin_layout")
+      .maybeSingle(),
+  ]);
+  const groups = arrange(
+    cleanAdminLayout(layoutRow?.value),
+    ADMIN_GROUPS,
+    visible,
+  );
   return (
     <main className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-6 px-4 pt-6 pb-24">
       <div>
@@ -29,8 +45,8 @@ export default async function Admin() {
         </p>
       </div>
       <AdminIndex
-        groups={ADMIN_GROUPS}
-        sections={visible}
+        groups={groups}
+        canArrange={isFounder}
         shortcuts={
           isFounder ? user?.user_metadata?.admin_shortcuts === true : null
         }

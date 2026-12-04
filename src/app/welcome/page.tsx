@@ -1,17 +1,15 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
 import { InteractiveForm } from "./InteractiveForm";
 import { getSignupForm } from "@/lib/auth/signup-form";
 
-export const metadata: Metadata = pageMeta(
-  "/welcome",
-  "Welcome",
-  "Welcome to StormSync Weather.",
-  { noindex: true },
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta("/welcome", "Welcome", "Welcome to StormSync Weather.", {
+    noindex: true,
+  });
 
 /** First sign-in: the signup form. Anyone who already has a profile goes on. */
 export default async function Welcome({

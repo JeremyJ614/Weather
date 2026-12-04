@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { CircleHelp } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { getFaq } from "@/lib/help/faq";
@@ -8,11 +8,12 @@ import { InstallGuide } from "@/features/help/InstallGuide";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPage } from "@/lib/seo/schema";
 
-export const metadata: Metadata = pageMeta(
-  "/faq",
-  "FAQ",
-  "Plans, alerts, your account, the data and how the app works.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/faq",
+    "FAQ",
+    "Plans, alerts, your account, the data and how the app works.",
+  );
 
 /** Frequently asked questions, written and arranged by the owner in admin → FAQ. */
 export default async function Faq({

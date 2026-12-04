@@ -14,6 +14,7 @@ import {
   SkipBack,
   SkipForward,
   X,
+  Sparkles,
 } from "lucide-react";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { INTENSITY, mph } from "@/lib/tropical/style";
@@ -33,7 +34,7 @@ import {
   tierIndex,
   type Tracks,
 } from "./data";
-import type { Label, Mode, Palette, TrackGlobe } from "./globe";
+import type { Base, Label, Mode, Palette, TrackGlobe } from "./globe";
 import type { Clip } from "./share";
 import s from "./History.module.css";
 
@@ -48,6 +49,14 @@ const SHARE_SPEEDS: [number, string][] = [
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
 });
+
+const LOOK_KEY = "sswx-history-look";
+const BASES: { id: Base; label: string }[] = [
+  { id: "relief", label: "Relief" },
+  { id: "dots", label: "Dots" },
+  { id: "map", label: "Map" },
+  { id: "merge", label: "Dots + map" },
+];
 
 const OCEANS = [
   { id: "all", label: "All oceans", b: [] as number[] },
@@ -174,6 +183,18 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
   const [speed, setSpeed] = useState(1);
   const [spin, setSpin] = useState(true);
   const [places, setPlaces] = useState(false);
+  /** The Earth's look and the stars (kept on this device). */
+  const [look, setLook] = useState<{ base: Base; stars: boolean }>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem(LOOK_KEY) ?? "{}");
+      return {
+        base: BASES.some((b) => b.id === v.base) ? v.base : "relief",
+        stars: v.stars === true,
+      };
+    } catch {
+      return { base: "relief", stars: false };
+    }
+  });
   const [placesErr, setPlacesErr] = useState(false);
   /** Storm View: the storms it plays (in order) and which one is on. */
   const [sv, setSv] = useState<{ list: number[]; at: number } | null>(null);
@@ -264,6 +285,15 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
   useEffect(() => {
     globe.current?.setKept(kept);
   }, [kept, ready]);
+  useEffect(() => {
+    globe.current?.setBase(look.base);
+    globe.current?.setStars(look.stars);
+    try {
+      localStorage.setItem(LOOK_KEY, JSON.stringify(look));
+    } catch {
+      /* private window */
+    }
+  }, [look, ready]);
   useEffect(() => {
     globe.current?.setMode(mode);
   }, [mode, ready]);
@@ -840,8 +870,8 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           }
           hints={{
             image: "This view",
-            gif: `Smooth · ${6 * slow} s · 20 fps · 1080p`,
-            video: `MP4 · ${8 * slow} s · 30 fps · 1080p`,
+            gif: `Smooth · ${6 * slow} s · 20 fps · 2160 × 2700`,
+            video: `MP4 · ${8 * slow} s · 30 fps · 2160 × 2700`,
           }}
           controls={
             <div
@@ -1050,6 +1080,25 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
               {o.label}
             </button>
           ))}
+        </div>
+        <div className={s.chips} role="group" aria-label="Globe look">
+          {BASES.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              aria-pressed={look.base === b.id}
+              onClick={() => setLook({ ...look, base: b.id })}
+            >
+              {b.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            aria-pressed={look.stars}
+            onClick={() => setLook({ ...look, stars: !look.stars })}
+          >
+            <Sparkles aria-hidden /> Stars
+          </button>
         </div>
         <div className={s.chips} role="group" aria-label="Colors">
           <button

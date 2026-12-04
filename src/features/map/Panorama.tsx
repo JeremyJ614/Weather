@@ -163,7 +163,6 @@ export function Panorama() {
             label="StormSync Panorama: live radar and SPC Day 1 in 3D"
             className="h-[26rem]"
             style="vip-gold"
-            picker={false}
             page="home"
             onReady={onReady}
           />

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import Link from "next/link";
 import { Bell } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
@@ -7,12 +7,13 @@ import { getViewer } from "@/lib/auth/viewer";
 import { supabaseServer } from "@/lib/supabase/server";
 import { NotifyView, type NotifyData } from "./NotifyView";
 
-export const metadata: Metadata = pageMeta(
-  "/notifications",
-  "Notifications",
-  "Choose every alert you want, where it's for, and when it may buzz.",
-  { noindex: true },
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/notifications",
+    "Notifications",
+    "Choose every alert you want, where it's for, and when it may buzz.",
+    { noindex: true },
+  );
 export const dynamic = "force-dynamic";
 
 /** Notifications: every alert type as a switch, quiet hours, devices, and recent alerts. */

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Droplets } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
@@ -8,11 +8,12 @@ import { getSiteDefaults } from "@/lib/settings";
 import { elevated, forecastFloods } from "@/lib/rivers/data";
 import { RiversView } from "./RiversView";
 
-export const metadata: Metadata = pageMeta(
-  "/river-flood-gauges",
-  "River & Flood Gauges",
-  "The five worst rivers in the country right now, the ones forecast to flood, and the gauges nearest you.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/river-flood-gauges",
+    "River & Flood Gauges",
+    "The five worst rivers in the country right now, the ones forecast to flood, and the gauges nearest you.",
+  );
 export const revalidate = 600;
 
 export default async function RiverFloodGauges() {

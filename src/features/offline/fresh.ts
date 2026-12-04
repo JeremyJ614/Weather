@@ -1,7 +1,7 @@
 /**
  * Always fresh (Fix list 2026-10-30 #1). Two jobs, both silent:
- * - When a new version of the app ships, the page reloads itself onto it: at once, or as soon
- *   as the person stops typing. The build stamp is baked in at build time and compared with
+ * - When a new version of the app ships, the page reloads itself onto it once nobody is using
+ *   it (90 seconds untouched, or back after five minutes away), never mid-tap or mid-typing. The build stamp is baked in at build time and compared with
  *   /version.json (a static file, so checking costs no server time).
  * - When the network was gone and the service worker showed the last visit's copy, a quiet
  *   label says so, and the page reloads itself the moment the connection is back.
@@ -30,12 +30,23 @@ const typing = () => {
   );
 };
 
+/** A new version waits while someone is using the page: no reload mid-pick or mid-zoom. */
+const IDLE_MS = 90_000;
+const AWAY_MS = 5 * 60_000;
+
 export function watchFresh(sw: ServiceWorkerContainer) {
   let reloading = false;
   let waiting = false;
+  let used = Date.now();
+  let hiddenAt = 0;
+  for (const ev of ["pointerdown", "keydown", "wheel", "touchstart", "scroll"])
+    addEventListener(ev, () => (used = Date.now()), {
+      passive: true,
+      capture: true,
+    });
   const reload = async () => {
     if (reloading) return;
-    if (typing()) {
+    if (typing() || Date.now() - used < IDLE_MS) {
       waiting = true;
       return;
     }
@@ -48,6 +59,15 @@ export function watchFresh(sw: ServiceWorkerContainer) {
     location.reload();
   };
   addEventListener("focusout", () => waiting && setTimeout(reload, 300));
+  // Waiting for a quiet moment: a minute and a half untouched, or back after five minutes away.
+  setInterval(() => waiting && reload(), 15_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hiddenAt = Date.now();
+    else if (waiting && hiddenAt && Date.now() - hiddenAt > AWAY_MS) {
+      used = 0;
+      void reload();
+    }
+  });
 
   const check = async () => {
     if (!BUILD || BUILD === "dev" || !navigator.onLine) return;

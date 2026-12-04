@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { Satellite } from "lucide-react";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { PageHero } from "@/components/ui/PageHero";
 import { StudioView } from "./StudioView";
 
-export const metadata: Metadata = pageMeta(
-  "/satellite-studio",
-  "Satellite Studio",
-  "Live GOES-19 satellite in six views with a two-hour loop, radar, SPC risk and warnings on top, and every satellite band explained.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/satellite-studio",
+    "Satellite Studio",
+    "Live GOES-19 satellite in six views with a two-hour loop, radar, SPC risk and warnings on top, and every satellite band explained.",
+  );
 
 export default function SatelliteStudio() {
   return (

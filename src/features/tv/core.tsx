@@ -1,0 +1,364 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useState,
+  type ComponentType,
+} from "react";
+import type { MapCtl } from "@/features/map/WeatherMap";
+import type { MapProvider } from "@/features/map/provider";
+import type { TvSettings, TvView } from "@/lib/tv/settings";
+
+/** The calls the TV makes on the shared map (both map libraries have them). */
+export type TvMap = {
+  addSource: (id: string, s: object) => void;
+  removeSource: (id: string) => void;
+  getSource: (id: string) => unknown;
+  addLayer: (l: object, before?: string) => void;
+  removeLayer: (id: string) => void;
+  getLayer: (id: string) => unknown;
+  setPaintProperty: (id: string, k: string, v: unknown) => void;
+  setLayoutProperty: (id: string, k: string, v: unknown) => void;
+  setFilter: (id: string, f: unknown) => void;
+  jumpTo: (o: object) => void;
+  easeTo: (o: object) => void;
+  flyTo: (o: object) => void;
+  stop: () => void;
+  resize: () => void;
+  getCenter: () => { lng: number; lat: number };
+  getZoom: () => number;
+  getPitch: () => number;
+  getBearing: () => number;
+  addImage: (id: string, img: unknown, o?: object) => void;
+  hasImage: (id: string) => boolean;
+  removeImage: (id: string) => void;
+  on: (t: string, f: (...a: unknown[]) => void) => void;
+  off: (t: string, f: (...a: unknown[]) => void) => void;
+  getCanvas: () => HTMLCanvasElement;
+  setProjection: (p: unknown) => void;
+  cameraForBounds: (
+    b: [[number, number], [number, number]],
+    o?: object,
+  ) => { center: unknown; zoom: number } | undefined;
+};
+
+/** The lower 48, west to east and south to north. */
+export const CONUS: [number, number, number, number] = [
+  -124.8, 24.4, -66.9, 49.4,
+];
+
+export type Tier = "high" | "mid" | "low";
+export type Cam = {
+  center: [number, number];
+  zoom: number;
+  pitch?: number;
+  bearing?: number;
+};
+
+export type SceneTitle = { kick: string; title: string; sub?: string };
+
+export type SceneCtx = {
+  id: string;
+  map: TvMap | null;
+  ctl: MapCtl | null;
+  provider: MapProvider | null;
+  /** The shared map has loaded. */
+  ready: boolean;
+  secs: number;
+  opt: Record<string, string | number | boolean>;
+  portrait: boolean;
+  tier: Tier;
+  calm: boolean;
+  settings: TvSettings;
+  /** The owner's start view for this screen's map (Admin → Weather Center TV → Screens). */
+  view?: TvView;
+  /** Admin preview: the map takes touches and the camera holds still. */
+  editing?: boolean;
+  /** Call once the scene has drawn (the transition waits for it, up to 1.5 s). */
+  done: () => void;
+  /** Change the lower third (counts, names). */
+  title: (t: Partial<SceneTitle>) => void;
+};
+
+export const SceneContext = createContext<SceneCtx | null>(null);
+export const useScene = () => useContext(SceneContext)!;
+
+export type SceneDef = {
+  id: string;
+  group: string;
+  /** Admin name. */
+  name: string;
+  kick: string;
+  title: string;
+  sub?: string;
+  secs: number;
+  /** Where the shared map sits ("none" hides it). */
+  map: "full" | "top" | "bottom" | "none";
+  /** Off on low-tier devices (3D, globes). */
+  heavy?: boolean;
+  /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */
+  off?: boolean;
+  /** Built-in options this screen reads (the admin can override them). */
+  opt?: Record<string, string | number | boolean>;
+  /** Scene options the admin can set (shown in Admin → Weather Center TV). */
+  opts?: {
+    key: string;
+    label: string;
+    /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run). */
+    type: "select" | "text" | "number" | "field" | "run";
+    choices?: [string, string][];
+    model?: string;
+    def: string | number;
+  }[];
+  load: () => Promise<{ default: ComponentType }>;
+};
+
+/* ---------- Feeds: one shared cache, refreshed only while something on screen reads it. */
+type Entry = { t: number; data: unknown; p?: Promise<unknown> };
+const cache = new Map<string, Entry>();
+
+export async function feed<T>(url: string, maxAge = 120_000): Promise<T> {
+  const e = cache.get(url);
+  if (e && Date.now() - e.t < maxAge && e.data !== undefined)
+    return e.data as T;
+  if (e?.p) return e.p as Promise<T>;
+  const p = fetch(url)
+    .then((r) =>
+      r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+    )
+    .then((d) => {
+      cache.set(url, { t: Date.now(), data: d });
+      return d;
+    })
+    .catch((err) => {
+      const old = cache.get(url);
+      cache.set(url, { t: old?.t ?? 0, data: old?.data });
+      if (old?.data !== undefined) return old.data;
+      throw err;
+    });
+  cache.set(url, { t: e?.t ?? 0, data: e?.data, p });
+  return p as Promise<T>;
+}
+
+/** Reads a JSON feed (cached across scenes), refreshing every `ms` while mounted and visible. */
+export function useFeed<T>(url: string | null, ms = 120_000) {
+  const [data, setData] = useState<T | null>(() => {
+    const e = url ? cache.get(url) : undefined;
+    return (e?.data as T) ?? null;
+  });
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    let live = true;
+    const pull = () => {
+      if (document.hidden) return;
+      feed<T>(url, ms)
+        .then((d) => live && (setData(d), setFailed(false)))
+        .catch(() => live && setFailed(true));
+    };
+    pull();
+    const t = setInterval(pull, ms);
+    return () => {
+      live = false;
+      clearInterval(t);
+    };
+  }, [url, ms]);
+  return { data, failed };
+}
+
+/* ---------- Map kit: everything a scene adds is removed when it leaves. */
+export type Kit = {
+  m: TvMap;
+  src: (id: string, spec: object) => void;
+  layer: (spec: { id: string; [k: string]: unknown }, before?: string) => void;
+  image: (id: string, img: unknown, o?: object) => void;
+  /** Jump to `from`, then drift slowly to `to` over the scene. */
+  shot: (from: Cam, to?: Cam) => void;
+  /** The camera that fits [w, s, e, n] in the picture, leaving room for the title and cards. */
+  fit: (
+    b: [number, number, number, number],
+    pad?: { top?: number; bottom?: number; left?: number; right?: number },
+  ) => Cam;
+  clear: () => void;
+};
+
+export function makeKit(
+  m: TvMap,
+  secs: number,
+  calm: boolean,
+  view?: TvView,
+): Kit {
+  const layers: string[] = [];
+  const sources: string[] = [];
+  const images: string[] = [];
+  return {
+    m,
+    src(id, spec) {
+      if (m.getSource(id)) return;
+      m.addSource(id, spec);
+      sources.push(id);
+    },
+    layer(spec, before) {
+      if (m.getLayer(spec.id)) return;
+      m.addLayer(spec, before);
+      layers.push(spec.id);
+    },
+    image(id, img, o) {
+      if (m.hasImage(id)) return;
+      m.addImage(id, img, o);
+      images.push(id);
+    },
+    fit(b, pad = {}) {
+      const c = m.getCanvas();
+      const h = c.clientHeight || 600;
+      const w = c.clientWidth || 400;
+      const padding = {
+        top: Math.round(h * (pad.top ?? 0.14)),
+        bottom: Math.round(h * (pad.bottom ?? 0.12)),
+        left: Math.round(w * (pad.left ?? 0.03)),
+        right: Math.round(w * (pad.right ?? 0.03)),
+      };
+      try {
+        const r = m.cameraForBounds(
+          [
+            [b[0], b[1]],
+            [b[2], b[3]],
+          ],
+          { padding },
+        );
+        if (r) {
+          const cc = r.center as
+            { lng?: number; lat?: number } | [number, number];
+          const center: [number, number] = Array.isArray(cc)
+            ? cc
+            : [cc.lng ?? -96, cc.lat ?? 38];
+          return { center, zoom: r.zoom };
+        }
+      } catch {
+        /* not drawn yet */
+      }
+      return { center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: 3.3 };
+    },
+    shot(from, to) {
+      // The owner's start view: begin there, and keep the screen's own motion from it.
+      if (view) {
+        const d = to && {
+          x: to.center[0] - from.center[0],
+          y: to.center[1] - from.center[1],
+          z: to.zoom - from.zoom,
+          b: (to.bearing ?? 0) - (from.bearing ?? 0),
+        };
+        from = { ...view };
+        to = d && {
+          center: [view.center[0] + d.x, view.center[1] + d.y],
+          zoom: view.zoom + d.z,
+          pitch: view.pitch,
+          bearing: view.bearing + d.b,
+        };
+      }
+      m.stop();
+      m.jumpTo({ pitch: 0, bearing: 0, ...from });
+      if (!to || calm) return;
+      m.easeTo({
+        pitch: 0,
+        bearing: 0,
+        ...to,
+        duration: Math.max(4000, secs * 1000 + 1500),
+        easing: (t: number) => t,
+        essential: true,
+      });
+    },
+    clear() {
+      try {
+        m.stop();
+      } catch {
+        /* removed */
+      }
+      for (const id of layers.reverse())
+        try {
+          if (m.getLayer(id)) m.removeLayer(id);
+        } catch {
+          /* style swapping */
+        }
+      for (const id of sources)
+        try {
+          if (m.getSource(id)) m.removeSource(id);
+        } catch {
+          /* still used */
+        }
+      for (const id of images)
+        try {
+          if (m.hasImage(id)) m.removeImage(id);
+        } catch {
+          /* gone */
+        }
+    },
+  };
+}
+
+/** Runs `setup` on the shared map once it's ready; everything it added goes when the scene does. */
+export function useMapScene(
+  setup: (k: Kit, ctx: SceneCtx) => void | (() => void),
+  deps: unknown[] = [],
+) {
+  const ctx = useScene();
+  const run = useEffectEvent((k: Kit) => setup(k, ctx));
+  useEffect(() => {
+    if (!ctx.ready || !ctx.map) return;
+    const k = makeKit(ctx.map, ctx.secs, ctx.calm || !!ctx.editing, ctx.view);
+    let off: void | (() => void);
+    try {
+      off = run(k);
+    } catch {
+      /* a layer the style refused; the scene still shows its cards */
+    }
+    return () => {
+      off?.();
+      k.clear();
+    };
+    // ctx identity changes per scene; deps are the scene's own data.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx.ready, ctx.map, ...deps]);
+}
+
+/** Centroid of a GeoJSON geometry's bounding box. */
+export function bboxCenter(g: {
+  coordinates?: unknown;
+}): [number, number] | null {
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  const walk = (c: unknown) => {
+    if (!Array.isArray(c)) return;
+    if (typeof c[0] === "number") {
+      const [x, y] = c as number[];
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y);
+    } else c.forEach(walk);
+  };
+  walk(g.coordinates);
+  return Number.isFinite(x0) ? [(x0 + x1) / 2, (y0 + y1) / 2] : null;
+}
+
+/** The owner's color overrides (Map & data colors), shared by every screen. */
+export function useColors() {
+  return useFeed<Record<string, string>>("/api/tv/colors", 600_000).data ?? {};
+}
+
+/** Time ago in words for "Updated N min ago". */
+export function ago(iso?: string | null) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60_000);
+  if (!Number.isFinite(m)) return "";
+  return m < 1
+    ? "just now"
+    : m < 60
+      ? `${m} min ago`
+      : `${Math.round(m / 60)} h ago`;
+}

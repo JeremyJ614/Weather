@@ -1,0 +1,38 @@
+name: Jet Stream winds
+
+# The Jet Stream globe's GFS winds, fresh every six hours (each GFS run). Only the winds are
+# rebuilt; every other product on the data branch is carried over as it stands.
+on:
+  schedule:
+    - cron: "25 4,10,16,22 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: daily-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  winds:
+    if: ${{ vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy pygrib
+      - name: The data branch as it stands
+        run: git fetch --depth 1 origin data:prev-data && git worktree add prev prev-data
+      - name: GFS winds at 250, 500, 850 mb and the surface
+        run: python3 scripts/globe_winds.py --out site/globe
+      - name: Publish (other products carried over)
+        run: |
+          python3 scripts/publish-data.py site prev
+          git -C site push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
+          curl -s "https://purge.jsdelivr.net/gh/${{ github.repository }}@data/latest.json" > /dev/null || true

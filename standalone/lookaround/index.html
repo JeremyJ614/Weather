@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Storm Look-Around</title>
+<style>
+:root{--bg:#05070d;--fg:#eef2fb;--muted:#8f9ab3;--accent:#e3b85c;--line:rgba(255,255,255,.12);--card:rgba(255,255,255,.05)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,select,input{font:inherit;color:inherit}
+#start{min-height:100%;display:flex;flex-direction:column;gap:18px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 32px max(18px,env(safe-area-inset-left));background:radial-gradient(120% 70% at 50% -10%,#1b2a4a 0%,transparent 60%),radial-gradient(90% 50% at 50% 110%,#2a1530 0%,transparent 60%),var(--bg)}
+.brand{font:800 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--accent)}
+h1{margin:4px 0 0;font-size:36px;line-height:1;font-weight:900;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#9fd8ff 60%,#e3b85c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{margin:0;color:var(--muted);max-width:60ch}
+.card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.card h2{margin:0;font-size:17px}.card p{margin:0;color:var(--muted);font-size:13.5px}
+.go{min-height:48px;border-radius:14px;border:1px solid rgba(227,184,92,.6);background:linear-gradient(180deg,rgba(227,184,92,.22),rgba(227,184,92,.08));font-weight:800;letter-spacing:.02em;box-shadow:0 0 22px rgba(227,184,92,.18)}
+.go:disabled{opacity:.5}
+select{min-height:46px;width:100%;border-radius:12px;border:1px solid var(--line);background:#0b0f1a;padding:0 10px}
+#status{min-height:1.5em;color:var(--accent);font-weight:600}#status[data-bad="1"]{color:#ff6b81}
+.foot{color:var(--muted);font-size:12px}
+#view{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none}
+#sky{position:absolute;inset:-50%;background:linear-gradient(180deg,#02040a 0%,#0b1630 38%,#233a5c 49%,#3a2f45 50%,#0a0b10 51%,#050608 100%)}
+#horizon{position:absolute;left:-50%;right:-50%;top:50%;height:150vh;margin-top:0;transform-origin:50% 0;background:linear-gradient(180deg,rgba(120,160,220,.35) 0,rgba(10,12,20,.95) 2px,#07080c 40%);box-shadow:0 -1px 18px rgba(140,180,255,.35)}
+#horizon::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.04) 0 1px,transparent 1px 80px),repeating-linear-gradient(180deg,rgba(255,255,255,.035) 0 1px,transparent 1px 60px);mask-image:linear-gradient(180deg,#000,transparent 60%)}
+#scene{position:absolute;inset:0}
+.bar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:8px;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
+.top{top:0;padding-top:max(10px,env(safe-area-inset-top));background:linear-gradient(180deg,rgba(0,0,0,.6),transparent)}
+.bot{bottom:0;flex-direction:column;align-items:stretch;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.7),transparent)}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.55);backdrop-filter:blur(8px);font-weight:700;font-size:13px;white-space:nowrap}
+#title{flex:1;min-width:0;font-weight:800;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hud{font:700 12px ui-monospace,Menlo,monospace;color:#cfe3ff;text-shadow:0 1px 3px #000}
+#products{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#products button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.55);font-size:12.5px;font-weight:700}
+#products button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(227,184,92,.35)}
+.row{display:flex;gap:8px}
+#panel{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:12px;border-radius:16px;background:rgba(5,7,13,.82);border:1px solid var(--line);backdrop-filter:blur(12px);max-height:44vh;overflow:auto}
+#panel label{display:grid;gap:2px;font-size:12px}#panel span{display:flex;justify-content:space-between;gap:6px}#panel output{color:var(--muted)}
+input[type=range]{width:100%;accent-color:#e3b85c}
+[hidden]{display:none!important}
+@media (max-width:360px){#panel{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main id="start">
+  <div><div class="brand">StormSync · Look-Around</div><h1>Storm Look-Around</h1></div>
+  <p class="lede">Real NEXRAD radar in 3D, all around you. Turn your phone to look at the storms. Everything is read straight from NOAA's open archive and built on this phone.</p>
+  <section class="card"><h2>Storms near me</h2><p>The newest full scan from the radar nearest you. You stand where you are; turn to find the storms.</p><button id="near" class="go" type="button">Look around now</button></section>
+  <section class="card"><h2>Famous tornadoes</h2><p>The radar scan at each tornado's peak, placed in front of you.</p><select id="preset" aria-label="Famous tornado"></select><button id="famous" class="go" type="button">Open this storm</button></section>
+  <p id="status" role="status"></p>
+  <p class="foot">Uses about 10 to 20 MB per scan. Phone compasses can be 10 to 20 degrees off: use Turn in the settings to line a storm up. Rotation shows as a pink column.</p>
+</main>
+<div id="view" hidden>
+  <div id="sky"></div><div id="horizon"></div><div id="scene"></div>
+  <div class="bar top"><button id="back" class="chip" type="button" aria-label="Back">←</button><span id="title"></span><button id="gear" class="chip" type="button">Settings</button></div>
+  <div class="bar bot">
+    <div id="hud" role="status"></div>
+    <div id="panel" hidden>
+      <label>Show from<span><input id="thresh" type="range" min="5" max="55" step="1"><output id="thresh-v"></output></span></label>
+      <label>Opacity<span><input id="opac" type="range" min="0.3" max="3" step="0.1"><output id="opac-v"></output></span></label>
+      <label>Height<span><input id="height" type="range" min="1" max="4" step="0.25"><output id="height-v"></output></span></label>
+      <label>Clear around you<span><input id="clear" type="range" min="0" max="20" step="0.5"><output id="clear-v"></output></span></label>
+      <label>Turn the storms<span><input id="turn" type="range" min="-45" max="45" step="1"><output id="turn-v"></output></span></label>
+      <label>Zoom match<span><input id="fov" type="range" min="35" max="85" step="1"><output id="fov-v"></output></span></label>
+      <label>Storm distance<span><input id="km" type="range" min="4" max="60" step="1"><output id="km-v"></output></span></label>
+    </div>
+    <div id="products" role="group" aria-label="Product"></div>
+    <div class="row"><button id="ahead" class="chip" type="button">Place ahead</button></div>
+  </div>
+</div>
+<script>/*APP*/</script>
+</body>
+</html>

@@ -43,6 +43,17 @@ const TF = {
     [34, "#ff4040", 0.75],
     [45, "#ffd0e0", 0.95],
   ],
+  // Ground-relative velocity (AR builds and the AR example storms), same colors as SRV.
+  velocity: [
+    [-50, "#c4fff6", 0.95],
+    [-32, "#16ff8e", 0.8],
+    [-22, "#00b84a", 0.35],
+    [-15, "#0a5c2c", 0],
+    [15, "#5c0a0a", 0],
+    [22, "#d42020", 0.3],
+    [32, "#ff4040", 0.78],
+    [50, "#ffd0e0", 0.95],
+  ],
   azshear: [
     [-0.03, "#000000", 0],
     [0.0025, "#3b1a5a", 0],
@@ -74,12 +85,12 @@ const VS = `out vec3 vOrigin; out vec3 vDir; uniform vec3 camLocal; uniform vec3
 const FS = `precision highp float; precision highp sampler3D;
     in vec3 vOrigin; in vec3 vDir; out vec4 outColor;
     uniform sampler3D vol; uniform sampler2D tf; uniform sampler3D vol2; uniform sampler2D tf2; uniform float use2;
-    uniform vec3 size; uniform float steps; uniform float thresh; uniform float opac; uniform vec3 clipHi; uniform vec3 clipLo; uniform float shade; uniform vec3 texel;
+    uniform vec3 size; uniform float nearT; uniform float steps; uniform float thresh; uniform float opac; uniform vec3 clipHi; uniform vec3 clipLo; uniform float shade; uniform vec3 texel;
     vec2 hitBox(vec3 o, vec3 d){ vec3 bmin=-size*0.5, bmax=size*0.5; vec3 inv=1.0/d; vec3 t0=(bmin-o)*inv, t1=(bmax-o)*inv; vec3 a=min(t0,t1), b=max(t0,t1); return vec2(max(max(a.x,a.y),a.z), min(min(b.x,b.y),b.z)); }
     vec3 toTex(vec3 p){ return vec3(p.x/size.x+0.5, -p.z/size.z+0.5, p.y/size.y+0.5); }
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
     void main(){
-      vec3 d = normalize(vDir); vec2 b = hitBox(vOrigin, d); if (b.x > b.y) discard; b.x = max(b.x, 0.0);
+      vec3 d = normalize(vDir); vec2 b = hitBox(vOrigin, d); if (b.x > b.y) discard; b.x = max(b.x, nearT); if (b.x > b.y) discard;
       float dt = length(size) / steps; float t = b.x + dt * hash(gl_FragCoord.xy); vec4 acc = vec4(0.0);
       vec3 L = normalize(vec3(-0.5, 0.8, 0.35));
       for (int i = 0; i < 2048; i++) {
@@ -103,8 +114,11 @@ const FS = `precision highp float; precision highp sampler3D;
 
 export async function createScope(three, el, opts) {
   THREE = three;
+  // AR passes a volume made in the browser: its manifest (`man`) and fields (`data`, by file name).
   const base = opts.base || "vol/",
-    man = await (await fetch(base + (opts.manifest || "manifest.json"))).json();
+    man =
+      opts.man ||
+      (await (await fetch(base + (opts.manifest || "manifest.json"))).json());
   const [NZ, NY, NX] = man.shape,
     cols = man.atlas?.cols || 8;
   const W = el.clientWidth,
@@ -128,6 +142,8 @@ export async function createScope(three, el, opts) {
   const footprint = man.km ? [1, man.km[1] / man.km[0]] : [1, 1];
   const zkm = man.km ? man.km[2] / man.km[0] : (NZ * man.dz) / (NX * man.dx);
   const st = {
+    // Which scan of a loop (requests and history events can hold up to 24).
+    frame: 0,
     field: "reflectivity",
     overlay: "",
     thresh: 26,
@@ -143,17 +159,24 @@ export async function createScope(three, el, opts) {
     target: new THREE.Vector3(0.04, 0.1, -0.06),
     ...(opts.state || {}),
   };
+  st.mark = st.mark ?? true;
   if (!(st.target instanceof THREE.Vector3))
     st.target = new THREE.Vector3(st.target.x, st.target.y, st.target.z);
   const group = new THREE.Group();
   scene.add(group);
-  const gtex = new THREE.TextureLoader().load(
-    base + (opts.ground || "ground.webp"),
-    () => draw(),
-  );
-  gtex.colorSpace = THREE.SRGBColorSpace;
-  gtex.anisotropy = 8;
-  if (opts.groundCrop) {
+  // A volume built without a map (live builds) borrows one from the viewer when it can.
+  const groundSrc =
+    (man.ground === "plain" && opts.groundUrl && opts.groundUrl(man)) ||
+    base + (opts.ground || "ground.webp");
+  // Over a camera (AR) there is no ground to draw, so none is fetched.
+  const gtex = opts.transparent
+    ? null
+    : new THREE.TextureLoader().load(groundSrc, () => draw());
+  if (gtex) {
+    gtex.colorSpace = THREE.SRGBColorSpace;
+    gtex.anisotropy = 8;
+  }
+  if (gtex && opts.groundCrop) {
     const c = opts.groundCrop;
     gtex.repeat.set(c, c);
     gtex.offset.set((1 - c) / 2, (1 - c) / 2);
@@ -169,15 +192,21 @@ export async function createScope(three, el, opts) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.004;
   group.add(ground);
+  const ll2xz = (lat, lon) => {
+    const [olat, olon] = man.origin;
+    return [
+      ((lon - olon) * 111.32 * Math.cos((olat * Math.PI) / 180)) /
+        ((NX * man.dx) / 1000),
+      (-(lat - olat) * 110.95) / ((NY * man.dx) / 1000),
+    ];
+  };
+  // Open aimed at the tornado, a little closer.
+  if (man.couplet && !(opts.state && opts.state.target)) {
+    const [x, z] = ll2xz(man.couplet.lat, man.couplet.lon);
+    st.target.set(x, 0.06, z);
+    st.r = Math.min(st.r, 1.3);
+  }
   if (opts.track) {
-    const ll2xz = (lat, lon) => {
-      const [olat, olon] = man.origin;
-      return [
-        ((lon - olon) * 111.32 * Math.cos((olat * Math.PI) / 180)) /
-          ((NX * man.dx) / 1000),
-        (-(lat - olat) * 110.95) / ((NY * man.dx) / 1000),
-      ];
-    };
     const [ax, az] = ll2xz(...opts.track[0]),
       [bx, bz] = ll2xz(...opts.track[1]);
     const tr = new THREE.Mesh(
@@ -198,6 +227,68 @@ export async function createScope(three, el, opts) {
     group.add(tr);
   }
   const boxH = () => zkm * st.ve;
+  // The tornado: a glowing line up the vortex column the builder tracked, and a ring under it.
+  let mark = null;
+  function placeMark() {
+    if (mark) {
+      group.remove(mark);
+      mark.traverse((o) => {
+        o.geometry?.dispose();
+        o.material?.dispose();
+      });
+      mark = null;
+    }
+    const c = man.couplet;
+    if (!c || !st.mark) return;
+    const h = boxH(),
+      topKm = (NZ * man.dz) / 1000;
+    const col =
+      c.column && c.column.length > 1
+        ? c.column
+        : [
+            [c.lat, c.lon, 0.2],
+            [c.lat, c.lon, Math.max(c.top_km || 2, 1)],
+          ];
+    const pts = [[col[0][0], col[0][1], 0], ...col].map(([la, lo, km]) => {
+      const [x, z] = ll2xz(la, lo);
+      return new THREE.Vector3(x, (Math.min(km, topKm) / topKm) * h, z);
+    });
+    const curve = new THREE.CatmullRomCurve3(pts);
+    mark = new THREE.Group();
+    const line = (r, color, opacity) =>
+      new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 96, r, 10, false),
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity,
+          depthTest: false,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+    // AR draws it thinner: at true size the orbit view's tube is a kilometre wide.
+    const ms = opts.markScale || 1;
+    mark.add(
+      line(0.018 * ms, 0xff3d8b, 0.28),
+      line(0.0065 * ms, 0xffe1f0, 0.95),
+    );
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.03 * ms, 0.04 * ms, 48),
+      new THREE.MeshBasicMaterial({
+        color: 0xff7ab0,
+        transparent: true,
+        opacity: 0.9,
+        depthTest: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pts[0].x, 0.003, pts[0].z);
+    mark.add(ring);
+    mark.traverse((o) => (o.renderOrder = 5));
+    group.add(mark);
+  }
   const frameMat = new THREE.LineBasicMaterial({
     color: 0xd9b76f,
     transparent: true,
@@ -207,6 +298,7 @@ export async function createScope(three, el, opts) {
   const cache = {},
     tfc = {};
   async function bytes(file) {
+    if (opts.data && opts.data[file]) return opts.data[file];
     if (cache["b" + file]) return cache["b" + file];
     const bm = await createImageBitmap(
       await (await fetch(base + file)).blob(),
@@ -230,9 +322,11 @@ export async function createScope(three, el, opts) {
     }
     return (cache["b" + file] = out);
   }
+  const frameOf = () => man.frames[st.frame] ?? man.frames[0];
   async function tex(field) {
-    if (cache[field]) return cache[field];
-    const f = man.frames[0].fields[field];
+    const key = `${field}@${st.frame}`;
+    if (cache[key]) return cache[key];
+    const f = frameOf().fields[field];
     if (!f) return null;
     const t = new THREE.Data3DTexture(await bytes(f.file), NX, NY, NZ);
     t.format = THREE.RedFormat;
@@ -240,7 +334,7 @@ export async function createScope(three, el, opts) {
     t.minFilter = t.magFilter = THREE.LinearFilter;
     t.unpackAlignment = 1;
     t.needsUpdate = true;
-    return (cache[field] = t);
+    return (cache[key] = t);
   }
   function tfTex(name, field) {
     const key = name + field;
@@ -266,6 +360,7 @@ export async function createScope(three, el, opts) {
       tf2: { value: null },
       use2: { value: 0 },
       size: { value: new THREE.Vector3(1, 1, 1) },
+      nearT: { value: 0 },
       steps: { value: st.steps },
       thresh: { value: 0 },
       opac: { value: 1 },
@@ -291,7 +386,8 @@ export async function createScope(three, el, opts) {
     );
     frameBox.position.y = h / 2;
     group.add(frameBox);
-    const f = man.frames[0].fields[st.field];
+    placeMark();
+    const f = frameOf().fields[st.field];
     mat.uniforms.vol.value = await tex(st.field);
     const tfName =
       st.overlay && st.field === "reflectivity" ? "refl_faint" : st.field;
@@ -310,21 +406,30 @@ export async function createScope(three, el, opts) {
       mat.uniforms.use2.value = 0;
     }
     mat.uniforms.opac.value = st.opac;
+    // AR: nothing drawn this close to the camera (volume units), so rain around you doesn't hide the storms.
+    mat.uniforms.nearT.value = st.near || 0;
     mat.uniforms.steps.value = st.steps;
     mat.uniforms.shade.value = st.shade;
     mat.uniforms.clipHi.value.set(1, 1, st.cutTop);
     mat.uniforms.clipLo.value.set(0, st.cutNS, 0);
     draw();
   }
+  // AR: the camera stands where the phone is and turns with it (set by `pose`), no orbit.
+  let pose = null;
   function draw() {
-    const t = st.target,
-      sp = Math.sin(st.phi);
-    camera.position.set(
-      t.x + st.r * sp * Math.sin(st.theta),
-      t.y + st.r * Math.cos(st.phi),
-      t.z + st.r * sp * Math.cos(st.theta),
-    );
-    camera.lookAt(t);
+    if (pose) {
+      camera.position.copy(pose.p);
+      camera.quaternion.copy(pose.q);
+    } else {
+      const t = st.target,
+        sp = Math.sin(st.phi);
+      camera.position.set(
+        t.x + st.r * sp * Math.sin(st.theta),
+        t.y + st.r * Math.cos(st.phi),
+        t.z + st.r * sp * Math.cos(st.theta),
+      );
+      camera.lookAt(t);
+    }
     mesh.updateMatrixWorld();
     mat.uniforms.camLocal.value
       .copy(camera.position)
@@ -337,6 +442,7 @@ export async function createScope(three, el, opts) {
     r0 = st.r,
     moving = false;
   const cv = renderer.domElement;
+  if (opts.noControls) cv.style.pointerEvents = "none";
   cv.style.touchAction = "none";
   const fast = (on) => {
     if (moving === on) return;
@@ -409,6 +515,23 @@ export async function createScope(three, el, opts) {
       await update();
     },
     draw,
+    /** AR: where the camera stands (volume units) and which way it faces; its vertical field of view. */
+    pose: (p, q, fov) => {
+      pose = pose || { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+      pose.p.set(p.x, p.y, p.z);
+      pose.q.set(q.x, q.y, q.z, q.w);
+      if (fov && Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      draw();
+    },
+    /** The box's size in metres (x east, z north) and height in volume units, for placing the camera. */
+    metres: () => ({
+      x: NX * man.dx,
+      z: NY * man.dx,
+      h: boxH(),
+    }),
     dispose: () => {
       ro.disconnect();
       renderer.dispose();

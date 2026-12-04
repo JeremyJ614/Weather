@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import Link from "next/link";
 import { Library, Search } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
@@ -10,11 +10,12 @@ import { SOURCE, search, shelves } from "@/lib/library/data";
 import s from "./FreeLibrary.module.css";
 import { Morph } from "@/components/ui/Morph";
 
-export const metadata: Metadata = pageMeta(
-  "/free-content-library",
-  "Free Content Library",
-  "A whole weather school, every word readable here: no paywall, and no trip to someone else's website to finish the paragraph.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/free-content-library",
+    "Free Content Library",
+    "A whole weather school, every word readable here: no paywall, and no trip to someone else's website to finish the paragraph.",
+  );
 
 /**
  * The reading room: NOAA JetStream's whole weather school, readable here. Search is a GET

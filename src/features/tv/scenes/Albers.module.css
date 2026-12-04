@@ -1,0 +1,98 @@
+.panel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  margin: 0;
+  perspective: calc(var(--u) * 1400);
+  overflow: hidden;
+}
+.tilt {
+  width: min(100%, calc((100cqh - var(--u) * 360) / 2 * 975 / 610));
+  max-width: 100%;
+  transform: rotateX(18deg) scale(0.98);
+  transform-origin: 50% 60%;
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@container tv (aspect-ratio >= 1) {
+  .tilt {
+    width: min(100%, calc((100cqh - var(--u) * 330) / 2 * 975 / 610 * 1.05));
+  }
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(
+    0 calc(var(--u) * 30) calc(var(--u) * 40) rgb(0 0 0 / 0.7)
+  );
+}
+.cap {
+  position: absolute;
+  left: calc(var(--u) * 30);
+  top: calc(var(--u) * 10);
+  padding: calc(var(--u) * 8) calc(var(--u) * 16);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
+  font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+@keyframes drift {
+  from {
+    transform: rotateX(22deg) rotateZ(-1.2deg) scale(0.97);
+  }
+  to {
+    transform: rotateX(14deg) rotateZ(1.2deg) scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tilt {
+    animation: none;
+  }
+}
+.split {
+  position: absolute;
+  inset: calc(var(--u) * 175) calc(var(--u) * 20) calc(var(--u) * 10);
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(40 60 140 / 0.18), transparent 65%),
+    var(--ink);
+}
+@container tv (aspect-ratio < 1) {
+  .split {
+    top: calc(var(--u) * 250);
+  }
+}
+.single {
+  position: absolute;
+  inset: calc(var(--u) * 175) calc(var(--u) * 20) calc(var(--u) * 10);
+  display: grid;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgb(40 60 140 / 0.18), transparent 65%),
+    var(--ink);
+}
+.single .tilt {
+  width: min(100%, calc((100cqh - var(--u) * 330) * 975 / 610));
+}
+@container tv (aspect-ratio < 1) {
+  .single {
+    top: calc(var(--u) * 240);
+    align-content: start;
+  }
+  .single .tilt {
+    width: 100%;
+  }
+}
+.none {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  font-size: calc(var(--u) * 28);
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
+}

@@ -1,5 +1,6 @@
-import { grab } from "@/features/map/snapshot";
-import { Card, tokens } from "./card";
+import { grab, sharpen } from "@/features/map/snapshot";
+import type { AnyMap } from "@/features/map/WeatherMap";
+import { Card, S, tokens } from "./card";
 
 /**
  * Radar and model loops as a styled picture, GIF or video (owner, 2026-11-13). Each frame is
@@ -43,8 +44,12 @@ export type Reel = {
 
 export type Format = "image" | "gif" | "video";
 
+// Laid out at 1080 × 1350; saved at 2160 × 2700 (Fix list #44 item 5: picture, GIF and video
+// all at the same size, the most phones' video encoders take at this shape).
 const FW = 1080;
 const FH = 1350;
+const PW = FW * S;
+const PH = FH * S;
 const even = (n: number) => Math.round(n / 2) * 2;
 
 /** At most `max` frames, evenly spaced and always ending on the last. */
@@ -271,12 +276,19 @@ export async function mp4Sink(
   const step = 1_000_000 / fps;
   if (typeof VideoEncoder === "undefined") return null;
   let config: VideoEncoderConfig | null = null;
-  for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.420028"]) {
+  // Level 5.1 first: 2160 × 2700 is past what levels 4.x allow.
+  for (const codec of [
+    "avc1.640033",
+    "avc1.640032",
+    "avc1.4d0033",
+    "avc1.420033",
+    "avc1.640028",
+  ]) {
     const c = {
       codec,
       width: FW,
       height: FH,
-      bitrate: 8_000_000,
+      bitrate: Math.round(FW * FH * fps * 0.25),
       framerate: fps,
     };
     if (
@@ -379,6 +391,21 @@ export async function make(
 ): Promise<Blob> {
   if (r.art && f !== "image") return focused(r, f, progress);
   const draw = await framer(r);
+  // The map renders sharper while the file is made, then goes back as it was.
+  const undo = sharpen(r.map as unknown as AnyMap);
+  try {
+    return await makeFrames(r, f, draw, progress);
+  } finally {
+    undo();
+  }
+}
+
+async function makeFrames(
+  r: Reel,
+  f: Format,
+  draw: Awaited<ReturnType<typeof framer>>,
+  progress: (done: number, total: number) => void,
+): Promise<Blob> {
   if (f === "image") {
     const art = await r.art?.(r.at);
     if (art) return png(draw(art, r.at, r.at, r.count));
@@ -387,8 +414,10 @@ export async function make(
   }
   const sink =
     f === "gif"
-      ? await gifSink(FW / 2, FH / 2)
-      : ((await mp4Sink(FW, FH)) ?? recordSink(FW, FH));
+      ? await gifSink(PW, PH, true)
+      : ((await mp4Sink(PW, PH)) ??
+        (await mp4Sink(even(PW * 0.75), even(PH * 0.75))) ??
+        recordSink(PW, PH));
   if (!sink) throw new Error("no encoder");
   const ks = pickFrames(r.count, f === "gif" ? 30 : 48);
   try {
@@ -417,11 +446,12 @@ async function focusFramer(r: Reel, first: HTMLCanvasElement) {
   const mapH = Math.round(first.height * (W / first.width));
   const H = even(TOP + mapH + 132);
   const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
+  out.width = W * S;
+  out.height = H * S;
   const g = out.getContext("2d")! as CanvasRenderingContext2D & {
     letterSpacing?: string;
   };
+  g.scale(S, S);
   const [model, field] = r.brand ?? [r.title, r.sub];
   return (art: HTMLCanvasElement, k: number, idx: number, total: number) => {
     g.globalAlpha = 1;
@@ -516,7 +546,7 @@ async function focused(
     if (!sink) {
       sink =
         f === "gif"
-          ? await gifSink(720, even((frame.height * 720) / frame.width), true)
+          ? await gifSink(frame.width, frame.height, true)
           : ((await mp4Sink(frame.width, frame.height, fps)) ??
             recordSink(frame.width, frame.height));
       if (!sink) throw new Error("no encoder");

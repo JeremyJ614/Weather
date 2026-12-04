@@ -1,5 +1,6 @@
 import "server-only";
-import { gemini, parseJson } from "@/lib/ai/gemini";
+import { parseJson } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { CAT_NAMES, lclFt, type DeskNote } from "./score";
 import type { ChaseDay } from "./engine";
@@ -52,7 +53,9 @@ Mode: ${t.mode.mode} (${t.mode.flavor}), hail estimate ${t.mode.hailIn} in. Bust
     })
     .join("\n\n");
   const db = supabaseAdmin();
-  const desk = await gemini<Desk>({
+  const desk = await ask<Desk>({
+    feature: "chase",
+    task: "reason",
     key,
     prompt: PROMPT(facts),
     temperature: 0.4,

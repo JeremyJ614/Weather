@@ -109,13 +109,17 @@ function wrap(g: CanvasRenderingContext2D, text: string, widths: number[]) {
 async function draw(p: Story, map: Blob | null) {
   await loadFaces();
   const W = 1080;
+  // The share scale (features/share/card S), kept local so this page needn't load the card kit.
+  const S = 2;
   const pad = 64;
   const cw = W - pad * 2;
   const sans = getComputedStyle(document.body).fontFamily;
   const c = document.createElement("canvas");
-  c.width = W;
-  c.height = 3400;
+  // Laid out 1080 wide, saved at twice the pixels like every share (2160 across).
+  c.width = W * S;
+  c.height = 3400 * S;
   const g = c.getContext("2d")!;
+  g.scale(S, S);
   const space = (v: string) => {
     (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
       v;
@@ -301,14 +305,15 @@ async function draw(p: Story, map: Blob | null) {
 
   // Crop to the content, on the ledger's paper with its faint print lines.
   const out = document.createElement("canvas");
-  out.width = W;
-  out.height = H;
+  out.width = W * S;
+  out.height = H * S;
   const o = out.getContext("2d")!;
+  o.scale(S, S);
   o.fillStyle = "#121218";
   o.fillRect(0, 0, W, H);
   o.fillStyle = "rgba(255,255,255,0.012)";
   for (let ly = 0; ly < H; ly += 4) o.fillRect(0, ly, W, 2);
-  o.drawImage(c, 0, 0, W, H, 0, 0, W, H);
+  o.drawImage(c, 0, 0, W * S, H * S, 0, 0, W, H);
   return new Promise<Blob>((ok, no) =>
     out.toBlob((b) => (b ? ok(b) : no(new Error("empty"))), "image/png"),
   );

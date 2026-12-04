@@ -613,7 +613,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       </div>
       {ready && reg && (
         <MotionShare
-          file={`sswx-${model}-${p.key}-${cycle}`}
+          file={`sswx-${model}-${p.key}-${cycle}-f${String(hours[Math.min(i, hours.length - 1)] ?? 0).padStart(3, "0")}`}
           frames={urls.length}
           reel={async () =>
             (await import("@/features/share/reels")).modelReel({

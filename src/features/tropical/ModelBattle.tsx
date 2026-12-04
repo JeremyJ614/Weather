@@ -7,6 +7,8 @@ import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { ROSTER, type Score } from "@/lib/tropical/atcf";
 import { mph, tierOf } from "@/lib/tropical/style";
+import type { Archived } from "@/lib/tropical/spaghetti";
+import { Spaghetti } from "./spaghetti/Spaghetti";
 import s from "./ModelBattle.module.css";
 
 type Track = {
@@ -68,7 +70,17 @@ function at(t: Track, h: number, off: number) {
   };
 }
 
-/** Model Tracks: every model's newest track, and who has been closest so far. */
+/** Where an archived storm's basin is, until its tracks load. */
+const BASIN_AT: Record<Archived["basin"], [number, number]> = {
+  AL: [-62, 24],
+  EP: [-112, 16],
+  CP: [-155, 16],
+};
+
+/**
+ * Model Tracks: every model's newest track, and who has been closest so far. With nothing
+ * active, any named storm from the last three seasons can be looked back at.
+ */
 export function ModelBattle({
   storms,
   colors,
@@ -76,6 +88,81 @@ export function ModelBattle({
   storms: StormPick[];
   colors: Colors;
 }) {
+  if (storms.length) return <Battle storms={storms} colors={colors} />;
+  return <OutOfSeason colors={colors} />;
+}
+
+function OutOfSeason({ colors }: { colors: Colors }) {
+  const [list, setList] = useState<Archived[] | "error" | null>(null);
+  const [id, setId] = useState("");
+  useEffect(() => {
+    let live = true;
+    fetch("/api/tropical/archive")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { storms: Archived[] }) => live && setList(d.storms))
+      .catch(() => live && setList("error"));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const all = Array.isArray(list) ? list : [];
+  const st = all.find((x) => x.id === id) ?? all[0];
+  const years = [...new Set(all.map((x) => x.year))];
+  const basin = { AL: "Atlantic", EP: "East Pacific", CP: "Central Pacific" };
+  return (
+    <div className="grid gap-3">
+      <p className={s.empty}>
+        No active storms in the Atlantic or Pacific right now.
+        {all.length > 0 &&
+          " Look back at any named storm from the last three seasons: every model's last forecast, the ensemble spaghetti and the season's leaderboard."}
+      </p>
+      {list === "error" && (
+        <p className={s.empty}>
+          NHC&apos;s storm list isn&apos;t answering right now. Try again soon.
+        </p>
+      )}
+      {!list && <p className={s.empty}>Loading past storms…</p>}
+      {st && (
+        <>
+          <label className={s.run}>
+            <span>Storm</span>
+            <select
+              value={st.id}
+              onChange={(e) => setId(e.target.value)}
+              aria-label="Past storm"
+            >
+              {years.map((y) => (
+                <optgroup key={y} label={String(y)}>
+                  {all
+                    .filter((x) => x.year === y)
+                    .map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.name} ({basin[x.basin]})
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <Battle
+            key={st.id}
+            storms={[
+              {
+                id: st.id,
+                title: st.name,
+                lon: BASIN_AT[st.basin][0],
+                lat: BASIN_AT[st.basin][1],
+              },
+            ]}
+            colors={colors}
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Battle({ storms, colors }: { storms: StormPick[]; colors: Colors }) {
   const [id, setId] = useState(storms[0]?.id);
   const [data, setData] = useState<Data | "error" | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -85,7 +172,8 @@ export function ModelBattle({
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<keyof typeof SPEEDS>("Fast");
   // Follow the storm by default; "every track" fits the whole spread of models.
-  const [cam, setCam] = useState<"follow" | "all">("follow");
+  // "free" leaves the camera to the reader (the spaghetti lab fits its own spread).
+  const [cam, setCam] = useState<"follow" | "all" | "free">("follow");
   const col = (tech: string) =>
     pick(colors, `model:${tech}`, name.get(tech)?.color ?? "#888888");
 
@@ -216,6 +304,7 @@ export function ModelBattle({
     if (!m || !ready) return;
     const d = data && data !== "error" ? data : null;
     const shown = (d?.tracks ?? []).filter((t) => !hidden.has(t.tech));
+    if (cam === "free") return;
     if (cam === "all") {
       const pts = shown.flatMap((t) => t.points.map((p) => [p.lon, p.lat]));
       if (!pts.length) return;
@@ -295,13 +384,6 @@ export function ModelBattle({
     setReady(true);
   };
 
-  if (!storms.length)
-    return (
-      <p className={s.empty}>
-        The battle starts when a storm is active: no storms in the Atlantic or
-        Pacific right now.
-      </p>
-    );
   const d = data && data !== "error" ? data : null;
   const board = d?.board.filter((x) => x.track[24] || x.track[48]) ?? [];
   const scored = board.filter(
@@ -417,6 +499,19 @@ export function ModelBattle({
             ))}
           </div>
         </div>
+      )}
+      {id && (
+        <Spaghetti
+          map={map}
+          ready={ready}
+          storm={id}
+          colors={colors}
+          onShow={() => {
+            setPlaying(false);
+            setH(end);
+            setCam("free");
+          }}
+        />
       )}
       {d && (
         <Intensity

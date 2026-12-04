@@ -189,12 +189,18 @@ export function swapBasemap(
   m.once("idle", settle);
 }
 
-/** 3D terrain on or off (styles carry the DEM source; Classic has none). */
-export function setTerrain(map: unknown, on: boolean, style: StyleId) {
+/** 3D terrain on or off; `keepPitch` (a pitch the owner saved) skips the automatic tilt. */
+export function setTerrain(
+  map: unknown,
+  on: boolean,
+  style: StyleId,
+  keepPitch?: number,
+) {
   const m = map as LooseMap;
   if (style === "classic") return;
   try {
     m.setTerrain(on ? { source: TERRAIN_SOURCE, exaggeration: 1.45 } : null);
+    if (keepPitch !== undefined) return;
     if (on && m.getPitch() < 30) m.easeTo({ pitch: 52, duration: 900 });
     if (!on && m.getPitch() > 0) m.easeTo({ pitch: 0, duration: 600 });
   } catch {

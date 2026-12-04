@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/ui/PageHero";
-import { pageMeta, SITE } from "@/lib/seo/site";
+import { SITE } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { EXTRAS_ITEMS } from "@/lib/extras/items";
 import s from "../reports/Report.module.css";
 
-export const metadata: Metadata = pageMeta(
-  "/press",
-  "Press",
-  "Press kit, story ideas, free maps and data, and expert sources on severe weather and storm chasing from StormSync Media.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/press",
+    "Press",
+    "Press kit, story ideas, free maps and data, and expert sources on severe weather and storm chasing from StormSync Media.",
+  );
 
 /**
  * Press (post-launch A9 "press", B8): what reporters need in one place: who we are, the facts,

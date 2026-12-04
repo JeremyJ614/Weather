@@ -322,3 +322,58 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+/* Model Spaghetti Lab */
+.lab {
+  display: grid;
+  gap: 8px;
+}
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.run select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+}
+.probKey {
+  display: grid;
+  gap: 6px;
+}
+.probKey small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.probKey div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.probKey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.probKey i {
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}

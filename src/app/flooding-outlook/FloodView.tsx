@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
+import { Activity } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
@@ -13,6 +14,12 @@ import { ERO_COLORS } from "@/lib/map/products";
 import type { EroDay, FloodHere } from "@/lib/flood/data";
 import { ERO_LEVELS as LEVELS } from "@/lib/flood/levels";
 import s from "./Flood.module.css";
+
+// The river outlook (search, NWS gauge, GloFAS chart) loads with its tab.
+const RiverOutlook = dynamic(
+  () => import("@/features/flood/RiverOutlook").then((m) => m.RiverOutlook),
+  { ssr: false },
+);
 
 // The last 7 days of rain (daily data job), loaded when its tab opens.
 const SevenDayMap = dynamic(
@@ -203,6 +210,12 @@ export function FloodView({
             label: "Last 7 Days",
             icon: <CloudRain aria-hidden />,
             panel: <SevenDayMap kind="rain" colors={colors} />,
+          },
+          {
+            id: "fl-river",
+            label: "River Outlook",
+            icon: <Activity aria-hidden />,
+            panel: <RiverOutlook colors={colors} />,
           },
           {
             id: "fl-alerts",

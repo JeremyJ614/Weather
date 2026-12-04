@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { BookOpen, Gauge, LineChart } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
@@ -14,11 +14,12 @@ import { LocalCard } from "./Local";
 import { Ladder, Trend } from "./Trend";
 import s from "./Con.module.css";
 
-export const metadata: Metadata = pageMeta(
-  "/sswxcon",
-  "SSWXCon Score",
-  "How stormy the whole country is right now, on one 0\u2013250 scale: every active warning, weighted by danger, plus the setup SPC sees coming.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/sswxcon",
+    "SSWXCon Score",
+    "How stormy the whole country is right now, on one 0\u2013250 scale: every active warning, weighted by danger, plus the setup SPC sees coming.",
+  );
 
 const WEIGHTS: [string, string, number][] = [
   [

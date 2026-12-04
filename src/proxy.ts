@@ -2,6 +2,7 @@ import { REMEMBER_COOKIE, sessionOptions } from "@/lib/supabase/remember";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { GUEST_PATHS } from "@/lib/nav/guest";
+import { isJobsToken } from "@/lib/jobs/oidc";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { cleanBilling, planOpens, type MemberPlan } from "@/lib/billing/plans";
 import { SELLABLE_SLUGS } from "@/lib/billing/sellable";
@@ -41,6 +42,10 @@ export async function proxy(request: NextRequest) {
   // pages (a production build is never "development", so this can't open the live site).
   const devOpen =
     process.env.NODE_ENV === "development" && process.env.SSWX_DEV_OPEN === "1";
+  // Admin → Page capture: the capture workflow's browser shows its GitHub OIDC token, so it can
+  // record members' pages (no account, no plan gate). Checked only when the header is present.
+  const capture = request.headers.get("x-sswx-capture");
+  if (capture && (await isJobsToken(capture))) return response;
   if (
     !user &&
     !devOpen &&
@@ -108,6 +113,6 @@ export const config = {
   // Skip static files, images, share images, feeds, the service worker and API routes that
   // don't need a session.
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/outages|api/globe|api/sat/|api/earth-watch|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tv|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/ensemble|api/nowcast|api/radar|api/share/hq/done|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml)$).*)",
   ],
 };

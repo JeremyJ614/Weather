@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { after } from "next/server";
 import { CircleHelp, Gamepad2, Grid3x3, Radar } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
@@ -18,11 +18,12 @@ import type { TriviaQ } from "./TriviaView";
 import { GameView, TriviaView } from "./Lazy";
 import { WeatherdleView, type WdState, type WdStats } from "./WeatherdleView";
 
-export const metadata: Metadata = pageMeta(
-  "/wx-games",
-  "WX Games",
-  "Guess the day's weather word, call where today's severe weather and tornadoes will hit, and test your weather knowledge. Every point counts toward the Leaderboard.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/wx-games",
+    "WX Games",
+    "Guess the day's weather word, call where today's severe weather and tornadoes will hit, and test your weather knowledge. Every point counts toward the Leaderboard.",
+  );
 
 const SELECT =
   "guess_date,lat,lon,city_label,tor_lat,tor_lon,tor_city_label,severe_points,tornado_points,points";

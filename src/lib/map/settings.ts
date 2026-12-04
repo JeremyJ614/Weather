@@ -9,11 +9,25 @@ import {
  * Admin → Maps (docs/13 §2.8): one app default basemap, an override per page, and which styles
  * follow the active theme's accent. Stored in app_config "map_settings".
  */
+export type MapCamera = {
+  center: [number, number];
+  zoom: number;
+  pitch: number;
+  bearing: number;
+};
+/** How a page's map opens: 3D terrain, globe view, and the camera for each (owner-set). */
+export type MapView = {
+  terrain?: boolean;
+  globe?: boolean;
+  camera?: MapCamera;
+  globeCamera?: MapCamera;
+};
 export type MapSettings = {
   v: 1;
   default: StyleId;
   pages: Record<string, StyleId>;
   accent: Partial<Record<StyleId, boolean>>;
+  views?: Record<string, MapView>;
 };
 
 export const MAP_SETTINGS_TAG = "map-settings";
@@ -29,26 +43,76 @@ export const DEFAULT_MAP_SETTINGS: MapSettings = {
  * Every page that draws a map. A page's id is the first part of its address (a map works it
  * out itself); add a row here when a page gets its first map.
  */
-export const MAP_PAGES: { id: string; label: string }[] = [
-  { id: "radar-model-runs", label: "Radar & Model Runs" },
-  { id: "satellite-studio", label: "Satellite Studio" },
-  { id: "tropical-outlook", label: "Tropical Outlook" },
-  { id: "hazards-droughts", label: "Hazards & Droughts" },
-  { id: "flooding-outlook", label: "Flooding Outlook" },
-  { id: "fire-weather", label: "Fire Weather" },
-  { id: "winter-center", label: "Winter Center" },
-  { id: "earth-watch", label: "Earth Watch" },
-  { id: "lightning-monitoring", label: "Lightning Monitoring" },
-  { id: "aurora-center", label: "Aurora Center" },
-  { id: "3d-soundings", label: "3D Soundings" },
-  { id: "traffic-cameras", label: "Traffic Cameras" },
-  { id: "climatology", label: "Climatology" },
-  { id: "chasing-log", label: "Chasing Log" },
-  { id: "disaster-response", label: "Disaster Response" },
-  { id: "extras", label: "Extras and Weather Engines" },
+export const MAP_PAGES: {
+  id: string;
+  label: string;
+  /** Where the page's map opens before the owner saves a view: [[lon, lat], zoom]. */
+  at: [[number, number], number];
+}[] = [
+  { id: "home", label: "Homepage (Panorama)", at: [[-93.5, 36.4], 4.05] },
+  { id: "radar-model-runs", label: "Radar & Model Runs", at: [[-96, 38], 3.4] },
+  { id: "satellite-studio", label: "Satellite Studio", at: [[-91, 36.5], 3.2] },
+  { id: "tropical-outlook", label: "Tropical Outlook", at: [[-62, 24], 2.6] },
+  {
+    id: "hazards-droughts",
+    label: "Hazards & Droughts",
+    at: [[-97, 38.5], 2.9],
+  },
+  { id: "flooding-outlook", label: "Flooding Outlook", at: [[-97, 38.5], 2.9] },
+  { id: "fire-weather", label: "Fire Weather", at: [[-110, 40], 3] },
+  { id: "winter-center", label: "Winter Center", at: [[-97, 39], 2.9] },
+  { id: "earth-watch", label: "Earth Watch", at: [[0, 20], 1.4] },
+  {
+    id: "lightning-monitoring",
+    label: "Lightning Monitoring",
+    at: [[-96, 37], 3.3],
+  },
+  { id: "aurora-center", label: "Aurora Center", at: [[-100, 52], 2.4] },
+  { id: "3d-soundings", label: "3D Soundings", at: [[-97, 38], 3.1] },
+  { id: "climatology", label: "Climatology", at: [[-85, 25], 2.4] },
+  { id: "chasing-log", label: "Chasing Log", at: [[-97.5, 37.5], 3.6] },
+  {
+    id: "disaster-response",
+    label: "Disaster Response",
+    at: [[-97.5, 36.5], 5.6],
+  },
+  { id: "extras", label: "Extras and Weather Engines", at: [[-96, 38.5], 3.2] },
+  {
+    id: "hazards-droughts:outages",
+    label: "Hazards & Droughts · Power Outages",
+    at: [[-96.5, 38.5], 3.2],
+  },
 ];
 
 const PAGE_ID = /^[a-z0-9-]{1,60}(:[a-z0-9-]{1,40})?$/;
+
+const num = (v: unknown, lo: number, hi: number) =>
+  typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
+function cleanCamera(raw: unknown): MapCamera | undefined {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const c = Array.isArray(r.center) ? r.center : [];
+  const lon = num(c[0], -180, 180);
+  const lat = num(c[1], -85, 85);
+  const zoom = num(r.zoom, 0, 22);
+  if (lon === null || lat === null || zoom === null) return undefined;
+  return {
+    center: [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4],
+    zoom: Math.round(zoom * 100) / 100,
+    pitch: num(r.pitch, 0, 85) ?? 0,
+    bearing: num(r.bearing, -180, 180) ?? 0,
+  };
+}
+export function cleanView(raw: unknown): MapView {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const v: MapView = {};
+  if (typeof r.terrain === "boolean") v.terrain = r.terrain;
+  if (typeof r.globe === "boolean") v.globe = r.globe;
+  const c = cleanCamera(r.camera);
+  if (c) v.camera = c;
+  const g = cleanCamera(r.globeCamera);
+  if (g) v.globeCamera = g;
+  return v;
+}
 
 /** Keeps only known styles and well-formed page ids. */
 export function cleanMapSettings(raw: unknown): MapSettings {
@@ -61,13 +125,25 @@ export function cleanMapSettings(raw: unknown): MapSettings {
   if (r.accent && typeof r.accent === "object")
     for (const id of STYLE_IDS)
       if ((r.accent as Record<string, unknown>)[id] === true) accent[id] = true;
+  const views: Record<string, MapView> = {};
+  if (r.views && typeof r.views === "object")
+    for (const [k, v] of Object.entries(r.views as Record<string, unknown>)) {
+      if (!PAGE_ID.test(k)) continue;
+      const cv = cleanView(v);
+      if (Object.keys(cv).length) views[k] = cv;
+    }
   return {
     v: 1,
     default: isStyleId(r.default) ? r.default : DEFAULT_STYLE,
     pages,
     accent,
+    ...(Object.keys(views).length ? { views } : {}),
   };
 }
+
+/** The view a page opens with (its own, else its parent page's). */
+export const viewFor = (s: MapSettings, page: string): MapView =>
+  s.views?.[page] ?? s.views?.[page.split(":")[0]] ?? {};
 
 /** The style a page starts with: the page's own setting, else the app default. */
 export const styleFor = (s: MapSettings, page: string): StyleId =>

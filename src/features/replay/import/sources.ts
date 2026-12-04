@@ -19,6 +19,7 @@
  * reports, matched by place and time, and damage is attributed by which track
  * it is nearest to.
  */
+import { placeholderTime, resolveTime } from "@/lib/dat/timing";
 import { DAT_TORNADOES } from "@/lib/dat/tornado";
 import type {
   DamageContour,
@@ -148,7 +149,9 @@ async function queryLayer(
   const day = 86_400_000;
   const where =
     `stormdate >= ${stamp(new Date(from.getTime() - day))}` +
-    ` AND stormdate < ${stamp(new Date(to.getTime() + day))}` +
+    // Tracks reach two weeks further: a survey stamped with the day it was typed in (see
+    // lib/dat/timing.ts) still turns up, and gets its storm's own time below.
+    ` AND stormdate < ${stamp(new Date(to.getTime() + (layer === LAYER.lines ? 15 : 1) * day))}` +
     // Tracks only: the lines layer also holds wind and hail paths.
     (layer === LAYER.lines ? ` AND ${DAT_TORNADOES}` : "");
 
@@ -397,7 +400,7 @@ export async function discoverForRoute(
     from,
     to,
     "objectid,globalid,event_id,wfo,efscale,starttime,endtime,length,width,maxwind," +
-      "injuries,fatalities,comments",
+      "injuries,fatalities,comments,created_date",
     true,
     f,
     opts.signal,
@@ -423,9 +426,24 @@ export async function discoverForRoute(
     if (coords.length < 2) continue;
 
     // The service hands these back in epoch milliseconds.
-    const start = num(row.attributes.starttime, NaN) / 1000;
-    const end = num(row.attributes.endtime, NaN) / 1000;
+    let start = num(row.attributes.starttime, NaN) / 1000;
+    let end = num(row.attributes.endtime, NaN) / 1000;
     if (!Number.isFinite(start)) continue;
+    // A survey stamped with the moment it was typed in gets the storm's own time.
+    if (placeholderTime(row.attributes)) {
+      const fixed = await resolveTime(
+        {
+          path: coords,
+          start,
+          eventId: row.attributes.event_id,
+          lengthMi: num(row.attributes.length),
+          wfo: String(row.attributes.wfo ?? "").toUpperCase(),
+        },
+        { signal: opts.signal, fetchImpl: f },
+      );
+      if (!fixed) continue;
+      ({ start, end } = fixed);
+    }
     // Filter on the real timestamps, now that the wide `stormdate` net has
     // caught everything on both sides of UTC midnight.
     if (start < from.getTime() / 1000 || start > to.getTime() / 1000) continue;

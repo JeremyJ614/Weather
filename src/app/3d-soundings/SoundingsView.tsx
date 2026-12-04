@@ -7,7 +7,6 @@ import { Activity, Box, Compass, Gauge, Pause, Play } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
-import { Sounding3D } from "@/features/soundings/Sounding3D";
 import { pick, type Colors } from "@/lib/colors/pick";
 import {
   analyze,
@@ -31,6 +30,11 @@ const SkewT = dynamic(
 );
 const Hodograph = dynamic(
   () => import("@/features/soundings/Hodograph").then((m) => m.Hodograph),
+  { loading: chart },
+);
+// The 3D view arrives with the sounding's data, so it loads alongside it (keeps the page light).
+const Sounding3D = dynamic(
+  () => import("@/features/soundings/Sounding3D").then((m) => m.Sounding3D),
   { loading: chart },
 );
 
@@ -386,7 +390,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                   hints={{
                     image: model ? "This hour" : "This launch",
                     gif: "Camera still; the winds change hour by hour",
-                    video: "MP4 · 1080p · camera still",
+                    video: "MP4 · 2160 × 2700 · camera still",
                   }}
                   controls={
                     <div

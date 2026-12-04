@@ -88,7 +88,8 @@ export function drawSkew(
   ink: Ink,
 ) {
   g.save();
-  g.drawImage(grid, x, y);
+  // At its drawn size, whatever pixels it was made with (shares make it sharper).
+  g.drawImage(grid, x, y, SKEW_BOX.w * scale, SKEW_BOX.h * scale);
   g.translate(x - SKEW_BOX.x * scale, y - SKEW_BOX.y * scale);
   g.scale(scale, scale);
   const d = skewPaths(a, parcel);

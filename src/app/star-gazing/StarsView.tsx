@@ -12,7 +12,6 @@ import {
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap } from "@/features/maps/UsMap";
 import { usePlaces } from "@/features/location/usePlaces";
-import { rasterize } from "@/features/sky/raster";
 import { unproject } from "@/lib/map/usAlbers";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { lit } from "@/lib/colors/lit";
@@ -442,11 +441,19 @@ function SkyMap({
           ? grid.tomorrow[k]
           : (grid.scores[k]?.[hi] ?? null);
     };
-    // Paint after the frame so tab switches stay smooth.
-    const id = requestAnimationFrame(() =>
-      setImg({ key, url: rasterize(grid.lats, grid.lons, val, stops) }),
-    );
-    return () => cancelAnimationFrame(id);
+    // Paint after the frame so tab switches stay smooth; the painter loads with the first map.
+    let live = true;
+    let id = 0;
+    void import("@/features/sky/raster").then(({ rasterize }) => {
+      if (!live) return;
+      id = requestAnimationFrame(() =>
+        setImg({ key, url: rasterize(grid.lats, grid.lons, val, stops) }),
+      );
+    });
+    return () => {
+      live = false;
+      cancelAnimationFrame(id);
+    };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key covers grid, view, hour and colors
   const t = grid ? new Date(Date.parse(grid.t0) + hi * 3600_000) : null;
   const title =

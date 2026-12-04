@@ -1,13 +1,14 @@
-import type { Metadata } from "next";
-import { TvView } from "./TvView";
+import { getTvSettings } from "@/lib/tv/settings-server";
+import { TvPlayer } from "@/features/tv/TvPlayer";
+import { pageMeta } from "@/lib/seo/site";
 
-export const metadata: Metadata = {
-  title: "Weather Center TV",
-  description:
-    "A lean-back weather screen: live radar, SPC risk, warnings and the SSWXCon score cycling on their own.",
-};
+export const metadata = pageMeta(
+  "/tv",
+  "Weather Center TV",
+  "A lean-back weather channel: live radar, SPC outlooks, warnings, globes and the SSWXCon score, cycling on their own.",
+);
 
-/** Weather Center TV (docs/13 §18): ?scenes=radar,spc,warnings,score · ?mode=obs · ?kiosk=1. */
-export default function Tv() {
-  return <TvView />;
+/** Weather Center TV (Fix it List #44): ?scene=<id> · ?scenes=a,b · ?t=<transition> · ?mode=obs · ?kiosk=1. */
+export default async function TvPage() {
+  return <TvPlayer settings={await getTvSettings()} mode="full" />;
 }

@@ -670,6 +670,12 @@ const time = (iso: string) =>
     minute: "2-digit",
   });
 
+// The forecast engines report card (F10) loads with the tab.
+const ForecastCard = dynamic(
+  () => import("./ForecastCard").then((m) => m.ForecastCard),
+  { ssr: false },
+);
+
 export function EnginesTab({
   colors,
   items = {},
@@ -2360,6 +2366,7 @@ export function EnginesTab({
         steps={how.body}
         {...confidenceOf(confidence, engine)}
       />
+      {!only && <ForecastCard />}
     </div>
   );
 }

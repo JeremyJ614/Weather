@@ -1,5 +1,5 @@
 import "server-only";
-import { gemini } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import type { OtdFeature } from "./onthisday";
 import type { Article, Photo } from "./wiki";
 
@@ -91,7 +91,9 @@ ${article ? `\nFrom the Wikipedia article "${article.title}":\n${article.text}\n
 Answer with JSON only:
 {"title": "the event's name as people know it, or a plain one (under 60 characters)", "headline": "one sentence that draws the reader in (under 200 characters)", "story": ["3 to 5 paragraphs, each 2 to 4 sentences"]}`;
   // Two passes: a draft with a machine tell is sent back for another try.
-  return gemini({
+  return ask({
+    feature: "history",
+    task: "reason",
     key,
     prompt,
     temperature: 0.8,

@@ -1,0 +1,761 @@
+/* Weather Center TV. Everything is sized in design units (--u = 1/1080 of the screen's short
+   side), so one layout reads the same on a phone, the homepage card and a 4K television. */
+
+.root {
+  position: relative;
+  overflow: hidden;
+  color: var(--tv-text);
+  background: var(--ink);
+  container: tv / size;
+  isolation: isolate;
+  --gold: #f5c86b;
+  --gold2: #d9b76f;
+  --ink: #04060c;
+  --tv-text: #f4efe2;
+  --tv-live: #ff3b30;
+  --glass: rgb(6 9 18 / 0.72);
+  --line: color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  height: 100dvh;
+}
+/* The homepage TV runs edge to edge on phones and wide on computers (Fix list #44, 3rd round). */
+.embed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  aspect-ratio: 4 / 5;
+  border-radius: 0;
+  border-block: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 30px 60px -30px rgb(0 0 0 / 0.9),
+    0 0 40px -18px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+@media (min-width: 640px) {
+  .embed {
+    --w: min(calc(100vw - 48px), 1024px);
+    width: var(--w);
+    margin-inline: calc((100% - var(--w)) / 2);
+    aspect-ratio: 16 / 9;
+    border-radius: 22px;
+    border: 1px solid color-mix(in srgb, var(--gold) 22%, transparent);
+  }
+}
+.obs {
+  background: transparent;
+}
+
+/* `?fit=`: the picture at one exact shape, centered on a dark stage (links made for Facebook,
+   stories, square posts and websites; nothing is cropped when the post or stream is). */
+.stage {
+  --gold: #f5c86b;
+  --ink: #04060c;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      color-mix(in srgb, var(--gold) 6%, transparent),
+      transparent 60%
+    ),
+    #020308;
+}
+.full[data-fit] {
+  position: relative;
+  inset: auto;
+  width: min(100vw, calc(100dvh * var(--fit)));
+  height: min(100dvh, calc(100vw / var(--fit)));
+}
+
+/* The design unit and the two bands: the picture area and the tickers under it. */
+.frame {
+  --u: calc(100cqmin / 1080);
+  --band: calc(var(--u) * 150);
+  position: absolute;
+  inset: 0;
+  font-family:
+    var(--ff-dmsans, var(--font-body, system-ui)), system-ui, sans-serif;
+}
+.full .frame {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.picture {
+  position: absolute;
+  inset: 0 0 var(--band) 0;
+  overflow: hidden;
+}
+
+/* Map pane: full picture, or the top or bottom half. */
+.mapPane {
+  position: absolute;
+  inset: 0;
+  transition: none;
+}
+.mapPane[data-rect="top"] {
+  bottom: 50%;
+}
+.mapPane[data-rect="bottom"] {
+  top: 50%;
+}
+.mapPane[data-rect="none"] {
+  visibility: hidden;
+}
+.map {
+  position: absolute !important;
+  inset: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--ink) !important;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 80% 70% at 50% 45%,
+      transparent 50%,
+      rgb(0 0 0 / 0.55)
+    ),
+    linear-gradient(
+      180deg,
+      rgb(0 0 0 / 0.5),
+      transparent 22%,
+      transparent 78%,
+      rgb(0 0 0 / 0.55)
+    );
+}
+.scanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  background: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.scene :where(a, button) {
+  pointer-events: auto;
+}
+
+/* Lower third: the scene title. */
+.title {
+  position: absolute;
+  left: calc(var(--u) * 48);
+  top: calc(var(--u) * 40);
+  max-width: min(68%, calc(var(--u) * 1100));
+  padding: calc(var(--u) * 14) calc(var(--u) * 26) calc(var(--u) * 16)
+    calc(var(--u) * 24);
+  border-left: calc(var(--u) * 4) solid var(--gold);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 82%, transparent),
+    color-mix(in srgb, var(--ink) 45%, transparent) 75%,
+    transparent
+  );
+  z-index: 4;
+}
+.title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 18%;
+  bottom: 0;
+  height: calc(var(--u) * 2);
+  background: linear-gradient(90deg, var(--gold), transparent);
+  transform-origin: left;
+  animation: draw 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.kick {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  font: 700 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gold);
+  animation: fadeUp 0.6s both;
+}
+.kick i {
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border-radius: 50%;
+  background: var(--tv-live);
+  box-shadow: 0 0 calc(var(--u) * 12) var(--tv-live);
+  animation: blink 1.6s infinite;
+}
+.headline {
+  margin-top: calc(var(--u) * 8);
+  font:
+    800 calc(var(--u) * 74) / 0.95 var(--ff-barlowc, var(--font-display)),
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 calc(var(--u) * 30)
+    color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.headline span {
+  display: inline-block;
+  animation: rise 0.75s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.sub {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 22);
+  color: color-mix(in srgb, var(--tv-text) 72%, transparent);
+  animation: fadeUp 0.7s 0.35s both;
+}
+@container tv (aspect-ratio < 1) {
+  .title {
+    left: calc(var(--u) * 32);
+    top: calc(var(--u) * 32);
+    max-width: 70%;
+  }
+  .headline {
+    font-size: calc(var(--u) * 64);
+  }
+}
+
+/* Tickers */
+.band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--band);
+  display: grid;
+  grid-template-rows: 44fr 56fr;
+  z-index: 6;
+  background: var(--ink);
+  border-top: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  box-shadow: 0 calc(var(--u) * -20) calc(var(--u) * 50) rgb(0 0 0 / 0.65);
+}
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+.row + .row {
+  border-top: 1px solid rgb(255 255 255 / 0.07);
+  background: linear-gradient(180deg, #070a14, var(--ink));
+}
+.tag {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  height: 100%;
+  padding: 0 calc(var(--u) * 22);
+  font: 800 calc(var(--u) * 24) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tagc, var(--gold));
+  background: var(--ink);
+  border-right: 1px solid
+    color-mix(in srgb, var(--tagc, var(--gold)) 50%, transparent);
+  box-shadow: calc(var(--u) * 12) 0 calc(var(--u) * 24) var(--ink);
+}
+.tag time {
+  font: 600 calc(var(--u) * 22) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0;
+  color: var(--tv-text);
+}
+.track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 4%,
+    #000 96%,
+    transparent
+  );
+}
+.run {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  will-change: transform;
+  animation: crawl var(--dur, 60s) linear infinite;
+}
+.run > * {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  margin-right: calc(var(--u) * 54);
+  font-size: calc(var(--u) * 25);
+}
+.run > *::after {
+  content: "";
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  margin-left: calc(var(--u) * 44);
+  transform: rotate(45deg);
+  border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent);
+}
+.run b {
+  font: 800 calc(var(--u) * 26) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--u) * 30);
+  padding: 0 calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 8);
+  border: 1px solid var(--c);
+  color: var(--c);
+  font: 800 calc(var(--u) * 18) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 calc(var(--u) * 14) -4px var(--c),
+    inset 0 0 calc(var(--u) * 10) -6px var(--c);
+}
+.sponsor .run > * {
+  font-size: calc(var(--u) * 30);
+  margin-right: calc(var(--u) * 70);
+}
+.sponsor .run b {
+  font-size: calc(var(--u) * 31);
+}
+.logo {
+  height: calc(var(--u) * 58);
+  width: auto;
+  max-width: calc(var(--u) * 300);
+  object-fit: contain;
+  filter: drop-shadow(0 0 calc(var(--u) * 8) rgb(255 255 255 / 0.1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .run {
+    animation: none;
+  }
+}
+/* Ticker options (Admin → Weather Center TV → Ticker). */
+.frame[data-rows="one"],
+.frame[data-rows="alerts"] {
+  --band: calc(var(--u) * 88);
+}
+.band[data-rows="one"],
+.band[data-rows="alerts"] {
+  grid-template-rows: 1fr;
+}
+.gold {
+  color: var(--gold);
+}
+.clear {
+  color: var(--tv-clear, #4ade80);
+}
+.partnersTag {
+  --tagc: var(--tv-partners, #59e0c2);
+}
+.hot {
+  text-decoration: underline;
+  text-decoration-thickness: calc(var(--u) * 3);
+  text-underline-offset: calc(var(--u) * 7);
+}
+.tag[data-breaking] {
+  --tagc: var(--tv-breaking, #ff3b30);
+  overflow: hidden;
+}
+.tag[data-breaking]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tagc) 55%, transparent),
+    color-mix(in srgb, var(--tagc) 15%, transparent)
+  );
+  animation: blink 1.1s infinite;
+}
+.band[data-sep="dot"] .run > *::after {
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 9);
+  border: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  transform: none;
+}
+.band[data-sep="bar"] .run > *::after {
+  width: calc(var(--u) * 3);
+  height: calc(var(--u) * 34);
+  border: 0;
+  background: color-mix(in srgb, var(--gold) 70%, transparent);
+  transform: none;
+}
+.band[data-sep="none"] .run > *::after {
+  display: none;
+}
+
+/* Widgets */
+.widgets {
+  position: absolute;
+  inset: 0 0 var(--band) 0;
+  pointer-events: none;
+  z-index: 5;
+}
+.widget {
+  position: absolute;
+  transform-origin: top left;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.4s;
+}
+
+/* SSWXCon badge (pinned widget): a stronger, more vibrant pulse. */
+.badge {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 2);
+  min-width: calc(var(--u) * 150);
+  padding: calc(var(--u) * 14) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 26);
+  border: calc(var(--u) * 2) solid var(--b);
+  background: radial-gradient(
+    circle at 50% 30%,
+    color-mix(in srgb, var(--b) 18%, var(--ink)),
+    #04060cdd 70%
+  );
+  box-shadow:
+    0 0 calc(var(--u) * 28) -4px var(--b),
+    inset 0 0 calc(var(--u) * 22) -10px var(--b);
+}
+.badge::before,
+.badge::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--u) * -3);
+  border-radius: inherit;
+  border: calc(var(--u) * 3) solid var(--b);
+  box-shadow: 0 0 calc(var(--u) * 26) var(--b);
+  animation: pulse 2.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  pointer-events: none;
+}
+.badge::after {
+  animation-delay: 1.1s;
+}
+.badge small {
+  font: 700 calc(var(--u) * 15) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.32em;
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+}
+.badge b {
+  font: 400 calc(var(--u) * 64) / 1
+    var(--ff-russo, var(--ff-alfaslab, sans-serif));
+  color: var(--b);
+  text-shadow: 0 0 calc(var(--u) * 22) var(--b);
+}
+.badge span {
+  white-space: nowrap;
+  font: 800 calc(var(--u) * 20) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b);
+}
+.badge em {
+  white-space: nowrap;
+  font-style: normal;
+  font-size: calc(var(--u) * 13);
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+}
+@keyframes pulse {
+  0% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22, 1.32);
+  }
+}
+
+/* Glass cards scenes use (legends, lists). */
+.card {
+  position: absolute;
+  padding: calc(var(--u) * 20) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 22);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  background: linear-gradient(
+    160deg,
+    rgb(10 14 28 / 0.86),
+    color-mix(in srgb, var(--ink) 80%, transparent)
+  );
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 calc(var(--u) * 20) calc(var(--u) * 60) -20px rgb(0 0 0 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 calc(var(--u) * 40) -24px var(--gold);
+  animation: cardIn 0.8s 0.25s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  margin-bottom: calc(var(--u) * 12);
+  font: 700 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.cardHead::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 50%, transparent),
+    transparent
+  );
+}
+
+.fullBtn {
+  position: absolute;
+  right: calc(var(--u) * 24);
+  bottom: calc(var(--band) + var(--u) * 20);
+  z-index: 7;
+  padding: calc(var(--u) * 12) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 16);
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
+  color: var(--tv-text);
+  font: 700 calc(var(--u) * 20) / 1 var(--ff-dmsans, sans-serif);
+  backdrop-filter: blur(8px);
+  opacity: 0.8;
+  transition: opacity 0.3s;
+}
+.fullBtn:hover,
+.fullBtn:focus-visible {
+  opacity: 1;
+}
+.idle .fullBtn {
+  opacity: 0;
+}
+.idle {
+  cursor: none;
+}
+.embedLink {
+  position: absolute;
+  right: calc(var(--u) * 20);
+  top: calc(var(--u) * 20);
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 12) calc(var(--u) * 18);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--gold);
+  font: 700 calc(var(--u) * 24) / 1 var(--ff-dmsans, sans-serif);
+  backdrop-filter: blur(8px);
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--tv-text) 65%, transparent);
+  font-size: calc(var(--u) * 28);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.7em) rotate(4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 14));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 30)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .headline span,
+  .kick,
+  .sub,
+  .card,
+  .title::after {
+    animation-duration: 0.01s;
+  }
+  .badge::before,
+  .badge::after {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+.shareBtn {
+  composes: fullBtn;
+  right: calc(var(--u) * 210);
+}
+
+/* Admin editor preview: widgets drag; framing mode hands the map every touch. */
+.widgets[data-edit] {
+  pointer-events: auto;
+}
+.widgets[data-edit] .widget {
+  cursor: grab;
+  touch-action: none;
+  outline: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
+  outline-offset: 4px;
+}
+.widgets[data-edit] .widget[data-picked] {
+  outline: 2px solid var(--gold);
+}
+.widgets[data-edit] .widget[data-dragging] {
+  cursor: grabbing;
+  transition: none;
+}
+.widgets[data-edit] .widget > * {
+  pointer-events: none;
+}
+/* A widget shows once the TV has found it a clear spot on this screen. */
+.widget:not([data-ready]) {
+  opacity: 0;
+}
+/* Editor preview: the set spots, green where the picked widget fits clear of everything. */
+.slots {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+.slotDot {
+  position: absolute;
+  width: calc(var(--u) * 44);
+  height: calc(var(--u) * 44);
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 50%;
+  border: 2px dashed rgb(255 255 255 / 0.5);
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+  pointer-events: auto;
+  cursor: pointer;
+  transition:
+    scale 0.2s,
+    opacity 0.2s;
+}
+.slotDot[data-free] {
+  border: 2px solid #4ade80;
+  box-shadow: 0 0 calc(var(--u) * 18) -2px #4ade80;
+}
+.slotDot[data-near] {
+  border-color: var(--gold);
+  box-shadow: 0 0 calc(var(--u) * 24) var(--gold);
+  scale: 1.45;
+}
+.root[data-framing] .scene,
+.root[data-framing] .title,
+.root[data-framing] .widgets,
+.root[data-framing] .scanlines {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.root[data-framing] .mapPane {
+  z-index: 3;
+  outline: 3px solid var(--gold);
+  outline-offset: -3px;
+}
+
+/* Ticker typefaces (Admin → Weather Center TV → Ticker), all bundled with the app. */
+.band[data-font="broadcast"] .run > * {
+  font: 500 calc(var(--u) * 27) / 1
+    var(--ff-oswald, var(--ff-barlowc, sans-serif));
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.band[data-font="broadcast"] .run b {
+  font: 700 calc(var(--u) * 28) / 1
+    var(--ff-oswald, var(--ff-barlowc, sans-serif));
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 calc(var(--u) * 14)
+    color-mix(in srgb, currentColor 45%, transparent);
+}
+.band[data-font="broadcast"] .sponsor .run > * {
+  font-size: calc(var(--u) * 31);
+}
+.band[data-font="bold"] .run > * {
+  font: 400 calc(var(--u) * 24) / 1 var(--ff-russo, sans-serif);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.band[data-font="bold"] .run b {
+  font: 400 calc(var(--u) * 25) / 1 var(--ff-russo, sans-serif);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 calc(var(--u) * 16)
+    color-mix(in srgb, currentColor 50%, transparent);
+}
+.band[data-font="bold"] .sponsor .run > * {
+  font-size: calc(var(--u) * 27);
+}
+.band[data-font="digital"] .run > * {
+  font: 600 calc(var(--u) * 22) / 1 var(--ff-orbitron, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.band[data-font="digital"] .run b {
+  font: 800 calc(var(--u) * 22) / 1 var(--ff-orbitron, monospace);
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 calc(var(--u) * 12) currentColor;
+}
+.band[data-font="digital"] .sponsor .run > * {
+  font-size: calc(var(--u) * 24);
+}

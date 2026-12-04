@@ -10,6 +10,7 @@ import { PASTEL } from "@/lib/ingredients/calc";
 import { HAZ, HAZARDS, RISK } from "@/lib/timing/calc";
 import { KIND } from "@/lib/warnings/reports";
 import type { Colors } from "./pick";
+import { TV_GROUPS } from "@/lib/tv/colors";
 import { BANDS } from "@/lib/sswxcon/score";
 import { WORDLE_COLORS } from "@/lib/weatherdle/colors";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
@@ -23,7 +24,6 @@ import { RARITY } from "@/lib/badges";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
 import { SHELTER_COLORS } from "@/lib/disaster/style";
 import { SND_BANDS, SND_LINES } from "@/lib/soundings/style";
-import { CAM_KINDS } from "@/lib/cams/style";
 import { SKY_BANDS, SKY_APERTURE } from "@/lib/sky/score";
 import { SCALES } from "@/lib/models/params";
 import { PAT_COLORS } from "@/lib/patterns/style";
@@ -59,6 +59,7 @@ import {
 import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
+import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
   INTENSITY,
@@ -68,6 +69,8 @@ import {
 import { KIND_TITLE, PROB_STEPS, SPC_PALETTES, type Kind } from "./spc";
 import { MAP_GROUPS } from "@/features/map/styles/palette";
 import { PULSE } from "@/lib/map/globes";
+import { OUT_BANDS } from "@/lib/hazards/outages";
+import { GLOFAS } from "@/lib/flood/glofas";
 
 export type Entry = { key: string; label: string; def: string };
 export type Group = {
@@ -373,6 +376,19 @@ export const GROUPS: Group[] = [
       label: m.name,
       def: m.color,
     })),
+  },
+  {
+    id: "spaghetti",
+    label: "Model spaghetti",
+    note: "Tropical Outlook → Model Tracks → Spaghetti: ensemble member lines and the chance the center passes within 75 miles.",
+    entries: [
+      ...SPAG_FAMS.map((f) => ({ key: f.key, label: f.long, def: f.def })),
+      ...PROB_RAMP.map((r) => ({
+        key: r.key,
+        label: `${r.v}% chance`,
+        def: r.def,
+      })),
+    ],
   },
   {
     id: "usdm",
@@ -788,14 +804,65 @@ export const GROUPS: Group[] = [
     })),
   },
   {
-    id: "cams",
-    label: "Cameras",
-    note: "Camera dots on Traffic Cameras.",
-    entries: CAM_KINDS.map((k) => ({
-      key: `cam:${k.key}`,
-      label: k.label,
-      def: k.color,
-    })),
+    id: "rotation",
+    label: "Rotation tracks",
+    note: "Radar & Model Runs → Radar → Rotation tracks (NOAA MRMS), weakest to strongest.",
+    entries: [
+      { key: "rotation:4", label: "0.004 s⁻¹ (fades in)", def: "#3b1a5a" },
+      { key: "rotation:6", label: "0.006 s⁻¹", def: "#8b2fc9" },
+      { key: "rotation:8", label: "0.008 s⁻¹", def: "#e040a0" },
+      { key: "rotation:10", label: "0.010 s⁻¹", def: "#ff7a50" },
+      { key: "rotation:14", label: "0.014 s⁻¹", def: "#ffe08a" },
+      { key: "rotation:20", label: "0.020 s⁻¹", def: "#ffffff" },
+    ],
+  },
+  {
+    id: "engines-forecast",
+    label: "Forecast engines report card",
+    note: "Extras and Weather Engines → Forecast engines: one color per forecast engine.",
+    entries: [
+      {
+        key: "engines-forecast:pirate",
+        label: "Pirate Weather",
+        def: "#c27bff",
+      },
+      {
+        key: "engines-forecast:openmeteo",
+        label: "Open-Meteo",
+        def: "#f5c86b",
+      },
+      {
+        key: "engines-forecast:nws",
+        label: "National Weather Service",
+        def: "#5ac8fa",
+      },
+    ],
+  },
+  {
+    id: "nowcast",
+    label: "Nowcast (models side by side)",
+    note: "Radar & Model Runs → Model Runs → Nowcast: one color per model, and the confidence meter.",
+    entries: [
+      { key: "nowcast:hrrr", label: "HRRR", def: "#ff7a45" },
+      { key: "nowcast:nbm", label: "NBM (NWS blend)", def: "#59e0c2" },
+      { key: "nowcast:gfs", label: "GFS", def: "#5ac8fa" },
+      { key: "nowcast:ecmwf", label: "ECMWF", def: "#f5c86b" },
+      { key: "nowcast:low", label: "Confidence: low", def: "#ff5a5f" },
+      { key: "nowcast:mid", label: "Confidence: medium", def: "#ffcc00" },
+      { key: "nowcast:high", label: "Confidence: high", def: "#4cd964" },
+    ],
+  },
+  {
+    id: "plume",
+    label: "Forecast confidence (ensemble plumes)",
+    note: "Dashboard → Forecast confidence and the bottom of Nowcast: every ensemble member, the middle 80% band and the mean.",
+    entries: [
+      { key: "plume:ecmwf", label: "ECMWF members", def: "#f5c86b" },
+      { key: "plume:gfs", label: "GFS members", def: "#5ac8fa" },
+      { key: "plume:control", label: "Control runs", def: "#ffffff" },
+      { key: "plume:mean", label: "Mean", def: "#ff7a45" },
+      { key: "plume:band", label: "Middle 80% band", def: "#8b9cff" },
+    ],
   },
   {
     id: "gauges",
@@ -847,7 +914,7 @@ export const GROUPS: Group[] = [
     })),
   },
   {
-    id: "models",
+    id: "model-maps",
     label: "Model maps",
     note: "Color scales on the HRRR, GFS and REFS maps in Radar & Model Runs. Each scale's stops spread across that field's levels, and the map shades smoothly between them.",
     entries: Object.entries(SCALES).flatMap(([scale, stops]) =>
@@ -870,6 +937,22 @@ export const GROUPS: Group[] = [
   },
   ...MAP_GROUPS,
   {
+    id: "glofas",
+    label: "River Outlook (GloFAS)",
+    note: "The Flooding Outlook river chart.",
+    entries: GLOFAS.map((g) => ({ key: g.key, label: g.label, def: g.def })),
+  },
+  {
+    id: "outage",
+    label: "Power Outages",
+    note: "Hazards & Droughts → Power Outages: each area by how many customers are without power.",
+    entries: OUT_BANDS.map((b) => ({
+      key: `outage:${b.key}`,
+      label: b.label,
+      def: b.def,
+    })),
+  },
+  {
     id: "globe-pulse",
     label: "Globe · Planet Pulse",
     note: "One pulse color per hazard type on the Planet Pulse globe.",
@@ -880,6 +963,16 @@ export const GROUPS: Group[] = [
     })),
   },
 ];
+
+// The Weather Center TV's own colors (Fix list #44, 3rd round), also under Admin → Weather Center TV.
+GROUPS.push(
+  ...TV_GROUPS.map((g) => ({
+    id: g.id,
+    label: g.label,
+    note: g.note,
+    entries: g.entries.map(([key, label, def]) => ({ key, label, def })),
+  })),
+);
 
 export const ALL_KEYS = new Set(
   GROUPS.flatMap((g) => g.entries.map((e) => e.key)),

@@ -1,4 +1,4 @@
-import { GIBS_LAYERS } from "@/lib/sat/bands";
+import { GIBS_LAYERS, gibsTiles } from "@/lib/sat/bands";
 import { STEP, expand } from "@/lib/sat/times";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
@@ -7,6 +7,21 @@ import { LIMITS, limited } from "@/lib/ratelimit";
  * steps, oldest first, up to 12). NASA's frames run about 40 minutes behind and sometimes skip
  * one, so ask GIBS which exist instead of guessing (a guessed time 404s).
  */
+/** True when a frame's tiles exist at zoom 3 and zoom 5 over the middle of the country. */
+async function whole(id: string, level: number, t: string) {
+  const at = (zyx: string) =>
+    fetch(`${gibsTiles(id, level, t).split("/{z}")[0]}/${zyx}.png`, {
+      method: "HEAD",
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    }).then(
+      (r) => r.ok,
+      () => true, // a slow answer is not a missing frame
+    );
+  const [a, b] = await Promise.all([at("3/3/1"), at("5/12/7")]);
+  return a && b;
+}
+
 export async function GET(req: Request) {
   const slow = limited(req, "sat/times", LIMITS.normal);
   if (slow) return slow;
@@ -23,7 +38,14 @@ export async function GET(req: Request) {
     );
     if (!r.ok) throw new Error(String(r.status));
     const domain = /<Domain>([^<]*)<\/Domain>/.exec(await r.text())?.[1] ?? "";
-    const times = expand(domain, from, to).slice(-12);
+    let times = expand(domain, from, to).slice(-12);
+    // NASA lists a frame before every zoom level is drawn (low zooms come last): leave out any of
+    // the three newest that doesn't answer at a wide and a close zoom, so no frame has holes.
+    const tail = times.slice(-3);
+    const ok = await Promise.all(
+      tail.map((t) => whole(layer.id, layer.level, t)),
+    );
+    times = [...times.slice(0, -tail.length), ...tail.filter((_, i) => ok[i])];
     if (!times.length) throw new Error("no frames");
     return Response.json(
       { times },

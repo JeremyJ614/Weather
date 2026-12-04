@@ -40,7 +40,10 @@ export async function tokens(accent?: string): Promise<Tokens> {
 
 export const W = 1080;
 const PAD = 56;
-const MAX_H = 4600;
+/** Drawn in 1080-wide units and saved at twice that: 2160 pixels across (Fix list #44 item 5). */
+export const S = 2;
+// 3800 × 2 tall at 2160 wide stays under phones' 16.7-million-pixel canvas limit.
+const MAX_H = 3800;
 
 export type Tile = { k: string; v: string; sub?: string; color?: string };
 
@@ -57,9 +60,10 @@ export class Card {
   constructor(t: Tokens) {
     this.t = t;
     this.c = document.createElement("canvas");
-    this.c.width = W;
-    this.c.height = MAX_H;
+    this.c.width = W * S;
+    this.c.height = MAX_H * S;
     this.g = this.c.getContext("2d")! as Ctx;
+    this.g.scale(S, S);
     this.g.textBaseline = "alphabetic";
   }
 
@@ -626,9 +630,10 @@ export class Card {
 
   /** The drawing so far, `H` tall, on the glowing, gridded ground. */
   paint(H: number, out = document.createElement("canvas")) {
-    out.width = W;
-    out.height = H;
+    out.width = W * S;
+    out.height = H * S;
     const q = out.getContext("2d")!;
+    q.scale(S, S);
     q.fillStyle = this.t.bg;
     q.fillRect(0, 0, W, H);
     const glow = (x: number, y: number, r: number, a: number) => {
@@ -646,7 +651,7 @@ export class Card {
     for (let gx = 0; gx < W; gx += 40) q.fillRect(gx, 0, 1, H);
     for (let gy = 0; gy < H; gy += 40) q.fillRect(0, gy, W, 1);
     q.globalAlpha = 1;
-    q.drawImage(this.c, 0, 0, W, H, 0, 0, W, H);
+    q.drawImage(this.c, 0, 0, W * S, H * S, 0, 0, W, H);
     return out;
   }
 }

@@ -658,7 +658,7 @@ export function SevenDayMap({
               hints={{
                 image: "The 7-day total",
                 gif: "The week piling up",
-                video: "MP4 · 8 s · 1080p",
+                video: "MP4 · 8 s · 2160 × 2700",
               }}
               build={async (f, progress) => {
                 setPlaying(false);

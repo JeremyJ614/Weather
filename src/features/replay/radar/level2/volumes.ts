@@ -131,3 +131,16 @@ export function pickVolume(
   }
   return gap <= NEAREST_WITHIN_S ? best : null;
 }
+
+/** A site's newest finished volume, listed afresh (Admin → AR builds the live 3D scan from it). */
+export async function newestVolume(
+  site: string,
+  signal?: AbortSignal,
+): Promise<VolumeRef | null> {
+  const now = Date.now() / 1000;
+  const prefixes = [dayPrefix(site, now)];
+  if (new Date().getUTCHours() < 1) prefixes.push(dayPrefix(site, now - 3600));
+  const lists = await Promise.all(prefixes.map((p) => listDay(p, signal)));
+  const all = lists.flat().sort((a, b) => a.time - b.time);
+  return all[all.length - 1] ?? null;
+}

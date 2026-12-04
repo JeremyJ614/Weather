@@ -9,6 +9,8 @@ import s from "./UsMap.module.css";
 
 /** A legend entry; `outline` draws it as an outlined box (a border color, not a fill). */
 export type Swatch = { label: string; color: string; outline?: boolean };
+/** One picked thing on a map, for "Share details?" (drawn by ./details). */
+export type MapDetail = { title: string; color: string; lines: string[] };
 type Base = {
   states: { id: string; d: string }[];
   nation: string;
@@ -98,7 +100,8 @@ export async function toPng(
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   await img.decode();
-  const k = 2;
+  // 2925 pixels across: past 2160 on the short side, like every share (Fix list #44 item 5).
+  const k = 3;
   if (bare) {
     const c = document.createElement("canvas");
     c.width = W * k;
@@ -172,7 +175,13 @@ export function UsMap({
   towns = false,
   cityNames = true,
   onView,
+  tools,
+  details,
 }: {
+  /** Buttons laid over the map's top left corner (Multi Select, Clear). */
+  tools?: ReactNode;
+  /** What's picked on the map; offers "Share details?" so the picture lists them. */
+  details?: MapDetail[];
   /** Draw city names when zoomed in (off for maps that label places themselves). */
   cityNames?: boolean;
   /** Hears the visible part of the canvas (zoom and pan) and the map's width on screen. */
@@ -187,8 +196,8 @@ export function UsMap({
   view?: { x: number; y: number; w: number };
   /** Still at first; "Zoom & pan" makes it grab-, pinch- and wheel-zoomable. */
   zoomable?: boolean;
-  /** Tap handler in canvas coordinates (975×610); makes the map a picker. */
-  onTap?: (x: number, y: number) => void;
+  /** Tap handler in canvas coordinates (975×610), with canvas units per screen pixel. */
+  onTap?: (x: number, y: number, px: number) => void;
   /** Show the Download/Share buttons. */
   actions?: boolean;
   /** The page's own share card, drawn around the bare map. */
@@ -210,7 +219,17 @@ export function UsMap({
   const [busy, setBusy] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState(false);
-  const z = useZoom(svg, W, H, live, onTap, view, maxZoom);
+  const [withDetails, setWithDetails] = useState(false);
+  // The tap handler hears the current zoom, so "near" means a few screen pixels at any zoom.
+  const pxNow = useRef(1);
+  const tapCb = useRef(onTap);
+  useEffect(() => {
+    tapCb.current = onTap;
+  });
+  const [tap] = useState(
+    () => (x: number, y: number) => tapCb.current?.(x, y, pxNow.current),
+  );
+  const z = useZoom(svg, W, H, live, onTap ? tap : undefined, view, maxZoom);
   const now = useRef({ view: z.view, jump: z.jump });
   useEffect(() => {
     now.current = { view: z.view, jump: z.jump };
@@ -253,6 +272,9 @@ export function UsMap({
     return () => ro.disconnect();
   }, [zoomable]);
   const px = z.view.w / cssW;
+  useEffect(() => {
+    pxNow.current = (zoomable ? z.view.w : W) / cssW;
+  });
   const viewCb = useRef(onView);
   useEffect(() => {
     viewCb.current = onView;
@@ -285,7 +307,9 @@ export function UsMap({
     setBusy(true);
     try {
       const png = await toPng(svg.current, title, sub ?? "", legend, !!card);
-      const blob = card ? await card(png) : png;
+      let blob = card ? await card(png) : png;
+      if (withDetails && details?.length)
+        blob = await (await import("./details")).addDetails(blob, details);
       const name = `${file}.png`;
       const f = new File([blob], name, { type: "image/png" });
       if (share && navigator.canShare?.({ files: [f] })) {
@@ -311,6 +335,7 @@ export function UsMap({
         {sub && <span className={s.sub}>Valid {sub}</span>}
       </figcaption>
       <div className={s.stage}>
+        {tools && <div className={s.tools}>{tools}</div>}
         <svg
           ref={svg}
           viewBox={vb}
@@ -329,7 +354,7 @@ export function UsMap({
             const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
               m.inverse(),
             );
-            onTap(p.x, p.y);
+            onTap(p.x, p.y, pxNow.current);
           }}
           role="img"
           aria-label={`${title} map of the United States`}
@@ -450,6 +475,16 @@ export function UsMap({
             </li>
           ))}
         </ul>
+      )}
+      {actions && details && details.length > 0 && (
+        <button
+          type="button"
+          className={s.detailsToggle}
+          aria-pressed={withDetails}
+          onClick={() => setWithDetails(!withDetails)}
+        >
+          <Check className="size-4" aria-hidden /> Share details?
+        </button>
       )}
       {actions && (
         <div className={s.actions}>

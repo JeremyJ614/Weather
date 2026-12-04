@@ -52,6 +52,8 @@ export type Palette = {
 };
 
 export type Mode = "strength" | "spin";
+/** The Earth under the tracks: the relief map, or the Planet Pulse globes' dots and map. */
+export type Base = "relief" | "dots" | "map" | "merge";
 
 /** A label pinned to a place; during playback it shows between `from` and `until` (epoch hours). */
 export type Label = {
@@ -178,6 +180,9 @@ export class TrackGlobe {
   private land: THREE.Mesh;
   private landTex: THREE.CanvasTexture;
   private relief: HTMLImageElement | null = null;
+  private base: Base = "relief";
+  private mapImg: HTMLImageElement | null = null;
+  private stars: THREE.Points[] = [];
   private pickStorm: number | null = null;
   private glow: THREE.ShaderMaterial;
   private equator: THREE.LineLoop;
@@ -442,10 +447,17 @@ export class TrackGlobe {
     const g = c.getContext("2d")!;
     const W = c.width;
     const H = c.height;
-    g.fillStyle = p.ocean;
-    g.fillRect(0, 0, W, H);
     const X = (lon: number) => ((lon + 180) / 360) * W;
     const Y = (lat: number) => ((90 - lat) / 180) * H;
+    const base = this.base;
+    const photo = (base === "map" || base === "merge") && this.mapImg;
+    g.fillStyle = p.ocean;
+    g.fillRect(0, 0, W, H);
+    if (photo) {
+      g.globalAlpha = base === "merge" ? 0.5 : 1;
+      g.drawImage(photo, 0, 0, W, H);
+      g.globalAlpha = 1;
+    }
     // A faint graticule every 30°.
     g.strokeStyle = p.coast;
     g.globalAlpha = 0.12;
@@ -473,24 +485,126 @@ export class TrackGlobe {
             path.lineTo(X(r.pts[k] + shift), Y(r.pts[k + 1]));
           path.closePath();
         }
-    g.fillStyle = p.land;
-    g.fill(path, "evenodd");
-    // NASA's Blue Marble relief shades the land in its own color: mountains, deserts,
-    // forests and ice, inside the exact coastline (the ocean stays the plain ocean color).
-    if (this.relief) {
-      g.save();
-      g.clip(path, "evenodd");
-      g.globalCompositeOperation = "screen";
-      g.globalAlpha = 0.5;
-      g.drawImage(this.relief, 0, 0, W, H);
-      g.restore();
+    if (base === "relief" || ((base === "map" || base === "merge") && !photo)) {
+      g.fillStyle = p.land;
+      g.fill(path, "evenodd");
+      // NASA's Blue Marble relief shades the land in its own color: mountains, deserts,
+      // forests and ice, inside the exact coastline (the ocean stays the plain ocean color).
+      if (this.relief) {
+        g.save();
+        g.clip(path, "evenodd");
+        g.globalCompositeOperation = "screen";
+        g.globalAlpha = 0.5;
+        g.drawImage(this.relief, 0, 0, W, H);
+        g.restore();
+      }
     }
+    if (base === "dots" || base === "merge") this.paintDots(g, path, p, W, H);
     g.strokeStyle = p.coast;
-    g.globalAlpha = 0.55;
+    g.globalAlpha = base === "relief" ? 0.55 : 0.3;
     g.lineWidth = (W / 4096) * 1.1;
     g.stroke(path);
     g.globalAlpha = 1;
     this.landTex.needsUpdate = true;
+  }
+
+  /** The land as an even grid of dots (round on the sphere: wider toward the poles here). */
+  private paintDots(
+    g: CanvasRenderingContext2D,
+    path: Path2D,
+    p: Palette,
+    W: number,
+    H: number,
+  ) {
+    const mw = 1440;
+    const mask = document.createElement("canvas");
+    mask.width = mw;
+    mask.height = mw / 2;
+    const mg = mask.getContext("2d", { willReadFrequently: true })!;
+    mg.scale(mw / W, mw / W);
+    mg.fill(path, "evenodd");
+    const px = mg.getImageData(0, 0, mw, mw / 2).data;
+    const step = this.o.tier === "low" ? 1.1 : 0.75;
+    const r = (W / 360) * step * 0.3;
+    const dots = new Path2D();
+    for (let lat = 84; lat >= -84; lat -= step) {
+      const k = Math.cos(lat * R);
+      const y = ((90 - lat) / 180) * H;
+      const my = Math.floor(((90 - lat) / 180) * (mw / 2));
+      // Every row starts at the date line so the columns line up from row to row.
+      for (let lon = -180; lon < 180; lon += step / k) {
+        const mx = Math.floor(((lon + 180) / 360) * mw);
+        if (px[(my * mw + mx) * 4 + 3] < 128) continue;
+        const x = ((lon + 180) / 360) * W;
+        dots.moveTo(x + r / k, y);
+        dots.ellipse(x, y, r / k, r, 0, 0, Math.PI * 2);
+      }
+    }
+    g.fillStyle = p.coast;
+    g.globalAlpha = this.base === "merge" ? 0.75 : 0.9;
+    g.fill(dots);
+    g.globalAlpha = 1;
+  }
+
+  /** Changes the Earth under the tracks (the map picture loads the first time it's asked for). */
+  setBase(b: Base) {
+    this.base = b;
+    if ((b === "map" || b === "merge") && !this.mapImg) {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => {
+        this.mapImg = img;
+        this.paintLand(this.o.palette);
+        this.need();
+      };
+      img.src = "/globe/world_vip.webp";
+    }
+    this.paintLand(this.o.palette);
+    this.need();
+  }
+
+  /** A starfield around the globe (two sizes, made the first time it's turned on). */
+  setStars(on: boolean) {
+    if (on && !this.stars.length) {
+      const pr = this.renderer.getPixelRatio();
+      const n = this.o.tier === "low" ? 900 : 1800;
+      for (const [count, size] of [
+        [n, 1.2],
+        [Math.round(n / 9), 2.3],
+      ]) {
+        const pos = new Float32Array(count * 3);
+        const col = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const u = Math.random() * 2 - 1;
+          const a = Math.random() * Math.PI * 2;
+          const q = Math.sqrt(1 - u * u) * 30;
+          pos.set([q * Math.cos(a), u * 30, q * Math.sin(a)], i * 3);
+          const b = 0.35 + 0.65 * Math.random() ** 3;
+          const warm = Math.random() < 0.25;
+          col.set(
+            warm ? [b, b * 0.9, b * 0.78] : [b * 0.88, b * 0.94, b],
+            i * 3,
+          );
+        }
+        const pts = new THREE.Points(
+          new THREE.BufferGeometry()
+            .setAttribute("position", new THREE.BufferAttribute(pos, 3))
+            .setAttribute("color", new THREE.BufferAttribute(col, 3)),
+          new THREE.PointsMaterial({
+            size: size * pr,
+            sizeAttenuation: false,
+            vertexColors: true,
+            transparent: true,
+            depthWrite: false,
+          }),
+        );
+        pts.renderOrder = -1;
+        this.stars.push(pts);
+        this.scene.add(pts);
+      }
+    }
+    for (const x of this.stars) x.visible = on;
+    this.need();
   }
 
   /** Repaints everything in new colors (admin edits, theme changes). */

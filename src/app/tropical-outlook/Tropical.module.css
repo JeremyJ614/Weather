@@ -510,3 +510,33 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* The basin header with the "Regular" button while the playback globe has the map. */
+.basin > header.basinHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.basinHead > span {
+  display: grid;
+  min-width: 0;
+}
+.regular {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--lit-line, var(--line));
+  border-radius: 999px;
+  background: var(--lit, var(--surface));
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.regular svg {
+  width: 16px;
+  height: 16px;
+}

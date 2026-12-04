@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Suspense } from "react";
 import { Tornado } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
@@ -10,11 +10,12 @@ import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
 import { ArchiveView } from "./ArchiveView";
 
-export const metadata: Metadata = pageMeta(
-  "/tornado-archive",
-  "Official Tornado Archive",
-  "Watch history's tornadoes happen again: every path, damage point, survey, hail report and warning, on the clock they happened on.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/tornado-archive",
+    "Official Tornado Archive",
+    "Watch history's tornadoes happen again: every path, damage point, survey, hail report and warning, on the clock they happened on.",
+  );
 export const revalidate = 1800;
 
 export default async function TornadoArchive() {

@@ -16,10 +16,13 @@ export function Sounding3D({
   parcel,
   c,
   viewRef,
+  still: hold = false,
 }: {
   a: Analysis;
   parcel: Parcel;
   c: (k: string) => string;
+  /** Held at its starting angle, never turning (TV playback). */
+  still?: boolean;
   /** Receives the live view (turn and tilt), so a share can hold the same angle. */
   viewRef?: RefObject<{ yaw: number; tilt: number } | null>;
 }) {
@@ -187,6 +190,7 @@ export function Sounding3D({
 
     // Slow turn while visible, unless the viewer prefers stillness or the phone is low tier.
     const still =
+      hold ||
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       document.documentElement.dataset.tier === "low";
     let raf = 0;

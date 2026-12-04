@@ -1,6 +1,6 @@
 import "server-only";
 import { nationalYear, reportFacts, stormReports, tempFacts } from "./context";
-import { gemini } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import { inside, spcFeatures } from "@/lib/colors/spc-server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { efRank, surveysBetween, type Survey } from "./surveys";
@@ -491,7 +491,9 @@ Answer with JSON only: {"headline": one sentence of at most 16 words, "story": $
 ${facts}
 ${more.length ? `\n${more.join("\n")}` : ""}`;
   const db = supabaseAdmin();
-  return gemini({
+  return ask({
+    feature: "patterns",
+    task: "reason",
     key,
     prompt,
     temperature: 0.55,

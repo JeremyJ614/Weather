@@ -6,6 +6,7 @@ design-lab
 docs
 *.md
 src/lib/geo/places.data.ts
+src/lib/flood/gauges.data.ts
 src/lib/library/library.json
 public/archive/
 public/samples/
@@ -18,3 +19,7 @@ public/extras/tracks
 # Built by scripts/tornado_db.py; kept compact.
 src/data/tornado/
 public/maps/
+public/stormscope/
+public/globe/land_dots.json
+public/globe/mapinfo.json
+scripts/share/colors.json

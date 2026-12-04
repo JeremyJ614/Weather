@@ -118,3 +118,15 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.time span {
+  display: block;
+  color: var(--accent);
+}
+.note {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+  padding: 8px 12px;
+  border: 1px solid var(--lit-line);
+  border-radius: 12px;
+}

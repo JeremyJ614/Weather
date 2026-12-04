@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Settings2 } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { getRealViewer, getViewer } from "@/lib/auth/viewer";
@@ -11,12 +11,13 @@ import { AccountPanels, type PlanSummary } from "./AccountPanels";
 import { SettingsView } from "./SettingsView";
 import { InstallGuideLinks } from "./InstallGuideLinks";
 
-export const metadata: Metadata = pageMeta(
-  "/settings",
-  "Account Settings",
-  "Your menus, theme and intro, your plan, your PIN, and your data.",
-  { noindex: true },
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/settings",
+    "Account Settings",
+    "Your menus, theme and intro, your plan, your PIN, and your data.",
+    { noindex: true },
+  );
 export const dynamic = "force-dynamic";
 
 /** Account Settings: menus, theme and intro, then plan, security, install and your data. */

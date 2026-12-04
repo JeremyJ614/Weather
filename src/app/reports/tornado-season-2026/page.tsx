@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
-import { pageMeta, SITE } from "@/lib/seo/site";
+import { SITE } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { ledgerSince, type DayReports } from "@/lib/patterns/data";
 import { surveyTiles, type Tile } from "@/lib/patterns/season";
 import { tornadoSummary } from "@/lib/climo/server";
 import s from "../Report.module.css";
 
 export const revalidate = 86400;
-export const metadata: Metadata = pageMeta(
-  "/reports/tornado-season-2026",
-  "The 2026 tornado season in numbers",
-  "Every tornado report of 2026 by month and state, the busiest days, and how the year compares with 75 years of records.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/reports/tornado-season-2026",
+    "The 2026 tornado season in numbers",
+    "Every tornado report of 2026 by month and state, the busiest days, and how the year compares with 75 years of records.",
+  );
 
 const MONTHS = [
   "Jan",

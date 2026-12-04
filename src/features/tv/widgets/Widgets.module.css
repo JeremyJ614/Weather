@@ -1,0 +1,124 @@
+/* Pinned widget looks (sized in TV design units, --u from the TV frame). */
+.clock {
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 12) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+.clock b {
+  font: 600 calc(var(--u) * 46) / 1 var(--ff-jetbrains, monospace);
+  color: var(--tv-text);
+}
+.clock span {
+  font: 700 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.box {
+  width: calc(var(--u) * 380);
+  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 20);
+  border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent);
+  background: linear-gradient(
+    160deg,
+    rgb(10 14 28 / 0.88),
+    color-mix(in srgb, var(--ink) 82%, transparent)
+  );
+  backdrop-filter: blur(10px);
+  box-shadow: 0 calc(var(--u) * 16) calc(var(--u) * 40) -18px #000;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  margin-bottom: calc(var(--u) * 10);
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.head::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--gold) 50%, transparent),
+    transparent
+  );
+}
+.rows {
+  display: grid;
+  gap: calc(var(--u) * 8);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  font-size: calc(var(--u) * 19);
+}
+.row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row b {
+  font: 800 calc(var(--u) * 22) / 1 var(--ff-barlowc, sans-serif);
+}
+.muted {
+  color: color-mix(in srgb, var(--tv-text) 60%, transparent);
+  font-size: calc(var(--u) * 16);
+}
+.spark {
+  width: 100%;
+  height: calc(var(--u) * 90);
+}
+.area {
+  fill: color-mix(in srgb, var(--gold) 15%, transparent);
+  stroke: none;
+}
+.line {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px var(--gold));
+}
+.grid {
+  display: grid;
+  gap: calc(var(--u) * 5);
+  align-items: center;
+  font-size: calc(var(--u) * 15);
+}
+.gridRow {
+  display: contents;
+}
+.gridRow > span {
+  font: 800 calc(var(--u) * 16) / 1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  padding-right: calc(var(--u) * 6);
+}
+.gridRow > i {
+  height: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 4);
+  background: rgb(255 255 255 / 0.06);
+}
+.dot {
+  display: inline-block;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  margin-right: calc(var(--u) * 8);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.globe {
+  position: relative;
+  width: calc(var(--u) * 320);
+  height: calc(var(--u) * 320);
+  background: transparent;
+}

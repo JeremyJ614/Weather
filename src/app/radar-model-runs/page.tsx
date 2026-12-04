@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { Radar } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
+import { GlobeSlot } from "@/features/globe/GlobeSlot";
 import { RadarView } from "./RadarView";
 
-export const metadata: Metadata = pageMeta(
-  "/radar-model-runs",
-  "Radar & Model Runs",
-  "Looping radar, MRMS and satellite, HRRR, GFS and ensemble maps rendered from NOAA's data, a 15-minute nowcast, and every model's forecast for your spot.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/radar-model-runs",
+    "Radar & Model Runs",
+    "Looping radar, MRMS and satellite, HRRR, GFS and ensemble maps rendered from NOAA's data, a 15-minute nowcast, and every model's forecast for your spot.",
+  );
 
 export default async function RadarModelRuns() {
   const [{ disabled }, colors] = await Promise.all([
@@ -29,7 +31,7 @@ export default async function RadarModelRuns() {
       {disabled.includes("radar") ? (
         <ModuleOff label="Radar & Model Runs" />
       ) : (
-        <RadarView colors={colors} />
+        <RadarView colors={colors} jet={<GlobeSlot slot="radar-jet" />} />
       )}
     </main>
   );

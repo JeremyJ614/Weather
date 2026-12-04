@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/ui/PageHero";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import s from "./Report.module.css";
 
-export const metadata: Metadata = pageMeta(
-  "/reports",
-  "Data reports",
-  "Free weather data reports from StormSync Weather, made to be cited.",
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/reports",
+    "Data reports",
+    "Free weather data reports from StormSync Weather, made to be cited.",
+  );
 
 const REPORTS = [
   {

@@ -1,0 +1,651 @@
+import type { SceneDef } from "../core";
+
+/**
+ * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
+ * they stay up in Admin → Weather Center TV; new screens join the rotation on by default.
+ */
+const spc = (
+  day: 1 | 2,
+  hazard: "cat" | "torn" | "hail" | "wind",
+  intensity: boolean,
+): SceneDef => {
+  const when = day === 1 ? "Today" : "Tomorrow";
+  const name =
+    hazard === "cat"
+      ? "Severe Risk"
+      : `${hazard === "torn" ? "Tornado" : hazard === "hail" ? "Hail" : "Wind"} ${intensity ? "Intensity" : "Likelihood"}`;
+  return {
+    id: `spc-d${day}-${hazard}${intensity ? "-i" : ""}`,
+    group: "SPC & Probability",
+    name: `Day ${day} ${hazard === "cat" ? "Overview" : name}`,
+    kick: "Storm Prediction Center",
+    title: `${when}'s ${name}`,
+    sub: `SPC Day ${day} ${hazard === "cat" ? "categorical outlook" : intensity ? "conditional intensity" : "probabilistic outlook"}`,
+    secs: 12,
+    map: "full",
+    load: () => import("./Spc"),
+  };
+};
+
+const area = (
+  id: string,
+  group: string,
+  name: string,
+  kick: string,
+  title: string,
+  sub: string,
+  opt: Record<string, string>,
+): SceneDef => ({
+  id,
+  group,
+  name,
+  kick,
+  title,
+  sub,
+  secs: 12,
+  map: "full",
+  opt,
+  load: () => import("./Areas"),
+});
+
+const CPC_SCENES: SceneDef[] = (
+  [
+    ["610t", "6–10 Day Temperature", "Temperature, 6 to 10 Days Out"],
+    ["610p", "6–10 Day Precipitation", "Rain and Snow, 6 to 10 Days Out"],
+    ["814t", "8–14 Day Temperature", "Temperature, 8 to 14 Days Out"],
+    ["814p", "8–14 Day Precipitation", "Rain and Snow, 8 to 14 Days Out"],
+    ["mt", "Monthly Temperature", "Next Month's Temperature"],
+    ["mp", "Monthly Precipitation", "Next Month's Rain and Snow"],
+    ["st", "3-Month Temperature", "The Next Three Months: Temperature"],
+    ["sp", "3-Month Precipitation", "The Next Three Months: Rain and Snow"],
+    ["dm", "Drought Outlook (Month)", "Drought Outlook, Next Month"],
+    ["ds", "Drought Outlook (Season)", "Drought Outlook, Next Season"],
+  ] as const
+).map(([p, name, title]) =>
+  area(
+    `cpc-${p}`,
+    "CPC Outlooks",
+    name,
+    "Climate Prediction Center",
+    title,
+    p.startsWith("d")
+      ? "Where drought develops, holds, improves or ends"
+      : "Chances of above or below normal",
+    {
+      src: `layer:${p}`,
+      legend: p.startsWith("d")
+        ? "Drought outlook"
+        : p.endsWith("t")
+          ? "Chance of warmer or colder"
+          : "Chance of wetter or drier",
+    },
+  ),
+);
+
+const ENGINE_LIST: [string, string][] = [
+  ["stp", "Significant Tornado"],
+  ["scp", "Supercell Composite"],
+  ["llj", "Nocturnal Low-Level Jet"],
+  ["sunset", "Sunset & Sunrise"],
+  ["rainbow", "Rainbow Chance (+60 min)"],
+  ["deer:0", "Deer Activity, Day 1"],
+  ["deer:1", "Deer Activity, Day 2"],
+  ["fish:0", "Fishing Bite, Day 1"],
+  ["dcp", "Derecho Composite"],
+  ["ltg", "Lightning Surge"],
+  ["nst", "Non-Supercell Tornado"],
+  ["bound", "Boundary Collisions"],
+  ["blizz", "Blizzard"],
+  ["first", "First Storms"],
+  ["rwrap", "Rain-Wrap"],
+  ["tctor", "Hurricane Tornadoes"],
+  ["pyro", "PyroCb"],
+];
+
+export const SCENES: SceneDef[] = [
+  {
+    id: "radar",
+    group: "Radar",
+    name: "National Radar",
+    kick: "Live",
+    title: "National Radar",
+    sub: "NEXRAD base reflectivity, the last 50 minutes",
+    secs: 14,
+    map: "full",
+    load: () => import("./Radar"),
+  },
+  spc(1, "cat", false),
+  {
+    id: "warnings",
+    group: "Warnings",
+    name: "Active Warnings",
+    kick: "National Weather Service",
+    title: "Active Warnings",
+    sub: "Every land warning in effect right now",
+    secs: 14,
+    map: "full",
+    load: () => import("./Warnings"),
+  },
+  {
+    id: "score",
+    group: "SSWXCon",
+    name: "SSWXCon Score",
+    kick: "StormSync",
+    title: "SSWXCon Score",
+    sub: "The country's weather threat, right now",
+    secs: 14,
+    map: "none",
+    load: () => import("./Score"),
+  },
+  spc(1, "torn", false),
+  spc(1, "torn", true),
+  spc(1, "hail", false),
+  spc(1, "hail", true),
+  spc(1, "wind", false),
+  spc(1, "wind", true),
+  spc(2, "cat", false),
+  spc(2, "torn", false),
+  spc(2, "torn", true),
+  spc(2, "hail", false),
+  spc(2, "hail", true),
+  spc(2, "wind", false),
+  spc(2, "wind", true),
+  ...([1, 2] as const).map((day): SceneDef => ({
+    id: `prob-d${day}`,
+    group: "SPC & Probability",
+    name: `Day ${day} Probability`,
+    kick: "Severe Probability",
+    title: `${day === 1 ? "Today" : "Tomorrow"}: How Likely Is Severe Weather?`,
+    sub: `Day ${day} severe chances, from the SPC outlook`,
+    secs: 12,
+    map: "full",
+    load: () => import("./Spc"),
+  })),
+  ...CPC_SCENES,
+  area(
+    "hazards-map",
+    "Hazards & Droughts",
+    "Hazard Outlook",
+    "Climate Prediction Center",
+    "Hazards in the Days Ahead",
+    "Days 3 to 14 heat, cold, wind, rain and flood risks",
+    { src: "hazards", legend: "Hazards ahead" },
+  ),
+  {
+    id: "outages",
+    group: "Hazards & Droughts",
+    name: "Power Outages",
+    kick: "DOE ODIN",
+    title: "Power Outages",
+    sub: "Customers without power, county by county",
+    secs: 12,
+    map: "full",
+    load: () => import("./Outages"),
+  },
+  area(
+    "ero-d1",
+    "Flooding Outlook",
+    "Day 1 Flood Risk",
+    "Weather Prediction Center",
+    "Today's Flood Risk",
+    "Excessive rainfall outlook, the whole country",
+    { src: "ero:1", legend: "Excessive rainfall · Day 1" },
+  ),
+  area(
+    "ero-d2",
+    "Flooding Outlook",
+    "Day 2 Flood Risk",
+    "Weather Prediction Center",
+    "Tomorrow's Flood Risk",
+    "Excessive rainfall outlook, the whole country",
+    { src: "ero:2", legend: "Excessive rainfall · Day 2" },
+  ),
+  ...(["year", "30", "7"] as const).map((span): SceneDef => ({
+    id: `tracks-${span}`,
+    group: "Severe Weather History",
+    name:
+      span === "year"
+        ? "Tornado Tracks This Year"
+        : `Tornado Tracks, Last ${span} Days`,
+    kick: "Severe Weather History",
+    title:
+      span === "year"
+        ? "Tornado Tracks This Year"
+        : `Tornadoes, Last ${span} Days`,
+    sub: "Every surveyed and reported tornado path, by EF rating",
+    secs: 12,
+    map: "full",
+    opt: { span },
+    load: () => import("./Tracks"),
+  })),
+  ...([7, 30, 60] as const).map((days): SceneDef => ({
+    id: `warnhist-${days}`,
+    group: "Severe Weather History",
+    name: `Warnings, Last ${days} Days`,
+    kick: "Severe Weather History",
+    title: `Warnings, Last ${days} Days`,
+    sub: "Tornado, severe thunderstorm and flash flood warnings issued",
+    secs: 12,
+    map: "full",
+    opt: { days },
+    load: () => import("./WarnHistory"),
+  })),
+  {
+    id: "fires",
+    group: "Fire Weather",
+    name: "Wildfire Map",
+    kick: "Fire Weather",
+    title: "Active Wildfires",
+    sub: "Every active fire over 10 acres, sized by acres burned",
+    secs: 12,
+    map: "full",
+    load: () => import("./Fires"),
+  },
+  {
+    id: "fires-top",
+    group: "Fire Weather",
+    name: "Five Biggest Fires",
+    kick: "Fire Weather",
+    title: "The Five Biggest Fires",
+    sub: "Largest active wildfires and how contained they are",
+    secs: 12,
+    map: "full",
+    opt: { view: "list" },
+    load: () => import("./Fires"),
+  },
+  {
+    id: "globe-pulse",
+    group: "Globes",
+    name: "Planet Pulse Globe",
+    kick: "Planet Pulse",
+    title: "The Planet Right Now",
+    sub: "Earthquakes, fires, floods, storms and volcanoes, live",
+    secs: 14,
+    map: "none",
+    heavy: true,
+    opt: { globe: "pulse", look: "merge" },
+    load: () => import("./GlobeScene"),
+  },
+  {
+    id: "globe-jet",
+    group: "Globes",
+    name: "Jet Stream Globe",
+    kick: "Jet Stream",
+    title: "The Jet Stream",
+    sub: "GFS winds around the world",
+    secs: 14,
+    map: "none",
+    heavy: true,
+    opt: { globe: "jet", level: "jet" },
+    opts: [
+      {
+        key: "level",
+        label: "Wind height",
+        type: "select",
+        choices: [
+          ["jet", "250 mb (jet stream)"],
+          ["mid", "500 mb"],
+          ["low", "850 mb"],
+          ["sfc", "Surface"],
+        ],
+        def: "jet",
+      },
+    ],
+    load: () => import("./GlobeScene"),
+  },
+  {
+    id: "earth-watch",
+    group: "Globes",
+    name: "Earth Watch Globe",
+    kick: "Earth Watch",
+    title: "Earth Watch",
+    sub: "Radar, rain and snow, ocean warmth and city lights",
+    secs: 16,
+    map: "full",
+    load: () => import("./EarthGlobe"),
+  },
+  {
+    id: "sat-geocolor",
+    group: "Satellite",
+    name: "GeoColor + Radar",
+    kick: "GOES-19",
+    title: "Satellite and Radar",
+    sub: "GeoColor, the newest frame, with live radar",
+    secs: 12,
+    map: "full",
+    opt: { band: "geocolor" },
+    load: () => import("./Satellite"),
+  },
+  {
+    id: "sat-ir",
+    group: "Satellite",
+    name: "Infrared + Radar",
+    kick: "GOES-19",
+    title: "Infrared Satellite",
+    sub: "Cloud-top temperatures with live radar",
+    secs: 12,
+    map: "full",
+    opt: { band: "ir" },
+    load: () => import("./Satellite"),
+  },
+  {
+    id: "engines",
+    group: "Weather Engines",
+    name: "Weather Engines (cycling)",
+    kick: "Weather Engines",
+    title: "Weather Engines",
+    sub: "Our engines, one after another",
+    secs: 32,
+    map: "full",
+    opt: { e: "stp,scp,llj,sunset,rainbow,deer:0,deer:1,fish:0" },
+    load: () => import("./Engines"),
+  },
+  ...ENGINE_LIST.map(([key, name]): SceneDef => ({
+    id: `engine-${key.replace(":", "-d")}`,
+    group: "Weather Engines",
+    name,
+    kick: "Weather Engines",
+    title: name,
+    secs: 12,
+    map: "full",
+    off: true,
+    opt: { e: key },
+    load: () => import("./Engines"),
+  })),
+  {
+    id: "extremes",
+    group: "Climate Extremes",
+    name: "Climate Extremes",
+    kick: "Climate Extremes",
+    title: "Extremes Right Now",
+    sub: "Hottest, coldest, windiest, most humid, lowest pressure, and the week's biggest records",
+    secs: 16,
+    map: "none",
+    load: () => import("./Extremes"),
+  },
+  ...(
+    [
+      ["yesterday", "Yesterday"],
+      ["week", "The Past Week"],
+      ["month", "The Past Month"],
+      ["year", "This Year"],
+    ] as const
+  ).map(([period, name]): SceneDef => ({
+    id: `patterns-${period}`,
+    group: "Weather Patterns",
+    name: `Recap: ${name}`,
+    kick: "Weather Patterns",
+    title: `${name} in Weather`,
+    sub: "Storm reports and what happened, in plain words",
+    secs: 18,
+    map: "none",
+    opt: { period },
+    load: () => import("./Patterns"),
+  })),
+  {
+    id: "season",
+    group: "Weather Patterns",
+    name: "Season So Far",
+    kick: "Weather Patterns",
+    title: "The Season So Far",
+    sub: "This year's severe and winter season in numbers",
+    secs: 15,
+    map: "none",
+    load: () => import("./Season"),
+  },
+  {
+    id: "climo-split",
+    group: "Climatology",
+    name: "Tornado Tracks + Lightning (split)",
+    kick: "Climatology",
+    title: "Tornado and Lightning Country",
+    sub: "Where strong tornadoes track, and where lightning strikes most",
+    secs: 15,
+    map: "none",
+    load: () => import("./ClimoSplit"),
+  },
+  ...(
+    [
+      [
+        "aurora",
+        "Aurora Center",
+        "Northern Lights Tonight",
+        "NOAA's live aurora oval",
+      ],
+      [
+        "stars",
+        "Stargazing",
+        "Stargazing Tonight",
+        "The best two dark hours, clouds, moon and haze together",
+      ],
+      [
+        "both",
+        "Aurora + Stargazing",
+        "Tonight's Night Sky",
+        "The aurora oval and the clearest dark skies, together",
+      ],
+    ] as const
+  ).map(([mode, name, title, sub]): SceneDef => ({
+    id: `sky-${mode}`,
+    group: "Night Sky",
+    name,
+    kick: mode === "stars" ? "Star Gazing" : "Aurora Center",
+    title,
+    sub,
+    secs: 12,
+    map: "full",
+    opt: { mode },
+    load: () => import("./Sky"),
+  })),
+  {
+    id: "winter-impact",
+    group: "Winter Center",
+    name: "Storm Impact",
+    kick: "Winter Center",
+    title: "Winter Storm Impacts",
+    sub: "WPC's Winter Storm Severity Index, the next three days",
+    secs: 12,
+    map: "full",
+    opt: { id: "wssi-overall" },
+    load: () => import("./Winter"),
+  },
+  {
+    id: "winter-ground",
+    group: "Winter Center",
+    name: "On the Ground",
+    kick: "Winter Center",
+    title: "Snow on the Ground",
+    sub: "Snow depth right now, from NOHRSC",
+    secs: 12,
+    map: "full",
+    opt: { id: "snow-depth" },
+    load: () => import("./Winter"),
+  },
+  {
+    id: "snow-7d",
+    group: "Winter Center",
+    name: "Snow, Last 7 Days",
+    kick: "Winter Center",
+    title: "Snow, the Last 7 Days",
+    sub: "Every inch that fell this week",
+    secs: 12,
+    map: "none",
+    opt: { kind: "snow" },
+    load: () => import("./SevenDay"),
+  },
+  {
+    id: "rain-7d",
+    group: "Flooding Outlook",
+    name: "Rain, Last 7 Days",
+    kick: "Flooding Outlook",
+    title: "Rain, the Last 7 Days",
+    sub: "Radar-estimated rainfall this week (MRMS)",
+    secs: 12,
+    map: "none",
+    opt: { kind: "rain" },
+    load: () => import("./SevenDay"),
+  },
+  {
+    id: "daylight",
+    group: "Daylight Tracker",
+    name: "Daylight Tracker",
+    kick: "Daylight Tracker",
+    title: "Today's Daylight",
+    sub: "Sunrise, sunset, the twilights and the year's curve",
+    secs: 12,
+    map: "none",
+    load: () => import("./Daylight"),
+  },
+  ...(
+    [
+      ["hrrr", "HRRR", "refc"],
+      ["gfs", "GFS", "mslp"],
+      ["refs", "RRFS", "pm_refc"],
+    ] as const
+  ).map(([model, name, p]): SceneDef => ({
+    id: `model-${model}`,
+    group: "Model Runs",
+    name: `${name} Model Run`,
+    kick: "Model Runs",
+    title: `${name} Model Run`,
+    sub: "The newest run, played on fast",
+    secs: 14,
+    map: "full",
+    opt: { model, p, cycle: "" },
+    opts: [
+      { key: "p", label: "Field", type: "field", model, def: p },
+      { key: "cycle", label: "Run", type: "run", model, def: "" },
+    ],
+    load: () => import("./Models"),
+  })),
+  {
+    id: "sounding-risk",
+    group: "3D Soundings",
+    name: "Sounding: Today's Highest Risk",
+    kick: "3D Soundings",
+    title: "Inside Today's Storm Setup",
+    sub: "The sounding where SPC's risk is highest, at the hour storms should start",
+    secs: 15,
+    map: "none",
+    heavy: true,
+    opt: { mode: "risk", src: "hrrr" },
+    opts: [
+      {
+        key: "src",
+        label: "Data",
+        type: "select",
+        choices: [
+          ["hrrr", "HRRR model"],
+          ["raob", "Weather balloon"],
+        ],
+        def: "hrrr",
+      },
+    ],
+    load: () => import("./Soundings"),
+  },
+  {
+    id: "sounding-ad",
+    group: "3D Soundings",
+    name: "Sounding Ad: Any Place, Whole HRRR Run",
+    kick: "SSWX Weather Center",
+    title: "Immersive 3D Soundings",
+    sub: "Every hour of the newest HRRR run",
+    secs: 20,
+    map: "none",
+    heavy: true,
+    opt: { mode: "ad", lat: 35.47, lon: -97.52, label: "Oklahoma City, OK" },
+    opts: [
+      {
+        key: "label",
+        label: "Place name",
+        type: "text",
+        def: "Oklahoma City, OK",
+      },
+      { key: "lat", label: "Latitude", type: "number", def: 35.47 },
+      { key: "lon", label: "Longitude", type: "number", def: -97.52 },
+    ],
+    load: () => import("./Soundings"),
+  },
+  {
+    id: "chase",
+    group: "Storm Chasing",
+    name: "Storm Chasing Outlook",
+    kick: "Storm Chasing Outlook",
+    title: "Today's Chase Targets",
+    sub: "Where to go, what storms to expect, and how it could bust",
+    secs: 15,
+    map: "top",
+    load: () => import("./Chase"),
+  },
+  ...(["weather", "academy", "studio"] as const).flatMap((brand, b) =>
+    [0, 1, 2].map((k): SceneDef => ({
+      id: `ad-${brand}-${k + 1}`,
+      group: "Ads",
+      name: `Ad: ${brand === "weather" ? "Weather Center" : brand === "academy" ? "Academy" : "Studio"} ${k + 1}`,
+      kick: "Sponsored",
+      title:
+        brand === "weather"
+          ? "SSWX Weather Center"
+          : brand === "academy"
+            ? "StormSync Academy"
+            : "StormSync Studio",
+      secs: 14,
+      map: "none",
+      opt: { ad: b * 3 + k },
+      load: () => import("./Ad"),
+    })),
+  ),
+];
+
+/** Options a scene reads (set per scene id; the admin can override them). */
+export function sceneOpt(
+  id: string,
+): Record<string, string | number | boolean> {
+  const def = SCENE_BY_ID.get(id);
+  if (def?.opt) return def.opt;
+  const m = /^spc-d([12])-(cat|torn|hail|wind)(-i)?$/.exec(id);
+  if (m) return { day: Number(m[1]), hazard: m[2], intensity: !!m[3] };
+  const p = /^prob-d([12])$/.exec(id);
+  if (p) return { day: Number(p[1]), prob: true };
+  return {};
+}
+
+export const SCENE_BY_ID = new Map(SCENES.map((x) => [x.id, x]));
+
+/**
+ * The data a screen reads, fetched while the screen before it plays so it opens drawn
+ * (Climate Extremes took seconds on a cold cache). Each URL must match the screen's own.
+ */
+export function sceneData(
+  id: string,
+  opt: Record<string, string | number | boolean>,
+): string[] {
+  if (/^(spc-d|prob-d)/.test(id))
+    return [
+      `/api/tv/spc?day=${Number(opt.day ?? 1)}&hazard=${opt.hazard ?? "cat"}&intensity=${opt.intensity ? 1 : 0}&prob=${opt.prob ? 1 : 0}`,
+    ];
+  if (id.startsWith("tracks-")) {
+    const span = String(opt.span ?? "year");
+    return [
+      span === "year"
+        ? `/api/history/tornadoes?year=${new Date().getFullYear()}`
+        : `/api/history/tornadoes?days=${span}`,
+    ];
+  }
+  if (id.startsWith("warnhist-"))
+    return [
+      `/api/history/warnings?days=${Math.min(30, Number(opt.days ?? 7))}`,
+    ];
+  const fixed: Record<string, string[]> = {
+    warnings: ["/api/maps/geo?k=warnings", "/api/warnings"],
+    score: ["/api/sswxcon"],
+    outages: ["/api/outages"],
+    fires: ["/api/fire/map?layer=fires"],
+    "fires-top": ["/api/fire/map?layer=fires"],
+    extremes: ["/api/tv/extremes"],
+    season: ["/api/tv/season"],
+    "climo-split": ["/api/climo/lightning?grid"],
+    chase: ["/api/tv/chase"],
+  };
+  return fixed[id] ?? [];
+}

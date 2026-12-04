@@ -27,8 +27,16 @@ async function main() {
       return (
         await import("../../src/lib/engines/outmap")
       ).refreshOutdoorIfStale();
-    case "verify":
-      return (await import("../../src/lib/engines/verify")).verifyChecks();
+    case "verify": {
+      // The engine flags, then the forecast engines report card (once a day each part).
+      const checks = await (
+        await import("../../src/lib/engines/verify")
+      ).verifyChecks();
+      const card = await (
+        await import("../../src/lib/engines/forecast-verify")
+      ).forecastVerify();
+      return { checks, card };
+    }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();
     case "indexnow": {

@@ -3,7 +3,7 @@
  * interests the guest showcase offers to pick from.
  */
 export const ABOUT: Record<string, string> = {
-  "": "Your start screen: the Weather Clock, conditions where you are, Weather News and today's highlights.",
+  "": "Your start screen: the Weather Clock with conditions and the week's highs, the Weather Center TV (live radar, outlooks, warnings and the SSWXCon score, playing on its own) and the Panorama, then Weather News, SSWX News and App Updates.",
   dashboard:
     "The full picture for your place: now, hourly, 10 days, radar and alerts, with cards you can rearrange.",
   "daily-brief":
@@ -33,21 +33,21 @@ export const ABOUT: Record<string, string> = {
   "storm-timing-index":
     "When storms are most dangerous where you are, for how long, and whether it's after dark.",
   "tropical-outlook":
-    "NHC's outlook, every active storm with its cone and graphics, model tracks side by side, worldwide storms and past seasons.",
+    "NHC's outlook, every active storm with its cone and graphics, model tracks side by side (NOAA and Google DeepMind), a storm globe, satellite, worldwide storms and every past season.",
   "hazards-droughts":
-    "CPC's 3–14 day hazards and the U.S. Drought Monitor, with your state's drought trend.",
+    "CPC's 3 to 14 day hazards, live power outages by county, and the U.S. Drought Monitor and outlook, with your state's drought trend.",
   "flooding-outlook":
-    "Excessive rainfall risk, expected rain totals and flood alerts.",
+    "Excessive rainfall risk, the last 7 days of rain, the River Outlook (search any river or town) and flood alerts.",
   "fire-weather":
     "SPC's fire outlooks, active fires with containment, and red flag warnings.",
   "winter-center":
-    "Snow and ice odds, winter alerts and the setup behind them.",
+    "The winter map with snow and ice odds, the last 7 days of snow, the U.S. winter index, winter alerts and local temperatures.",
   "storm-chasing-outlook":
-    "The day's two best chase targets, at least 125 miles apart, with timing, storm mode and how the day could bust.",
+    "The day's two best chase targets, at least 125 miles apart, with their score, timing, storm mode, the parameters behind them, how the day could bust, and the year's best days.",
   "severe-weather-history":
-    "Every surveyed tornado and storm report by year or window, on the map and in numbers, plus the Tornado Database tab: has a tornado ever hit your town? Every path in every county since 1950.",
+    "Every surveyed tornado track and every severe warning since 2008, by year, window or your own dates and states. Tap any track or warning for where and when, Multi Select to compare, and share the map with the details. Plus the Tornado Database: has a tornado ever hit your town? Every path in every county since 1950.",
   "radar-model-runs":
-    "Live radar and HRRR, GFS and REFS maps drawn from NOAA's data, plus a side-by-side model comparison.",
+    "The Jet Stream Globe, live radar, and HRRR, GFS and REFS maps drawn from NOAA's data, with a side by side model comparison. Every run shares as a sharp picture.",
   stormscope:
     "Real radar scans in 3D: reflectivity, rotation and storm-relative velocity from NOAA Level II data.",
   "satellite-studio":
@@ -56,15 +56,16 @@ export const ABOUT: Record<string, string> = {
     "River gauges with their forecast crests and flood stages.",
   "3d-soundings":
     "Balloon and model soundings as a Skew-T, a hodograph and a 3D column you can spin.",
-  "traffic-cameras": "Live road, weather and wildfire cameras.",
   "star-gazing":
     "Tonight's viewing score: clouds, moon, darkness and what's worth looking at.",
   astronomy: "The moon, the planets and what's up in the sky.",
   "aurora-center":
     "Where the aurora could reach tonight, the Kp forecast and the solar wind.",
   "lightning-monitoring": "Live lightning strikes and hotspots near you.",
+  "earth-watch":
+    "The whole planet live on a 3D globe: satellite, radar, wind, rain and snow, infrared, air mass, snow cover, ocean temperature, sea ice and night lights, with Earth's most severe events.",
   climatology:
-    "Records and averages for your place, and tornado, hurricane and lightning climatology.",
+    "Tornado, lightning and hurricane climatology, with SPC's outbreak archive, environment browser and climatology maps.",
   "weather-glossary": "Any weather word explained in plain language.",
   "free-content-library": "Free lessons and guides on how weather works.",
   "on-this-day":

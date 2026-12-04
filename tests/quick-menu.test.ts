@@ -22,7 +22,7 @@ describe("Quick Menu", () => {
   });
 
   it("drops pages the plan doesn't open and admin pages for members", () => {
-    const g = quickGroups(SECOND_NAV, ["traffic-cameras", "dashboard"], {
+    const g = quickGroups(SECOND_NAV, ["admin", "dashboard"], {
       isAdmin: false,
       locked: ["tornado-archive"],
     });

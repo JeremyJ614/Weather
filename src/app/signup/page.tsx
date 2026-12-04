@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo/site";
+import { seoMeta } from "@/lib/seo/copy";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
@@ -8,12 +8,13 @@ import { cleanWxCode, wxCodeOpen } from "@/lib/billing/academyVip";
 import { getBilling } from "@/lib/billing/server";
 import { VipOffer } from "../join/vip/VipOffer";
 
-export const metadata: Metadata = pageMeta(
-  "/signup",
-  "Sign up",
-  "Create a free StormSync Weather account: live radar, SPC outlooks, alerts and storm chasing tools.",
-  { noindex: true },
-);
+export const generateMetadata = (): Promise<Metadata> =>
+  seoMeta(
+    "/signup",
+    "Sign up",
+    "Create a free StormSync Weather account: live radar, SPC outlooks, alerts and storm chasing tools.",
+    { noindex: true },
+  );
 
 /** Step one of signup: verify an email (link or Google), then the question-by-question form. */
 export default async function Signup({

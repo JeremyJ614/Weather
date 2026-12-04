@@ -32,6 +32,8 @@ type Current = {
   pages: string[];
   addons: string[];
   status: string;
+  /** A paid plan whose last payment didn't go through. */
+  unpaid?: boolean;
 } | null;
 const KEY = "sswx-plan";
 
@@ -329,6 +331,19 @@ export function JoinView({
               {notice === "paid"
                 ? "Your plan turns on within a minute. Pull to refresh if a page still asks you to upgrade."
                 : "Nothing was charged. Your choices are still here when you're ready."}
+            </small>
+          </span>
+        </aside>
+      )}
+
+      {current?.unpaid && (
+        <aside className={s.promo} role="alert">
+          <Crown aria-hidden />
+          <span>
+            <b>Your last payment didn&apos;t go through</b>
+            <small>
+              Your plan is paused until it&apos;s paid. Tap Manage billing to
+              update your card; it turns back on within a minute of the payment.
             </small>
           </span>
         </aside>

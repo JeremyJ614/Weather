@@ -1,0 +1,278 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { X } from "lucide-react";
+import type { ReadyMap } from "@/features/map/WeatherMap";
+import { OUT_BANDS, scaleFor, type OutScale } from "@/lib/hazards/outages";
+import { pick, type Colors } from "@/lib/colors/pick";
+
+const WeatherMap = dynamic(
+  () => import("@/features/map/WeatherMap").then((m) => m.WeatherMap),
+  { ssr: false },
+);
+
+type Props = Record<string, string | number>;
+type Feat = {
+  properties: Props;
+  geometry: { type: string; coordinates: number[][][] | number[][][][] };
+};
+type Fc = { type: string; features: Feat[] };
+type Data = {
+  scale: OutScale;
+  updated: string;
+  reporting: number;
+  total: number;
+  areas: Fc;
+};
+type Area = {
+  name: string;
+  out: number;
+  utilities: { name: string; out: number; served: number | null }[];
+  precision: string;
+};
+type M = {
+  addSource: (i: string, s: object) => void;
+  getSource: (i: string) => { setData: (d: object) => void } | undefined;
+  addLayer: (l: object) => void;
+  on: (
+    t: string,
+    l: string | ((e: unknown) => void),
+    f?: (e: { features?: { properties: Props }[] }) => void,
+  ) => void;
+  flyTo: (o: object) => void;
+  getZoom: () => number;
+  getCanvas: () => HTMLCanvasElement;
+};
+
+const n = (v: number) => v.toLocaleString();
+const areaOf = (p: Props): Area => ({
+  name: String(p.name),
+  out: Number(p.out),
+  utilities: JSON.parse(String(p.utilities)),
+  precision: String(p.precision),
+});
+// Read once per load (in the fetch handler, never during a render).
+const ago = (iso: string) =>
+  Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+
+/**
+ * Power Outages (Fix list #43 spec §6): DOE ODIN areas filled by customers out,
+ * outlined and glowing; finer H3 areas as the map zooms in; tap one for its numbers.
+ */
+export function OutageMap({ colors }: { colors?: Colors }) {
+  const [res, setRes] = useState<{ d: Data; age: number } | "error" | null>(
+    null,
+  );
+  const [scale, setScale] = useState<OutScale>("COUNTY");
+  const [sel, setSel] = useState<Area | null>(null);
+  const map = useRef<M | null>(null);
+  const cache = useRef(new Map<OutScale, Data>());
+  // The national picture (totals, top counties) always comes from the county scale.
+  const [nation, setNation] = useState<Data | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const have = cache.current.get(scale);
+    const use = (d: Data) => {
+      if (!live) return;
+      cache.current.set(scale, d);
+      if (d.scale === "COUNTY") setNation(d);
+      setRes({ d, age: ago(d.updated) });
+      map.current?.getSource("outages")?.setData(d.areas);
+    };
+    if (have) queueMicrotask(() => use(have));
+    else
+      fetch(`/api/outages?scale=${scale}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then(use)
+        .catch(() => live && !cache.current.size && setRes("error"));
+    return () => {
+      live = false;
+    };
+  }, [scale]);
+
+  const ok = res && res !== "error" ? res : null;
+  const nat = nation ?? (ok?.d.scale === "COUNTY" ? ok.d : null);
+  const top = [...(nat?.areas.features ?? [])]
+    .sort((a, b) => Number(b.properties.out) - Number(a.properties.out))
+    .slice(0, 5);
+
+  const onReady = ({ map: any }: ReadyMap) => {
+    const m = any as unknown as M;
+    map.current = m;
+    m.addSource("outages", {
+      type: "geojson",
+      data: ok?.d.areas ?? { type: "FeatureCollection", features: [] },
+    });
+    m.addLayer({
+      id: "out-fill",
+      type: "fill",
+      source: "outages",
+      paint: { "fill-color": ["get", "fill"], "fill-opacity": ["get", "a"] },
+    });
+    m.addLayer({
+      id: "out-glow",
+      type: "line",
+      source: "outages",
+      paint: {
+        "line-color": ["get", "fill"],
+        "line-width": 8,
+        "line-blur": 6,
+        "line-opacity": 0.6,
+      },
+    });
+    m.addLayer({
+      id: "out-line",
+      type: "line",
+      source: "outages",
+      paint: { "line-color": ["get", "fill"], "line-width": 1.6 },
+    });
+    m.on("click", "out-fill", (e) => {
+      const f = e.features?.[0];
+      if (f) setSel(areaOf(f.properties));
+    });
+    m.on("zoomend", () => setScale(scaleFor(m.getZoom())));
+  };
+  const centroid = (f: Feat) => {
+    const ring = (
+      f.geometry.type === "Polygon"
+        ? f.geometry.coordinates[0]
+        : (f.geometry.coordinates as number[][][][])[0][0]
+    ) as number[][];
+    return [
+      ring.reduce((s, p) => s + p[0], 0) / ring.length,
+      ring.reduce((s, p) => s + p[1], 0) / ring.length,
+    ];
+  };
+
+  if (res === "error")
+    return (
+      <p className="text-sm text-muted">
+        DOE&apos;s outage feed (ODIN) isn&apos;t answering right now. Try again
+        in a few minutes.
+      </p>
+    );
+  const swatch = (key: string, def: string) =>
+    pick(colors, `outage:${key}`, def);
+  return (
+    <div className="grid gap-3">
+      <div className="grid grid-cols-3 gap-2">
+        <div className="panel p-3">
+          <p className="text-xs text-muted">Customers out</p>
+          <p className="text-xl font-bold text-accent sm:text-2xl">
+            {nat ? n(nat.total) : "…"}
+          </p>
+        </div>
+        <div className="panel p-3">
+          <p className="text-xs text-muted">Counties</p>
+          <p className="text-xl font-bold text-accent sm:text-2xl">
+            {nat ? n(nat.areas.features.length) : "…"}
+          </p>
+        </div>
+        <div className="panel p-3">
+          <p className="text-xs text-muted">Utilities reporting</p>
+          <p className="text-xl font-bold text-accent sm:text-2xl">
+            {ok ? n(ok.d.reporting) : "…"}
+          </p>
+        </div>
+      </div>
+      {ok && (
+        <div className="relative">
+          <WeatherMap
+            center={[-96.5, 38.5]}
+            zoom={3.2}
+            label="Power outages"
+            className="h-[min(60vh,30rem)]"
+            page="hazards-droughts:outages"
+            onReady={onReady}
+          />
+          {sel && (
+            <section
+              className="panel !absolute inset-x-2 bottom-2 z-20 backdrop-blur-md grid max-h-[70%] gap-1 overflow-y-auto p-4 shadow-2xl sm:left-auto sm:right-2 sm:w-80"
+              aria-live="polite"
+              aria-label={`${sel.name} outages`}
+              style={{
+                background: "color-mix(in srgb, var(--bg) 92%, transparent)",
+              }}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="font-semibold text-accent">{sel.name}</h3>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  className="-m-1 grid size-8 shrink-0 place-items-center rounded-full"
+                  onClick={() => setSel(null)}
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
+              </div>
+              <p className="text-sm">
+                <b>{n(sel.out)}</b> customers without power
+              </p>
+              {sel.utilities.map((u) => (
+                <p key={u.name} className="text-xs text-muted">
+                  {u.name}: {n(u.out)} out
+                  {u.served
+                    ? ` (${((u.out / u.served) * 100).toFixed(u.out / u.served < 0.001 ? 2 : 1)}% of its ${n(u.served)} customers)`
+                    : ""}
+                </p>
+              ))}
+              <p className="text-xs text-muted">
+                {sel.precision ? `${sel.precision} · ` : ""}Updated{" "}
+                {ok.age < 1 ? "just now" : `${ok.age} min ago`} · DOE ODIN
+              </p>
+            </section>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs">
+        <span className="w-full text-muted">Customers without power</span>
+        {OUT_BANDS.map((b) => (
+          <span key={b.key} className="inline-flex items-center gap-1.5">
+            <i
+              className="size-3 rounded-sm"
+              style={{ background: swatch(b.key, b.def) }}
+            />
+            {b.label}
+          </span>
+        ))}
+      </div>
+      <p className="text-xs text-muted">
+        Only utilities that report to ODIN are shown
+        {ok ? ` (${n(ok.d.reporting)} right now)` : ""}. Others show no data,
+        not zero. Zoom in for neighborhood detail where a utility reports it.
+      </p>
+      {top.length > 0 && (
+        <section className="grid gap-1">
+          <h3 className="text-sm font-semibold">Most customers out</h3>
+          <ol className="grid gap-1 text-sm">
+            {top.map((f) => (
+              <li key={String(f.properties.id)}>
+                <button
+                  type="button"
+                  className="flex min-h-9 w-full items-center justify-between gap-2 text-left underline-offset-2 hover:underline"
+                  onClick={() => {
+                    setSel(areaOf(f.properties));
+                    map.current?.flyTo({ center: centroid(f), zoom: 6.5 });
+                  }}
+                >
+                  <span className="min-w-0 truncate">
+                    {String(f.properties.name)}
+                  </span>
+                  <b className="shrink-0 tabular-nums">
+                    {n(Number(f.properties.out))}
+                  </b>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <p className="text-xs text-muted">
+        From the Department of Energy&apos;s ODIN feed (Oak Ridge National
+        Laboratory), refreshed every 10 minutes.
+      </p>
+    </div>
+  );
+}

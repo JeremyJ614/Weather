@@ -1,5 +1,5 @@
 import "server-only";
-import { gemini } from "@/lib/ai/gemini";
+import { ask } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseAfd, type AfdSection } from "./parse";
 
@@ -77,7 +77,9 @@ export async function getSimplified(
     .map((s) => `${s.title.toUpperCase()}\n${s.paragraphs.join("\n")}`)
     .join("\n\n")
     .slice(0, 12000);
-  const text = await gemini({
+  const text = await ask({
+    feature: "afd",
+    task: "reason",
     key,
     prompt: PROMPT + body,
     temperature: 0.3,
