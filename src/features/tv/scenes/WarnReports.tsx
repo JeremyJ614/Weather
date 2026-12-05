@@ -22,13 +22,13 @@ const time = (iso: string) =>
 
 /**
  * Warnings & Reports (Fix list #44 B1): every land warning in effect with the last 24 hours of
- * storm reports on top. Look "map" (A): map and a legend card. Look "board" (B): the map with a
+ * storm reports on top. Look "map" (A): map and a legend card. Look "board" (B, the owner's pick and the default): the map with a
  * live board of the newest reports.
  */
 export default function WarnReports() {
   const ctx = useScene();
   const colors = useColors();
-  const look = ctx.opt.look === "board" ? "board" : "map";
+  const look = ctx.opt.look === "map" ? "map" : "board";
   const { data: geo } = useFeed<object>("/api/maps/geo?k=warnings", 120_000);
   const { data: list } = useFeed<{ items: W[] }>("/api/warnings", 120_000);
   const { data: rep } = useFeed<{ reports: Report[] }>(

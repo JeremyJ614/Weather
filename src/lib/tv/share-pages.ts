@@ -82,6 +82,12 @@ export const SHARE_GROUPS: ShareGroup[] = [
 ];
 
 /** Screens with two designs to pick from (A, B). */
+/** The owner's picks (Fix list #44 B1, 2026-12-05): used until a design is saved in admin. */
+export const DEFAULT_LOOK: Record<string, string> = {
+  "warn-reports": "board",
+  mds: "map",
+};
+
 export const LOOKS: Record<
   string,
   { id: string; label: string; hint: string }[]

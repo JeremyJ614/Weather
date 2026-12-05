@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { SCENE_BY_ID } from "@/features/tv/scenes";
 import { FITS, type FitId } from "@/lib/tv/settings";
 import { STATE_CODES } from "@/lib/map/stateBounds";
-import { LOOKS, SHARE_GROUPS, shareUrl } from "@/lib/tv/share-pages";
+import { DEFAULT_LOOK, LOOKS, SHARE_GROUPS, shareUrl } from "@/lib/tv/share-pages";
 import { saveLook } from "./actions";
 import s from "./Share.module.css";
 
@@ -35,7 +35,7 @@ export function SharePages({
   const def = SCENE_BY_ID.get(id);
   const opt = useMemo(() => {
     const o: Record<string, string | number> = {};
-    if (LOOKS[id]) o.look = looks[id] ?? LOOKS[id][0].id;
+    if (LOOKS[id]) o.look = looks[id] ?? DEFAULT_LOOK[id] ?? LOOKS[id][0].id;
     if (id === "tracks-warn")
       Object.assign(o, { days, state, zoom, warn: warn ? 1 : 0 });
     return o;
