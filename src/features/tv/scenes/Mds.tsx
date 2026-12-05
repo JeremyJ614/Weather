@@ -113,7 +113,7 @@ export default function Mds() {
         layout: {
           "text-field": ["concat", "MD ", ["get", "n"]],
           "text-size": 15,
-          "text-font": ["Noto Sans Bold"],
+          "text-font": kit.bold(),
           "symbol-placement": "point",
         },
         paint: {

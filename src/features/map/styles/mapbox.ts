@@ -186,8 +186,9 @@ function topLayers(L: Layer[], k: Look, o: StyleOpts) {
         "text-field": k.caps
           ? ["upcase", ["get", "name_en"]]
           : ["get", "name_en"],
+        // Mapbox's font server has no Noto Sans (404 blanks the labels); DIN Pro Bold it has.
         "text-font": k.caps
-          ? ["Noto Sans Bold"]
+          ? ["DIN Pro Bold", "Arial Unicode MS Bold"]
           : ["DIN Pro Medium", "Arial Unicode MS Regular"],
         "text-size": k.caps ? 11.5 : zoom(3, 11, 8, 13, 13, 16),
         ...(k.caps

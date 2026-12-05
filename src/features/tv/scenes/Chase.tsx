@@ -87,7 +87,7 @@ export default function Chase() {
         layout: {
           "text-field": ["get", "n"],
           "text-size": 16,
-          "text-font": ["Noto Sans Bold"],
+          "text-font": kit.bold(),
           "text-allow-overlap": true,
         },
         paint: { "text-color": ["get", "c"] },

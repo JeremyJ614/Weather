@@ -20,6 +20,7 @@ export type TvMap = {
   addLayer: (l: object, before?: string) => void;
   removeLayer: (id: string) => void;
   getLayer: (id: string) => unknown;
+  getStyle?: () => { glyphs?: string } | undefined;
   setPaintProperty: (id: string, k: string, v: unknown) => void;
   setLayoutProperty: (id: string, k: string, v: unknown) => void;
   setFilter: (id: string, f: unknown) => void;
@@ -175,6 +176,9 @@ export type Kit = {
   src: (id: string, spec: object) => void;
   layer: (spec: { id: string; [k: string]: unknown }, before?: string) => void;
   image: (id: string, img: unknown, o?: object) => void;
+  /** A bold label font the basemap's glyph server really has (a missing one blanks the layer's
+   * whole source on Mapbox). */
+  bold: () => string[];
   /** Jump to `from`, then drift slowly to `to` over the scene. */
   /** `follow`: the screen's subject moves day to day (chase targets, the day's sounding), so a saved
    * start view lends only its tilt, turn and zoom; the camera centers on the subject. */
@@ -207,6 +211,12 @@ export function makeKit(
       if (m.getLayer(spec.id)) return;
       m.addLayer(spec, before);
       layers.push(spec.id);
+    },
+    bold() {
+      const g = m.getStyle?.()?.glyphs ?? "";
+      return g.startsWith("mapbox://")
+        ? ["DIN Pro Bold", "Arial Unicode MS Bold"]
+        : ["Noto Sans Bold"];
     },
     image(id, img, o) {
       if (m.hasImage(id)) return;
