@@ -22,7 +22,10 @@ export default async function Soundings() {
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
         icon={<Box aria-hidden />}
-        eyebrow={["Balloons · HRRR · RAP · NAM · GFS", "Upper air"]}
+        eyebrow={[
+          "Balloons · HRRR · RRFS · RAP · ECMWF · GFS · Canadian",
+          "Upper air",
+        ]}
         title="3D Soundings"
         subtitle="Tap a balloon site or any point on the map to see the atmosphere above it in 3D, on a Skew-T and on a hodograph."
       />

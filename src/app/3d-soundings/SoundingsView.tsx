@@ -14,7 +14,8 @@ import {
   type Level,
   type Sounding,
 } from "@/lib/soundings/thermo";
-import { explain } from "@/lib/soundings/explain";
+import { whatToExpect } from "@/lib/soundings/explain";
+import { ExpectCard } from "./ExpectCard";
 import { MODELS, type ModelId } from "@/lib/soundings/models";
 import { SND_BANDS, SND_LINES } from "@/lib/soundings/style";
 import s from "./Soundings.module.css";
@@ -200,10 +201,37 @@ export function SoundingsView({ colors }: { colors: Colors }) {
         "circle-stroke-color": ["get", "color"],
       },
     });
+    // Fix list #44 B2: the sounding comes from the nearest balloon or model site, so the tap
+    // stays marked and a dashed line runs to where the data really is.
+    m.addLayer({
+      id: "pick-line",
+      type: "line",
+      source: "pick",
+      filter: ["==", ["geometry-type"], "LineString"],
+      paint: {
+        "line-color": ["get", "color"],
+        "line-width": 1.6,
+        "line-dasharray": [2, 2],
+        "line-opacity": 0.8,
+      },
+    });
+    m.addLayer({
+      id: "pick-tap",
+      type: "circle",
+      source: "pick",
+      filter: ["==", ["get", "kind"], "tap"],
+      paint: {
+        "circle-radius": 4,
+        "circle-color": ["get", "color"],
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": "#0b0c14",
+      },
+    });
     m.addLayer({
       id: "pick",
       type: "circle",
       source: "pick",
+      filter: ["==", ["get", "kind"], "ring"],
       paint: {
         "circle-radius": 9,
         "circle-color": "rgba(0,0,0,0)",
@@ -246,13 +274,36 @@ export function SoundingsView({ colors }: { colors: Colors }) {
         ? [
             {
               type: "Feature",
-              properties: { color: ring },
+              properties: { color: ring, kind: "ring" },
               geometry: { type: "Point", coordinates: [shown.lon, shown.lat] },
             },
+            ...(miles(point, shown) > 3
+              ? [
+                  {
+                    type: "Feature" as const,
+                    properties: { color: ring, kind: "tap" },
+                    geometry: {
+                      type: "Point" as const,
+                      coordinates: [point.lon, point.lat],
+                    },
+                  },
+                  {
+                    type: "Feature" as const,
+                    properties: { color: ring, kind: "line" },
+                    geometry: {
+                      type: "LineString" as const,
+                      coordinates: [
+                        [point.lon, point.lat],
+                        [shown.lon, shown.lat],
+                      ],
+                    },
+                  },
+                ]
+              : []),
           ]
         : [],
     });
-  }, [ready, shown?.lat, shown?.lon, ring]); // eslint-disable-line react-hooks/exhaustive-deps -- the point is the input
+  }, [ready, shown?.lat, shown?.lon, point.lat, point.lon, ring]); // eslint-disable-line react-hooks/exhaustive-deps -- the point is the input
 
   const title =
     src === "RAOB"
@@ -265,12 +316,16 @@ export function SoundingsView({ colors }: { colors: Colors }) {
   const sub =
     src === "RAOB"
       ? bal
-        ? `Balloon launched for ${z(bal.valid)} · ${when(bal.valid)}`
+        ? `Balloon launched for ${z(bal.valid)} · ${when(bal.valid)}${
+            site && miles(point, site) > 3
+              ? ` · nearest launch site, ${Math.round(miles(point, site))} mi from your tap`
+              : ""
+          }`
         : ""
       : model && model.hours[hi]
         ? `Run ${z(model.run)} · F${String(model.hours[hi].fh).padStart(3, "0")} · valid ${when(model.hours[hi].valid)}${
             miles(point, model) > 3
-              ? ` · nearest model site, ${Math.round(miles(point, model))} mi from your pick`
+              ? ` · nearest model site, ${Math.round(miles(point, model))} mi from your tap`
               : ""
           }`
         : "";
@@ -303,8 +358,10 @@ export function SoundingsView({ colors }: { colors: Colors }) {
         />
         <p className={s.hint}>
           {src === "RAOB"
-            ? "Tap near a balloon site"
-            : "Tap anywhere for a model sounding"}
+            ? "Tap anywhere: the nearest balloon site answers"
+            : MODELS.find((m) => m.id === src)?.from === "om"
+              ? "Tap anywhere: this model answers at that exact spot"
+              : "Tap anywhere: the nearest model site answers"}
         </p>
       </div>
       <section className={s.card} aria-live="polite">
@@ -373,7 +430,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                 <span>STP</span>
               </div>
             </div>
-            <p className={s.read}>{explain(a)}</p>
+            <p className={s.read}>{whatToExpect(a).headline}</p>
             <div className={s.shares}>
               {(["card", "social"] as const).map((look) => (
                 <MotionShare
@@ -517,20 +574,34 @@ export function SoundingsView({ colors }: { colors: Colors }) {
               },
               {
                 id: "s-num",
-                label: "Numbers",
+                label: "Parameters",
                 icon: <Gauge aria-hidden />,
-                panel: <Numbers a={a} />,
+                panel: (
+                  <div className="grid gap-3">
+                    <ExpectCard
+                      a={a}
+                      where={title}
+                      when={
+                        sub.split(" · ").find((x) => x.startsWith("valid ")) ??
+                        ""
+                      }
+                      paused={!playing}
+                    />
+                    <Numbers a={a} />
+                  </div>
+                ),
               },
             ]}
           />
         </>
       )}
       <p className={s.foot}>
-        Sources: NWS weather balloons (00Z and 12Z launches) and NCEP model
-        soundings (BUFKIT), both through the Iowa Environmental Mesonet.
-        Parameters are computed here from the raw profile with standard methods
-        (virtual temperature parcels, Bunkers storm motion, fixed-layer STP and
-        SCP), so they can differ slightly from SPC&apos;s.
+        Sources: NWS weather balloons (00Z and 12Z launches) and HRRR, RRFS, RAP
+        and GFS soundings (BUFKIT) through the Iowa Environmental Mesonet; ECMWF
+        and Canadian (GEM) pressure levels through Open-Meteo. Parameters are
+        computed here from the raw profile with standard methods (virtual
+        temperature parcels, Bunkers storm motion, fixed-layer STP and SCP), so
+        they can differ slightly from SPC&apos;s.
       </p>
     </div>
   );
