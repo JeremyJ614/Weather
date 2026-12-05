@@ -5,11 +5,11 @@ import type { SceneDef } from "../core";
  * they stay up in Admin → Weather Center TV; new screens join the rotation on by default.
  */
 const spc = (
-  day: 1 | 2,
+  day: 1 | 2 | 3,
   hazard: "cat" | "torn" | "hail" | "wind",
   intensity: boolean,
 ): SceneDef => {
-  const when = day === 1 ? "Today" : "Tomorrow";
+  const when = day === 1 ? "Today" : day === 2 ? "Tomorrow" : "Day 3";
   const name =
     hazard === "cat"
       ? "Severe Risk"
@@ -19,7 +19,7 @@ const spc = (
     group: "SPC & Probability",
     name: `Day ${day} ${hazard === "cat" ? "Overview" : name}`,
     kick: "Storm Prediction Center",
-    title: `${when}'s ${name}`,
+    title: day === 3 ? `Day 3 ${name}` : `${when}'s ${name}`,
     sub: `SPC Day ${day} ${hazard === "cat" ? "categorical outlook" : intensity ? "conditional intensity" : "probabilistic outlook"}`,
     secs: 12,
     map: "full",
@@ -150,15 +150,21 @@ export const SCENES: SceneDef[] = [
   spc(2, "hail", true),
   spc(2, "wind", false),
   spc(2, "wind", true),
-  ...([1, 2] as const).map((day): SceneDef => ({
+  spc(3, "cat", false),
+  ...([1, 2, 3, 4, 5, 6, 7, 8] as const).map((day): SceneDef => ({
     id: `prob-d${day}`,
     group: "SPC & Probability",
     name: `Day ${day} Probability`,
     kick: "Severe Probability",
-    title: `${day === 1 ? "Today" : "Tomorrow"}: How Likely Is Severe Weather?`,
-    sub: `Day ${day} severe chances, from the SPC outlook`,
+    title: `${day === 1 ? "Today" : day === 2 ? "Tomorrow" : `Day ${day}`}: How Likely Is Severe Weather?`,
+    sub:
+      day >= 4
+        ? `Day ${day} chance of severe storms within 25 miles (SPC Day 4–8 outlook)`
+        : `Day ${day} severe chances, from the SPC outlook`,
     secs: 12,
     map: "full",
+    // Days 3–8 join the rotation off; they are mainly for Share pages.
+    off: day >= 3 ? true : undefined,
     load: () => import("./Spc"),
   })),
   ...CPC_SCENES,
@@ -171,6 +177,34 @@ export const SCENES: SceneDef[] = [
     "Days 3 to 14 heat, cold, wind, rain and flood risks",
     { src: "hazards", legend: "Hazards ahead" },
   ),
+  {
+    id: "warn-reports",
+    group: "Warnings",
+    name: "Warnings & Reports",
+    kick: "Warnings & Storm Reports",
+    title: "Warnings and Storm Reports",
+    sub: "Warnings in effect, with the last 24 hours of storm reports",
+    secs: 14,
+    map: "full",
+    // Look A ("map") or B ("board"): Admin → Share pages.
+    opt: { look: "map" },
+    off: true,
+    load: () => import("./WarnReports"),
+  },
+  {
+    id: "mds",
+    group: "SPC & Probability",
+    name: "Mesoscale Discussions",
+    kick: "Storm Prediction Center",
+    title: "Mesoscale Discussions",
+    sub: "Where SPC is watching for storms in the next few hours",
+    secs: 14,
+    map: "full",
+    // Look A ("map") or B ("cards"): Admin → Share pages.
+    opt: { look: "map" },
+    off: true,
+    load: () => import("./Mds"),
+  },
   {
     id: "outages",
     group: "Hazards & Droughts",
@@ -200,6 +234,18 @@ export const SCENES: SceneDef[] = [
     "Excessive rainfall outlook, the whole country",
     { src: "ero:2", legend: "Excessive rainfall · Day 2" },
   ),
+  ...([3, 4, 5] as const).map((d) => ({
+    ...area(
+      `ero-d${d}`,
+      "Flooding Outlook",
+      `Day ${d} Flood Risk`,
+      "Weather Prediction Center",
+      `Day ${d} Flood Risk`,
+      "Excessive rainfall outlook, the whole country",
+      { src: `ero:${d}`, legend: `Excessive rainfall · Day ${d}` },
+    ),
+    off: true,
+  })),
   ...(["year", "30", "7"] as const).map((span): SceneDef => ({
     id: `tracks-${span}`,
     group: "Severe Weather History",
@@ -230,6 +276,18 @@ export const SCENES: SceneDef[] = [
     opt: { days },
     load: () => import("./WarnHistory"),
   })),
+  {
+    id: "tracks-warn",
+    group: "Severe Weather History",
+    name: "Tornado Tracks + Warnings",
+    kick: "Severe Weather History",
+    title: "Tornado Tracks and Warnings",
+    sub: "Tornado paths over the tornado warnings issued",
+    secs: 14,
+    map: "full",
+    opt: { days: 30, state: "US", zoom: 0, warn: 1 },
+    load: () => import("./TracksWarn"),
+  },
   {
     id: "fires",
     group: "Fire Weather",
@@ -603,9 +661,9 @@ export function sceneOpt(
 ): Record<string, string | number | boolean> {
   const def = SCENE_BY_ID.get(id);
   if (def?.opt) return def.opt;
-  const m = /^spc-d([12])-(cat|torn|hail|wind)(-i)?$/.exec(id);
+  const m = /^spc-d([123])-(cat|torn|hail|wind)(-i)?$/.exec(id);
   if (m) return { day: Number(m[1]), hazard: m[2], intensity: !!m[3] };
-  const p = /^prob-d([12])$/.exec(id);
+  const p = /^prob-d([1-8])$/.exec(id);
   if (p) return { day: Number(p[1]), prob: true };
   return {};
 }
@@ -646,6 +704,12 @@ export function sceneData(
     season: ["/api/tv/season"],
     "climo-split": ["/api/climo/lightning?grid"],
     chase: ["/api/tv/chase"],
+    "warn-reports": [
+      "/api/maps/geo?k=warnings",
+      "/api/warnings",
+      "/api/reports?hours=24",
+    ],
+    mds: ["/api/spc/md"],
   };
   return fixed[id] ?? [];
 }

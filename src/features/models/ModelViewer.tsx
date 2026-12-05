@@ -449,9 +449,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           ["format", ["get", "name"], { "font-scale": 0.78 }],
         ] as unknown as string,
         "text-font":
-          provider === "mapbox"
-            ? ["DIN Pro Bold", "Arial Unicode MS Bold"]
-            : ["Noto Sans Bold"],
+          provider === "mapbox" ? ["Noto Sans Bold"] : ["Noto Sans Bold"],
         "text-size": 13,
         "text-line-height": 1.05,
         "text-padding": 3,

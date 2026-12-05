@@ -45,7 +45,19 @@ export default function EarthGlobe() {
       10,
       0.9,
     );
-    const z = ctx.portrait ? 0.6 : 1.35;
+    // Clean share page: the whole globe with a margin (globe radius ≈ 512·2^z / 2π px).
+    const cv = kit.m.getCanvas();
+    const z = ctx.opt.clean
+      ? Math.log2(
+          (0.4 *
+            Math.min(cv.clientWidth || 400, cv.clientHeight || 600) *
+            2 *
+            Math.PI) /
+            512,
+        )
+      : ctx.portrait
+        ? 0.6
+        : 1.35;
     let lon = -96;
     kit.m.jumpTo({ center: [lon, 28], zoom: z, pitch: 0, bearing: 0 });
     ctx.done();

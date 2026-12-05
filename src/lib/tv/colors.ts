@@ -81,6 +81,8 @@ export const TV_GROUPS: {
       ["tv:wind:5", "Jet stream globe: strongest", "#ff3b6b"],
       ["tv:chase:1", "Chase targets: first", "#f5c86b"],
       ["tv:chase:2", "Chase targets: second", "#59e0c2"],
+      ["tv:md", "Mesoscale discussions: outline", "#5ac8fa"],
+      ["tv:md:watch", "Mesoscale discussions: watch likely", "#ff7a3d"],
       [
         "tv:spc:tstm",
         "SPC outlook: general thunder (brighter on TV)",

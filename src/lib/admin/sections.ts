@@ -300,6 +300,16 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/tv",
   },
   {
+    id: "share-pages",
+    perm: "tv",
+    group: "content",
+    desc: "Share any page on its own the way Weather Center TV shows it: title and legend only, a link, embed code, picture or video",
+    label: "Share pages",
+    icon: "Tv",
+    phase: "Fix list 44",
+    href: "/admin/share",
+  },
+  {
     id: "stormscope",
     group: "content",
     desc: "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",

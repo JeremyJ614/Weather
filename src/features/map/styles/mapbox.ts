@@ -187,7 +187,7 @@ function topLayers(L: Layer[], k: Look, o: StyleOpts) {
           ? ["upcase", ["get", "name_en"]]
           : ["get", "name_en"],
         "text-font": k.caps
-          ? ["DIN Pro Bold", "Arial Unicode MS Bold"]
+          ? ["Noto Sans Bold"]
           : ["DIN Pro Medium", "Arial Unicode MS Regular"],
         "text-size": k.caps ? 11.5 : zoom(3, 11, 8, 13, 13, 16),
         ...(k.caps

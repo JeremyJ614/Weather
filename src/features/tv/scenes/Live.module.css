@@ -1,0 +1,140 @@
+/* Warnings & Reports and Mesoscale Discussions (Fix list #44 B1): the "board" looks. */
+.board {
+  right: calc(var(--u) * 36);
+  top: calc(var(--u) * 200);
+  bottom: calc(var(--u) * 48);
+  width: min(calc(var(--u) * 560), 40%);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 14);
+  overflow: hidden;
+}
+@container tv (aspect-ratio < 1) {
+  .board {
+    top: auto;
+    left: calc(var(--u) * 28);
+    right: calc(var(--u) * 28);
+    bottom: calc(var(--u) * 48);
+    width: auto;
+    max-height: 48%;
+  }
+}
+.gap {
+  margin-top: calc(var(--u) * 12);
+}
+.muted {
+  font-size: calc(var(--u) * 17);
+  color: color-mix(in srgb, var(--tv-text) 65%, transparent);
+}
+.feed {
+  display: grid;
+  gap: calc(var(--u) * 8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feed li {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 10) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 10) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 12);
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 26%, transparent);
+  animation: rise 0.55s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+.feed i {
+  align-self: stretch;
+  border-radius: 99px;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 10) var(--c);
+}
+.feed b {
+  display: block;
+  font: 700 calc(var(--u) * 22) / 1.1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--tv-text);
+}
+.feed small {
+  display: block;
+  font-size: calc(var(--u) * 16);
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed time {
+  font: 500 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  color: color-mix(in srgb, var(--tv-text) 80%, transparent);
+}
+.md {
+  padding: calc(var(--u) * 14) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 14);
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+  animation: rise 0.55s cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+.md header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 10);
+}
+.md header b {
+  font: 400 calc(var(--u) * 28) / 1 var(--ff-russo, sans-serif);
+  color: var(--c);
+}
+.md header span {
+  font: 500 calc(var(--u) * 16) / 1 var(--ff-jetbrains, monospace);
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
+}
+.md p {
+  margin: calc(var(--u) * 8) 0 0;
+  font-size: calc(var(--u) * 18);
+  line-height: 1.35;
+  color: var(--tv-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.md small {
+  display: block;
+  margin-top: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 15);
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+}
+.meter {
+  margin-top: calc(var(--u) * 10);
+  height: calc(var(--u) * 8);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.1);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--p));
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 10) var(--c);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 18));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed li,
+  .md {
+    animation: none;
+  }
+}

@@ -176,7 +176,9 @@ export type Kit = {
   layer: (spec: { id: string; [k: string]: unknown }, before?: string) => void;
   image: (id: string, img: unknown, o?: object) => void;
   /** Jump to `from`, then drift slowly to `to` over the scene. */
-  shot: (from: Cam, to?: Cam) => void;
+  /** `follow`: the screen's subject moves day to day (chase targets, the day's sounding), so a saved
+   * start view lends only its tilt, turn and zoom; the camera centers on the subject. */
+  shot: (from: Cam, to?: Cam, o?: { follow?: boolean }) => void;
   /** The camera that fits [w, s, e, n] in the picture, leaving room for the title and cards. */
   fit: (
     b: [number, number, number, number],
@@ -242,9 +244,26 @@ export function makeKit(
       }
       return { center: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], zoom: 3.3 };
     },
-    shot(from, to) {
-      // The owner's start view: begin there, and keep the screen's own motion from it.
-      if (view) {
+    shot(from, to, o) {
+      if (view && o?.follow) {
+        const at = to ?? from;
+        const lift = view.zoom - at.zoom;
+        // Keep the owner's look (tilt, turn, how close) but never frame closer than the subject's fit.
+        const zoom = at.zoom + Math.min(Math.max(lift, -1), 1.2);
+        from = {
+          center: at.center,
+          zoom: zoom - 0.4,
+          pitch: view.pitch * 0.6,
+          bearing: view.bearing + 8,
+        };
+        to = {
+          center: at.center,
+          zoom,
+          pitch: view.pitch,
+          bearing: view.bearing,
+        };
+      } else if (view) {
+        // The owner's start view: begin there, and keep the screen's own motion from it.
         const d = to && {
           x: to.center[0] - from.center[0],
           y: to.center[1] - from.center[1],

@@ -18,6 +18,16 @@ const LEVEL: Record<string, [string, number[]]> = {
 const mph = (ms: number) => Math.round(ms * 2.237);
 
 /** The Planet Pulse or Jet Stream globe: backed off to show the whole Earth and space, turning slowly from the US. */
+/** Camera distance that shows the whole globe (radius 1, 32° vertical view) with a margin. */
+function wholeGlobeDist(el: HTMLElement) {
+  const aspect = el.clientWidth / Math.max(1, el.clientHeight);
+  const half = Math.min(
+    16,
+    (Math.atan(Math.tan((16 * Math.PI) / 180) * aspect) * 180) / Math.PI,
+  );
+  return 1 / Math.sin((half * 0.82 * Math.PI) / 180);
+}
+
 export default function GlobeScene() {
   const ctx = useScene();
   const colors = useColors();
@@ -52,7 +62,7 @@ export default function GlobeScene() {
       level: level as "jet",
       lat: 30,
       lon: -96,
-      dist: ctx.portrait ? 5.4 : 4.6,
+      dist: ctx.opt.clean ? wholeGlobeDist(el) : ctx.portrait ? 5.4 : 4.6,
       stars: true,
       spin: 0.55,
       windRamp: SPEED,

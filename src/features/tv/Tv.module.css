@@ -759,3 +759,8 @@
 .band[data-font="digital"] .sponsor .run > * {
   font-size: calc(var(--u) * 24);
 }
+
+/* Share pages (`?clean=1`): the screen fills the frame — no ticker band. */
+.root[data-clean] .frame {
+  --band: 0px;
+}

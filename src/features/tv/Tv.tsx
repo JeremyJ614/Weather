@@ -184,6 +184,10 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     edit?: boolean;
     /** `?fit=facebook` and the like: the picture held at that exact shape. */
     fit?: number;
+    /** `?clean=1` (Share pages): the screen alone — its title and legend, no tickers, widgets or TV chrome. */
+    clean?: boolean;
+    /** `?o.days=14&o.state=OK` and the like: options for a single screen (Share pages). */
+    opt?: Record<string, string | number>;
   }>({
     obs: false,
     kiosk: false,
@@ -213,6 +217,11 @@ export function Tv({ settings: given, mode = "full" }: Props) {
             .filter((x) => SCENE_BY_ID.has(x))
         : [];
     const tr = q.get("t");
+    const clean = mode === "full" && q.get("clean") === "1";
+    const opt: Record<string, string | number> = {};
+    for (const [k, v] of q)
+      if (/^o\.[a-z]{1,12}$/i.test(k) && /^[\w .,:-]{1,40}$/.test(v))
+        opt[k.slice(2)] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v;
     queueMicrotask(() => {
       setTier(t);
       setCalm(matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -221,7 +230,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
         obs: mode === "full" && q.get("mode") === "obs",
         // ?embed=1 is the embed code's address: no controls, a small link back to the TV.
         kiosk:
-          mode === "full" && (q.get("kiosk") === "1" || q.get("embed") === "1"),
+          mode === "full" &&
+          (clean || q.get("kiosk") === "1" || q.get("embed") === "1"),
         embed: mode === "full" && q.get("embed") === "1",
         t: tr && /^[a-z]+$/.test(tr) ? (tr as TransitionId) : undefined,
         // Admin previews: a short time per screen, and no widgets (the editor draws its own).
@@ -229,7 +239,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
           mode === "full" && Number(q.get("secs")) >= 3
             ? Math.min(600, Number(q.get("secs")))
             : undefined,
-        noWidgets: mode === "full" && q.get("widgets") === "0",
+        noWidgets: mode === "full" && (clean || q.get("widgets") === "0"),
         force:
           mode === "full" && q.get("w")
             ? q.get("w")!.split(",").filter(Boolean)
@@ -237,6 +247,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
         edit:
           mode === "full" && q.get("edit") === "1" && window.parent !== window,
         fit: mode === "full" ? fitOf(q.get("fit"))?.ar : undefined,
+        clean,
+        opt: Object.keys(opt).length ? opt : undefined,
       });
     });
   }, [mode]);
@@ -307,9 +319,17 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   // playlist as it was (a widget moved in the editor) keep the screen playing undisturbed.
   const sig = useRef("");
   useEffect(() => {
-    const base = playlist(settings, tier, params.only).map((x) =>
-      params.secs ? { ...x, secs: params.secs } : x,
-    );
+    const base = playlist(settings, tier, params.only).map((x) => ({
+      ...x,
+      // A clean share page holds its one screen instead of replaying it.
+      secs: params.secs ?? (params.clean && params.only ? 600 : x.secs),
+      opt: {
+        ...x.opt,
+        ...(params.only ? params.opt : undefined),
+        // Screens frame themselves whole (e.g. globes) on a clean share page.
+        ...(params.clean ? { clean: 1 } : undefined),
+      },
+    }));
     const key = JSON.stringify([
       settings.shuffle,
       base.map((x) => [x.def.id, x.secs, x.opt]),
@@ -320,7 +340,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       setList(settings.shuffle && !params.only ? shuffled(base) : base);
       setPos(0);
     });
-  }, [settings, tier, params.only, params.secs]);
+  }, [settings, tier, params.only, params.secs, params.clean, params.opt]);
 
   // Full screen page: keep the screen awake and hide the cursor when idle.
   useEffect(() => {
@@ -710,6 +730,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       data-tier={tier}
       data-framing={viewMode ? "" : undefined}
       data-fit={params.fit ? "" : undefined}
+      data-clean={params.clean ? "" : undefined}
       style={{
         ...tvVars(colors),
         ...(params.fit ? { ["--fit" as string]: params.fit } : {}),
@@ -733,7 +754,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
               <div className={s.vignette} />
             </div>
           )}
-          {!params.obs && <div className={s.scanlines} />}
+          {!params.obs && !params.clean && <div className={s.scanlines} />}
           {ctx && Scene && (
             <SceneContext.Provider value={ctx}>
               <div ref={sceneEl} className={s.scene} key={cur!.def.id + pos}>
@@ -834,7 +855,9 @@ export function Tv({ settings: given, mode = "full" }: Props) {
             </div>
           )}
         </div>
-        <Tickers alerts={visible ? alerts : []} settings={settings} />
+        {!params.clean && (
+          <Tickers alerts={visible ? alerts : []} settings={settings} />
+        )}
         <Stinger ref={stinger} />
         {mode === "full" && !params.kiosk && (
           <ShareButton scene={cur?.def.id} className={s.shareBtn} />

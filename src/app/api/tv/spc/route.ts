@@ -28,7 +28,7 @@ function round(g: Geometry): Geometry {
 }
 
 /**
- * GET /api/tv/spc?day=1&hazard=cat|torn|hail|wind&intensity=1&prob=1 → an SPC outlook as GeoJSON
+ * GET /api/tv/spc?day=1..8&hazard=cat|torn|hail|wind&intensity=1&prob=1 → an SPC outlook as GeoJSON
  * for the TV's 3D map (fill colors from Map & data colors), with its legend and the top level.
  */
 export async function GET(req: Request) {
@@ -37,8 +37,9 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const day = Number(q.get("day") ?? 1);
   const hazard = (q.get("hazard") ?? "cat") as Hazard;
-  const prob = q.get("prob") === "1";
-  if (!Number.isInteger(day) || day < 1 || day > 3 || !HAZ.has(hazard))
+  // Days 4–8 exist only as SPC's probability (15% / 30%) outlook.
+  const prob = q.get("prob") === "1" || day >= 4;
+  if (!Number.isInteger(day) || day < 1 || day > 8 || !HAZ.has(hazard))
     return Response.json({ error: "Unknown outlook" }, { status: 400 });
   const hz: Hazard = day <= 2 ? hazard : "cat";
   const intense = q.get("intensity") === "1" && day <= 2 && hz !== "cat";
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
     for (const f of feats) {
       const label = String(f.properties.LABEL ?? "");
       const idx = prob
-        ? (probStep(label, false) ?? 0) - 1
+        ? (probStep(label, day >= 4) ?? 0) - 1
         : levelIndex(hz, intense, label);
       if (idx === null || idx < 0 || !f.geometry) continue;
       top = Math.max(top, idx);

@@ -87,7 +87,7 @@ export default function Chase() {
         layout: {
           "text-field": ["get", "n"],
           "text-size": 16,
-          "text-font": ["DIN Pro Bold", "Arial Unicode MS Bold"],
+          "text-font": ["Noto Sans Bold"],
           "text-allow-overlap": true,
         },
         paint: { "text-color": ["get", "c"] },
@@ -105,6 +105,7 @@ export default function Chase() {
         kit.shot(
           { ...cam, zoom: cam.zoom - 0.4, pitch: 20 },
           { ...cam, pitch: ctx.tier === "high" ? 50 : 32, bearing: -10 },
+          { follow: true },
         );
       } else {
         const us = kit.fit([-124.8, 24.4, -66.9, 49.4]);

@@ -65,7 +65,7 @@ export default function Soundings() {
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);
 
-  // Where: the owner's chosen place (ad), or the middle of today's highest SPC risk.
+  // Where: the owner's chosen place (ad), today's #1 chase target, or the middle of the highest SPC risk.
   useEffect(() => {
     let live = true;
     (async () => {
@@ -78,6 +78,17 @@ export default function Soundings() {
           label: String(ctx.opt.label ?? "Oklahoma City, OK"),
         };
       }
+      // Today's #1 chase target sits inside the day's best setup; use it first.
+      const chase = await feed<{
+        targets: { place: string; lat: number; lon: number }[];
+      }>("/api/tv/chase", 900_000).catch(() => null);
+      const t1 = chase?.targets[0];
+      if (t1)
+        return {
+          lat: t1.lat,
+          lon: t1.lon,
+          label: `Chase target #1, ${t1.place}`,
+        };
       const spc = await feed<Spc>(
         "/api/tv/spc?day=1&hazard=cat&intensity=0&prob=0",
         600_000,
