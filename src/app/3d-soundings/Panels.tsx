@@ -1,0 +1,228 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import type { Analysis } from "@/lib/soundings/thermo";
+import { SND_BANDS } from "@/lib/soundings/style";
+import { ExpectCard } from "./ExpectCard";
+import s from "./Soundings.module.css";
+
+/**
+ * The sounding's four views (3D, Skew-T, hodograph, parameters), split from the page so each
+ * loads with its tab and the page stays under its JavaScript budget.
+ */
+const chart = () => <div className="h-[420px] animate-pulse rounded-2xl" />;
+const SkewT = dynamic(
+  () => import("@/features/soundings/SkewT").then((m) => m.SkewT),
+  { loading: chart },
+);
+const Hodograph = dynamic(
+  () => import("@/features/soundings/Hodograph").then((m) => m.Hodograph),
+  { loading: chart },
+);
+const Sounding3D = dynamic(
+  () => import("@/features/soundings/Sounding3D").then((m) => m.Sounding3D),
+  { loading: chart },
+);
+
+function Legend({
+  items,
+}: {
+  items: { label: string; color: string; dash?: boolean }[];
+}) {
+  return (
+    <div className={s.legend}>
+      {items.map((i) => (
+        <span key={i.label}>
+          <i
+            style={{
+              background: i.dash
+                ? `repeating-linear-gradient(90deg, ${i.color} 0 4px, transparent 4px 7px)`
+                : i.color,
+            }}
+          />
+          {i.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function View3D({
+  a,
+  parcel,
+  c,
+  viewRef,
+}: {
+  a: Analysis;
+  parcel: Analysis["ml"];
+  c: (k: string) => string;
+  viewRef: React.RefObject<{ yaw: number; tilt: number } | null>;
+}) {
+  return (
+    <div className={s.card}>
+      <Sounding3D a={a} parcel={parcel} c={c} viewRef={viewRef} />
+      <Legend
+        items={[
+          ...SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) })),
+          { label: "CAPE layer", color: c("cape") },
+          { label: "Cap (CIN)", color: c("cin") },
+        ]}
+      />
+      <p className={s.muted}>
+        Each arrow is the wind at that height; the colored line through their
+        tips is the hodograph, its shadow on the floor. Drag to turn and tilt;
+        pinch, scroll, double-tap or use + and − to zoom in. A curved, long
+        trace means the shear that spins storms. On the height axis, red is the
+        CAPE layer and blue the cap a storm has to break through.
+      </p>
+    </div>
+  );
+}
+
+export function SkewPanel({
+  a,
+  parcel,
+  c,
+}: {
+  a: Analysis;
+  parcel: Analysis["ml"];
+  c: (k: string) => string;
+}) {
+  return (
+    <div className={s.card}>
+      <SkewT a={a} parcel={parcel} c={c} />
+      <Legend
+        items={[
+          { label: "Temperature", color: c("temp") },
+          { label: "Dew point", color: c("dew") },
+          { label: "Parcel", color: c("parcel"), dash: true },
+          { label: "CAPE", color: c("cape") },
+          { label: "CIN (cap)", color: c("cin") },
+        ]}
+      />
+    </div>
+  );
+}
+
+export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
+  const dir = (p: { u: number; v: number }) =>
+    Math.round(((Math.atan2(-p.u, -p.v) * 180) / Math.PI + 360) % 360);
+  return (
+    <div className={s.card}>
+      <Hodograph a={a} c={c} />
+      <Legend
+        items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
+      />
+      {a.rm && (
+        <p className={s.muted}>
+          Right-moving supercells would travel from {dir(a.rm)}° at{" "}
+          {Math.round(Math.hypot(a.rm.u, a.rm.v))} kt. The shaded wedge is the
+          0–1 km storm-relative helicity ({a.srh1} m²/s²). Rings every{" "}
+          {Math.max(40, ...a.wind.map((p) => Math.hypot(p.u, p.v))) > 80
+            ? 20
+            : 10}{" "}
+          kt.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Numbers({ a }: { a: Analysis }) {
+  const m = (v: number | null) =>
+    v == null ? "–" : `${v.toLocaleString("en-US")} m`;
+  const rows: [string, [string, string | number][]][] = [
+    [
+      "Instability",
+      [
+        ["SBCAPE / CIN", `${a.sb.cape} / ${a.sb.cin}`],
+        ["MLCAPE / CIN", `${a.ml.cape} / ${a.ml.cin}`],
+        [
+          "MUCAPE",
+          `${a.mu.cape}${a.mu.fromM > 50 ? ` (from ${a.mu.fromM} m)` : ""}`,
+        ],
+        ["0–3 km MLCAPE", a.ml.cape3],
+        ["ML LCL", m(a.ml.lclM)],
+        ["ML LFC", m(a.ml.lfcM)],
+        ["ML EL", m(a.ml.elM)],
+        ["Lifted index", a.sb.li ?? "–"],
+      ],
+    ],
+    [
+      "Wind",
+      [
+        ["0–1 km shear", a.shear1 == null ? "–" : `${a.shear1} kt`],
+        ["0–3 km shear", a.shear3 == null ? "–" : `${a.shear3} kt`],
+        ["0–6 km shear", a.shear6 == null ? "–" : `${a.shear6} kt`],
+        ["0–1 km SRH", a.srh1 ?? "–"],
+        ["0–3 km SRH", a.srh3 ?? "–"],
+        [
+          "Bunkers right",
+          a.rm ? `${Math.round(Math.hypot(a.rm.u, a.rm.v))} kt` : "–",
+        ],
+      ],
+    ],
+    [
+      "Moisture & lapse rates",
+      [
+        ["Precipitable water", `${a.pwatIn} in`],
+        ["0–3 km lapse rate", a.lapse03 == null ? "–" : `${a.lapse03} °C/km`],
+        [
+          "700–500 mb lapse rate",
+          a.lapse75 == null ? "–" : `${a.lapse75} °C/km`,
+        ],
+        [
+          "Freezing level",
+          a.frzFt == null ? "–" : `${a.frzFt.toLocaleString("en-US")} ft`,
+        ],
+      ],
+    ],
+    [
+      "Composites",
+      [
+        ["Significant tornado (STP)", a.stp ?? "–"],
+        ["Supercell (SCP)", a.scp ?? "–"],
+      ],
+    ],
+  ];
+  return (
+    <div className="grid gap-3">
+      {rows.map(([h, r]) => (
+        <section key={h} className={s.card}>
+          <h3>{h}</h3>
+          <dl className={s.nums}>
+            {r.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      <p className={s.muted}>
+        CAPE and CIN in J/kg, SRH in m²/s², heights above ground.
+      </p>
+    </div>
+  );
+}
+
+/** The Parameters tab: what the sounding means first, then the numbers. */
+export function ParamsPanel({
+  a,
+  where,
+  when,
+  paused,
+}: {
+  a: Analysis;
+  where: string;
+  when: string;
+  paused: boolean;
+}) {
+  return (
+    <div className="grid gap-3">
+      <ExpectCard a={a} where={where} when={when} paused={paused} />
+      <Numbers a={a} />
+    </div>
+  );
+}

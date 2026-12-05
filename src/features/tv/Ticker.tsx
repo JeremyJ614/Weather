@@ -1,10 +1,13 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
-import { BREAKING, inWindow, marks, type TvSettings } from "@/lib/tv/settings";
+import { BREAKING, inWindow, type TvSettings } from "@/lib/tv/settings";
 import { tvc } from "@/lib/tv/colors";
 import { useColors } from "./core";
+import { Rich } from "./Rich";
 import s from "./Tv.module.css";
+
+export { Rich };
 
 export type TvAlert = {
   event: string;
@@ -14,22 +17,6 @@ export type TvAlert = {
 };
 
 /** Colored runs from "[#hex]words[/]" marks. */
-export function Rich({ text }: { text: string }) {
-  return (
-    <>
-      {marks(text).map((r, i) =>
-        r.c ? (
-          <b key={i} style={{ color: r.c, textShadow: `0 0 12px ${r.c}66` }}>
-            {r.t}
-          </b>
-        ) : (
-          <Fragment key={i}>{r.t}</Fragment>
-        ),
-      )}
-    </>
-  );
-}
-
 function Crawl({
   items,
   per,

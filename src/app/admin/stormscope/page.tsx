@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { DropButton, ScanForm } from "./ScanForm";
-import { LoopBuilder } from "./LoopBuilder";
+import { LazyLoopBuilder } from "./LazyLoopBuilder";
 
 export const metadata: Metadata = {
   title: "StormScope scans · Admin · StormSync Media",
@@ -71,7 +71,7 @@ export default async function ScopeAdmin() {
         </p>
       </section>
       <ScanForm />
-      <LoopBuilder />
+      <LazyLoopBuilder />
       <section className="panel grid gap-2 p-4">
         <h2 className="text-lg font-semibold text-accent">Recent requests</h2>
         {reqs.length ? (

@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { TropicalMap, type ReconDot } from "@/features/tropical/TropicalMap";
-import { SatLoop } from "@/features/tropical/SatLoop";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { Outlook, TwoText } from "@/lib/tropical/nhc";
 import {
@@ -30,6 +29,11 @@ import { ROSTER } from "@/lib/tropical/atcf";
 import s from "./Tropical.module.css";
 
 // Loaded when their tab opens, so the page itself stays light.
+// The satellite loops sit below the fold in their panels (the page's JavaScript budget).
+const SatLoop = dynamic(
+  () => import("@/features/tropical/SatLoop").then((m) => m.SatLoop),
+  { loading: () => <div className="aspect-video animate-pulse rounded-2xl" /> },
+);
 const ModelBattle = dynamic(
   () => import("@/features/tropical/ModelBattle").then((m) => m.ModelBattle),
   { ssr: false },

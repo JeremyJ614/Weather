@@ -12,37 +12,38 @@ import {
   X,
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
-import { UsMap, W, H, type MapDetail } from "@/features/maps/UsMap";
+import { UsMap, type MapDetail } from "@/features/maps/UsMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
-import {
-  COLOR as WARN,
-  TAG_COLOR,
-  TAG_LABEL,
-  WARN_TAGS,
-  type WarnTag,
-} from "@/lib/warnings/style";
+import { COLOR as WARN, TAG_LABEL, type WarnTag } from "@/lib/warnings/style";
 import type { Track, WarnPoly } from "@/lib/history/data";
 import type { TornadoHomeData } from "@/lib/tornado/home";
-import { RasterPaths } from "./RasterPaths";
 import {
-  CampaignBar,
   CampaignProvider,
   trackKey,
   useCampaign,
   warnKey,
   type Campaign,
 } from "./Campaign";
+// Founders only, so it loads on its own (the page's JavaScript budget).
+const CampaignBar = dynamic(
+  () => import("./CampaignBar").then((m) => m.CampaignBar),
+  { loading: () => null },
+);
 // Picking helpers load with the first tap, not with the page.
-const loadPick = () => import("./pick");
+export const loadPick = () => import("./pick");
 // Fetched while the page settles: a pick then needs nothing new, so a deploy in between
 // (whose old pieces 404 and reload the page) can't reset what you picked.
-const warm = () => {
+export const warm = () => {
   void loadPick().catch(() => undefined);
   void import("@/features/maps/glide").catch(() => undefined);
 };
-type Box = { x: number; y: number; w: number; key: string };
+export type Box = { x: number; y: number; w: number; key: string };
 // Loaded when its tab opens, so the page's first load stays light.
+// Loaded when its tab opens (the page's JavaScript budget).
+const Warnings = dynamic(() => import("./Warnings").then((m) => m.Warnings), {
+  loading: () => <div className="h-96 animate-pulse rounded-2xl" aria-hidden />,
+});
 const TornadoHome = dynamic(
   () => import("./tornado-database/Home").then((m) => m.TornadoHome),
   { ssr: false },
@@ -50,14 +51,14 @@ const TornadoHome = dynamic(
 import s from "./History.module.css";
 
 const EF_ORDER = ["EFU", "EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
-const KIND = {
+export const KIND = {
   TO: "Tornado Warning",
   SV: "Severe Thunderstorm Warning",
   FF: "Flash Flood Warning",
 } as const;
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 /** Short names for the impact chips (the legend keeps the full ones). */
-const TAG_CHIP: Record<WarnTag, string> = {
+export const TAG_CHIP: Record<WarnTag, string> = {
   emergency: "Emergency",
   pds: "PDS",
   destructive: "Destructive",
@@ -65,7 +66,7 @@ const TAG_CHIP: Record<WarnTag, string> = {
   observed: "Tornado observed",
 };
 /** A warning's time: date and time (Central) when it has one. */
-const when = (iso: string) =>
+export const when = (iso: string) =>
   iso.length > 10
     ? new Date(iso).toLocaleString("en-US", {
         month: "short",
@@ -77,25 +78,25 @@ const when = (iso: string) =>
         timeZoneName: "short",
       })
     : day(iso);
-const day = (iso: string) =>
+export const day = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
     timeZone: "UTC",
   });
-const ymd = (d: Date) =>
+export const ymd = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** Above this many warnings the map draws them as one picture (smooth on phones). */
-const RASTER_FROM = 6000;
-type Kind = keyof typeof KIND;
-const efColor = (colors: Colors, ef: string) =>
+export const RASTER_FROM = 6000;
+export type Kind = keyof typeof KIND;
+export const efColor = (colors: Colors, ef: string) =>
   pick(colors, `ef:${ef}`, EF_COLORS[ef]);
-const warnColor = (colors: Colors, k: Kind) =>
+export const warnColor = (colors: Colors, k: Kind) =>
   pick(colors, `warn:${KIND[k]}`, WARN[KIND[k]]);
 type PickMod = typeof import("./pick");
-const NO_T: Track[] = [];
-const NO_W: WarnPoly[] = [];
+export const NO_T: Track[] = [];
+export const NO_W: WarnPoly[] = [];
 /** Town lookups already made this visit, so a long campaign only looks up what's new. */
 const TOWNS = new Map<string, readonly string[]>();
 async function trackWhere(m: PickMod, t: Track) {
@@ -118,7 +119,7 @@ async function warnWhere(m: PickMod, p: WarnPoly) {
   return [`Near ${town ?? "?"}${p.st ? `, ${p.st}` : ""} · ${m.latLon(x, y)}`];
 }
 /** Where each picked track went and where each picked warning sat, in towns. */
-function useTowns(tracks: Track[], warns: WarnPoly[]) {
+export function useTowns(tracks: Track[], warns: WarnPoly[]) {
   const [where, setWhere] = useState<Record<string, readonly string[]>>({});
   useEffect(() => {
     if (!tracks.length && !warns.length) return;
@@ -158,7 +159,7 @@ const trackDetail = (
     ...(where[trackKey(t)] ?? [`${t.st ? `${t.st} · ` : ""}NWS ${t.wfo}`]),
   ],
 });
-const warnDetail = (
+export const warnDetail = (
   colors: Colors,
   where: Record<string, readonly string[]>,
   p: WarnPoly,
@@ -200,7 +201,7 @@ function CampaignLayer({ cam, colors }: { cam: Campaign; colors: Colors }) {
   );
 }
 /** Everything a campaign adds to a map: details, legend, title, file name and tools. */
-function useCampaignMap(
+export function useCampaignMap(
   colors: Colors,
   solo: boolean,
   setSolo: (v: boolean) => void,
@@ -265,7 +266,7 @@ function useCampaignMap(
 }
 
 /** Loads one JSON endpoint per key, remembering what it already fetched this visit. */
-function useJson<T>(url: string | null) {
+export function useJson<T>(url: string | null) {
   const [res, setRes] = useState<{ url: string; d: T | "error" } | null>(null);
   useEffect(() => {
     if (!url) return;
@@ -354,7 +355,7 @@ function Range({
  * The two filters every History map takes (owner's follow-up #3): a date range and a state
  * checklist, side by side so nobody has to hunt for them.
  */
-function Filters({
+export function Filters({
   what,
   dates,
   custom,
@@ -919,462 +920,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
 }
 
 /** Month keys (YYYY-MM) a date range touches. */
-function monthsOf(from: string, to: string) {
-  const out: string[] = [];
-  let [y, m] = from.split("-").map(Number);
-  const [ty, tm] = to.split("-").map(Number);
-  while (y < ty || (y === ty && m <= tm)) {
-    out.push(`${y}-${String(m).padStart(2, "0")}`);
-    m++;
-    if (m > 12) {
-      m = 1;
-      y++;
-    }
-  }
-  return out;
-}
-
-/**
- * Warnings for a window past 30 days, a month at a time (each month cached on the server and
- * at the edge), joined and trimmed to the window as they arrive.
- */
-function useMonths(range: { from: string; to: string } | null) {
-  const [got, setGot] = useState<{
-    key: string;
-    polys: WarnPoly[];
-    done: number;
-    of: number;
-    failed: boolean;
-  } | null>(null);
-  const key = range ? `${range.from}/${range.to}` : null;
-  useEffect(() => {
-    if (!range || !key) return;
-    let live = true;
-    const months = monthsOf(range.from, range.to);
-    const parts: WarnPoly[][] = [];
-    let done = 0;
-    let failed = false;
-    const rank = { FF: 0, SV: 1, TO: 2 };
-    const publish = () =>
-      live &&
-      setGot({
-        key,
-        polys: parts
-          .flat()
-          .filter((p) => p.date >= range.from && p.date <= range.to)
-          .sort((a, b) => rank[a.kind] - rank[b.kind] || a.tier - b.tier),
-        done,
-        of: months.length,
-        failed,
-      });
-    (async () => {
-      for (let i = 0; i < months.length && live; i += 3)
-        await Promise.all(
-          months.slice(i, i + 3).map((m) =>
-            fetch(`/api/history/warnings?month=${m}`)
-              .then((r) => (r.ok ? r.json() : Promise.reject()))
-              .then((d: { polys: WarnPoly[] }) => parts.push(d.polys))
-              .catch(() => {
-                failed = true;
-              })
-              .finally(() => {
-                done++;
-                publish();
-              }),
-          ),
-        );
-    })();
-    return () => {
-      live = false;
-    };
-    // `key` stands for the range.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return got?.key === key ? got : null;
-}
-
-function Warnings({ colors }: { colors: Colors }) {
-  useEffect(() => {
-    const t = setTimeout(warm, 1500);
-    return () => clearTimeout(t);
-  }, []);
-  const [win, setWin] = useState<
-    { days: number } | { from: string; to: string }
-  >({ days: 3 });
-  const [only, setOnly] = useState<Set<string> | null>(null);
-  // Which warnings to show (owner, 2026-11-02): by type, and by the impact wording NWS put on
-  // them ("none" = a plain warning). Everything shows until a chip is switched off.
-  const [hideKind, setHideKind] = useState<Set<string>>(new Set());
-  const [hideTag, setHideTag] = useState<Set<string>>(new Set());
-  const [picked, setPicked] = useState<WarnPoly[]>([]);
-  const [multi, setMulti] = useState(false);
-  const [box, setBox] = useState<Box>();
-  const [solo, setSolo] = useState(false);
-  const cm = useCampaignMap(colors, solo, setSolo, setBox);
-  const bare = Boolean(cm && solo);
-  const clear = () => {
-    setPicked([]);
-    setMulti(false);
-    setBox(undefined);
-  };
-  const short = "days" in win && win.days <= 30;
-  const range = useMemo(() => {
-    if (short) return null;
-    if ("from" in win) return win;
-    const to = new Date();
-    return {
-      from: ymd(new Date(to.getTime() - win.days * 86400_000)),
-      to: ymd(to),
-    };
-    // Recomputed only when the choice changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [win]);
-  const quick = useJson<{ polys: WarnPoly[] }>(
-    short && "days" in win ? `/api/history/warnings?days=${win.days}` : null,
-  );
-  const long = useMonths(range);
-  const loaded = useMemo(
-    () =>
-      short
-        ? quick && quick !== "error"
-          ? quick.polys
-          : []
-        : (long?.polys ?? []),
-    [short, quick, long],
-  );
-  const stateCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of loaded) if (p.st) m.set(p.st, (m.get(p.st) ?? 0) + 1);
-    return [...m.entries()].sort(
-      (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
-    );
-  }, [loaded]);
-  const inStates = only ? loaded.filter((p) => only.has(p.st ?? "")) : loaded;
-  const tagOf = (p: WarnPoly) => p.tag ?? "none";
-  // Each chip counts what it would add, given the other row's choices.
-  const kindCount = (k: string) =>
-    inStates.filter((p) => p.kind === k && !hideTag.has(tagOf(p))).length;
-  const tagCount = (t: string) =>
-    inStates.filter((p) => tagOf(p) === t && !hideKind.has(p.kind)).length;
-  const polys = inStates.filter(
-    (p) => !hideKind.has(p.kind) && !hideTag.has(tagOf(p)),
-  );
-  const flip = (set: Set<string>, key: string) => {
-    const n = new Set(set);
-    if (n.has(key)) n.delete(key);
-    else n.add(key);
-    return n;
-  };
-  const c = (k: Kind) => warnColor(colors, k);
-  const tagC = (t: WarnTag) => pick(colors, `warntag:${t}`, TAG_COLOR[t]);
-  const n = (k: keyof typeof KIND) => polys.filter((p) => p.kind === k).length;
-  const tags = WARN_TAGS.map((t) => ({
-    t,
-    n: polys.filter((p) => p.tag === t).length,
-  }));
-  const loading = short ? !quick : !long || long.done < long.of;
-  const failed = short ? quick === "error" : Boolean(long?.failed);
-  const status = bare
-    ? "ready"
-    : failed && !polys.length
-      ? "error"
-      : loading && !polys.length
-        ? "loading"
-        : polys.length
-          ? "ready"
-          : loading
-            ? "loading"
-            : "empty";
-  const label =
-    "from" in win
-      ? `${day(win.from)} – ${day(win.to)}`
-      : win.days === 1
-        ? "last 24 hours"
-        : win.days === 365
-          ? "last 12 months"
-          : `last ${win.days} days`;
-  const raster = polys.length > RASTER_FROM;
-  const choose = (p: WarnPoly) => {
-    if (cm) return cm.camp.toggleWarn(p);
-    const next = multi
-      ? picked.includes(p)
-        ? picked.filter((x) => x !== p)
-        : [...picked, p]
-      : [p];
-    setPicked(next);
-    void loadPick().then((m) =>
-      setBox(
-        next.length
-          ? m.fitAll(
-              next.map((x) => x.d),
-              String(Math.random()),
-            )
-          : undefined,
-      ),
-    );
-  };
-  // A tap picks the smallest warning under it, or the closest one within a few pixels.
-  const onTap = (x: number, y: number, px: number) =>
-    void loadPick().then((m) => {
-      let best: WarnPoly | null = null;
-      let area = Infinity;
-      const pool = cm
-        ? bare
-          ? cm.cam.warnings
-          : [...polys, ...cm.cam.warnings]
-        : polys;
-      for (const p of pool)
-        if (m.inside(p.d, x, y)) {
-          const a = m.boxArea(p.d);
-          if (a < area) {
-            area = a;
-            best = p;
-          }
-        }
-      if (!best) {
-        let bd = 8 * px;
-        for (const p of pool) {
-          const d = m.distTo(p.d, x, y);
-          if (d < bd) {
-            bd = d;
-            best = p;
-          }
-        }
-      }
-      if (best) choose(best);
-    });
-  const where = useTowns(NO_T, cm ? NO_W : picked);
-  const details: MapDetail[] = cm
-    ? cm.details
-    : picked.map((p) => warnDetail(colors, where, p));
-  return (
-    <div className="grid gap-3">
-      <div className={s.pills} role="group" aria-label="Period">
-        {[
-          [1, "24 hours"],
-          [3, "3 days"],
-          [7, "7 days"],
-          [30, "30 days"],
-          [90, "90 days"],
-          [365, "12 months"],
-        ].map(([d, l]) => (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={"days" in win && d === win.days}
-            onClick={() => setWin({ days: Number(d) })}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      <Filters
-        what="warnings"
-        dates={label}
-        custom={"from" in win}
-        min="2008-01-01"
-        maxDays={366}
-        onDates={(from, to) => setWin({ from, to })}
-        counts={stateCounts}
-        only={only}
-        setOnly={setOnly}
-      />
-      <div className={s.chipRows}>
-        <span>Warning types</span>
-        <div className={s.chips} role="group" aria-label="Show warning types">
-          {(Object.keys(KIND) as (keyof typeof KIND)[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={!hideKind.has(k)}
-              onClick={() => setHideKind(flip(hideKind, k))}
-              style={{ ["--c" as string]: c(k) }}
-            >
-              <i />
-              {KIND[k].replace(" Warning", "")}{" "}
-              <small>{kindCount(k).toLocaleString("en-US")}</small>
-            </button>
-          ))}
-        </div>
-        <span>Impact wording</span>
-        <div
-          className={s.chips}
-          role="group"
-          aria-label="Show warnings by impact wording"
-        >
-          <button
-            type="button"
-            aria-pressed={!hideTag.has("none")}
-            onClick={() => setHideTag(flip(hideTag, "none"))}
-            style={{ ["--c" as string]: "var(--muted)" }}
-          >
-            <i />
-            Base warning{" "}
-            <small>{tagCount("none").toLocaleString("en-US")}</small>
-          </button>
-          {WARN_TAGS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={!hideTag.has(t)}
-              onClick={() => setHideTag(flip(hideTag, t))}
-              style={{ ["--c" as string]: tagC(t) }}
-              title={TAG_LABEL[t]}
-            >
-              <i />
-              {TAG_CHIP[t]} <small>{tagCount(t).toLocaleString("en-US")}</small>
-            </button>
-          ))}
-        </div>
-      </div>
-      {!short && long && long.done < long.of && (
-        <p className={s.muted} role="status">
-          Loading month {long.done + 1} of {long.of}… the map fills in as each
-          arrives.
-        </p>
-      )}
-      <div className={s.band}>
-        {(Object.keys(KIND) as (keyof typeof KIND)[]).map((k) => (
-          <div key={k} style={{ ["--c" as string]: c(k) }}>
-            <b className={s.tinted}>
-              {status === "loading" ? "–" : n(k).toLocaleString("en-US")}
-            </b>
-            <span>{KIND[k].replace(" Warning", "")}</span>
-          </div>
-        ))}
-        <div>
-          <b>
-            {status === "loading"
-              ? "–"
-              : polys.filter((p) => p.tier >= 2).length.toLocaleString("en-US")}
-          </b>
-          <span>
-            PDS / destructive
-            {tags[0].n ? ` · ${tags[0].n} emergencies` : ""}
-          </span>
-        </div>
-      </div>
-      {polys.length > 0 && (
-        <div className={s.comp} role="img" aria-label="Warnings by type">
-          {(["TO", "SV", "FF"] as const).map((k) =>
-            n(k) ? (
-              <i key={k} style={{ flexGrow: n(k), background: c(k) }} />
-            ) : null,
-          )}
-        </div>
-      )}
-      <UsMap
-        title={cm ? cm.title : `Severe warnings · ${label}`}
-        // Only what is on the map, with counts (owner's follow-up #3).
-        legend={[
-          ...(cm?.efs ?? []).map((ef) => ({
-            label: ef,
-            color: efColor(colors, ef),
-          })),
-          ...(cm?.kinds ?? [])
-            .filter((k) => bare || !n(k))
-            .map((k) => ({ label: KIND[k], color: c(k) })),
-          ...(bare ? [] : (Object.keys(KIND) as Kind[]))
-            .filter((k) => n(k))
-            .map((k) => ({
-              label: `${KIND[k]} · ${n(k).toLocaleString("en-US")}`,
-              color: c(k),
-            })),
-          ...(bare ? [] : tags)
-            .filter((x) => x.n)
-            .map(({ t, n: k }) => ({
-              label: `${TAG_LABEL[t]} · ${k.toLocaleString("en-US")}`,
-              color: tagC(t),
-              outline: true,
-            })),
-        ]}
-        status={status}
-        file={
-          cm
-            ? cm.file
-            : `sswx-warnings-${"days" in win ? `${win.days}d` : `${win.from}-${win.to}`}`
-        }
-        onTap={onTap}
-        details={details}
-        focus={box}
-        tools={
-          cm
-            ? cm.tools
-            : picked.length > 0 && (
-                <>
-                  <button
-                    type="button"
-                    aria-pressed={multi}
-                    onClick={() => setMulti(!multi)}
-                  >
-                    Multi Select
-                  </button>
-                  <button type="button" onClick={clear}>
-                    Clear
-                  </button>
-                </>
-              )
-        }
-        overlay={
-          cm
-            ? cm.layer
-            : picked.length > 0 && (
-                <g aria-hidden>
-                  {picked.map((p, i) => (
-                    <g key={i}>
-                      <path d={p.d} className={s.pickedGlow} />
-                      <path
-                        d={p.d}
-                        fill={c(p.kind)}
-                        fillOpacity={0.85}
-                        stroke="#fff"
-                        className={s.pickedPoly}
-                      />
-                    </g>
-                  ))}
-                </g>
-              )
-        }
-      >
-        {bare ? null : raster ? (
-          <RasterPaths
-            polys={polys}
-            fill={(p) => c(p.kind)}
-            line={(p) => (p.tag ? tagC(p.tag) : null)}
-          />
-        ) : (
-          polys.map((p, i) => (
-            <path
-              key={i}
-              d={p.d}
-              fill={c(p.kind)}
-              fillOpacity={0.5}
-              stroke={p.tag ? tagC(p.tag) : c(p.kind)}
-              className={p.tag ? s.tagged : s.plain}
-              style={
-                p.tag
-                  ? {
-                      ["--cw" as string]: 0.4 + p.tier * 0.5,
-                      ["--sw" as string]: 1.2 + p.tier * 0.5,
-                    }
-                  : undefined
-              }
-            />
-          ))
-        )}
-      </UsMap>
-      {details.length > 0 && <Picked items={details} onRemove={cm?.remove} />}
-      <p className={s.muted}>
-        {cm
-          ? "Campaign on: tap a warning to add it, tap it again to take it off. Picks from every date and filter stay on both maps."
-          : "Tap a warning on the map to highlight it and see where and when it was; Multi Select picks as many as you like."}
-      </p>
-    </div>
-  );
-}
-
-/** What's picked on a history map, under it: one card each. */
-function Picked({
+export function Picked({
   items,
   onRemove,
 }: {

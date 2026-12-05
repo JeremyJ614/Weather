@@ -10,7 +10,7 @@ import { TimingView } from "@/app/storm-timing-index/TimingView";
 import { ConView } from "@/app/sswxcon/ConView";
 import { Ladder } from "@/app/sswxcon/Trend";
 import { Compare } from "@/app/radar-model-runs/RadarView";
-import { HodoPanel, SkewPanel } from "@/app/3d-soundings/SoundingsView";
+import { HodoPanel, SkewPanel } from "@/app/3d-soundings/Panels";
 import { KpPanel, OvalMap, type Now } from "@/app/aurora-center/AuroraView";
 import { BadgePlate } from "@/components/BadgeIcon";
 import { SevenDayMap } from "@/features/sevenday/SevenDayMap";

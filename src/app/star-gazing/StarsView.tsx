@@ -2,17 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  BarChart3,
-  Map as MapIcon,
-  Telescope,
-  Pause,
-  Play,
-} from "lucide-react";
+import { BarChart3, Map as MapIcon, Telescope } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
-import { UsMap } from "@/features/maps/UsMap";
 import { usePlaces } from "@/features/location/usePlaces";
-import { unproject } from "@/lib/map/usAlbers";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { lit } from "@/lib/colors/lit";
 import { fresh, hourAt } from "@/lib/sky/hours";
@@ -38,6 +30,9 @@ const Hours = dynamic(() => import("./Hours").then((m) => m.Hours), {
   loading: () => <p className={s.muted}>Loading…</p>,
 });
 
+const SkyMap = dynamic(() => import("./SkyMap").then((m) => m.SkyMap), {
+  loading: () => <div className="aspect-[16/10] animate-pulse rounded-2xl" />,
+});
 const Targets = dynamic(() => import("./Targets").then((m) => m.Targets), {
   loading: () => <p className={s.muted}>Loading…</p>,
 });
@@ -50,7 +45,6 @@ const hm = (d: Date | null) =>
   d
     ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
     : "–";
-const day = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short" });
 
 function useJson<T>(url: string | null) {
   const [res, setRes] = useState<{ url: string; d: T | "error" } | null>(null);
@@ -163,7 +157,7 @@ function nightOf(hours: ScoredHour[], place: { lat: number; lon: number }) {
 }
 
 /** What the map's share card says about your night, when you have a place. */
-function nightCard(
+export function nightCard(
   hours: ScoredHour[],
   place: { lat: number; lon: number; label: string } | null,
   c: (k: string) => string,
@@ -191,6 +185,7 @@ function nightCard(
 
 /** Star Gazing Forecast: your night, the national map, and what to point at. */
 export function StarsView({ colors }: { colors: Colors }) {
+  const skyGrid = useSkyGrid();
   const c = (k: string) =>
     pick(
       colors,
@@ -264,6 +259,7 @@ export function StarsView({ colors }: { colors: Colors }) {
             icon: <MapIcon aria-hidden />,
             panel: (
               <SkyMap
+                g={skyGrid}
                 c={c}
                 onPick={setPicked}
                 night={() => nightCard(hours, place, c)}
@@ -397,160 +393,5 @@ function Tonight({
         </div>
       </dl>
     </section>
-  );
-}
-
-function SkyMap({
-  c,
-  onPick,
-  night,
-}: {
-  c: (k: string) => string;
-  onPick: (p: { lat: number; lon: number }) => void;
-  night: () => ReturnType<typeof nightCard>;
-}) {
-  const g = useSkyGrid();
-  const [view, setView] = useState<"tonight" | "tomorrow" | "hour">("tonight");
-  const [hi, setHi] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  const grid = g && g !== "error" ? g : null;
-  const steps = grid?.scores[0]?.length ?? 1;
-  // Play walks the hours and loops; leaving "By hour" stops it.
-  useEffect(() => {
-    if (!playing || view !== "hour") return;
-    const t = setInterval(() => setHi((h) => (h + 1) % steps), 900);
-    return () => clearInterval(t);
-  }, [playing, view, steps]);
-  const stops: { at: number; color: string }[] = [...SKY_BANDS]
-    .reverse()
-    .map((b) => ({ at: b.min, color: c(b.key) }));
-  stops.push({ at: 100, color: c("pristine") });
-  const stopKey = stops.map((x) => x.color).join();
-  const [img, setImg] = useState<{ key: string; url: string | null } | null>(
-    null,
-  );
-  const key = grid ? `${grid.t0}${view}${hi}${stopKey}` : "";
-  useEffect(() => {
-    if (!grid) return;
-    const n = grid.lons.length;
-    const val = (i: number, j: number) => {
-      const k = i * n + j;
-      return view === "tonight"
-        ? grid.tonight[k]
-        : view === "tomorrow"
-          ? grid.tomorrow[k]
-          : (grid.scores[k]?.[hi] ?? null);
-    };
-    // Paint after the frame so tab switches stay smooth; the painter loads with the first map.
-    let live = true;
-    let id = 0;
-    void import("@/features/sky/raster").then(({ rasterize }) => {
-      if (!live) return;
-      id = requestAnimationFrame(() =>
-        setImg({ key, url: rasterize(grid.lats, grid.lons, val, stops) }),
-      );
-    });
-    return () => {
-      live = false;
-      cancelAnimationFrame(id);
-    };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- key covers grid, view, hour and colors
-  const t = grid ? new Date(Date.parse(grid.t0) + hi * 3600_000) : null;
-  const title =
-    view === "tonight"
-      ? "Stargazing tonight · best two dark hours"
-      : view === "tomorrow"
-        ? "Stargazing tomorrow night · best two dark hours"
-        : `Stargazing at ${t ? `${day(t)} ${hr(t)}` : ""}`;
-  return (
-    <div className="grid gap-3" data-embed-part>
-      <div className={s.pills} role="group" aria-label="When">
-        {(
-          [
-            ["tonight", "Tonight"],
-            ["tomorrow", "Tomorrow night"],
-            ["hour", "By hour"],
-          ] as const
-        ).map(([k, l]) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={k === view}
-            onClick={() => {
-              setView(k);
-              setPlaying(false);
-            }}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-      {view === "hour" && grid && (
-        <div className={s.scrub}>
-          <button
-            type="button"
-            className={s.play}
-            aria-label={playing ? "Pause" : "Play the hours"}
-            onClick={() => setPlaying((p) => !p)}
-          >
-            {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={(grid.scores[0]?.length ?? 1) - 1}
-            value={hi}
-            onChange={(e) => {
-              setPlaying(false);
-              setHi(+e.target.value);
-            }}
-            aria-label="Hour"
-          />
-          <b>{t ? `${day(t)} ${hr(t)}` : ""}</b>
-        </div>
-      )}
-      <UsMap
-        title={title}
-        legend={SKY_BANDS.map((b) => ({
-          label: `${b.label} ${b.min}+`,
-          color: c(b.key),
-        }))}
-        status={!g ? "loading" : g === "error" ? "error" : "ready"}
-        file={`sswx-stargazing-${view}`}
-        card={async (map) => {
-          const { starsCard } = await import("./share");
-          return starsCard({
-            map,
-            accent: c("excellent"),
-            title,
-            legend: SKY_BANDS.map(
-              (b) => [`${b.label} ${b.min}+`, c(b.key)] as [string, string],
-            ),
-            night: night(),
-          });
-        }}
-        onTap={(x, y) => onPick(unproject(x, y))}
-      >
-        {img?.key === key && img.url && (
-          <image
-            href={img.url}
-            x={0}
-            y={0}
-            width={975}
-            height={610}
-            preserveAspectRatio="none"
-          />
-        )}
-      </UsMap>
-      <p className={s.muted}>
-        Lower 48. Tap anywhere on the map to see that spot&apos;s night above.
-      </p>
-      {g === "error" && (
-        <p className={s.muted}>
-          The national sky forecast isn&apos;t answering right now. Try again
-          soon.
-        </p>
-      )}
-    </div>
   );
 }

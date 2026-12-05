@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { COLOR as WARN_COLOR } from "@/lib/warnings/style";
 import {
@@ -9,17 +10,32 @@ import {
   type TransitionId,
   type TvSettings,
 } from "@/lib/tv/settings";
-import { Rich } from "@/features/tv/Ticker";
+import { Rich } from "@/features/tv/Rich";
 import { prepareLogo } from "./logo";
 import { saveTv, uploadLogo } from "./actions";
 import { Switch, input, swap, uid } from "./parts";
-import { Screens } from "./Screens";
 import { ColorTool } from "./ColorTool";
-import { TickerTab } from "./TickerTab";
-import { Studio, type StudioMode } from "./Studio";
-import { TvColors } from "./TvColors";
+import type { StudioMode } from "./Studio";
 import type { Group } from "@/lib/colors/registry";
 import s from "./TvAdmin.module.css";
+
+// Each tab loads when opened (the page's JavaScript budget).
+const tabLoading = () => (
+  <div className="h-64 animate-pulse rounded-2xl" aria-hidden />
+);
+const Screens = dynamic(() => import("./Screens").then((m) => m.Screens), {
+  loading: tabLoading,
+});
+const Studio = dynamic(() => import("./Studio").then((m) => m.Studio), {
+  loading: tabLoading,
+});
+const TickerTab = dynamic(
+  () => import("./TickerTab").then((m) => m.TickerTab),
+  { loading: tabLoading },
+);
+const TvColors = dynamic(() => import("./TvColors").then((m) => m.TvColors), {
+  loading: tabLoading,
+});
 
 const TABS = [
   ["screens", "Screens"],

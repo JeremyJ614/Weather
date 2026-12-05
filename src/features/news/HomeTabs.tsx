@@ -97,6 +97,12 @@ export function HomeTabs({
     await morphCover(before, dir);
     show();
     await nextFrame();
+    // The panel may have been swapped out meanwhile (a tab that loads its code on open).
+    if (!wrap.current) {
+      await morphReveal(before, dir);
+      busy.current = false;
+      return;
+    }
     const after = visible(wrap.current);
     const top = Math.min(before.top, after.top);
     const bottom = Math.max(before.bottom, after.bottom);
