@@ -1,0 +1,99 @@
+name: Auto-merge to production
+
+# Every push to an agent branch (ccr-*, claude/*, agent/*) and every pull request into main is merged into
+# main right away, then the source branch is deleted. Vercel deploys main to production, so the owner never
+# merges a pull request or promotes a deployment by hand. If the default branch is not main, it is brought
+# level with main so scheduled workflows always run the newest code.
+#
+# Optional: add a repository secret SHIP_TOKEN (a fine-grained PAT with contents + pull requests write) if
+# pushes to main must also trigger other GitHub workflows. Vercel deploys either way.
+on:
+  push:
+    branches: ["ccr-**", "claude/**", "agent/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to ship (defaults to the one this runs on)
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-prod
+  cancel-in-progress: false
+
+jobs:
+  merge-pr:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge the pull request
+        env:
+          GH_TOKEN: ${{ secrets.SHIP_TOKEN || github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr merge "$PR" --repo "$REPO" --squash --delete-branch \
+            || gh pr merge "$PR" --repo "$REPO" --squash --auto --delete-branch
+
+  ship-branch:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SHIP_TOKEN || github.token }}
+      - name: Merge the branch into main
+        env:
+          BRANCH: ${{ inputs.branch || github.ref_name }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "${{ github.actor }}"
+          git config user.email "${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com"
+          [ "$BRANCH" = "main" ] && { echo "Already main."; exit 0; }
+          git fetch origin "$BRANCH"
+          SHA=$(git rev-parse "origin/$BRANCH")
+          echo "SHIPPED_SHA=$SHA" >> "$GITHUB_ENV"
+          if ! git ls-remote --exit-code --heads origin main >/dev/null; then
+            echo "No main yet: creating it from $BRANCH."
+            git push origin "$SHA:refs/heads/main"
+            exit 0
+          fi
+          git checkout -B main origin/main
+          if git merge-base --is-ancestor "$SHA" HEAD; then
+            echo "main already has $BRANCH"
+          else
+            git merge --no-edit "$SHA" -m "Ship $BRANCH to production"
+            for i in 1 2 3 4; do
+              git push origin HEAD:main && break
+              sleep $((i * 5)); git fetch origin main; git merge --no-edit origin/main
+            done
+          fi
+      - name: Bring the default branch level with main
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          [ "$DEFAULT" = "main" ] && exit 0
+          git fetch origin main "$DEFAULT"
+          if [ "$(git rev-parse "origin/$DEFAULT^{tree}")" = "$(git rev-parse "origin/main^{tree}")" ]; then exit 0; fi
+          git checkout -B sync origin/main
+          git merge -s ours --no-edit "origin/$DEFAULT" -m "Sync $DEFAULT with main"
+          git push origin "sync:$DEFAULT"
+      - name: Delete the shipped branch
+        env:
+          BRANCH: ${{ inputs.branch || github.ref_name }}
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: |
+          set -uo pipefail
+          { [ "$BRANCH" = "main" ] || [ "$BRANCH" = "$DEFAULT" ]; } && exit 0
+          # Lease on the shipped commit: a newer push to the branch is never deleted unmerged.
+          git push origin --force-with-lease="refs/heads/$BRANCH:$SHIPPED_SHA" --delete "$BRANCH" \
+            || echo "Branch moved since it shipped (or is already gone); left as is."
