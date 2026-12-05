@@ -18,6 +18,10 @@
     width: auto;
     max-height: 48%;
   }
+  /* Tall screens: two lines of each summary, so every card fits whole. */
+  .md p {
+    -webkit-line-clamp: 2;
+  }
 }
 .gap {
   margin-top: calc(var(--u) * 12);

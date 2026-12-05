@@ -196,7 +196,7 @@ export default function WarnReports() {
   if (look === "map")
     return (
       <div className={`${t.card} ${s.legend}`}>
-        <div className={t.cardHead}>Warnings now · reports, last 24 h</div>
+        <div className={t.cardHead}>Warnings and 24 h reports</div>
         {legend}
       </div>
     );
