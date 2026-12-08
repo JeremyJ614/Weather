@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ADMIN_DESC } from "@/lib/admin/descriptions";
 import { ADMIN_GROUPS, ADMIN_SECTIONS } from "@/lib/admin/sections";
 import { arrange, cleanAdminLayout } from "@/lib/admin/layout";
 import { AdminIndex } from "./AdminIndex";
@@ -15,7 +16,7 @@ export default async function Admin() {
   allowed.add("audit");
   const visible = ADMIN_SECTIONS.filter((s) =>
     isFounder ? true : !s.founderOnly && allowed.has(s.perm ?? s.id),
-  );
+  ).map((s) => ({ ...s, desc: ADMIN_DESC[s.id] ?? "" }));
 
   const [
     {

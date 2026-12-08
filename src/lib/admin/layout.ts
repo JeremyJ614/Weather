@@ -40,18 +40,18 @@ export function cleanAdminLayout(raw: unknown): AdminLayout | null {
 }
 
 /** The overview's sections, each with its admin pages in order. */
-export function arrange(
+export function arrange<T extends AdminSection>(
   layout: AdminLayout | null,
   builtIn: { id: string; label: string }[],
-  sections: AdminSection[],
-): { id: string; label: string; items: AdminSection[] }[] {
+  sections: T[],
+): { id: string; label: string; items: T[] }[] {
   const groups = layout?.groups ?? builtIn;
   const first = groups[0]?.id;
-  const where = (x: AdminSection) => {
+  const where = (x: T) => {
     const g = layout?.place[x.id] ?? x.group;
     return groups.some((y) => y.id === g) ? g : first;
   };
-  const rank = (x: AdminSection) => {
+  const rank = (x: T) => {
     const i = layout?.order.indexOf(x.id) ?? -1;
     return i < 0 ? 1000 + sections.indexOf(x) : i;
   };

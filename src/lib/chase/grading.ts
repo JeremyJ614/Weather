@@ -1,0 +1,959 @@
+import { milesBetween, type Report } from "@/lib/warnings/reports";
+import type { ChaseDay, Target } from "./engine";
+import { CAT_NAMES } from "./score";
+
+/**
+ * How the Storm Chasing Outlook did (A4, 2026-12-08). Pure: a chase day (the two targets the
+ * engine picked that morning) and the Local Storm Reports of that SPC day (12Z to 12Z) go in,
+ * a graded day comes out, and `summarize` turns many graded days into the numbers the admin
+ * page draws. Graded from a chaser's side of the windshield: was there something to see within
+ * a drive of the target, was it the best of the country, did it come when we said, and was the
+ * bust call honest. Nothing here invents a report; every figure traces to the feed.
+ */
+
+export const RADII = [25, 50, 100] as const;
+export type Radius = (typeof RADII)[number];
+
+/** Non-thunderstorm wind and sustained-wind reports are not what a chase outlook forecasts. */
+const convective = (r: Report) =>
+  ["tornado", "funnel", "hail", "wind"].includes(r.kind) &&
+  !/NON-TSTM|HIGH SUST|NON TSTM/i.test(r.type);
+
+/** How much a report matters to a chaser: a tornado dwarfs a quarter-size hail report. */
+export function weight(r: Pick<Report, "kind" | "mag">): number {
+  const m = r.mag;
+  if (r.kind === "tornado") return 10;
+  if (r.kind === "funnel") return 1.2;
+  if (r.kind === "hail") {
+    if (m == null) return 0.5;
+    if (m >= 4) return 8;
+    if (m >= 2.75) return 6;
+    if (m >= 2) return 4;
+    if (m >= 1.75) return 3;
+    if (m >= 1) return 1.5;
+    return 0.3;
+  }
+  if (r.kind === "wind") {
+    if (m == null) return 1.5; // a damage report with no gust
+    if (m >= 100) return 8;
+    if (m >= 80) return 5;
+    if (m >= 65) return 2.5;
+    if (m >= 58) return 1.5;
+    return 0.2;
+  }
+  return 0;
+}
+/** NWS severe: a tornado, hail an inch or more, wind 58 mph or more (or damage). */
+export const SEVERE_W = 1.5;
+
+type Scored = Report & { w: number; ms: number };
+const scored = (reports: Report[]): Scored[] =>
+  reports
+    .filter(convective)
+    .map((r) => ({ ...r, w: weight(r), ms: Date.parse(r.valid) }))
+    .filter((r) => r.w > 0 && Number.isFinite(r.lat) && Number.isFinite(r.lon));
+
+export type Counts = {
+  tor: number;
+  funnel: number;
+  hail: number;
+  /** Hail of 2 inches or more. */
+  bigHail: number;
+  wind: number;
+  /** Gusts of 80 mph or more. */
+  hiWind: number;
+  /** Reports that count as severe. */
+  severe: number;
+  weight: number;
+  maxHail: number;
+  maxWind: number;
+};
+const none = (): Counts => ({
+  tor: 0,
+  funnel: 0,
+  hail: 0,
+  bigHail: 0,
+  wind: 0,
+  hiWind: 0,
+  severe: 0,
+  weight: 0,
+  maxHail: 0,
+  maxWind: 0,
+});
+function tally(list: Scored[]): Counts {
+  const c = none();
+  for (const r of list) {
+    if (r.kind === "tornado") c.tor++;
+    else if (r.kind === "funnel") c.funnel++;
+    else if (r.kind === "hail") {
+      c.hail++;
+      if ((r.mag ?? 0) >= 2) c.bigHail++;
+      c.maxHail = Math.max(c.maxHail, r.mag ?? 0);
+    } else if (r.kind === "wind") {
+      c.wind++;
+      if ((r.mag ?? 0) >= 80) c.hiWind++;
+      c.maxWind = Math.max(c.maxWind, r.mag ?? 0);
+    }
+    if (r.w >= SEVERE_W) c.severe++;
+    c.weight += r.w;
+  }
+  c.weight = Math.round(c.weight * 10) / 10;
+  return c;
+}
+
+export type Outcome = "tornado" | "big" | "severe" | "sub" | "none";
+export const OUTCOMES: { id: Outcome; label: string; color: string }[] = [
+  { id: "tornado", label: "Tornado", color: "#ef4444" },
+  { id: "big", label: "Big hail or wind", color: "#f97316" },
+  { id: "severe", label: "Severe", color: "#e8bb4d" },
+  { id: "sub", label: "Sub-severe", color: "#7dd3fc" },
+  { id: "none", label: "Nothing", color: "#64748b" },
+];
+export function outcomeOf(c: Counts): Outcome {
+  if (c.tor > 0) return "tornado";
+  if (c.bigHail > 0 || c.hiWind > 0) return "big";
+  if (c.severe > 0) return "severe";
+  if (c.hail + c.wind + c.funnel > 0) return "sub";
+  return "none";
+}
+const OUTCOME_POINTS: Record<Outcome, number> = {
+  tornado: 100,
+  big: 88,
+  severe: 70,
+  sub: 35,
+  none: 0,
+};
+
+/* ───────────────────────── the country's hotspots ───────────────────────── */
+
+export type Hotspot = {
+  lat: number;
+  lon: number;
+  score: number;
+  place: string;
+  tor: number;
+  maxHail: number;
+  maxWind: number;
+  severe: number;
+};
+
+/**
+ * The country's severe-weather clusters: for every report, the weight of everything within
+ * `radius`; the best disc first, then the best at least `sep` miles from those already picked.
+ */
+export function hotspots(
+  list: Scored[],
+  radius = 50,
+  sep = 150,
+  max = 40,
+): Hotspot[] {
+  const cell = new Map<string, Scored[]>();
+  const key = (la: number, lo: number) => `${Math.floor(la)},${Math.floor(lo)}`;
+  for (const r of list) {
+    const k = key(r.lat, r.lon);
+    (cell.get(k) ?? cell.set(k, []).get(k)!).push(r);
+  }
+  const near = (r: Scored) => {
+    const out: Scored[] = [];
+    const la = Math.floor(r.lat);
+    const lo = Math.floor(r.lon);
+    for (let a = la - 1; a <= la + 1; a++)
+      for (let b = lo - 2; b <= lo + 2; b++)
+        for (const x of cell.get(`${a},${b}`) ?? [])
+          if (milesBetween(r.lat, r.lon, x.lat, x.lon) <= radius) out.push(x);
+    return out;
+  };
+  const discs = list
+    .filter((r) => r.w >= 0.5)
+    .map((r) => {
+      const m = near(r);
+      return { r, m, s: m.reduce((a, x) => a + x.w, 0) };
+    })
+    .sort((a, b) => b.s - a.s);
+  const out: Hotspot[] = [];
+  for (const d of discs) {
+    if (out.length >= max) break;
+    if (out.some((h) => milesBetween(h.lat, h.lon, d.r.lat, d.r.lon) < sep))
+      continue;
+    const c = tally(d.m);
+    const top = [...d.m].sort((a, b) => b.w - a.w)[0];
+    out.push({
+      lat: round(d.r.lat),
+      lon: round(d.r.lon),
+      score: round1(d.s),
+      place: [top.city || top.county, top.st].filter(Boolean).join(", "),
+      tor: c.tor,
+      maxHail: c.maxHail,
+      maxWind: c.maxWind,
+      severe: c.severe,
+    });
+  }
+  return out;
+}
+const round = (x: number) => Math.round(x * 100) / 100;
+const round1 = (x: number) => Math.round(x * 10) / 10;
+
+export type Nation = Counts & {
+  /** Reports of any kind (including ones that are not convective). */
+  reports: number;
+  /** Fewer than 10 severe reports in the whole country and no tornado. */
+  quiet: boolean;
+  hotspots: Hotspot[];
+  /** How many separate clusters the country had (at least 3 points of weight). */
+  clusters: number;
+};
+
+/* ───────────────────────────── one target ───────────────────────────── */
+
+export type TargetResult = {
+  rank: number;
+  place: string;
+  lat: number;
+  lon: number;
+  score: number;
+  spcCat: number;
+  spcTorn: number;
+  bustPct: number;
+  mode: string;
+  hailIn: number;
+  peak: string;
+  r25: Counts;
+  r50: Counts;
+  r100: Counts;
+  outcome: Outcome;
+  /** Nearest severe report and nearest tornado (miles), null when there was none anywhere. */
+  nearSevereMi: number | null;
+  nearTornadoMi: number | null;
+  nearest: { type: string; where: string; mi: number } | null;
+  /** Severe reports within 50 miles by hours from the peak we named, -6 to +9. */
+  tHist: number[];
+  /** Share of that weight inside peak -2 h to +4 h; null when nothing was severe there. */
+  timing: number | null;
+  /** 1 = the best of the country's clusters; null when nothing severe was within 50 miles. */
+  nationalRank: number | null;
+  /** Miles to the country's biggest cluster. */
+  toBestMi: number | null;
+  modeHit: boolean | null;
+  hailErr: number | null;
+  /** Bust here means no severe report within 50 miles. */
+  bust: boolean;
+};
+
+export const T_BINS = Array.from({ length: 16 }, (_, i) => i - 6);
+
+function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
+  const at = (r: number) =>
+    tally(reps.filter((x) => milesBetween(t.lat, t.lon, x.lat, x.lon) <= r));
+  const [r25, r50, r100] = [at(25), at(50), at(100)];
+  const withMi = reps.map((x) => ({
+    x,
+    mi: milesBetween(t.lat, t.lon, x.lat, x.lon),
+  }));
+  const sev = withMi
+    .filter((d) => d.x.w >= SEVERE_W)
+    .sort((a, b) => a.mi - b.mi);
+  const tor = withMi
+    .filter((d) => d.x.kind === "tornado")
+    .sort((a, b) => a.mi - b.mi);
+  const peak = Date.parse(t.peak);
+  const tHist = T_BINS.map(() => 0);
+  let inWin = 0;
+  let all = 0;
+  for (const d of sev.filter((d) => d.mi <= 50)) {
+    if (!Number.isFinite(d.x.ms) || !Number.isFinite(peak)) continue;
+    const h = (d.x.ms - peak) / 3600_000;
+    tHist[Math.min(T_BINS.length - 1, Math.max(0, Math.floor(h) + 6))] += 1;
+    all += d.x.w;
+    if (h >= -2 && h <= 4) inWin += d.x.w;
+  }
+  const outcome = outcomeOf(r50);
+  const mode = t.mode.mode;
+  const modeHit = mode.includes("upercell")
+    ? r100.tor > 0 || r100.maxHail >= 1.5 || r100.maxWind >= 65
+    : mode.includes("Multicell")
+      ? r100.severe > 0
+      : mode.includes("Pulse")
+        ? r50.tor === 0 && r50.severe <= 5
+        : r50.severe === 0;
+  const hailErr =
+    t.mode.hailIn > 0 || r50.maxHail > 0
+      ? round(t.mode.hailIn - r50.maxHail)
+      : null;
+  const better = nation.hotspots.filter((h) => h.score > r50.weight).length;
+  const best = nation.hotspots[0];
+  return {
+    rank: t.rank,
+    place: t.place,
+    lat: round(t.lat),
+    lon: round(t.lon),
+    score: t.score,
+    spcCat: t.spc.cat,
+    spcTorn: t.spc.torn,
+    bustPct: t.bust.pct,
+    mode,
+    hailIn: t.mode.hailIn,
+    peak: t.peak,
+    r25,
+    r50,
+    r100,
+    outcome,
+    nearSevereMi: sev[0] ? Math.round(sev[0].mi) : null,
+    nearTornadoMi: tor[0] ? Math.round(tor[0].mi) : null,
+    nearest: sev[0]
+      ? {
+          type: sev[0].x.type,
+          where: [sev[0].x.city || sev[0].x.county, sev[0].x.st]
+            .filter(Boolean)
+            .join(", "),
+          mi: Math.round(sev[0].mi),
+        }
+      : null,
+    tHist,
+    timing: all > 0 ? round(inWin / all) : null,
+    nationalRank: r50.severe > 0 ? better + 1 : null,
+    toBestMi: best
+      ? Math.round(milesBetween(t.lat, t.lon, best.lat, best.lon))
+      : null,
+    modeHit,
+    hailErr,
+    bust: r50.severe === 0,
+  };
+}
+
+/* ───────────────────────────── one day ───────────────────────────── */
+
+export type Part = {
+  id: "money" | "best" | "order" | "timing" | "bust";
+  label: string;
+  /** 0 to 100, or null when the day gives nothing to judge it by. */
+  score: number | null;
+  weight: number;
+  note: string;
+};
+export type Dot = [
+  lat: number,
+  lon: number,
+  kind: "t" | "h" | "w",
+  mag: number,
+];
+
+export type DayGrade = {
+  v: 1;
+  day: string;
+  /** True once the reports have had a full day to settle. */
+  final: boolean;
+  /** The chase day itself was rebuilt later from archives rather than saved that morning. */
+  backfill: boolean;
+  grade: number;
+  letter: string;
+  tag: string;
+  verdict: string;
+  parts: Part[];
+  targets: TargetResult[];
+  nation: Nation;
+  dots: Dot[];
+  debrief?: { text: string; by: string; at: string };
+};
+
+export function letter(g: number): string {
+  const L: [number, string][] = [
+    [93, "A+"],
+    [87, "A"],
+    [82, "A-"],
+    [77, "B+"],
+    [72, "B"],
+    [67, "B-"],
+    [62, "C+"],
+    [56, "C"],
+    [50, "C-"],
+    [40, "D"],
+  ];
+  return L.find(([min]) => g >= min)?.[1] ?? "F";
+}
+export const LETTER_COLOR: Record<string, string> = {
+  A: "#4ade80",
+  B: "#a3e635",
+  C: "#facc15",
+  D: "#fb923c",
+  F: "#f87171",
+};
+export const letterColor = (l: string) => LETTER_COLOR[l[0]] ?? "#8f8fb0";
+
+/** The SPC convective day: 12Z on the chase date to 12Z the next day. */
+export function chaseWindow(day: string): { start: Date; end: Date } {
+  const start = new Date(`${day}T12:00:00Z`);
+  return { start, end: new Date(start.getTime() + 24 * 3600_000) };
+}
+/** Reports keep arriving for hours after 12Z: final a day and a half after the day began. */
+export const isFinal = (day: string, now = Date.now()) =>
+  now >= chaseWindow(day).end.getTime() + 12 * 3600_000;
+
+const clamp = (x: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
+const avg = (xs: (number | null)[]) => {
+  const v = xs.filter((x): x is number => x != null);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+};
+
+export function gradeDay(
+  cd: ChaseDay,
+  reports: Report[],
+  final: boolean,
+): DayGrade {
+  const reps = scored(reports);
+  const natC = tally(reps);
+  const spots = hotspots(reps);
+  const nation: Nation = {
+    ...natC,
+    reports: reports.length,
+    quiet: natC.severe < 10 && natC.tor === 0,
+    hotspots: spots.slice(0, 6),
+    clusters: spots.filter((h) => h.score >= 3).length,
+  };
+  // Rank against every cluster, not only the six that are kept.
+  const all = { ...nation, hotspots: spots };
+  const targets = cd.targets.slice(0, 2).map((t) => gradeTarget(t, reps, all));
+  const [a, b] = targets;
+  const best = spots[0];
+
+  // 1. On the money: the better of the two targets, or on a quiet day, how quiet we called it.
+  const topScore = Math.max(0, ...targets.map((t) => t.score));
+  const hit = Math.max(0, ...targets.map((t) => OUTCOME_POINTS[t.outcome]));
+  const bestOutcome =
+    [...targets].sort(
+      (x, y) => OUTCOME_POINTS[y.outcome] - OUTCOME_POINTS[x.outcome],
+    )[0]?.outcome ?? "none";
+  const money = nation.quiet
+    ? clamp(100 - Math.max(0, topScore - 25) * 2.5)
+    : hit;
+  // 2. Found the country's best storm.
+  const catchBest =
+    nation.quiet || !best
+      ? null
+      : clamp(
+          Math.max(
+            ...targets.map((t) =>
+              t.toBestMi != null && t.toBestMi <= 60
+                ? 1
+                : Math.min(1, Math.sqrt(t.r50.weight / best.score)),
+            ),
+          ) * 100,
+        );
+  // 3. Put the better target first.
+  const w1 = a?.r50.weight ?? 0;
+  const w2 = b?.r50.weight ?? 0;
+  const order =
+    !b || (w1 === 0 && w2 === 0)
+      ? null
+      : w1 > w2
+        ? 100
+        : w1 === w2
+          ? 70
+          : clamp((50 * w1) / w2);
+  // 4. Timing, of the target that had the most to time.
+  const timed = [...targets]
+    .filter((t) => t.timing != null)
+    .sort((x, y) => y.r50.weight - x.r50.weight)[0];
+  const timing = timed ? clamp((timed.timing ?? 0) * 120) : null;
+  // 5. Honest about busts: Brier on "nothing severe within 50 miles".
+  const bustCall = avg(
+    targets.map((t) => 100 * (1 - (t.bustPct / 100 - (t.bust ? 1 : 0)) ** 2)),
+  );
+
+  const parts: Part[] = [
+    {
+      id: "money",
+      label: nation.quiet ? "Called the quiet day" : "On the money",
+      score: round1(money),
+      weight: 35,
+      note: nation.quiet
+        ? `Fewer than 10 severe reports and no tornado in the country; the top score was ${topScore}.`
+        : `Best of two targets: ${labelOf(bestOutcome)} within 50 mi.`,
+    },
+    {
+      id: "best",
+      label: "Found the country's best",
+      score: catchBest == null ? null : round1(catchBest),
+      weight: 25,
+      note: best
+        ? `The country's biggest cluster was ${best.place || "unnamed"} (${best.score} points).`
+        : "No severe cluster anywhere.",
+    },
+    {
+      id: "order",
+      label: "Right order",
+      score: order == null ? null : round1(order),
+      weight: 10,
+      note:
+        order == null
+          ? "Neither target had severe weather."
+          : w1 > w2
+            ? "Target 1 had more."
+            : w1 === w2
+              ? "Both about equal."
+              : "Target 2 had more.",
+    },
+    {
+      id: "timing",
+      label: "Timing",
+      score: timing == null ? null : round1(timing),
+      weight: 15,
+      note:
+        timed?.timing == null
+          ? "Nothing severe at either target to time."
+          : `${Math.round(timed.timing * 100)}% of the severe weather at target ${timed.rank} fell within 2 h before to 4 h after the peak hour.`,
+    },
+    {
+      id: "bust",
+      label: "Bust call",
+      score: bustCall == null ? null : round1(bustCall),
+      weight: 15,
+      note: targets
+        .map(
+          (t) =>
+            `T${t.rank} said ${t.bustPct}% bust, ${t.bust ? "it busted" : "it did not"}`,
+        )
+        .join("; "),
+    },
+  ];
+  const wsum = parts.reduce((s, p) => s + (p.score == null ? 0 : p.weight), 0);
+  const grade = Math.round(
+    wsum ? parts.reduce((s, p) => s + (p.score ?? 0) * p.weight, 0) / wsum : 0,
+  );
+
+  const { tag, verdict } = say(targets, nation, grade);
+  return {
+    v: 1,
+    day: cd.day,
+    final,
+    backfill: !!cd.backfill,
+    grade,
+    letter: letter(grade),
+    tag,
+    verdict,
+    parts,
+    targets,
+    nation: { ...nation },
+    dots: dots(reps),
+  };
+}
+const labelOf = (o: Outcome) =>
+  OUTCOMES.find((x) => x.id === o)?.label.toLowerCase() ?? "nothing";
+
+function say(ts: TargetResult[], n: Nation, grade: number) {
+  const [a, b] = ts;
+  const where = (t: TargetResult) => t.place.replace(/^near /, "");
+  if (n.quiet && Math.max(...ts.map((t) => t.score), 0) < 45)
+    return {
+      tag: "Quiet day called right",
+      verdict: `${n.severe ? `Only ${n.severe} severe report${n.severe === 1 ? "" : "s"}` : "No severe reports"} in the whole country, and the outlook did not oversell it (top score ${Math.max(...ts.map((t) => t.score))}).`,
+    };
+  if (n.quiet)
+    return {
+      tag: "Oversold a quiet day",
+      verdict: `${n.severe ? `Only ${n.severe} severe report${n.severe === 1 ? "" : "s"}` : "No severe reports"} in the country, but the top target scored ${Math.max(...ts.map((t) => t.score))}.`,
+    };
+  if (a && a.outcome === "tornado")
+    return {
+      tag: "Tornadoes on target",
+      verdict: `${a.r50.tor} tornado report${a.r50.tor === 1 ? "" : "s"} within 50 mi of ${where(a)}.`,
+    };
+  if (a && (a.outcome === "big" || a.outcome === "severe"))
+    return {
+      tag: "Severe weather on target",
+      verdict: `${a.r50.severe} severe report${a.r50.severe === 1 ? "" : "s"} within 50 mi of ${where(a)}${a.r50.maxHail ? `, hail to ${a.r50.maxHail}"` : ""}${a.r50.maxWind ? `, gusts to ${a.r50.maxWind} mph` : ""}.`,
+    };
+  if (b && b.outcome !== "none" && b.outcome !== "sub")
+    return {
+      tag: "Second target saved the day",
+      verdict: `Target 2 (${where(b)}) had ${b.r50.severe} severe report${b.r50.severe === 1 ? "" : "s"} within 50 mi; target 1 had none.`,
+    };
+  const best = n.hotspots[0];
+  if (best)
+    return {
+      tag: grade >= 40 ? "Close but not on it" : "Missed the action",
+      verdict: `Nothing severe near either target; the day's biggest cluster was ${best.place || "elsewhere"}${a?.toBestMi != null ? `, ${a.toBestMi} mi from target 1` : ""}.`,
+    };
+  return { tag: "Bust", verdict: "Nothing severe near either target." };
+}
+
+/** The report map's dots: every tornado, the biggest hail and wind, capped for size. */
+function dots(reps: Scored[]): Dot[] {
+  const pick = (kind: string, min: number, cap: number, k: Dot[2]): Dot[] =>
+    reps
+      .filter((r) => r.kind === kind && r.w >= min)
+      .sort((a, b) => b.w - a.w)
+      .slice(0, cap)
+      .map((r) => [round(r.lat), round(r.lon), k, r.mag ?? 0]);
+  return [
+    ...pick("tornado", 0, 90, "t"),
+    ...pick("hail", 3, 70, "h"),
+    ...pick("wind", 2.5, 70, "w"),
+  ];
+}
+
+/* ─────────────────────────── many days at once ─────────────────────────── */
+
+export const REGIONS: { id: string; label: string }[] = [
+  { id: "west", label: "West" },
+  { id: "np", label: "Northern Plains" },
+  { id: "cp", label: "Central Plains" },
+  { id: "sp", label: "Southern Plains" },
+  { id: "mw", label: "Midwest" },
+  { id: "ms", label: "Mid-South" },
+  { id: "se", label: "Southeast" },
+  { id: "ne", label: "Northeast" },
+];
+export function regionOf(lat: number, lon: number): string {
+  if (lon < -104) return "west";
+  if (lon < -94) return lat >= 43 ? "np" : lat >= 37 ? "cp" : "sp";
+  if (lat >= 37) return lon < -82 ? "mw" : "ne";
+  return lon < -85 ? "ms" : "se";
+}
+
+export const SCORE_BINS = [0, 30, 45, 60, 75, 101];
+export const BUST_BINS = [0, 20, 40, 60, 80, 101];
+export const DIST_BINS = [
+  { label: "≤10", max: 10 },
+  { label: "10–25", max: 25 },
+  { label: "25–50", max: 50 },
+  { label: "50–100", max: 100 },
+  { label: "100–150", max: 150 },
+  { label: "150–250", max: 250 },
+  { label: "250+", max: Infinity },
+];
+
+const pct = (n: number, d: number) =>
+  d ? Math.round((n / d) * 1000) / 10 : null;
+const mean = (xs: number[]) =>
+  xs.length
+    ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10
+    : null;
+
+function spearman(x: number[], y: number[]): number | null {
+  if (x.length < 8) return null;
+  const rank = (v: number[]) => {
+    const idx = v.map((q, i) => [q, i] as const).sort((a, b) => a[0] - b[0]);
+    const r = Array(v.length).fill(0);
+    for (let i = 0; i < idx.length;) {
+      let j = i;
+      while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+      for (let k = i; k <= j; k++) r[idx[k][1]] = (i + j) / 2;
+      i = j + 1;
+    }
+    return r as number[];
+  };
+  const a = rank(x);
+  const b = rank(y);
+  const ma = mean(a)!;
+  const mb = mean(b)!;
+  let num = 0;
+  let da = 0;
+  let db = 0;
+  for (let i = 0; i < a.length; i++) {
+    num += (a[i] - ma) * (b[i] - mb);
+    da += (a[i] - ma) ** 2;
+    db += (b[i] - mb) ** 2;
+  }
+  return da && db ? Math.round((num / Math.sqrt(da * db)) * 100) / 100 : null;
+}
+
+export type Season = ReturnType<typeof summarize>;
+
+/** Every figure the admin page draws, from graded days (any order). */
+export function summarize(days: DayGrade[]) {
+  const ds = [...days].sort((a, b) => a.day.localeCompare(b.day));
+  const live = ds.filter((d) => !d.nation.quiet);
+  const t1 = ds.map((d) => d.targets[0]).filter(Boolean);
+  const t2 = ds.map((d) => d.targets[1]).filter(Boolean);
+  const both = [...t1, ...t2];
+  const hitRate = (list: TargetResult[], r: Radius) =>
+    pct(
+      list.filter(
+        (t) => (r === 25 ? t.r25 : r === 50 ? t.r50 : t.r100).severe > 0,
+      ).length,
+      list.length,
+    );
+  // A "tornado day": three or more tornado reports somewhere in the country.
+  const torDays = ds.filter((d) => d.nation.tor >= 3);
+  const torCaught = torDays.filter((d) =>
+    d.targets.some((t) => t.r100.tor > 0),
+  );
+
+  const outcomes = (list: TargetResult[]) =>
+    OUTCOMES.map((o) => ({
+      ...o,
+      n: list.filter((t) => t.outcome === o.id).length,
+    }));
+
+  const bins = (
+    edges: number[],
+    list: TargetResult[],
+    val: (t: TargetResult) => number,
+  ) =>
+    edges.slice(0, -1).map((lo, i) => {
+      const hi = edges[i + 1];
+      const m = list.filter((t) => val(t) >= lo && val(t) < hi);
+      return {
+        lo,
+        hi: hi > 100 ? 100 : hi - 1,
+        n: m.length,
+        hit: pct(m.filter((t) => t.r50.severe > 0).length, m.length),
+        tor: pct(m.filter((t) => t.r50.tor > 0).length, m.length),
+        bust: pct(m.filter((t) => t.bust).length, m.length),
+        said: mean(m.map((t) => t.bustPct)),
+        weight: mean(m.map((t) => t.r50.weight)),
+      };
+    });
+
+  const group = <K extends string | number>(
+    list: TargetResult[],
+    by: (t: TargetResult) => K,
+  ) => {
+    const m = new Map<K, TargetResult[]>();
+    for (const t of list)
+      (m.get(by(t)) ?? m.set(by(t), []).get(by(t))!).push(t);
+    return m;
+  };
+
+  const modes = [...group(both, (t) => t.mode)]
+    .map(([mode, l]) => ({
+      mode,
+      n: l.length,
+      hit: pct(l.filter((t) => t.r50.severe > 0).length, l.length),
+      right: pct(l.filter((t) => t.modeHit).length, l.length),
+    }))
+    .sort((a, b) => b.n - a.n);
+
+  const spc = [...group(both, (t) => t.spcCat)]
+    .map(([cat, l]) => ({
+      cat,
+      label: CAT_NAMES[cat] ?? String(cat),
+      n: l.length,
+      hit: pct(l.filter((t) => t.r50.severe > 0).length, l.length),
+      torSaid: mean(l.map((t) => t.spcTorn)),
+      torDid: pct(l.filter((t) => t.r25.tor > 0).length, l.length),
+    }))
+    .sort((a, b) => a.cat - b.cat);
+
+  const dist = DIST_BINS.map((b, i) => {
+    const lo = i ? DIST_BINS[i - 1].max : -1;
+    const f = (key: "nearSevereMi" | "nearTornadoMi") =>
+      both.filter((t) => t[key] != null && t[key]! > lo && t[key]! <= b.max)
+        .length;
+    return { label: b.label, sev: f("nearSevereMi"), tor: f("nearTornadoMi") };
+  });
+
+  const tHist = T_BINS.map((h, i) => ({
+    h,
+    n: both.reduce((s, t) => s + t.tHist[i], 0),
+  }));
+  const tTotal = tHist.reduce((s, x) => s + x.n, 0);
+  let tMedian: number | null = null;
+  if (tTotal > 0) {
+    let acc = 0;
+    for (const x of tHist) {
+      acc += x.n;
+      if (acc >= tTotal / 2) {
+        tMedian = x.h + 0.5;
+        break;
+      }
+    }
+  }
+
+  const hail = both
+    .filter((t) => t.hailErr != null)
+    .map((t) => ({ pred: t.hailIn, actual: t.r50.maxHail }));
+  const hailOk = hail.filter((h) => Math.abs(h.pred - h.actual) <= 0.75);
+
+  const ranks = t1.map((t) => t.nationalRank);
+  const rankBins = [
+    { label: "#1", n: ranks.filter((r) => r === 1).length },
+    {
+      label: "#2–3",
+      n: ranks.filter((r) => r != null && r >= 2 && r <= 3).length,
+    },
+    {
+      label: "#4–10",
+      n: ranks.filter((r) => r != null && r >= 4 && r <= 10).length,
+    },
+    { label: "#11+", n: ranks.filter((r) => r != null && r > 10).length },
+    { label: "Nothing", n: ranks.filter((r) => r == null).length },
+  ];
+
+  const regions = REGIONS.map((r) => {
+    const l = both.filter((t) => regionOf(t.lat, t.lon) === r.id);
+    return {
+      ...r,
+      n: l.length,
+      hit: pct(l.filter((t) => t.r50.severe > 0).length, l.length),
+      tor: pct(l.filter((t) => t.r50.tor > 0).length, l.length),
+    };
+  }).filter((r) => r.n);
+
+  const months = Array.from({ length: 12 }, (_, m) => {
+    const l = ds.filter((d) => Number(d.day.slice(5, 7)) === m + 1);
+    return { m, n: l.length, grade: mean(l.map((d) => d.grade)) };
+  }).filter((x) => x.n);
+
+  const sep = (name: string, lo: number, hi: number) => {
+    const l = ds.filter((d) => {
+      const s = d.targets[0]?.score ?? 0;
+      return s >= lo && s < hi;
+    });
+    return {
+      name,
+      n: l.length,
+      nation: mean(l.map((d) => d.nation.weight)),
+      local: mean(l.map((d) => d.targets[0]?.r50.weight ?? 0)),
+      hit: pct(
+        l.filter((d) => (d.targets[0]?.r50.severe ?? 0) > 0).length,
+        l.length,
+      ),
+    };
+  };
+
+  // Streaks of B-or-better days.
+  let run = 0;
+  let bestRun = 0;
+  for (const d of ds) {
+    run = d.grade >= 72 ? run + 1 : 0;
+    bestRun = Math.max(bestRun, run);
+  }
+
+  const partAvg = (id: Part["id"]) =>
+    mean(
+      ds
+        .map((d) => d.parts.find((p) => p.id === id)?.score)
+        .filter((x): x is number => x != null),
+    );
+  const quiet = ds.filter((d) => d.nation.quiet);
+  const card: {
+    id: string;
+    label: string;
+    score: number | null;
+    note: string;
+  }[] = [
+    {
+      id: "money",
+      label: "Put you under severe weather",
+      score: pct(
+        live.filter((d) => d.targets.some((t) => t.r50.severe > 0)).length,
+        live.length,
+      ),
+      note: "Days with severe reports within 50 mi of either target.",
+    },
+    {
+      id: "tornado",
+      label: "Caught the tornado days",
+      score: pct(torCaught.length, torDays.length),
+      note: `Of ${torDays.length} days with 3+ tornado reports, a tornado within 100 mi of a target.`,
+    },
+    {
+      id: "best",
+      label: "Found the country's best storm",
+      score: partAvg("best"),
+      note: "How close the better target got to the day's biggest cluster.",
+    },
+    {
+      id: "order",
+      label: "Put the best first",
+      score: partAvg("order"),
+      note: "Target 1 had more severe weather than target 2.",
+    },
+    {
+      id: "timing",
+      label: "Timing",
+      score: partAvg("timing"),
+      note: "Severe weather inside 2 h before to 4 h after the peak hour.",
+    },
+    {
+      id: "bust",
+      label: "Honest about busts",
+      score: partAvg("bust"),
+      note: "How close the bust % was to what happened (Brier).",
+    },
+    {
+      id: "quiet",
+      label: "Called the quiet days",
+      score: mean(
+        quiet.map((d) => d.parts.find((p) => p.id === "money")?.score ?? 0),
+      ),
+      note: `${quiet.length} days with fewer than 10 severe reports and no tornado in the country.`,
+    },
+    {
+      id: "hail",
+      label: "Hail size",
+      score: pct(hailOk.length, hail.length),
+      note: "Predicted max hail within ¾ inch of what was reported.",
+    },
+    {
+      id: "mode",
+      label: "Storm mode",
+      score: pct(both.filter((t) => t.modeHit).length, both.length),
+      note: "The storm type we named matched the reports.",
+    },
+  ];
+
+  const overall = mean(ds.map((d) => d.grade));
+  // Ties go to the bigger national day: a perfect call on a tornado outbreak outranks one on a
+  // light day, and a miss on a big day is worse than a miss on a small one.
+  const sorted = [...ds].sort(
+    (a, b) => b.grade - a.grade || b.nation.weight - a.nation.weight,
+  );
+  return {
+    days: ds.length,
+    final: ds.filter((d) => d.final).length,
+    overall,
+    letter: overall == null ? "–" : letter(overall),
+    letters: ["A", "B", "C", "D", "F"].map((l) => ({
+      l,
+      n: ds.filter((d) => d.letter[0] === l).length,
+    })),
+    quietDays: quiet.length,
+    hit: {
+      t1: [25, 50, 100].map((r) => hitRate(t1, r as Radius)),
+      t2: [25, 50, 100].map((r) => hitRate(t2, r as Radius)),
+    },
+    outcomes: { t1: outcomes(t1), t2: outcomes(t2) },
+    torDays: torDays.length,
+    torCaught: torCaught.length,
+    score: bins(SCORE_BINS, t1, (t) => t.score),
+    scoreCorr: spearman(
+      t1.map((t) => t.score),
+      t1.map((t) => t.r50.weight),
+    ),
+    bust: bins(BUST_BINS, both, (t) => t.bustPct),
+    bustBrier: mean(
+      both.map((t) => (t.bustPct / 100 - (t.bust ? 1 : 0)) ** 2 * 100),
+    ),
+    bustBase: (() => {
+      const r = both.filter((t) => t.bust).length / (both.length || 1);
+      return mean(both.map(() => r * (1 - r) * 100));
+    })(),
+    modes,
+    spc,
+    dist,
+    tHist,
+    tMedian,
+    hail,
+    hailOk: hailOk.length,
+    rankBins,
+    regions,
+    months,
+    separation: [
+      sep("Chase (60+)", 60, 101),
+      sep("Maybe (40–59)", 40, 60),
+      sep("Stay home (<40)", 0, 40),
+    ],
+    streak: { current: run, best: bestRun },
+    card,
+    best: sorted.slice(0, 5),
+    worst: [...ds]
+      .sort((a, b) => a.grade - b.grade || b.nation.weight - a.nation.weight)
+      .slice(0, 5),
+    nation: {
+      tor: ds.reduce((s, d) => s + d.nation.tor, 0),
+      severe: ds.reduce((s, d) => s + d.nation.severe, 0),
+    },
+  };
+}

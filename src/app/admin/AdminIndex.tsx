@@ -6,6 +6,8 @@ import Link from "next/link";
 import { ChevronRight, Search } from "lucide-react";
 import { NavIcon } from "@/components/NavIcon";
 import type { AdminSection } from "@/lib/admin/sections";
+
+type Row = AdminSection & { desc: string };
 import { Button } from "@/components/ui/Button";
 import { setAdminShortcuts } from "./actions";
 import s from "./AdminIndex.module.css";
@@ -22,7 +24,7 @@ export function AdminIndex({
   canArrange,
 }: {
   /** Sections in the owner's order, each with its admin pages. */
-  groups: { id: string; label: string; items: AdminSection[] }[];
+  groups: { id: string; label: string; items: Row[] }[];
   /** The owner's "Admin in my second menu" switch; null for other admins. */
   shortcuts: boolean | null;
   canArrange: boolean;
@@ -33,7 +35,7 @@ export function AdminIndex({
   const [on, setOn] = useState(shortcuts);
   const [pending, start] = useTransition();
   const needle = q.trim().toLowerCase();
-  const match = (x: AdminSection) =>
+  const match = (x: Row) =>
     !needle || `${x.label} ${x.desc}`.toLowerCase().includes(needle);
 
   return (

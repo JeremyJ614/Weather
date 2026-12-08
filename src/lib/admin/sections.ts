@@ -8,9 +8,8 @@ export type AdminSection = {
   founderOnly?: boolean;
   /** Permission that opens it, when it differs from `id`. */
   perm?: string;
-  /** Where it sits on the admin overview, and a one-line description. */
+  /** Where it sits on the admin overview. Its one-line description is in ./descriptions.ts, which only admin pages load (this file is in every visitor's menu code). */
   group: AdminGroup;
-  desc: string;
 };
 
 export type AdminGroup = "content" | "games" | "members" | "look" | "system";
@@ -26,7 +25,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "revenue",
     group: "members",
-    desc: "Monthly recurring revenue next to comped and unpaid plans, never mixed",
     label: "Revenue summary",
     icon: "Receipt",
     phase: "Fix-It 5",
@@ -36,7 +34,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "invoices",
     group: "members",
-    desc: "The invoice email: wording, colors and a test sent to you",
     label: "Invoice email",
     icon: "FileText",
     phase: "Fix-It 5",
@@ -46,7 +43,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "notify",
     group: "members",
-    desc: "Pop-up notices to every member or one, and what was sent",
     label: "Send notification",
     icon: "BellRing",
     phase: "Fix-It 5",
@@ -55,7 +51,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "badges",
     group: "games",
-    desc: "The badge library: names, icons, rarity and groups",
     label: "Badges",
     icon: "Award",
     phase: "Fix-It 5",
@@ -64,7 +59,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "inbox",
     group: "content",
-    desc: "Messages from every form in the app, and the Contact Us forms themselves",
     label: "Contact box & forms",
     icon: "Inbox",
     phase: "Fix-It 5",
@@ -73,7 +67,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "sswx",
     group: "content",
-    desc: "Roster, applications and submissions",
     label: "SSWX section",
     icon: "ShieldCheck",
     phase: "SSWX",
@@ -82,7 +75,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "disaster",
     group: "content",
-    desc: "Disaster Response listings",
     label: "Disaster Response",
     icon: "HeartHandshake",
     phase: "61",
@@ -91,7 +83,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "extras",
     group: "content",
-    desc: "Turn each Weather Engine and Random on Extras on, off or hidden",
     label: "Extras",
     icon: "FlaskConical",
     phase: "Final List",
@@ -100,16 +91,22 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "faq",
     group: "content",
-    desc: "The FAQ page: tabs, categories and every question and answer",
     label: "FAQ",
     icon: "CircleHelp",
     phase: "Final Fix-It",
     href: "/admin/faq",
   },
   {
+    id: "chase-grades",
+    group: "content",
+    label: "Outlook accuracy",
+    icon: "Gauge",
+    phase: "A4",
+    href: "/admin/chase-grades",
+  },
+  {
     id: "health",
     group: "system",
-    desc: "Database size, table sizes, cache ages and scheduled jobs",
     label: "System health",
     icon: "Activity",
     phase: "Fix-It 5",
@@ -118,7 +115,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "usage",
     group: "system",
-    desc: "Which pages members open, by day, page and member",
     label: "Page usage",
     icon: "ChartColumn",
     phase: "Fix-It 5",
@@ -127,7 +123,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "billing",
     group: "members",
-    desc: "Plan prices and pages, add-ons, promotions and promo codes",
     label: "Pricing & plans",
     icon: "Crown",
     phase: "64",
@@ -136,7 +131,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "navigation",
     group: "look",
-    desc: "Both menus for everyone, and the default menu styles, colors and fonts",
     label: "Menus & theme",
     icon: "PanelsTopLeft",
     phase: "Fix-It 4",
@@ -146,7 +140,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "ops",
     group: "system",
-    desc: "Switch modules off with a maintenance notice; site-wide banner",
     label: "Live ops",
     icon: "Gauge",
     phase: "13",
@@ -155,7 +148,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "admins",
     group: "system",
-    desc: "Who can open the panel and which sections each admin gets",
     label: "Admins & access",
     icon: "ShieldCheck",
     phase: "11",
@@ -165,7 +157,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "audit",
     group: "system",
-    desc: "Every admin action, newest first",
     label: "Audit log",
     icon: "ScrollText",
     phase: "11",
@@ -174,7 +165,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "storage",
     group: "system",
-    desc: "Database and file storage against the free limits",
     label: "Storage watchdog",
     icon: "HardDrive",
     phase: "11",
@@ -183,7 +173,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "releases",
     group: "content",
-    desc: "App update notes shown on the homepage",
     label: "Release notes",
     icon: "Rocket",
     phase: "17",
@@ -193,7 +182,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "newsbreak",
     group: "content",
-    desc: "Ready-to-post NewsBreak stories on storm days, and how to apply as a creator",
     label: "NewsBreak posts",
     icon: "Newspaper",
     phase: "B9",
@@ -203,7 +191,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "news",
     group: "content",
-    desc: "Write, schedule and pin SSWX News posts",
     label: "News & announcements",
     icon: "Newspaper",
     phase: "12",
@@ -212,7 +199,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "members",
     group: "members",
-    desc: "Every member, their details and referrals; CSV export",
     label: "Members & referrals",
     icon: "Users",
     phase: "13",
@@ -221,7 +207,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "signup-form",
     group: "members",
-    desc: "Which optional questions the signup form asks",
     label: "Signup form",
     icon: "ClipboardList",
     phase: "13",
@@ -230,7 +215,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "errors",
     group: "system",
-    desc: "Errors the app caught on people's phones",
     label: "Error inbox",
     icon: "Bug",
     phase: "13",
@@ -239,7 +223,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "sms",
     group: "members",
-    desc: "Daily Brief text requests and the delivery report",
     label: "Text requests & brief report",
     icon: "MessageSquare",
     phase: "21",
@@ -248,7 +231,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "weatherdle",
     group: "games",
-    desc: "Weatherdle: hints on or off, and any word for any day",
     label: "Weatherdle",
     icon: "Grid3x3",
     phase: "Final List",
@@ -257,7 +239,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "trivia",
     group: "games",
-    desc: "Today's questions, AI drafts, points and bonus questions",
     label: "Daily Trivia",
     icon: "CircleHelp",
     phase: "27",
@@ -266,7 +247,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "leaderboard",
     group: "games",
-    desc: "Point adjustments and past champions",
     label: "Leaderboard & champions",
     icon: "Trophy",
     phase: "28",
@@ -275,7 +255,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "polls",
     group: "games",
-    desc: "Schedule weekly polls and see the tallies",
     label: "Weekly polls",
     icon: "Vote",
     phase: "29",
@@ -284,7 +263,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "colors",
     group: "look",
-    desc: "Hex colors for every map and data scale, with live previews",
     label: "Map & data colors",
     icon: "Palette",
     phase: "33",
@@ -293,7 +271,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "tv",
     group: "content",
-    desc: "Weather Center TV: screens, order and timing, transitions, ticker messages, partner logos and pinned widgets",
     label: "Weather Center TV",
     icon: "Tv",
     phase: "Fix list 44",
@@ -303,7 +280,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     id: "share-pages",
     perm: "tv",
     group: "content",
-    desc: "Share any page on its own the way Weather Center TV shows it: title and legend only, a link, embed code, picture or video",
     label: "Share pages",
     icon: "Tv",
     phase: "Fix list 44",
@@ -312,7 +288,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "stormscope",
     group: "content",
-    desc: "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",
     label: "StormScope scans",
     icon: "Box",
     phase: "Fix list 44",
@@ -322,7 +297,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     id: "ar",
     founderOnly: true,
     group: "content",
-    desc: "Camera AR: the newest 3D radar scan near you, or a famous storm, over your phone's camera; save to your phone, the site, or until a set time",
     label: "AR",
     icon: "Scan",
     phase: "Fix list 44",
@@ -331,7 +305,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "capture",
     group: "content",
-    desc: "Any page or TV screen as a picture, GIF or video, to download or share",
     label: "Page capture",
     icon: "Camera",
     phase: "Fix list 44",
@@ -341,7 +314,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     id: "subtabs",
     perm: "menus",
     group: "look",
-    desc: "Rename the subtabs on any page, right on the page",
     label: "Subtab names",
     icon: "PenLine",
     phase: "Fix list 44",
@@ -352,7 +324,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     perm: "ops",
     founderOnly: true,
     group: "system",
-    desc: "Ask what broke today: errors, jobs, AI limits and storage, explained",
     label: "Copilot",
     icon: "Sparkles",
     phase: "Fix list 44",
@@ -362,7 +333,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     id: "seo",
     perm: "ops",
     group: "system",
-    desc: "The search title and description of every page, written by AI monthly",
     label: "Search copy",
     icon: "FileText",
     phase: "Fix list 44",
@@ -371,7 +341,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "maps",
     group: "look",
-    desc: "The app's default map, a map per page, each page's 3D and Globe View, and the globes",
     label: "Maps & Globes",
     icon: "Map",
     phase: "Fix list 43",

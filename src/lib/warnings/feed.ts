@@ -81,10 +81,21 @@ const stamp = (d: Date) => d.toISOString().slice(0, 16).replace(/[-:T]/g, "");
 /** IEM Local Storm Reports for the last `hours`, newest first. */
 export async function stormReports(hours: number): Promise<Report[]> {
   const end = new Date();
-  const start = new Date(end.getTime() - hours * 3_600_000);
+  return stormReportsBetween(new Date(end.getTime() - hours * 3_600_000), end);
+}
+
+/** IEM Local Storm Reports between two times, newest first (the Outlook's grading reads a past day). */
+export async function stormReportsBetween(
+  start: Date,
+  end: Date,
+  opts: { revalidate?: number; wait?: number } = {},
+): Promise<Report[]> {
   const r = await fetch(
     `https://mesonet.agron.iastate.edu/geojson/lsr.php?sts=${stamp(start)}&ets=${stamp(end)}&fmt=geojson`,
-    { next: { revalidate: 300 }, signal: AbortSignal.timeout(15000) },
+    {
+      next: { revalidate: opts.revalidate ?? 300 },
+      signal: AbortSignal.timeout(opts.wait ?? 15000),
+    },
   );
   if (!r.ok) throw new Error(`IEM ${r.status}`);
   type Raw = {
