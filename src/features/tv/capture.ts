@@ -1,5 +1,5 @@
 import type { AnyMap, MapCtl } from "@/features/map/WeatherMap";
-import { grab, sharpen } from "@/features/map/snapshot";
+import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
 import type { TvMap } from "./core";
 
@@ -20,6 +20,8 @@ export type TvMotion = {
   frame: () => Promise<HTMLCanvasElement>;
   /** Draw the overlay again (counters and clocks change). */
   refresh: () => Promise<void>;
+  /** Frames so far where the map came out one flat color (it never drew, or the device ran out of graphics memory). */
+  blank: () => { frames: number; flat: number };
   end: () => void;
 };
 
@@ -50,9 +52,9 @@ declare global {
   }
 }
 
-// One transparent pixel: the page's map canvas stands in as nothing while the overlay is drawn.
+// One fully transparent pixel (alpha 0; the old one was half-opaque blue): the page's map canvas stands in as nothing while the overlay is drawn.
 const CLEAR =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";
 
 /**
  * Clean share pages keep every WebGL canvas readable (globes, particle layers and the map),
@@ -123,6 +125,18 @@ export function installCapture(o: {
       m.triggerRepaint();
     });
 
+  const tilesLoaded = (ms: number) =>
+    new Promise<void>((ok) => {
+      const t0 = performance.now();
+      const done = (m as unknown as { areTilesLoaded?: () => boolean })
+        .areTilesLoaded;
+      const tick = () =>
+        !done || done.call(m) || performance.now() - t0 > ms
+          ? ok()
+          : setTimeout(tick, 150);
+      tick();
+    });
+
   const hasMap = () => {
     const r = cv.getBoundingClientRect();
     return (
@@ -161,14 +175,34 @@ export function installCapture(o: {
       );
   }
 
-  /** The page's HTML on a canvas, the map canvas swapped for `mapUrl`. */
-  async function dom(scale: number, mapUrl: string) {
+  /**
+   * Clips lay the live map UNDER the page's overlay, so for the overlay every background from the
+   * page down to the map has to be see-through (they are solid near-black, which hid the map).
+   */
+  function seeThrough(root: HTMLElement) {
+    const done: [HTMLElement, string | null][] = [];
+    for (let e: HTMLElement | null = cv.parentElement; e; e = e.parentElement) {
+      done.push([e, e.getAttribute("style")]);
+      // `!important`: the page's surface colors are set that way and a plain inline value lost.
+      e.style.setProperty("background-color", "transparent", "important");
+      e.style.setProperty("background-image", "none", "important");
+      if (e === root) break;
+    }
+    return () =>
+      done.forEach(([e, was]) =>
+        was == null ? e.removeAttribute("style") : e.setAttribute("style", was),
+      );
+  }
+
+  /** The page's HTML on a canvas, the map canvas swapped for `mapUrl` (`over`: only the overlay, map and its backgrounds left out). */
+  async function dom(scale: number, mapUrl: string, over = false) {
     const { toCanvas, getFontEmbedCSS } = await import("html-to-image");
     const el = pic();
     fonts ??= await getFontEmbedCSS(el).catch(() => "");
     const own = cv as unknown as { toDataURL: () => string };
     own.toDataURL = () => mapUrl;
     const undoSvg = inlineSvg(el);
+    const undoBg = over ? seeThrough(el) : () => {};
     try {
       return await toCanvas(el, {
         pixelRatio: scale,
@@ -184,6 +218,7 @@ export function installCapture(o: {
           ),
       });
     } finally {
+      undoBg();
       undoSvg();
       delete (cv as unknown as { toDataURL?: unknown }).toDataURL;
     }
@@ -256,7 +291,7 @@ export function installCapture(o: {
       const el = pic();
       const w = Math.round(el.clientWidth * scale);
       const h = Math.round(el.clientHeight * scale);
-      const undoMap = hasMap() ? sharpen(m, w) : () => {};
+      const undoMap = hasMap() ? sharpen(m, w, true) : () => {};
       let restore = () => {};
       const held = new Promise<void>((ok) => (restore = ok));
       let begun!: () => void;
@@ -268,16 +303,21 @@ export function installCapture(o: {
       });
       await started;
       await new Promise((ok) => setTimeout(ok, 900));
+      // The map was just re-sized: let its tiles come back before the first frame (the globe keeps
+      // turning, so it never goes fully idle).
+      if (hasMap()) await tilesLoaded(4500);
       const undo = () => {
         undoMap();
         restore();
       };
-      let over = await dom(scale, CLEAR);
+      let over = await dom(scale, CLEAR, true);
       const out = document.createElement("canvas");
       out.width = w;
       out.height = h;
       const g = out.getContext("2d")!;
       const bg = getComputedStyle(o.root).backgroundColor || "#04060c";
+      let frames = 0;
+      let flats = 0;
       return {
         w,
         h,
@@ -285,24 +325,30 @@ export function installCapture(o: {
           g.fillStyle = bg;
           g.fillRect(0, 0, w, h);
           if (hasMap()) {
-            const live = await grab(m);
             const a = cv.getBoundingClientRect();
             const b = el.getBoundingClientRect();
-            g.drawImage(
-              live,
-              (a.left - b.left) * scale,
-              (a.top - b.top) * scale,
-              a.width * scale,
-              a.height * scale,
-            );
+            frames++;
+            // Straight from the map into the file's canvas: no spare full-size copy per frame.
+            const drew = await grabInto(m, (src) => {
+              if (flat(src)) flats++;
+              g.drawImage(
+                src,
+                (a.left - b.left) * scale,
+                (a.top - b.top) * scale,
+                a.width * scale,
+                a.height * scale,
+              );
+            });
+            if (!drew) flats++;
           }
           g.drawImage(over, 0, 0, w, h);
           if (withBrand) brand(out, scale);
           return out;
         },
         refresh: async () => {
-          over = await dom(scale, CLEAR);
+          over = await dom(scale, CLEAR, true);
         },
+        blank: () => ({ frames, flat: flats }),
         end: () => {
           undo();
           void holder;

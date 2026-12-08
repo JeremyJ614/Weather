@@ -11,7 +11,7 @@ import {
 } from "@/features/map/styles/types";
 import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
-import type { Kind } from "@/features/social/make";
+import { fileScale, type Kind } from "@/features/social/size";
 import { PlaceSearch } from "@/features/location/PlaceSearch";
 import { saveLook } from "./actions";
 import s from "./Social.module.css";
@@ -213,7 +213,7 @@ export function SocialCorner({
       const { makeFile } = await import("@/features/social/make");
       const r = await makeFile(h, {
         kind,
-        scale: max ? 2 : 1,
+        scale: max ? 2 : 1, // clips size themselves from this (features/social/size.ts)
         secs,
         brand,
         progress: (p, n) => setBusy({ p, note: n }),
@@ -323,7 +323,8 @@ export function SocialCorner({
                 >
                   {x.label}
                   <small>
-                    {x.w * (max ? 2 : 1)}×{x.h * (max ? 2 : 1)}
+                    {Math.round(x.w * fileScale(kind, max, x))}×
+                    {Math.round(x.h * fileScale(kind, max, x))}
                   </small>
                 </button>
               ))}
@@ -579,7 +580,11 @@ export function SocialCorner({
                   type="button"
                   role="radio"
                   aria-checked={kind === x}
-                  onClick={() => setKind(x)}
+                  onClick={() => {
+                    setKind(x);
+                    // Pictures default to the sharpest; clips to the smoother size a phone can keep up with.
+                    setMax(x === "image");
+                  }}
                 >
                   <b>{label}</b>
                   <small>{hint}</small>
@@ -609,8 +614,15 @@ export function SocialCorner({
                 value={max ? "max" : "std"}
                 onChange={(e) => setMax(e.target.value === "max")}
               >
-                <option value="max">Highest, {shape.w * 2} wide</option>
-                <option value="std">Standard, {shape.w} wide (faster)</option>
+                <option value="max">
+                  Highest, {Math.round(shape.w * fileScale(kind, true, shape))}{" "}
+                  wide
+                </option>
+                <option value="std">
+                  Standard,{" "}
+                  {Math.round(shape.w * fileScale(kind, false, shape))} wide
+                  (smoother)
+                </option>
               </select>
             </label>
             <label className={s.check}>
@@ -625,7 +637,8 @@ export function SocialCorner({
           {kind !== "image" && (
             <p className={s.hint}>
               Clips record what the page does while you wait, so they take about
-              as long as they play. Standard quality catches smoother motion.
+              as long as they play. Standard is sized so a phone keeps up and
+              the motion stays smooth; Highest is bigger and can look choppier.
             </p>
           )}
 

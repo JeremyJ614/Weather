@@ -5,14 +5,15 @@ import {
   type Sink,
 } from "@/features/share/motion";
 import type { TvHandle } from "@/features/tv/capture";
+import { fileScale, type Kind } from "./size";
+
+export type { Kind };
 
 /**
  * Jay's Social Corner: the picture, GIF or video of a Weather Center TV screen, made on the
  * device from the framed page's capture handle (`features/tv/capture.ts`). Nothing is queued:
  * a picture takes seconds, a clip takes about as long as it plays.
  */
-export type Kind = "image" | "gif" | "video";
-
 export type Made = { blob: Blob; w: number; h: number; ext: string };
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
@@ -44,13 +45,13 @@ export async function makeFile(
   }
 
   o.progress(0.02, "Getting ready");
-  const mo = await h.begin(o.scale, o.brand);
+  const mo = await h.begin(fileScale(o.kind, o.scale > 1, h.size()), o.brand);
   const { w, h: ht } = mo;
   let sink: Sink | null;
   let ow = w;
   let oh = ht;
   let ext = "gif";
-  if (o.kind === "gif") sink = await gifSink(w, ht, true);
+  if (o.kind === "gif") sink = await gifSink(w, ht, w * ht <= 700_000);
   else {
     ext = "mp4";
     sink = await mp4Sink(even(w), even(ht), 15);
@@ -84,7 +85,7 @@ export async function makeFile(
     while (performance.now() - t0 < total && !o.cancelled()) {
       const c = await mo.frame();
       const now = performance.now();
-      const ms = Math.max(40, Math.min(1500, now - last));
+      const ms = Math.max(40, Math.min(1000, now - last));
       last = now;
       let f = c;
       if (small) {
@@ -93,10 +94,17 @@ export async function makeFile(
       }
       await sink.add(f, ms);
       n++;
+      // A map that comes out one flat color would make an empty file: say so before wasting the time.
+      const b = mo.blank();
+      if (b.frames >= 3 && b.flat === b.frames && n === b.frames)
+        throw new Error(
+          "The map did not draw on this device, so the clip would be empty. Try Standard quality, close other tabs and try again.",
+        );
       o.progress(Math.min(0.95, (now - t0) / total), `${n} frames`);
-      if (now - lastRefresh > 4000) {
+      if (now - lastRefresh > 10_000) {
         await mo.refresh();
         lastRefresh = performance.now();
+        last = lastRefresh; // the redraw's pause is not part of the clip
       }
     }
     if (o.cancelled()) throw new Error("Cancelled.");

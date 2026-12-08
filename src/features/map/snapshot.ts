@@ -21,6 +21,58 @@ export function grab(map: AnyMap) {
 }
 
 /**
+ * The live map drawn straight into `draw` inside a render pass (no spare full-size canvas per
+ * frame, which is what made long clips crawl on phones). Resolves false when the map does not
+ * render within `ms` (hidden, lost its graphics context) instead of waiting forever.
+ */
+export function grabInto(
+  map: AnyMap,
+  draw: (src: HTMLCanvasElement) => void,
+  ms = 4000,
+) {
+  return new Promise<boolean>((ok) => {
+    const m = map as {
+      once: (e: string, f: () => void) => void;
+      off?: (e: string, f: () => void) => void;
+    };
+    const t = setTimeout(() => {
+      m.off?.("render", on);
+      ok(false);
+    }, ms);
+    const on = () => {
+      clearTimeout(t);
+      try {
+        draw(map.getCanvas());
+        ok(true);
+      } catch {
+        ok(false);
+      }
+    };
+    m.once("render", on);
+    map.triggerRepaint();
+  });
+}
+
+/** True when a canvas is one flat color all over (a map that never drew, or lost its context). */
+export function flat(c: HTMLCanvasElement) {
+  if (!c.width || !c.height) return true;
+  const p = document.createElement("canvas");
+  p.width = p.height = 24;
+  const g = p.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(c, 0, 0, 24, 24);
+  const d = g.getImageData(0, 0, 24, 24).data;
+  for (let i = 4; i < d.length; i += 4)
+    if (
+      Math.abs(d[i] - d[0]) > 3 ||
+      Math.abs(d[i + 1] - d[1]) > 3 ||
+      Math.abs(d[i + 2] - d[2]) > 3 ||
+      Math.abs(d[i + 3] - d[3]) > 3
+    )
+      return false;
+  return true;
+}
+
+/**
  * The live map as a canvas sharp enough for a 2160-pixel-wide picture, once its tiles have
  * settled (at most 8 seconds), and the map goes back as it was. Share cards frame this.
  */
@@ -367,7 +419,12 @@ export async function saveOrShare(
  * map to fill a 2160-pixel-wide picture. MapLibre has a setting for it; Mapbox reads the
  * screen's pixel ratio when it resizes, so that is raised for the moment. Returns the undo.
  */
-export function sharpen(map: AnyMap, width = 2160): () => void {
+export function sharpen(
+  map: AnyMap,
+  width = 2160,
+  /** Set the map to exactly `width` pixels across, down as well as up (clips on dense phone screens). */
+  exact = false,
+): () => void {
   const m = map as unknown as {
     getCanvas: () => HTMLCanvasElement;
     getContainer?: () => HTMLElement;
@@ -382,11 +439,12 @@ export function sharpen(map: AnyMap, width = 2160): () => void {
     m.getCanvas().getContext("webgl2") ?? m.getCanvas().getContext("webgl");
   const maxTex = gl?.getParameter(gl.MAX_TEXTURE_SIZE) ?? 4096;
   const ratio = Math.min(
-    width / css,
+    width / (exact ? Math.max(1, box.clientWidth) : css),
     (maxTex * 0.95) / Math.max(box.clientWidth, box.clientHeight, 1),
     8,
   );
-  if (ratio <= devicePixelRatio) return () => {};
+  if (!exact && ratio <= devicePixelRatio) return () => {};
+  if (exact && Math.abs(ratio - devicePixelRatio) < 0.02) return () => {};
   if (m.setPixelRatio && m.getPixelRatio) {
     const was = m.getPixelRatio();
     m.setPixelRatio(ratio);
