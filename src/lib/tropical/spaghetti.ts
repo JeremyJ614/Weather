@@ -1,3 +1,4 @@
+import { unwrap, validFix } from "./geo";
 import { coord } from "./atcf";
 
 /**
@@ -40,7 +41,13 @@ function collect(text: string): Decks {
     const lat = coord(c[6]);
     const lon = coord(c[7]);
     const tau = Number(c[5]);
-    if (lat == null || lon == null || !Number.isFinite(tau)) continue;
+    if (
+      lat == null ||
+      lon == null ||
+      !validFix(lat, lon) ||
+      !Number.isFinite(tau)
+    )
+      continue;
     const cyc = raw[fam].get(c[2]) ?? new Map<string, Map<number, Pt>>();
     raw[fam].set(c[2], cyc);
     const t = cyc.get(tech) ?? new Map<number, Pt>();
@@ -50,16 +57,28 @@ function collect(text: string): Decks {
   }
   const out: Decks = { gefs: new Map(), ecens: new Map() };
   for (const fam of ["gefs", "ecens"] as const)
-    for (const [dtg, techs] of raw[fam])
+    for (const [dtg, techs] of raw[fam]) {
+      // Every member in one longitude frame, continuous along each, so a run crossing the
+      // date line is drawn across it (the members all start at the storm's own position).
+      let ref: number | undefined;
       out[fam].set(
         dtg,
         new Map(
-          [...techs].map(([id, pts]) => [
-            id,
-            [...pts.values()].sort((a, b) => a[0] - b[0]),
-          ]),
+          [...techs].map(([id, pts]) => {
+            const sorted = [...pts.values()].sort((a, b) => a[0] - b[0]);
+            const lons = unwrap(
+              sorted.map((p) => p[2]),
+              ref,
+            );
+            ref ??= lons[0];
+            return [
+              id,
+              sorted.map((p, i) => [p[0], p[1], lons[i], p[3]] as Pt),
+            ];
+          }),
         ),
       );
+    }
   return out;
 }
 

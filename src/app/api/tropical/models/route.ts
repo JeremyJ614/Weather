@@ -1,5 +1,6 @@
 import { battle, latestTracks, rank } from "@/lib/tropical/atcf";
 import { loadDecks } from "@/lib/tropical/decks";
+import { alignTracks } from "@/lib/tropical/geo";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 /**
@@ -20,11 +21,17 @@ export async function GET(req: Request) {
     const sorted = [...best.values()].sort((x, y) =>
       x.dtg.localeCompare(y.dtg),
     );
+    // Every track and the best track share one longitude frame, so a storm crossing the date
+    // line is drawn across it, not round the world.
+    const framed = alignTracks(
+      latestTracks(rows),
+      sorted.map(({ lat, lon, kt, dtg }) => ({ lat, lon, kt, dtg })),
+    );
     return Response.json(
       {
         storm: id,
-        tracks: latestTracks(rows),
-        best: sorted.map(({ lat, lon, kt, dtg }) => ({ lat, lon, kt, dtg })),
+        tracks: framed.tracks,
+        best: framed.best,
         board: rank(battle(rows, best)),
         cycles: new Set(rows.filter((r) => r.tech === "OFCL").map((r) => r.dtg))
           .size,

@@ -3,6 +3,8 @@
  * and how far each model's past forecasts landed from where the storm actually went
  * (b-deck best track). Pure functions; fetching lives in the API route.
  */
+import { alignTracks, dropJumps, validFix } from "./geo";
+
 export type Model = { tech: string; name: string; color: string; note: string };
 
 /** The roster: NHC's official forecast, the big global and hurricane models, Google's AI. */
@@ -114,7 +116,7 @@ export function parseA(text: string): Row[] {
     if (seen.has(key)) continue;
     const lat = coord(c[6]);
     const lon = coord(c[7]);
-    if (lat == null || lon == null) continue;
+    if (lat == null || lon == null || !validFix(lat, lon)) continue;
     seen.add(key);
     out.push({
       tech: c[4],
@@ -135,7 +137,7 @@ export function parseB(text: string): Map<string, Best> {
     if (c.length < 9 || c[4] !== "BEST" || out.has(c[2])) continue;
     const lat = coord(c[6]);
     const lon = coord(c[7]);
-    if (lat != null && lon != null)
+    if (lat != null && lon != null && validFix(lat, lon))
       out.set(c[2], { dtg: c[2], lat, lon, kt: Number(c[8]) || 0 });
   }
   return out;
@@ -246,9 +248,11 @@ export function latestTracks(rows: Row[]): {
     const mine = rows.filter((r) => r.tech === m.tech);
     if (!mine.length) return [];
     const dtg = mine.reduce((a, r) => (r.dtg > a ? r.dtg : a), "");
-    const points = mine
-      .filter((r) => r.dtg === dtg)
-      .sort((a, b) => a.tau - b.tau);
+    // A fix no storm could reach from the one before it (a bad model fix) is dropped, so a
+    // track never jumps across the map.
+    const points = dropJumps(
+      mine.filter((r) => r.dtg === dtg).sort((a, b) => a.tau - b.tau),
+    );
     return points.length > 1
       ? [
           {
@@ -283,7 +287,7 @@ export function aiView(rows: Row[], best: Map<string, Best>, ai = "GDMN") {
     return [...by]
       .map(([dtg, points]) => ({
         dtg,
-        points: points.sort((a, b) => a.tau - b.tau),
+        points: dropJumps(points.sort((a, b) => a.tau - b.tau)),
       }))
       .filter((r) => r.points.length > 1)
       .sort((a, b) => a.dtg.localeCompare(b.dtg));
@@ -303,9 +307,16 @@ export function aiView(rows: Row[], best: Map<string, Best>, ai = "GDMN") {
         })
       : [];
   const ranked = rank(battle(rows, best));
+  // One longitude frame for the runs, NHC's forecast and the best track (date-line safe).
+  const sorted = [...best.values()].sort((a, b) => a.dtg.localeCompare(b.dtg));
+  const framed = alignTracks(
+    [...runs, ...(ofcl ? [ofcl] : [])],
+    sorted.map(({ lat, lon }) => ({ lat, lon })),
+  );
   return {
-    runs,
-    ofcl,
+    runs: framed.tracks.slice(0, runs.length),
+    ofcl: ofcl ? framed.tracks[runs.length] : null,
+    best: framed.best,
     gap,
     place: ranked.findIndex((s) => s.tech === ai) + 1,
     of: ranked.filter((s) => s.track[24] || s.track[48]).length,

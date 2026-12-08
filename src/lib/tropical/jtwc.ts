@@ -41,6 +41,11 @@ export type WorldStorm = {
   remarks: string;
   text: string;
   links: { text: string; graphic: string; prog: string };
+  /**
+   * "jtwc" is a full warning (forecast track, text, graphic). "best-track" is JTWC's best-track
+   * position and wind only, used when the warning feed is down or leaves a strong storm out.
+   */
+  source: "jtwc" | "best-track";
 };
 
 /**
@@ -141,25 +146,8 @@ export function parseTcw(raw: string, code: string): WorldStorm | null {
       graphic: `${JTWC}/products/${code}.gif`,
       prog: `${JTWC}/products/${code}prog.txt`,
     },
+    source: "jtwc",
   };
 }
 
-/**
- * Longitudes made continuous along a track, so one crossing the date line is drawn across
- * it rather than all the way round the world.
- */
-export function unwrap(lons: number[]): number[] {
-  const out: number[] = [];
-  for (const x of lons) {
-    if (!out.length) {
-      out.push(x);
-      continue;
-    }
-    let v = x;
-    const prev = out[out.length - 1];
-    while (v - prev > 180) v -= 360;
-    while (prev - v > 180) v += 360;
-    out.push(v);
-  }
-  return out;
-}
+export { unwrap } from "./geo";

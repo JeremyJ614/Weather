@@ -61,10 +61,15 @@ function at(t: Track, h: number, off: number) {
   const a = p[k];
   const b = p[k + 1];
   const f = (tau - a.tau) / (b.tau - a.tau || 1);
+  const lat = a.lat + (b.lat - a.lat) * f;
+  // Longitudes arrive continuous along the track (api/tropical/models), so this straight blend
+  // can never sweep round the world at the date line.
+  const lon = a.lon + (b.lon - a.lon) * f;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
   return {
     tau,
-    lat: a.lat + (b.lat - a.lat) * f,
-    lon: a.lon + (b.lon - a.lon) * f,
+    lat,
+    lon,
     kt: a.kt && b.kt ? a.kt + (b.kt - a.kt) * f : a.kt || b.kt,
     done: false,
   };

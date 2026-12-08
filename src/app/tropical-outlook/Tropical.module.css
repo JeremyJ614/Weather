@@ -540,3 +540,48 @@
   width: 16px;
   height: 16px;
 }
+
+/* Storms outside NHC's basins, under the first tab's storm (A2). */
+.worldStrip {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+.worldStrip header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 0.6rem;
+}
+.worldStrip header small {
+  grid-column: 1;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.worldStrip header h4 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+.worldStrip header em {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.worldStrip .stormChips button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+  text-align: left;
+  line-height: 1.25;
+}

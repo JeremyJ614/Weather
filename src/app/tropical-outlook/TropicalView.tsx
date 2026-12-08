@@ -86,7 +86,9 @@ export type WorldBrief = {
   code: string;
   title: string;
   mph: number;
+  kt: number;
   where: string;
+  source: "jtwc" | "best-track";
 };
 
 /** Tropical Outlook: the basin map, active storms, the text outlooks and satellite. */
@@ -108,6 +110,8 @@ export function TropicalView({
   const risk = (k: string) => pick(colors, `trop:risk:${k}`, RISK[k]);
   // Which tab and which Tropical History view: the playback globe takes over the main map.
   const [tab, setTab] = useState("trop-storms");
+  // A storm picked from the Active Storms tab opens in the Worldwide tab.
+  const [worldPick, setWorldPick] = useState<string | null>(null);
   const [histView, setHistView] = useState("hist-globe");
   const globeUp = tab === "trop-hist" && histView === "hist-globe";
   const [recon, setRecon] = useState<Mission[] | null>(null);
@@ -181,21 +185,30 @@ export function TropicalView({
             id: "trop-storms",
             label: `Active Storms${data.storms.length ? ` · ${data.storms.length}` : ""}`,
             icon: <Tornado aria-hidden />,
-            panel: data.storms.length ? (
-              <StormPage
-                data={data}
-                colors={colors}
-                recon={recon}
-                dots={dots}
-              />
-            ) : (
-              <p className={s.empty}>
-                No active storms in the Atlantic, East Pacific or Central
-                Pacific right now.
-                {world?.length
-                  ? ` Active elsewhere: ${world.map((w) => `${w.title} (${w.where}, ${w.mph} mph)`).join("; ")}. The Worldwide tab tracks ${world.length === 1 ? "it" : "them"}.`
-                  : ""}
-              </p>
+            panel: (
+              <>
+                {data.storms.length ? (
+                  <StormPage
+                    data={data}
+                    colors={colors}
+                    recon={recon}
+                    dots={dots}
+                  />
+                ) : (
+                  <p className={s.empty}>
+                    No active storms in the Atlantic, East Pacific or Central
+                    Pacific right now.
+                  </p>
+                )}
+                <WorldStrip
+                  world={world}
+                  colors={colors}
+                  onPick={(code) => {
+                    setWorldPick(code);
+                    setTab("trop-world");
+                  }}
+                />
+              </>
             ),
           },
           {
@@ -274,7 +287,14 @@ export function TropicalView({
             id: "trop-world",
             label: `Worldwide Storms${world?.length ? ` · ${world.length}` : ""}`,
             icon: <Globe2 aria-hidden />,
-            panel: <WorldView nhc={data.storms} colors={colors} />,
+            panel: (
+              <WorldView
+                key={worldPick ?? "all"}
+                nhc={data.storms}
+                colors={colors}
+                initialId={worldPick}
+              />
+            ),
           },
           {
             id: "trop-hist",
@@ -414,6 +434,66 @@ const SUBTABS = [
 ] as const;
 
 /** One storm at a time, VIP's storm page: forecast, satellite, map, models, recon, graphics and advisories. */
+/**
+ * Every storm outside NHC's basins, on the first tab, so the page shows all of the planet's
+ * cyclones at once (A2, 2026-12-08). A tap opens it in the Worldwide tab.
+ */
+function WorldStrip({
+  world,
+  colors,
+  onPick,
+}: {
+  world: WorldBrief[] | null;
+  colors: Colors;
+  onPick: (code: string) => void;
+}) {
+  return (
+    <section
+      className={s.worldStrip}
+      aria-label="Storms elsewhere in the world"
+    >
+      <header>
+        <small>Rest of the world</small>
+        <h4>Typhoons and cyclones</h4>
+        <em>{world ? `${world.length} active` : "–"}</em>
+      </header>
+      {world === null ? (
+        <p className={s.empty}>
+          The worldwide storm list isn&apos;t answering right now. The Worldwide
+          tab keeps trying.
+        </p>
+      ) : world.length === 0 ? (
+        <p className={s.empty}>
+          No other tropical cyclones are active anywhere in the world right now
+          (West Pacific, Indian Ocean and Southern Hemisphere included).
+        </p>
+      ) : (
+        <div className={s.stormChips} role="group" aria-label="World storms">
+          {world.map((w) => {
+            const k = tierOf(w.kt);
+            return (
+              <button
+                key={w.code}
+                type="button"
+                onClick={() => onPick(w.code)}
+                style={{
+                  ["--c" as string]: pick(colors, `trop:${k.key}`, k.color),
+                }}
+              >
+                <i />
+                {w.title.toUpperCase()}
+                <small>
+                  {k.short} · {w.mph} mph · {w.where}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function StormPage({
   data,
   colors,

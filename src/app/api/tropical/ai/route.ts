@@ -13,19 +13,11 @@ export async function GET(req: Request) {
     return Response.json({ error: "Pick a storm." }, { status: 400 });
   try {
     const { rows, best } = await loadDecks(id);
-    return Response.json(
-      {
-        ...aiView(rows, best),
-        best: [...best.values()]
-          .sort((a, b) => a.dtg.localeCompare(b.dtg))
-          .map(({ lat, lon }) => ({ lat, lon })),
+    return Response.json(aiView(rows, best), {
+      headers: {
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
       },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",
-        },
-      },
-    );
+    });
   } catch {
     return Response.json(
       { error: "NHC's model data isn't answering right now." },

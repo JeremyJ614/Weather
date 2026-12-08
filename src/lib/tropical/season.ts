@@ -2,6 +2,7 @@
  * A season's storms from NHC's best tracks (ATCF b-decks): each numbered system's track,
  * peak, lowest pressure, dates and accumulated cyclone energy, and the season's totals.
  */
+import { validFix } from "./geo";
 import { coord } from "./atcf";
 
 export type BestPoint = {
@@ -55,7 +56,7 @@ export function parseBest(text: string): { name: string; points: BestPoint[] } {
     if (seen.has(c[2])) continue;
     const lat = coord(c[6]);
     const lon = coord(c[7]);
-    if (lat == null || lon == null) continue;
+    if (lat == null || lon == null || !validFix(lat, lon)) continue;
     seen.add(c[2]);
     const mb = Number(c[9]);
     points.push({

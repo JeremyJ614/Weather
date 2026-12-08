@@ -32,9 +32,9 @@ export default async function TropicalOutlook() {
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
         icon={<Orbit aria-hidden />}
-        eyebrow={["NHC", "Atlantic & Pacific"]}
+        eyebrow={["NHC", "JTWC", "Every basin"]}
         title="Tropical Outlook"
-        subtitle="Active storms with their cones and watches, where new ones may form in the next 7 days, and live satellite."
+        subtitle="Every hurricane, typhoon and cyclone on Earth with its cone and watches, where new ones may form in the next 7 days, and live satellite."
       />
       {off ? (
         <ModuleOff label="Tropical Outlook" />
@@ -47,7 +47,9 @@ export default async function TropicalOutlook() {
               code: w.code,
               title: w.title,
               mph: w.mph,
+              kt: w.kt,
               where: WORLD_BASINS[w.basin],
+              source: w.source,
             })) ?? null
           }
         />
