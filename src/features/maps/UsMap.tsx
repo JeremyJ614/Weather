@@ -1,11 +1,66 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { Check, Download, Hand, Minus, Plus, Scan, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { pickCities, type City } from "@/lib/map/cityLabels";
+import { warpAlbers, type Warped } from "@/lib/map/albersWarp";
+import {
+  STYLE_IDS,
+  STYLE_META,
+  isStyleId,
+  type StyleId,
+} from "@/features/map/styles/types";
 import { useZoom } from "./useZoom";
+import type { GlHandle } from "./UsGl";
 import s from "./UsMap.module.css";
+
+// The real-map view loads only when a viewer picks a basemap for the national map.
+const UsGl = dynamic(() => import("./UsGl"), { ssr: false });
+/** "flat" is the app's own Albers drawing; anything else is a basemap the map sits on. */
+type Look = "flat" | StyleId;
+const LOOK_KEY = "sswx.usmap.look.";
+const mem = new Map<string, Look>();
+const heard = new Set<() => void>();
+function readLook(page: string): Look {
+  const m = mem.get(page);
+  if (m) return m;
+  try {
+    const v = localStorage.getItem(LOOK_KEY + page);
+    return v && isStyleId(v) ? v : "flat";
+  } catch {
+    return "flat";
+  }
+}
+function saveLook(page: string, v: Look) {
+  mem.set(page, v);
+  try {
+    if (v === "flat") localStorage.removeItem(LOOK_KEY + page);
+    else localStorage.setItem(LOOK_KEY + page, v);
+  } catch {
+    /* private mode: kept until the page closes */
+  }
+  heard.forEach((f) => f());
+}
+function watchLook(f: () => void) {
+  heard.add(f);
+  window.addEventListener("storage", f);
+  return () => {
+    heard.delete(f);
+    window.removeEventListener("storage", f);
+  };
+}
+/** The data layer is drawn at this many pixels per canvas unit, then laid on the real map. */
+const PIC_K = 3;
 
 /** A legend entry; `outline` draws it as an outlined box (a border color, not a fill). */
 export type Swatch = { label: string; color: string; outline?: boolean };
@@ -24,7 +79,6 @@ const loadBase = () =>
 export const W = 975;
 export const H = 610;
 
-/** Turns the live SVG into a 2× PNG with a title band and legend. */
 const PROPS = [
   "fill",
   "fill-opacity",
@@ -48,13 +102,13 @@ const PROPS = [
   "image-rendering",
 ];
 
-export async function toPng(
+/**
+ * The live SVG as a decoded picture, 975×610. `prune` trims the copy (after the live
+ * presentation was copied onto it), so the data layer can be taken alone.
+ */
+async function svgImage(
   svg: SVGSVGElement,
-  title: string,
-  sub: string,
-  legend: Swatch[],
-  /** Just the map, without the title band and legend (for layouts that frame it). */
-  bare = false,
+  prune?: (clone: SVGSVGElement) => void,
 ) {
   const css = getComputedStyle(document.documentElement);
   // CSS-module classes do not travel with a standalone SVG, so copy each
@@ -72,6 +126,7 @@ export async function toPng(
       PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"),
     );
   });
+  prune?.(clone);
   clone.setAttribute("width", String(W));
   clone.setAttribute("height", String(H));
   let xml = new XMLSerializer().serializeToString(clone);
@@ -100,6 +155,19 @@ export async function toPng(
   const img = new Image();
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
   await img.decode();
+  return img;
+}
+
+/** A map picture (975:610) framed with the title band and legend, as a PNG. */
+function compose(
+  img: CanvasImageSource,
+  title: string,
+  sub: string,
+  legend: Swatch[],
+  /** Just the map, without the title band and legend (for layouts that frame it). */
+  bare = false,
+) {
+  const css = getComputedStyle(document.documentElement);
   // 2925 pixels across: past 2160 on the short side, like every share (Fix list #44 item 5).
   const k = 3;
   if (bare) {
@@ -151,6 +219,20 @@ export async function toPng(
   return new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), "image/png"));
 }
 
+/** Turns the live SVG into a 3× PNG with a title band and legend. */
+export async function toPng(
+  svg: SVGSVGElement,
+  title: string,
+  sub: string,
+  legend: Swatch[],
+  bare = false,
+) {
+  return compose(await svgImage(svg), title, sub, legend, bare);
+}
+
+/** The live map picture (a GL canvas shot) as the same titled PNG a flat map saves. */
+export const shotPng = compose;
+
 /**
  * A static national map in the app's style: dark land on a dark sea, the data
  * layer clipped to the country, state lines and labels over it, the outline
@@ -177,7 +259,10 @@ export function UsMap({
   onView,
   tools,
   details,
+  basemaps = true,
 }: {
+  /** Offer "Map" (the new basemaps) next to the flat map; off for editor previews. */
+  basemaps?: boolean;
   /** Buttons laid over the map's top left corner (Multi Select, Clear). */
   tools?: ReactNode;
   /** What's picked on the map; offers "Share details?" so the picture lists them. */
@@ -219,6 +304,21 @@ export function UsMap({
   const [busy, setBusy] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState(false);
+  // The viewer's pick of basemap, remembered per page (Admin → Maps lists the basemaps).
+  const path = usePathname();
+  const page = path.split("/")[1] || "home";
+  const look = useSyncExternalStore(
+    watchLook,
+    () => (basemaps ? readLook(page) : "flat"),
+    () => "flat",
+  );
+  const pick = (v: Look) => {
+    setLive(false);
+    saveLook(page, v);
+  };
+  const gl = look !== "flat" && basemaps;
+  const [pic, setPic] = useState<Warped | null>(null);
+  const handle = useRef<GlHandle | null>(null);
   const [withDetails, setWithDetails] = useState(false);
   // The tap handler hears the current zoom, so "near" means a few screen pixels at any zoom.
   const pxNow = useRef(1);
@@ -229,7 +329,15 @@ export function UsMap({
   const [tap] = useState(
     () => (x: number, y: number) => tapCb.current?.(x, y, pxNow.current),
   );
-  const z = useZoom(svg, W, H, live, onTap ? tap : undefined, view, maxZoom);
+  const z = useZoom(
+    svg,
+    W,
+    H,
+    live && !gl,
+    onTap ? tap : undefined,
+    view,
+    maxZoom,
+  );
   const now = useRef({ view: z.view, jump: z.jump });
   useEffect(() => {
     now.current = { view: z.view, jump: z.jump };
@@ -250,7 +358,7 @@ export function UsMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.key]);
   const [cities, setCities] = useState<City[] | null>(null);
-  const deep = cityNames && zoomable && z.view.w < W / 1.4;
+  const deep = !gl && cityNames && zoomable && z.view.w < W / 1.4;
   useEffect(() => {
     if (!deep || cities) return;
     let off = false;
@@ -280,8 +388,8 @@ export function UsMap({
     viewCb.current = onView;
   });
   useEffect(() => {
-    viewCb.current?.({ x: z.view.x, y: z.view.y, w: z.view.w, cssW });
-  }, [z.view.x, z.view.y, z.view.w, cssW]);
+    if (!gl) viewCb.current?.({ x: z.view.x, y: z.view.y, w: z.view.w, cssW });
+  }, [gl, z.view.x, z.view.y, z.view.w, cssW]);
   const shown =
     deep && cities
       ? pickCities(
@@ -291,9 +399,10 @@ export function UsMap({
           11 * px,
         )
       : [];
-  const vb = zoomable
-    ? `${z.view.x} ${z.view.y} ${z.view.w} ${(z.view.w * H) / W}`
-    : `0 0 ${W} ${H}`;
+  const vb =
+    zoomable && !gl
+      ? `${z.view.x} ${z.view.y} ${z.view.w} ${(z.view.w * H) / W}`
+      : `0 0 ${W} ${H}`;
   useEffect(() => {
     let live = true;
     loadBase().then((b) => live && setBase(b));
@@ -302,11 +411,68 @@ export function UsMap({
     };
   }, []);
 
+  // On a real basemap the page's own drawing (polygons, dots, rasters) is read from the hidden
+  // SVG, resampled onto the map's projection and laid over it; it follows the page's changes.
+  useEffect(() => {
+    const el = svg.current;
+    if (!gl || !base || status !== "ready" || !el) return;
+    let gone = false;
+    let timer = 0;
+    let run = 0;
+    const draw = async () => {
+      const mine = ++run;
+      try {
+        const img = await svgImage(el, (c) => {
+          [...c.children].forEach((n) => {
+            if (n.tagName !== "defs" && !n.hasAttribute("data-layer"))
+              n.remove();
+          });
+        });
+        if (gone || mine !== run) return;
+        const low = document.documentElement.dataset.tier === "low";
+        const w = warpAlbers(
+          img,
+          W * (low ? 2 : PIC_K),
+          H * (low ? 2 : PIC_K),
+          {
+            width: low ? 1600 : 2400,
+          },
+        );
+        if (!gone && mine === run) setPic(w);
+      } catch {
+        /* the page redrew mid-read: the next change tries again */
+      }
+    };
+    const mo = new MutationObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(draw, 300);
+    });
+    mo.observe(el, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      characterData: true,
+    });
+    void draw();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      mo.disconnect();
+    };
+  }, [gl, base, status]);
+
   const save = async (share: boolean) => {
     if (!svg.current) return;
     setBusy(true);
     try {
-      const png = await toPng(svg.current, title, sub ?? "", legend, !!card);
+      let png: Blob;
+      if (gl) {
+        const shot = await handle.current?.shot();
+        if (!shot) return;
+        png = await shotPng(shot, title, sub ?? "", legend, !!card);
+      } else {
+        png = await toPng(svg.current, title, sub ?? "", legend, !!card);
+      }
       let blob = card ? await card(png) : png;
       if (withDetails && details?.length)
         blob = await (await import("./details")).addDetails(blob, details);
@@ -334,23 +500,45 @@ export function UsMap({
         <span className={s.title}>{title}</span>
         {sub && <span className={s.sub}>Valid {sub}</span>}
       </figcaption>
+      {basemaps && (
+        <label className={s.looks}>
+          <span>Basemap</span>
+          <select
+            value={look}
+            onChange={(e) =>
+              pick(
+                isStyleId(e.target.value) ? e.target.value : ("flat" as Look),
+              )
+            }
+          >
+            <option value="flat">Flat US map</option>
+            {STYLE_IDS.map((id) => (
+              <option key={id} value={id}>
+                {STYLE_META[id].label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className={s.stage}>
         {tools && <div className={s.tools}>{tools}</div>}
         <svg
           ref={svg}
           viewBox={vb}
           xmlns="http://www.w3.org/2000/svg"
-          className={`${s.svg} ${onTap ? s.picker : ""} ${live ? s.live : ""}`}
+          className={`${s.svg} ${onTap ? s.picker : ""} ${live ? s.live : ""} ${gl ? s.off : ""}`}
           style={{
-            ["--zs" as string]: z.view.w / W,
-            // Canvas units per screen pixel: lines sized in screen pixels at any zoom.
-            ["--px" as string]: (zoomable ? z.view.w : W) / cssW,
+            ["--zs" as string]: gl ? 1 : z.view.w / W,
+            // Canvas units per screen pixel: lines sized in screen pixels at any zoom. On a
+            // real basemap the picture is drawn once for a phone-wide view.
+            ["--px" as string]: gl ? 2.2 : (zoomable ? z.view.w : W) / cssW,
           }}
-          {...(zoomable ? z.handlers : {})}
+          {...(zoomable && !gl ? z.handlers : {})}
+          aria-hidden={gl || undefined}
           onClick={(e) => {
             const el = svg.current;
             const m = el?.getScreenCTM();
-            if (live || !onTap || !el || !m) return;
+            if (gl || live || !onTap || !el || !m) return;
             const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
               m.inverse(),
             );
@@ -377,6 +565,7 @@ export function UsMap({
               <g
                 clipPath={`url(#${uid}-nation)`}
                 className={s.data}
+                data-layer="data"
                 key={title}
               >
                 {children}
@@ -408,25 +597,51 @@ export function UsMap({
                   ))}
                 </g>
               )}
-              {overlay}
+              <g data-layer="overlay">{overlay}</g>
             </>
           )}
           <text x="18" y={H - 16} className={s.mark}>
             WEATHER.SSWX.SPACE
           </text>
         </svg>
+        {gl && base && (
+          <div className={s.gl}>
+            <UsGl
+              style={look as StyleId}
+              page={page}
+              label={`${title} map of the United States`}
+              picture={status === "ready" ? pic : null}
+              live={live}
+              maxZoom={maxZoom}
+              view={view}
+              focus={focus}
+              onTap={onTap}
+              onView={onView}
+              onHandle={(h) => (handle.current = h)}
+            />
+          </div>
+        )}
         {zoomable && base && (
           <div className={s.zoom}>
             {live ? (
               <>
-                <button onClick={z.zoomIn} aria-label="Zoom in">
+                <button
+                  onClick={gl ? () => handle.current?.zoomIn() : z.zoomIn}
+                  aria-label="Zoom in"
+                >
                   <Plus aria-hidden />
                 </button>
-                <button onClick={z.zoomOut} aria-label="Zoom out">
+                <button
+                  onClick={gl ? () => handle.current?.zoomOut() : z.zoomOut}
+                  aria-label="Zoom out"
+                >
                   <Minus aria-hidden />
                 </button>
-                {z.zoomed && (
-                  <button onClick={z.reset} aria-label="Whole country">
+                {(gl || z.zoomed) && (
+                  <button
+                    onClick={gl ? () => handle.current?.reset() : z.reset}
+                    aria-label="Whole country"
+                  >
                     <Scan aria-hidden />
                   </button>
                 )}
@@ -445,7 +660,9 @@ export function UsMap({
             )}
           </div>
         )}
-        {(status === "loading" || !base) && (
+        {(status === "loading" ||
+          !base ||
+          (gl && status === "ready" && !pic)) && (
           <div className={s.loading} aria-label="Loading map" />
         )}
         {status === "error" && (
@@ -490,13 +707,13 @@ export function UsMap({
         <div className={s.actions}>
           <Button
             onClick={() => save(false)}
-            disabled={busy || status !== "ready"}
+            disabled={busy || status !== "ready" || (gl && !pic)}
           >
             <Download className="size-4" aria-hidden /> Download PNG
           </Button>
           <Button
             onClick={() => save(true)}
-            disabled={busy || status !== "ready"}
+            disabled={busy || status !== "ready" || (gl && !pic)}
           >
             <Share2 className="size-4" aria-hidden /> Share
           </Button>

@@ -300,6 +300,7 @@ function SampleMap({
   const ok = s && s !== "error" ? s : null;
   return (
     <UsMap
+      basemaps={false}
       title={ok ? `Preview · ${ok.title}` : "Preview"}
       legend={(ok?.marks ?? []).map((m) => ({
         label: m.label,
@@ -429,6 +430,7 @@ function LivePreview({ group, vals, saved }: Props) {
         </div>
       )}
       <UsMap
+        basemaps={false}
         title={`Live preview · ${src.title}`}
         legend={[]}
         status={status}

@@ -256,3 +256,45 @@
 .detailsToggle[aria-pressed="true"] svg {
   opacity: 1;
 }
+
+/* The basemap picker, and the real-map view the national map can switch to. */
+.looks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.looks select {
+  min-height: 34px;
+  max-width: 62%;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.gl {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 975 / 610;
+}
+.gl > div {
+  border: 0;
+  border-radius: 0;
+}
+/* The flat drawing stays mounted, off screen, so the data layer can be read from it. */
+.off {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 975px;
+  height: 610px;
+  pointer-events: none;
+}
+.zoom {
+  z-index: 3;
+}

@@ -317,6 +317,35 @@ const RIVER_SCENES: SceneDef[] = [
   },
 ];
 
+const CLIMO_MAP_SCENES: SceneDef[] = (
+  [
+    [
+      "tornado",
+      "Tornado Tracks (map)",
+      "Where the Strong Tornadoes Go",
+      "Every EF2 or stronger track since 1950",
+    ],
+    [
+      "lightning",
+      "Lightning Country (map)",
+      "Where Lightning Strikes Most",
+      "Flashes per square kilometer, per year",
+    ],
+  ] as const
+).map(([layer, name, title, sub]) => ({
+  id: `climo-${layer}-map`,
+  group: "Climatology",
+  name,
+  kick: "Climatology",
+  title,
+  sub,
+  secs: 12,
+  map: "full" as const,
+  off: true,
+  opt: { layer },
+  load: () => import("./ClimoMap"),
+}));
+
 const FALL_SCENES: SceneDef[] = [
   {
     id: "fall-map",
@@ -462,6 +491,7 @@ export const SCENES: SceneDef[] = [
   ...PLACE_SCENES,
   ...TIMING_SCENES,
   ...RIVER_SCENES,
+  ...CLIMO_MAP_SCENES,
   ...FALL_SCENES,
   {
     ...area(
