@@ -48,6 +48,18 @@ export const LOOKS: Record<
       hint: "Map with the strongest storm up close and the whole season's scale",
     },
   ],
+  "place-timing": [
+    {
+      id: "window",
+      label: "A · Window",
+      hint: "The worst window large, each hazard's peak, the hour-by-hour bars and the days ahead",
+    },
+    {
+      id: "graph",
+      label: "B · 3D graph",
+      hint: "The worst window with a swaying 3D graph of each hazard's chances by hour",
+    },
+  ],
   "fall-map": [
     {
       id: "map",

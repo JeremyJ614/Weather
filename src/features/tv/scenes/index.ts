@@ -271,6 +271,23 @@ const PLACE_SCENES: SceneDef[] = (
   load: () => (mode === "afd" ? import("./Discussion") : import("./Place")),
 }));
 
+const TIMING_SCENES: SceneDef[] = [
+  {
+    id: "place-timing",
+    group: "Place screens",
+    name: "Storm Timing Index",
+    kick: "Storm Timing Index",
+    title: "When the Storms Hit",
+    sub: "Hour by hour: the worst window, how long it lasts and whether it is after dark",
+    secs: 14,
+    map: "none",
+    off: true,
+    place: true,
+    opt: { mode: "timing" },
+    load: () => import("./Timing"),
+  },
+];
+
 const FALL_SCENES: SceneDef[] = [
   {
     id: "fall-map",
@@ -414,6 +431,7 @@ export const SCENES: SceneDef[] = [
   ...QPF_SCENES,
   ...TROP_SCENES,
   ...PLACE_SCENES,
+  ...TIMING_SCENES,
   ...FALL_SCENES,
   {
     ...area(
