@@ -102,6 +102,8 @@ export type SceneDef = {
   heavy?: boolean;
   /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */
   off?: boolean;
+  /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
+  place?: boolean;
   /** Built-in options this screen reads (the admin can override them). */
   opt?: Record<string, string | number | boolean>;
   /** Scene options the admin can set (shown in Admin → Weather Center TV). */

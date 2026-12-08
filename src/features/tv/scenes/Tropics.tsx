@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, type CSSProperties } from "react";
 import { pick } from "@/lib/colors/pick";
+import { tvc } from "@/lib/tv/colors";
 import { SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import { compass } from "@/lib/tropical/style";
 import type { TvStorm, TvTropical } from "@/app/api/tv/tropical/route";
@@ -435,59 +436,16 @@ export default function Tropics() {
   ).data;
 
   const storms = useMemo(() => live?.storms ?? [], [live]);
-  const scale = live?.scale ?? [
-    { key: "TD", label: "Depression", short: "TD", min: 0, color: "#8fa3bf" },
-    {
-      key: "TS",
-      label: "Tropical Storm",
-      short: "TS",
-      min: 34,
-      color: "#5b9dd9",
-    },
-    {
-      key: "C1",
-      label: "Category 1",
-      short: "Cat 1",
-      min: 64,
-      color: "#d9b775",
-    },
-    {
-      key: "C2",
-      label: "Category 2",
-      short: "Cat 2",
-      min: 83,
-      color: "#e0954e",
-    },
-    {
-      key: "C3",
-      label: "Category 3",
-      short: "Cat 3",
-      min: 96,
-      color: "#d96a45",
-    },
-    {
-      key: "C4",
-      label: "Category 4",
-      short: "Cat 4",
-      min: 113,
-      color: "#d9454f",
-    },
-    {
-      key: "C5",
-      label: "Category 5",
-      short: "Cat 5",
-      min: 137,
-      color: "#c13ad9",
-    },
-  ];
+  const scale = useMemo(() => live?.scale ?? [], [live]);
   const seasons = useMemo(() => [al, ep].filter(Boolean) as Season[], [al, ep]);
+  const none = !!live && !stormId && (!!active || !!arch);
   const ready =
     mode === "history"
-      ? seasons.length > 0
+      ? seasons.length > 0 && !!live
       : mode === "models"
-        ? !!spag || (!!stormId && false)
+        ? !!spag || none
         : mode === "ai"
-          ? !!ai
+          ? !!ai || none
           : !!live;
 
   useEffect(() => {
@@ -496,6 +454,12 @@ export default function Tropics() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
 
+  const cAi = tvc(colors, "tv:trop:ai");
+  const cNhc = tvc(colors, "tv:trop:nhc");
+  const cBest = tvc(colors, "tv:trop:best");
+  const cMean = tvc(colors, "tv:trop:mean");
+  const cFcst = tvc(colors, "tv:trop:fcst");
+  const soc = (n: string) => tvc(colors, `tv:soc:${n}`);
   const gefs = pick(colors, SPAG_FAMS[0].key, SPAG_FAMS[0].def);
   const ecens = pick(colors, SPAG_FAMS[1].key, SPAG_FAMS[1].def);
 
@@ -529,7 +493,7 @@ export default function Tropics() {
           fcst.push(
             line(
               f.map((p, i) => [lons[k + i], p[0]] as [number, number]),
-              { color: "#e8eefc" },
+              { color: cFcst },
             ),
           );
           f.slice(1).forEach((p, i) =>
@@ -598,7 +562,7 @@ export default function Tropics() {
             lines.push(
               line(
                 e.mean.pts.map((p, i) => [lons[i], p[1]] as [number, number]),
-                { color: "#ffffff", w: 4.2, o: 0.95, fam: `${fam}m` },
+                { color: cMean, w: 4.2, o: 0.95, fam: `${fam}m` },
               ),
             );
           }
@@ -610,7 +574,7 @@ export default function Tropics() {
           source: "trp-m",
           filter: ["in", ["get", "fam"], ["literal", ["gefsm", "ecensm"]]],
           paint: {
-            "line-color": "#ffffff",
+            "line-color": cMean,
             "line-width": 12,
             "line-blur": 9,
             "line-opacity": 0.3,
@@ -645,12 +609,12 @@ export default function Tropics() {
         ai.runs
           .slice(1, 4)
           .forEach((r) =>
-            add(r.points, { color: "#5ee6ff", w: 1.6, o: 0.4, k: "old" }),
+            add(r.points, { color: cAi, w: 1.6, o: 0.4, k: "old" }),
           );
-        add(ai.ofcl.points, { color: "#f5c86b", w: 3.4, o: 0.95, k: "nhc" });
+        add(ai.ofcl.points, { color: cNhc, w: 3.4, o: 0.95, k: "nhc" });
         if (ai.runs[0])
-          add(ai.runs[0].points, { color: "#5ee6ff", w: 4.4, o: 1, k: "ai" });
-        add(ai.best, { color: "#ffffff", w: 3.2, o: 0.95, k: "best" });
+          add(ai.runs[0].points, { color: cAi, w: 4.4, o: 1, k: "ai" });
+        add(ai.best, { color: cBest, w: 3.2, o: 0.95, k: "best" });
         kit.src("trp-a", { type: "geojson", data: fc(lines) });
         kit.layer({
           id: "trp-a-g",
@@ -709,10 +673,10 @@ export default function Tropics() {
             <div className={s.tiles4}>
               {(
                 [
-                  ["Named storms", tot.named, "#5b9dd9"],
-                  ["Hurricanes", tot.hurricanes, "#e0954e"],
-                  ["Major (Cat 3+)", tot.majors, "#d9454f"],
-                  ["ACE", Math.round(tot.ace), "#c13ad9"],
+                  ["Named storms", tot.named, soc("blue")],
+                  ["Hurricanes", tot.hurricanes, soc("orange")],
+                  ["Major (Cat 3+)", tot.majors, soc("red")],
+                  ["ACE", Math.round(tot.ace), soc("violet")],
                 ] as const
               ).map(([label, v, c]) => (
                 <div
@@ -772,7 +736,7 @@ export default function Tropics() {
                 European ECMWF · {spag.ecens.members.length}
               </span>
             )}
-            <span style={{ ["--c" as string]: "#ffffff" } as CSSProperties}>
+            <span style={{ ["--c" as string]: cMean } as CSSProperties}>
               <i />
               Ensemble mean
             </span>
@@ -809,7 +773,7 @@ export default function Tropics() {
       return (
         <div
           className={s.card}
-          style={{ ["--c" as string]: "#5ee6ff" } as CSSProperties}
+          style={{ ["--c" as string]: cAi } as CSSProperties}
         >
           <div className={t.cardHead}>
             {stormName} · DeepMind vs NHC · rank {ai.place} of {ai.of}
@@ -825,7 +789,7 @@ export default function Tropics() {
                 >
                   <div
                     className={s.line}
-                    style={{ ["--c" as string]: "#5ee6ff" } as CSSProperties}
+                    style={{ ["--c" as string]: cAi } as CSSProperties}
                   >
                     <span>{l} h · AI</span>
                     <div
@@ -842,7 +806,7 @@ export default function Tropics() {
                   </div>
                   <div
                     className={s.line}
-                    style={{ ["--c" as string]: "#f5c86b" } as CSSProperties}
+                    style={{ ["--c" as string]: cNhc } as CSSProperties}
                   >
                     <span>{l} h · NHC</span>
                     <div
@@ -921,17 +885,17 @@ export default function Tropics() {
             <div className={s.tiles4}>
               {(
                 [
-                  ["Storms", storms.length, "#5b9dd9"],
+                  ["Storms", storms.length, soc("blue")],
                   [
                     "Hurricane strength",
                     storms.filter((x) => x.kt >= 64).length,
-                    "#e0954e",
+                    soc("orange"),
                   ],
-                  ["Strongest mph", storms[0].mph, "#d9454f"],
+                  ["Strongest mph", storms[0].mph, soc("red")],
                   [
                     "Basins",
                     new Set(storms.map((x) => x.basin)).size,
-                    "#59e0c2",
+                    soc("teal"),
                   ],
                 ] as const
               ).map(([label, v, c]) => (
@@ -985,7 +949,7 @@ export default function Tropics() {
                 <span
                   key={a.basin}
                   className={s.chip}
-                  style={{ ["--c" as string]: "#f29a3a" } as CSSProperties}
+                  style={{ ["--c" as string]: soc("orange") } as CSSProperties}
                 >
                   {a.basin} · {a.seven}% in 7 days
                 </span>

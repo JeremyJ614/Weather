@@ -12,6 +12,7 @@ import {
 import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import type { Kind } from "@/features/social/make";
+import { PlaceSearch } from "@/features/location/PlaceSearch";
 import { saveLook } from "./actions";
 import s from "./Social.module.css";
 
@@ -33,6 +34,11 @@ const VIEWS: {
   { id: "west", label: "West", v: { center: [-115, 39], zoom: 4.4 } },
   { id: "gulf", label: "Gulf Coast", v: { center: [-90, 29.5], zoom: 5.2 } },
   { id: "world", label: "North America", v: { center: [-100, 45], zoom: 2.2 } },
+  { id: "atlantic", label: "Atlantic", v: { center: [-60, 22], zoom: 3.1 } },
+  { id: "epac", label: "East Pacific", v: { center: [-118, 16], zoom: 3.1 } },
+  { id: "wpac", label: "West Pacific", v: { center: [135, 20], zoom: 2.9 } },
+  { id: "indian", label: "Indian Ocean", v: { center: [78, -8], zoom: 2.9 } },
+  { id: "earth", label: "Whole Earth", v: { center: [10, 18], zoom: 0.9 } },
 ];
 const DAYS = [1, 3, 7, 14, 30, 60, 90, 180, 365, 730];
 const KINDS: [Kind, string, string][] = [
@@ -65,6 +71,12 @@ export function SocialCorner({
   const [style, setStyle] = useState<StyleId | "">("");
   const [days, setDays] = useState(30);
   const [state, setState] = useState("US");
+  const [place, setPlace] = useState<{
+    lat: number;
+    lon: number;
+    name: string;
+  } | null>(null);
+  const [optVals, setOptVals] = useState<Record<string, string>>({});
   const [find, setFind] = useState("");
   const [kind, setKind] = useState<Kind>("image");
   const [secs, setSecs] = useState(10);
@@ -87,16 +99,33 @@ export function SocialCorner({
     ? (looks[id] ?? DEFAULT_LOOK[id] ?? LOOKS[id][0].id)
     : "";
 
+  const optFields = (def?.opts ?? []).filter(
+    (o) =>
+      /^[a-z]{1,12}$/i.test(o.key) &&
+      (o.type === "select" || o.type === "text" || o.type === "number"),
+  );
+
   const src = useMemo(() => {
+    const sc = SCENE_BY_ID.get(id);
     const q = new URLSearchParams({ scene: id, clean: "1", fit });
     if (look) q.set("o.look", look);
+    if (sc?.place && place) {
+      q.set("o.lat", String(place.lat));
+      q.set("o.lon", String(place.lon));
+      q.set("o.name", place.name.replace(/[^\w .,:-]/g, "").slice(0, 40));
+    }
+    for (const o of sc?.opts ?? []) {
+      const v = optVals[`${id}.${o.key}`];
+      if (v && /^[a-z]{1,12}$/i.test(o.key) && /^[\w .,:-]{1,40}$/.test(v))
+        q.set(`o.${o.key}`, v);
+    }
     if (id === "tracks-warn") {
       q.set("o.days", String(days));
       q.set("o.state", state);
       q.set("o.warn", "1");
     }
     return `/tv?${q.toString()}`;
-  }, [id, fit, look, days, state]);
+  }, [id, fit, look, days, state, place, optVals]);
 
   // The frame keeps the post's shape; scale it to the room there is.
   useEffect(() => {
@@ -128,7 +157,6 @@ export function SocialCorner({
       }
     }, 500);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   useEffect(() => {
@@ -319,6 +347,69 @@ export function SocialCorner({
                     <small>{l.hint}</small>
                   </button>
                 ))}
+              </div>
+            </fieldset>
+          )}
+
+          {def?.place && (
+            <fieldset>
+              <legend>Place</legend>
+              <p className={s.hint}>
+                {place
+                  ? place.name
+                  : "The place saved on this device (set it on the homepage)"}
+              </p>
+              <PlaceSearch
+                placeholder="City, state or ZIP"
+                onPick={(x) =>
+                  setPlace({ lat: x.lat, lon: x.lon, name: x.label })
+                }
+              />
+              {place && (
+                <button
+                  type="button"
+                  className={s.link}
+                  onClick={() => setPlace(null)}
+                >
+                  Use my saved place
+                </button>
+              )}
+            </fieldset>
+          )}
+
+          {optFields.length > 0 && (
+            <fieldset>
+              <legend>Options</legend>
+              <div className={s.row}>
+                {optFields.map((o) => {
+                  const k = `${id}.${o.key}`;
+                  const v = optVals[k] ?? "";
+                  const set = (x: string) =>
+                    setOptVals((m) => ({ ...m, [k]: x }));
+                  return (
+                    <label key={o.key}>
+                      <span>{o.label}</span>
+                      {o.type === "select" ? (
+                        <select value={v} onChange={(e) => set(e.target.value)}>
+                          <option value="">Default</option>
+                          {o.choices?.map(([val, label]) => (
+                            <option key={val} value={val}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          className={s.input}
+                          type={o.type === "number" ? "number" : "text"}
+                          value={v}
+                          placeholder="Automatic"
+                          onChange={(e) => set(e.target.value)}
+                        />
+                      )}
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
           )}
@@ -581,7 +672,6 @@ export function SocialCorner({
               {(made.blob.size / 1048576).toFixed(1)} MB
             </h3>
             {made.kind === "video" ? (
-              // eslint-disable-next-line jsx-a11y/media-has-caption
               <video src={made.url} controls loop muted playsInline autoPlay />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element

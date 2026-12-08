@@ -1,0 +1,480 @@
+/* Jay's Social Corner: the place screens (daily brief, air and pollen, mosquito, astronomy). */
+.cols {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * 22);
+}
+@container tv (aspect-ratio >= 1.3) {
+  .cols {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    align-items: start;
+  }
+}
+.stack {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * 18);
+  align-content: start;
+}
+.where {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  justify-self: start;
+  padding: calc(var(--u) * 8) calc(var(--u) * 20);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  background: rgb(6 9 18 / 0.7);
+  font: 800 calc(var(--u) * 24) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.where i {
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border-radius: 50%;
+  background: var(--tv-live, var(--gold));
+  box-shadow: 0 0 calc(var(--u) * 10) var(--tv-live, var(--gold));
+}
+.alert {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  padding: calc(var(--u) * 14) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 28%, #070a14),
+    rgb(7 10 20 / 0.85)
+  );
+  font: 800 calc(var(--u) * 26) / 1.1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.alert b {
+  padding: calc(var(--u) * 5) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 9);
+  background: var(--c);
+  color: #06080f;
+  font: 800 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.18em;
+}
+.hero {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 26) calc(var(--u) * 30);
+  border-radius: calc(var(--u) * 26);
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 45%, transparent);
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--c, var(--gold)) 16%, #070a14),
+    rgb(6 9 18 / 0.86)
+  );
+  box-shadow:
+    0 0 calc(var(--u) * 50) -20px var(--c, var(--gold)),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.hero small {
+  font: 700 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+}
+.hero strong {
+  font: 400 calc(var(--u) * 150) / 0.95 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 40)
+    color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+}
+.hero strong i {
+  font-style: normal;
+  font-size: 0.46em;
+  margin-left: 0.12em;
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+}
+.hero span {
+  font: 800 calc(var(--u) * 34) / 1.1 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.hero p {
+  margin: calc(var(--u) * 6) 0 0;
+  font: 500 calc(var(--u) * 24) / 1.35 var(--ff-dmsans, sans-serif);
+  color: color-mix(in srgb, var(--tv-text) 80%, transparent);
+}
+@container tv (aspect-ratio < 1) {
+  .hero strong {
+    font-size: calc(var(--u) * 124);
+  }
+}
+
+/* Smaller tiles, for screens with many numbers. */
+.mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 210), 1fr));
+  gap: calc(var(--u) * 14);
+}
+.mini > div {
+  display: grid;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 16) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 42%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c, var(--gold)) 14%, #070a14),
+    rgb(7 10 20 / 0.88)
+  );
+  box-shadow: 0 0 calc(var(--u) * 30) -16px var(--c, var(--gold));
+  animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.mini small {
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+}
+.mini b {
+  font: 400 calc(var(--u) * 46) / 1 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 20)
+    color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+}
+.mini em {
+  font: 600 calc(var(--u) * 17) / 1.2 var(--ff-dmsans, sans-serif);
+  font-style: normal;
+  color: color-mix(in srgb, var(--tv-text) 65%, transparent);
+}
+
+/* The day in four parts */
+.parts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 12);
+}
+.parts > div {
+  display: grid;
+  gap: calc(var(--u) * 6);
+  justify-items: center;
+  padding: calc(var(--u) * 14) calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 18);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(7 10 20 / 0.8);
+  text-align: center;
+  animation: rise 0.7s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.parts small {
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.parts b {
+  font: 400 calc(var(--u) * 40) / 1 var(--ff-russo, sans-serif);
+}
+.parts b i {
+  font-style: normal;
+  font-size: 0.55em;
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+}
+.parts span {
+  font: 700 calc(var(--u) * 16) / 1.15 var(--ff-barlowc, sans-serif);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
+}
+.pop {
+  width: 100%;
+  height: calc(var(--u) * 9);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.pop i {
+  display: block;
+  height: 100%;
+  width: var(--w);
+  border-radius: inherit;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 10) var(--c);
+}
+
+/* Bar rows: a label, a bar and a value */
+.bars {
+  display: grid;
+  gap: calc(var(--u) * 12);
+}
+.bar {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 190) minmax(0, 1fr) calc(
+      var(--u) * 110
+    );
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  font: 700 calc(var(--u) * 19) / 1.1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 82%, transparent);
+}
+.bar em {
+  font: 400 calc(var(--u) * 28) / 1 var(--ff-russo, sans-serif);
+  font-style: normal;
+  text-align: right;
+  color: var(--tv-text);
+}
+.bar > div {
+  position: relative;
+  height: calc(var(--u) * 16);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+.bar > div i {
+  position: absolute;
+  inset: 0;
+  width: var(--w);
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--c) 55%, transparent),
+    var(--c)
+  );
+  box-shadow: 0 0 calc(var(--u) * 14) -2px var(--c);
+  transform-origin: left;
+  animation: fill 1s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 18));
+  }
+}
+
+/* A ring gauge (270 degrees) */
+.ring {
+  position: relative;
+  justify-self: center;
+  width: min(100%, calc(var(--u) * 430));
+  aspect-ratio: 1;
+  animation: rise 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.ring svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.track,
+.fill {
+  fill: none;
+  stroke-width: 15;
+  stroke-linecap: round;
+  transform: rotate(135deg);
+  transform-origin: 100px 100px;
+}
+.track {
+  stroke: rgb(255 255 255 / 0.09);
+  stroke-dasharray: 75 100;
+}
+.fill {
+  stroke: var(--c);
+  filter: drop-shadow(0 0 5px var(--c));
+}
+.mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: calc(var(--u) * 4);
+}
+.mid b {
+  font: 400 calc(var(--u) * 132) / 0.95 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 36)
+    color-mix(in srgb, var(--c) 60%, transparent);
+}
+.mid small {
+  font: 800 calc(var(--u) * 24) / 1.05 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.mid span {
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+}
+
+/* A column chart: one bar per hour or day, with labels under it */
+.chart {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--u) * 5);
+  height: calc(var(--u) * 170);
+}
+.chart > span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: calc(var(--u) * 6);
+  justify-items: center;
+}
+.chart > span > div {
+  align-self: end;
+  width: 100%;
+  height: var(--h);
+  min-height: calc(var(--u) * 6);
+  border-radius: calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 2)
+    calc(var(--u) * 2);
+  background: linear-gradient(
+    180deg,
+    var(--c),
+    color-mix(in srgb, var(--c) 40%, transparent)
+  );
+  box-shadow: 0 0 calc(var(--u) * 12) -3px var(--c);
+  transform-origin: bottom;
+  animation: grow 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.chart small {
+  font: 700 calc(var(--u) * 13) / 1 var(--ff-jetbrains, monospace);
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+  white-space: nowrap;
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.chart.tall {
+  height: calc(var(--u) * 230);
+}
+
+/* A big moon beside its facts */
+.moon {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(var(--u) * 34);
+}
+@container tv (aspect-ratio < 1) {
+  .moon {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+}
+.moon svg {
+  display: block;
+  filter: drop-shadow(0 0 calc(var(--u) * 40) rgb(205 214 255 / 0.28));
+}
+.facts {
+  display: grid;
+  gap: calc(var(--u) * 8);
+}
+.facts small {
+  font: 700 calc(var(--u) * 18) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+}
+.facts h3 {
+  margin: 0;
+  font: 400 calc(var(--u) * 74) / 1 var(--ff-russo, sans-serif);
+  text-transform: uppercase;
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 34)
+    color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+}
+.facts p {
+  margin: 0;
+  font: 500 calc(var(--u) * 24) / 1.35 var(--ff-dmsans, sans-serif);
+  color: color-mix(in srgb, var(--tv-text) 80%, transparent);
+}
+.sym {
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 54);
+  border-radius: 50%;
+  font: 400 calc(var(--u) * 32) / 1 var(--ff-dmsans, sans-serif);
+  color: #06080f;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 22) -2px var(--c);
+}
+.note {
+  position: relative;
+  margin: 0;
+  font: 600 calc(var(--u) * 16) / 1.3 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 50%, transparent);
+}
+.empty {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * 12);
+  justify-items: center;
+  align-self: center;
+  padding-top: calc(var(--u) * 140);
+  text-align: center;
+}
+.empty h3 {
+  margin: 0;
+  font: 400 calc(var(--u) * 64) / 1.02 var(--ff-russo, sans-serif);
+  text-transform: uppercase;
+  color: var(--tv-text);
+}
+.empty p {
+  margin: 0;
+  max-width: calc(var(--u) * 760);
+  font: 500 calc(var(--u) * 26) / 1.3 var(--ff-dmsans, sans-serif);
+  color: color-mix(in srgb, var(--tv-text) 75%, transparent);
+}
+
+/* The board's content, scaled to fit the picture */
+.fit {
+  position: relative;
+  width: 100%;
+}
+.fitIn {
+  display: grid;
+  gap: calc(var(--u) * 22);
+  transform-origin: 0 0;
+}
+
+@container tv (aspect-ratio < 1) {
+  .ring {
+    width: min(100%, calc(var(--u) * 330));
+  }
+  .mid b {
+    font-size: calc(var(--u) * 104);
+  }
+}
+.mid span {
+  max-width: 70%;
+  justify-self: center;
+}
+
+.dial {
+  display: block;
+  justify-self: center;
+  width: min(100%, calc(var(--u) * 520));
+  color: var(--tv-text);
+}

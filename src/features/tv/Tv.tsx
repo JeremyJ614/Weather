@@ -790,6 +790,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
           {title && (
             <header
               ref={titleEl}
+              data-tv-title=""
               className={s.title}
               key={`t${cur!.def.id}${pos}${title.title}`}
             >

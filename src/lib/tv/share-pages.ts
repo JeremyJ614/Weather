@@ -48,6 +48,54 @@ export const LOOKS: Record<
       hint: "Map with the strongest storm up close and the whole season's scale",
     },
   ],
+  "place-brief": [
+    {
+      id: "cards",
+      label: "A · Cards",
+      hint: "Hero temperature, the day in four parts and a tile per fact",
+    },
+    {
+      id: "story",
+      label: "B · Story",
+      hint: "The day in a line each, with the hour-by-hour rain chart",
+    },
+  ],
+  "place-air": [
+    {
+      id: "air",
+      label: "A · Air",
+      hint: "Air quality ring, what is in the air and the days ahead",
+    },
+    {
+      id: "pollen",
+      label: "B · Pollen",
+      hint: "Pollen by type, the days ahead and the plants in bloom",
+    },
+  ],
+  "place-mosquito": [
+    {
+      id: "dial",
+      label: "A · Dial",
+      hint: "Index ring, what drives it and the when-they-bite dial",
+    },
+    {
+      id: "hours",
+      label: "B · Hours",
+      hint: "Index ring and the next 48 hours, best and worst time",
+    },
+  ],
+  "place-astro": [
+    {
+      id: "tonight",
+      label: "A · Tonight",
+      hint: "The moon, sun times and the planets up tonight",
+    },
+    {
+      id: "calendar",
+      label: "B · Calendar",
+      hint: "Moon phases, seasons and the next meteor showers",
+    },
+  ],
   mds: [
     {
       id: "map",

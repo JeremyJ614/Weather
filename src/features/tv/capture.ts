@@ -130,6 +130,37 @@ export function installCapture(o: {
     );
   };
 
+  const SVG_PAINT = [
+    "fill",
+    "stroke",
+    "stroke-width",
+    "stroke-linecap",
+    "stroke-linejoin",
+    "stroke-dasharray",
+    "stroke-dashoffset",
+    "stroke-opacity",
+    "fill-opacity",
+    "opacity",
+    "filter",
+  ] as const;
+
+  /**
+   * html-to-image drops the paint a stylesheet gives SVG shapes (rings and charts drawn with classes
+   * came out as black discs). Write the computed paint onto each shape for the length of the draw.
+   */
+  function inlineSvg(root: HTMLElement) {
+    const done: [SVGElement, string | null][] = [];
+    root.querySelectorAll<SVGElement>("svg *").forEach((e) => {
+      const c = getComputedStyle(e);
+      done.push([e, e.getAttribute("style")]);
+      for (const k of SVG_PAINT) e.style.setProperty(k, c.getPropertyValue(k));
+    });
+    return () =>
+      done.forEach(([e, was]) =>
+        was == null ? e.removeAttribute("style") : e.setAttribute("style", was),
+      );
+  }
+
   /** The page's HTML on a canvas, the map canvas swapped for `mapUrl`. */
   async function dom(scale: number, mapUrl: string) {
     const { toCanvas, getFontEmbedCSS } = await import("html-to-image");
@@ -137,6 +168,7 @@ export function installCapture(o: {
     fonts ??= await getFontEmbedCSS(el).catch(() => "");
     const own = cv as unknown as { toDataURL: () => string };
     own.toDataURL = () => mapUrl;
+    const undoSvg = inlineSvg(el);
     try {
       return await toCanvas(el, {
         pixelRatio: scale,
@@ -152,6 +184,7 @@ export function installCapture(o: {
           ),
       });
     } finally {
+      undoSvg();
       delete (cv as unknown as { toDataURL?: unknown }).toDataURL;
     }
   }

@@ -212,6 +212,57 @@ const TROP_SCENES: SceneDef[] = (
   load: () => import("./Tropics"),
 }));
 
+/** Jay's Social Corner: the place screens (daily brief, air and pollen, mosquito, astronomy). */
+const PLACE_SCENES: SceneDef[] = (
+  [
+    [
+      "place-brief",
+      "Daily Brief",
+      "Daily Brief",
+      "Your Day, in One Look",
+      "Today's forecast, rain, severe risk, air and sky for one place",
+      "brief",
+    ],
+    [
+      "place-air",
+      "AQI & Pollen",
+      "Air & Pollen",
+      "What You Are Breathing",
+      "Air quality now and ahead, with the pollen count",
+      "air",
+    ],
+    [
+      "place-mosquito",
+      "Mosquito Index",
+      "Mosquito Index",
+      "How Hungry Are the Mosquitoes?",
+      "Activity from warmth, humidity, water, wind and the season",
+      "mosquito",
+    ],
+    [
+      "place-astro",
+      "Astronomy",
+      "Astronomy",
+      "Tonight's Sky",
+      "The moon, the sun, the planets and the sky calendar",
+      "astro",
+    ],
+  ] as const
+).map(([id, name, kick, title, sub, mode]) => ({
+  id,
+  group: "Place screens",
+  name,
+  kick,
+  title,
+  sub,
+  secs: 12,
+  map: "none" as const,
+  off: true,
+  place: true,
+  opt: { mode },
+  load: () => import("./Place"),
+}));
+
 const ENGINE_LIST: [string, string][] = [
   ["stp", "Significant Tornado"],
   ["scp", "Supercell Composite"],
@@ -300,6 +351,7 @@ export const SCENES: SceneDef[] = [
   ...CPC_SCENES,
   ...QPF_SCENES,
   ...TROP_SCENES,
+  ...PLACE_SCENES,
   {
     ...area(
       "drought-usdm",
