@@ -51,6 +51,7 @@ import { WIDGETS } from "./widgets";
 import { Tickers, type TvAlert } from "./Ticker";
 import { Stinger, type StingerApi } from "./stinger/Stinger";
 import { ShareButton } from "./Share";
+import { installCapture } from "./capture";
 import s from "./Tv.module.css";
 
 const WeatherMap = dynamic(
@@ -146,6 +147,7 @@ export type LayoutReport = {
 export function Tv({ settings: given, mode = "full" }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
+  const pictureEl = useRef<HTMLDivElement>(null);
   // The admin editor's unsaved settings, while this TV is its preview (?edit=1).
   const [draft, setDraft] = useState<TvSettings | null>(null);
   const settings = draft ?? given;
@@ -203,7 +205,18 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   const [visible, setVisible] = useState(mode === "full");
   const [idle, setIdle] = useState(false);
   // The current screen's "drawn" signal (a mutable box, read only from callbacks).
-  const [doneBox] = useState(() => ({ fn: () => {} }));
+  const [doneBox] = useState(() => {
+    const b = {
+      fn: () => {},
+      drawn: false,
+      /** The screen has drawn (Jay's Social Corner waits for it before making a file). */
+      mark: () => {
+        b.drawn = true;
+        b.fn();
+      },
+    };
+    return b;
+  });
 
   // Device, orientation, motion preference and the URL's options.
   useEffect(() => {
@@ -479,6 +492,18 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     setMap({ m: m as unknown as TvMap, ctl, provider });
   };
 
+  // A clean share page hands the Social Corner a way to ask for pixels.
+  useEffect(() => {
+    if (!params.clean || !map || !root.current) return;
+    return installCapture({
+      root: root.current,
+      picture: () => pictureEl.current,
+      map: map.m,
+      ctl: map.ctl,
+      drawn: () => doneBox.drawn,
+    });
+  }, [params.clean, map, doneBox]);
+
   const ctx: SceneCtx | null = useMemo(() => {
     if (!cur) return null;
     const id = cur.def.id;
@@ -499,7 +524,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
         return sc?.views?.[size] ?? sc?.view;
       })(),
       editing: viewMode,
-      done: () => doneBox.fn(),
+      done: () => doneBox.mark(),
       title: (t) =>
         setTitles((all) => ({ ...all, [id]: { ...all[id], ...t } })),
     };
@@ -737,7 +762,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       }}
     >
       <div className={s.frame} data-rows={settings.ticker.rows ?? "two"}>
-        <div className={s.picture}>
+        <div className={s.picture} ref={pictureEl} data-pic>
           {!params.obs && (visible || map) && (
             <div className={s.mapPane} data-rect={rect}>
               <WeatherMap

@@ -1,0 +1,603 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
+import type { TvHandle } from "@/features/tv/capture";
+import { FITS, type FitId } from "@/lib/tv/settings";
+import {
+  STYLE_IDS,
+  STYLE_META,
+  type StyleId,
+} from "@/features/map/styles/types";
+import { STATE_CODES } from "@/lib/map/stateBounds";
+import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
+import type { Kind } from "@/features/social/make";
+import { saveLook } from "./actions";
+import s from "./Social.module.css";
+
+/** Where the map starts for a share (the page's own view when none is picked). */
+const VIEWS: {
+  id: string;
+  label: string;
+  v: { center: [number, number]; zoom: number };
+}[] = [
+  { id: "us", label: "Lower 48", v: { center: [-96.5, 38.3], zoom: 3.4 } },
+  { id: "plains", label: "Plains", v: { center: [-98, 37], zoom: 5 } },
+  { id: "midwest", label: "Midwest", v: { center: [-90, 41.5], zoom: 5 } },
+  { id: "southeast", label: "Southeast", v: { center: [-85, 33], zoom: 5 } },
+  {
+    id: "northeast",
+    label: "Northeast",
+    v: { center: [-74, 42.2], zoom: 5.3 },
+  },
+  { id: "west", label: "West", v: { center: [-115, 39], zoom: 4.4 } },
+  { id: "gulf", label: "Gulf Coast", v: { center: [-90, 29.5], zoom: 5.2 } },
+  { id: "world", label: "North America", v: { center: [-100, 45], zoom: 2.2 } },
+];
+const DAYS = [1, 3, 7, 14, 30, 60, 90, 180, 365, 730];
+const KINDS: [Kind, string, string][] = [
+  ["image", "Picture", "PNG, made in seconds"],
+  ["gif", "GIF", "Plays everywhere, no sound"],
+  ["video", "Video", "MP4 for Reels, Stories, Shorts"],
+];
+
+type Made = {
+  url: string;
+  kind: Kind;
+  w: number;
+  h: number;
+  ext: string;
+  blob: Blob;
+};
+
+/**
+ * Admin → Jay's Social Corner. Every Weather Center TV page is shown live in a frame the shape
+ * of the post, then made into a picture, GIF or video on this device (features/social/make.ts).
+ */
+export function SocialCorner({
+  looks: saved,
+}: {
+  looks: Record<string, string>;
+}) {
+  const [id, setId] = useState("spc-d1-cat");
+  const [fit, setFit] = useState<FitId>("facebook");
+  const [looks, setLooks] = useState(saved);
+  const [style, setStyle] = useState<StyleId | "">("");
+  const [days, setDays] = useState(30);
+  const [state, setState] = useState("US");
+  const [find, setFind] = useState("");
+  const [kind, setKind] = useState<Kind>("image");
+  const [secs, setSecs] = useState(10);
+  const [max, setMax] = useState(true);
+  const [brand, setBrand] = useState(true);
+  const [readyKey, setReadyKey] = useState("");
+  const [busy, setBusy] = useState<{ p: number; note: string } | null>(null);
+  const [made, setMade] = useState<Made | null>(null);
+  const [note, setNote] = useState("");
+  const [nonce, setNonce] = useState(0);
+  const [saving, start] = useTransition();
+  const frame = useRef<HTMLIFrameElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const cancel = useRef(false);
+  const [k, setK] = useState(0.4);
+
+  const def = SCENE_BY_ID.get(id);
+  const shape = FITS.find((x) => x.id === fit)!;
+  const look = LOOKS[id]
+    ? (looks[id] ?? DEFAULT_LOOK[id] ?? LOOKS[id][0].id)
+    : "";
+
+  const src = useMemo(() => {
+    const q = new URLSearchParams({ scene: id, clean: "1", fit });
+    if (look) q.set("o.look", look);
+    if (id === "tracks-warn") {
+      q.set("o.days", String(days));
+      q.set("o.state", state);
+      q.set("o.warn", "1");
+    }
+    return `/tv?${q.toString()}`;
+  }, [id, fit, look, days, state]);
+
+  // The frame keeps the post's shape; scale it to the room there is.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      const w = e.contentRect.width;
+      const maxH = Math.max(380, innerHeight * 0.78);
+      setK(Math.max(0.1, Math.min(w / shape.w, maxH / shape.h)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [shape.w, shape.h]);
+
+  const handle = (): TvHandle | undefined =>
+    (frame.current?.contentWindow as Window | null)?.__sswxTv;
+
+  // Ready when the page has drawn (or after 40 s, in case it never says).
+  const key = `${src}#${nonce}`;
+  const ready = readyKey === key;
+  useEffect(() => {
+    let n = 0;
+    const t = setInterval(() => {
+      n++;
+      const h = handle();
+      if (h && (h.ready() || n > 80)) {
+        setReadyKey(key);
+        clearInterval(t);
+      }
+    }, 500);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  useEffect(() => {
+    if (ready && style) handle()?.basemap(style);
+  }, [ready, style]);
+
+  useEffect(
+    () => () => {
+      if (made) URL.revokeObjectURL(made.url);
+    },
+    [made],
+  );
+
+  const groups = useMemo(() => {
+    const out = new Map<string, typeof SCENES>();
+    for (const d of SCENES) {
+      if (
+        find &&
+        !`${d.group} ${d.name}`.toLowerCase().includes(find.toLowerCase())
+      )
+        continue;
+      out.set(d.group, [...(out.get(d.group) ?? []), d]);
+    }
+    return [...out.entries()];
+  }, [find]);
+
+  const pick = (x: string) => {
+    setId(x);
+    setMade(null);
+    setNote("");
+    setStyle("");
+  };
+  const frameMap = (fn: (h: TvHandle) => void) => {
+    const h = handle();
+    if (h) fn(h);
+    else setNote("The page is still loading. Try again in a moment.");
+  };
+  const pickLook = (l: string) => {
+    setLooks((x) => ({ ...x, [id]: l }));
+    start(async () => {
+      const r = await saveLook(id, l);
+      setNote(r.error ?? "Saved: the Weather Center TV uses this design too.");
+    });
+  };
+
+  const go = async () => {
+    const h = handle();
+    if (!h) return setNote("The page is still loading. Try again in a moment.");
+    cancel.current = false;
+    setNote("");
+    setMade(null);
+    setBusy({ p: 0, note: "Starting" });
+    try {
+      const { makeFile } = await import("@/features/social/make");
+      const r = await makeFile(h, {
+        kind,
+        scale: max ? 2 : 1,
+        secs,
+        brand,
+        progress: (p, n) => setBusy({ p, note: n }),
+        cancelled: () => cancel.current,
+      });
+      setMade({ ...r, kind, url: URL.createObjectURL(r.blob) });
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const name = made ? `sswx-${id}-${fit}-${made.w}x${made.h}.${made.ext}` : "";
+  const share = async () => {
+    if (!made) return;
+    const file = new File([made.blob], name, { type: made.blob.type });
+    try {
+      if (navigator.canShare?.({ files: [file] }))
+        return await navigator.share({
+          files: [file],
+          title: def?.title ?? "SSWX Weather",
+        });
+    } catch {
+      return; // closed the share sheet
+    }
+    download();
+  };
+  const download = () => {
+    if (!made) return;
+    const a = document.createElement("a");
+    a.href = made.url;
+    a.download = name;
+    a.click();
+  };
+
+  return (
+    <div className={s.wrap}>
+      <aside className={`panel ${s.side}`}>
+        <input
+          className={s.input}
+          placeholder={`Find a page (${SCENES.length})`}
+          value={find}
+          onChange={(e) => setFind(e.target.value)}
+          aria-label="Find a page"
+        />
+        <nav className={s.groups} aria-label="Pages">
+          {groups.map(([g, list]) => (
+            <section key={g}>
+              <h3>{g}</h3>
+              {list.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={d.id === id}
+                  onClick={() => pick(d.id)}
+                >
+                  {d.name}
+                  {LOOKS[d.id] && <small>2 designs</small>}
+                </button>
+              ))}
+            </section>
+          ))}
+        </nav>
+      </aside>
+
+      <section className={s.main}>
+        <header className={s.head}>
+          <div>
+            <small>{def?.group}</small>
+            <h2>{def?.name}</h2>
+          </div>
+          <a href={src} target="_blank" rel="noopener" className={s.link}>
+            Open full page
+          </a>
+        </header>
+
+        <div className={`panel ${s.stage}`} ref={box}>
+          <div className={s.frame} style={{ height: shape.h * k }}>
+            <iframe
+              key={key}
+              ref={frame}
+              src={src}
+              title={def?.name ?? "Page"}
+              style={{
+                width: shape.w,
+                height: shape.h,
+                transform: `scale(${k})`,
+              }}
+              allow="fullscreen"
+            />
+            {!ready && <div className={s.loading}>Loading the live page…</div>}
+          </div>
+        </div>
+
+        <div className={`panel ${s.controls}`}>
+          <fieldset>
+            <legend>Size</legend>
+            <div className={s.pills}>
+              {FITS.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-pressed={fit === x.id}
+                  onClick={() => setFit(x.id)}
+                  title={x.hint}
+                >
+                  {x.label}
+                  <small>
+                    {x.w * (max ? 2 : 1)}×{x.h * (max ? 2 : 1)}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          {LOOKS[id] && (
+            <fieldset>
+              <legend>Design</legend>
+              <div className={s.looks} role="radiogroup" aria-label="Design">
+                {LOOKS[id].map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={look === l.id}
+                    disabled={saving}
+                    onClick={() => pickLook(l.id)}
+                  >
+                    <b>{l.label}</b>
+                    <small>{l.hint}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {id === "tracks-warn" && (
+            <fieldset>
+              <legend>Tracks</legend>
+              <div className={s.row}>
+                <label>
+                  <span>Time frame</span>
+                  <select
+                    value={days}
+                    onChange={(e) => setDays(Number(e.target.value))}
+                  >
+                    {DAYS.map((d) => (
+                      <option key={d} value={d}>
+                        {d === 1 ? "Last 24 hours" : `Last ${d} days`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>State</span>
+                  <select
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                  >
+                    <option value="US">Whole country</option>
+                    {STATE_CODES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+          )}
+
+          <fieldset>
+            <legend>Basemap</legend>
+            <div className={s.pills}>
+              <button
+                type="button"
+                aria-pressed={style === ""}
+                onClick={() => {
+                  setStyle("");
+                  setNonce((n) => n + 1);
+                }}
+              >
+                The page&apos;s own
+              </button>
+              {STYLE_IDS.map((x) => (
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={style === x}
+                  onClick={() => setStyle(x)}
+                  title={STYLE_META[x].desc}
+                  disabled={!ready}
+                >
+                  {STYLE_META[x].label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Map view</legend>
+            <div className={s.pills}>
+              {VIEWS.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => frameMap((h) => h.jump(x.v))}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            <div className={s.nudge} role="group" aria-label="Move the map">
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => frameMap((h) => h.pan(-0.2, 0))}
+              >
+                ◀ Left
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => frameMap((h) => h.pan(0, -0.2))}
+              >
+                ▲ Up
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => frameMap((h) => h.pan(0, 0.2))}
+              >
+                ▼ Down
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() => frameMap((h) => h.pan(0.2, 0))}
+              >
+                Right ▶
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() =>
+                  frameMap((h) => h.jump({ zoom: h.view().zoom + 0.5 }))
+                }
+              >
+                ＋ Closer
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() =>
+                  frameMap((h) =>
+                    h.jump({ zoom: Math.max(1, h.view().zoom - 0.5) }),
+                  )
+                }
+              >
+                － Wider
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() =>
+                  frameMap((h) =>
+                    h.jump({ pitch: Math.min(70, h.view().pitch + 10) }),
+                  )
+                }
+              >
+                Tilt up
+              </button>
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={() =>
+                  frameMap((h) =>
+                    h.jump({ pitch: Math.max(0, h.view().pitch - 10) }),
+                  )
+                }
+              >
+                Tilt down
+              </button>
+              <button type="button" onClick={() => setNonce((n) => n + 1)}>
+                Reset
+              </button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div className={`panel ${s.controls}`}>
+          <fieldset>
+            <legend>Make a</legend>
+            <div className={s.kinds} role="radiogroup" aria-label="File type">
+              {KINDS.map(([x, label, hint]) => (
+                <button
+                  key={x}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === x}
+                  onClick={() => setKind(x)}
+                >
+                  <b>{label}</b>
+                  <small>{hint}</small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className={s.row}>
+            {kind !== "image" && (
+              <label>
+                <span>Length</span>
+                <select
+                  value={secs}
+                  onChange={(e) => setSecs(Number(e.target.value))}
+                >
+                  {[5, 8, 10, 15, 20, 30].map((v) => (
+                    <option key={v} value={v}>
+                      {v} seconds
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              <span>Quality</span>
+              <select
+                value={max ? "max" : "std"}
+                onChange={(e) => setMax(e.target.value === "max")}
+              >
+                <option value="max">Highest, {shape.w * 2} wide</option>
+                <option value="std">Standard, {shape.w} wide (faster)</option>
+              </select>
+            </label>
+            <label className={s.check}>
+              <input
+                type="checkbox"
+                checked={brand}
+                onChange={(e) => setBrand(e.target.checked)}
+              />
+              <span>Site name and map credits on the file</span>
+            </label>
+          </div>
+          {kind !== "image" && (
+            <p className={s.hint}>
+              Clips record what the page does while you wait, so they take about
+              as long as they play. Standard quality catches smoother motion.
+            </p>
+          )}
+
+          <div className={s.go}>
+            <button
+              type="button"
+              className={s.make}
+              disabled={!ready || !!busy}
+              onClick={go}
+            >
+              {busy
+                ? "Making…"
+                : `Make the ${kind === "image" ? "picture" : kind === "gif" ? "GIF" : "video"}`}
+            </button>
+            {busy && (
+              <button type="button" onClick={() => (cancel.current = true)}>
+                Cancel
+              </button>
+            )}
+          </div>
+          {busy && (
+            <div
+              className={s.bar}
+              role="progressbar"
+              aria-valuenow={Math.round(busy.p * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <i style={{ transform: `scaleX(${busy.p})` }} />
+              <span>{busy.note}</span>
+            </div>
+          )}
+          {note && (
+            <p className={s.note} role="status">
+              {note}
+            </p>
+          )}
+        </div>
+
+        {made && (
+          <div className={`panel ${s.result}`}>
+            <h3>
+              Ready · {made.w}×{made.h} ·{" "}
+              {(made.blob.size / 1048576).toFixed(1)} MB
+            </h3>
+            {made.kind === "video" ? (
+              // eslint-disable-next-line jsx-a11y/media-has-caption
+              <video src={made.url} controls loop muted playsInline autoPlay />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={made.url} alt={`${def?.name} as a ${made.kind}`} />
+            )}
+            <div className={s.pills}>
+              <button type="button" onClick={share}>
+                Share
+              </button>
+              <button type="button" onClick={download}>
+                Download
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

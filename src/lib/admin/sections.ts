@@ -268,6 +268,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/tv",
   },
   {
+    id: "social",
+    perm: "tv",
+    group: "content",
+    label: "Jay's Social Corner",
+    icon: "Megaphone",
+    phase: "A5",
+    href: "/admin/social",
+  },
+  {
     id: "stormscope",
     group: "content",
     label: "StormScope scans",

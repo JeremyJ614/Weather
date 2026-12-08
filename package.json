@@ -26,6 +26,7 @@
     "bz2": "^1.0.1",
     "d3-contour": "^4.0.2",
     "gifenc": "1.0.3",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^0.469.0",
     "mapbox-gl": "3.32.0",
     "maplibre-gl": "6.11.2",

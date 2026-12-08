@@ -1,0 +1,322 @@
+import type { AnyMap, MapCtl } from "@/features/map/WeatherMap";
+import { grab, sharpen } from "@/features/map/snapshot";
+import type { StyleId } from "@/features/map/styles/types";
+import type { TvMap } from "./core";
+
+/**
+ * Picture, GIF and video of a Weather Center TV screen, made on the device (Jay's Social Corner).
+ * The page that shows a screen alone (`/tv?scene=…&clean=1`) puts this handle on `window` so the
+ * Social Corner, which frames that page, can ask for pixels. Nothing is queued or uploaded.
+ *
+ * The map is read off the GPU inside a render pass (as every share card does) at the picture's
+ * full size. Everything else, the title, legend, boards and glow, is the page's own HTML drawn by
+ * html-to-image with the real fonts, so the file matches the screen. For motion the overlay is
+ * drawn once and the live map is laid under it frame after frame.
+ */
+export type TvMotion = {
+  w: number;
+  h: number;
+  /** Next frame: the map as it is now under the page's overlay. */
+  frame: () => Promise<HTMLCanvasElement>;
+  /** Draw the overlay again (counters and clocks change). */
+  refresh: () => Promise<void>;
+  end: () => void;
+};
+
+export type TvHandle = {
+  /** The screen has drawn at least once. */
+  ready: () => boolean;
+  /** The picture's size in CSS pixels. */
+  size: () => { w: number; h: number };
+  snap: (scale: number, brand: boolean) => Promise<HTMLCanvasElement>;
+  begin: (scale: number, brand: boolean) => Promise<TvMotion>;
+  basemap: (style: StyleId) => Promise<void>;
+  view: () => {
+    center: [number, number];
+    zoom: number;
+    pitch: number;
+    bearing: number;
+  };
+  jump: (v: Partial<ReturnType<TvHandle["view"]>>) => void;
+  /** Slide the map by a fraction of the picture's width and height. */
+  pan: (dx: number, dy: number) => void;
+  /** True where the page has a map under it. */
+  hasMap: () => boolean;
+};
+
+declare global {
+  interface Window {
+    __sswxTv?: TvHandle;
+  }
+}
+
+// One transparent pixel: the page's map canvas stands in as nothing while the overlay is drawn.
+const CLEAR =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/**
+ * Clean share pages keep every WebGL canvas readable (globes, particle layers and the map),
+ * which a canvas normally is not once the frame has been shown. Called before the page's own
+ * canvases are made; costs a little speed, so it only runs on `?clean=1` pages.
+ */
+export function armCapture() {
+  if (typeof window === "undefined" || !/[?&]clean=1/.test(location.search))
+    return;
+  const proto = HTMLCanvasElement.prototype as unknown as {
+    getContext: (t: string, a?: object) => unknown;
+    __armed?: boolean;
+  };
+  if (proto.__armed) return;
+  proto.__armed = true;
+  const get = proto.getContext;
+  proto.getContext = function (this: HTMLCanvasElement, t: string, a?: object) {
+    if (t === "webgl" || t === "webgl2" || t === "experimental-webgl")
+      a = { ...(a ?? {}), preserveDrawingBuffer: true };
+    return get.call(this, t, a);
+  };
+}
+armCapture();
+
+/** The page lays itself out for a screen with this pixel density while `fn` runs. */
+async function dense<T>(scale: number, fn: () => Promise<T>): Promise<T> {
+  if (window.devicePixelRatio >= scale) return fn();
+  const own = Object.getOwnPropertyDescriptor(window, "devicePixelRatio");
+  Object.defineProperty(window, "devicePixelRatio", {
+    configurable: true,
+    get: () => scale,
+  });
+  window.dispatchEvent(new Event("resize"));
+  await new Promise((ok) => setTimeout(ok, 900));
+  try {
+    return await fn();
+  } finally {
+    if (own) Object.defineProperty(window, "devicePixelRatio", own);
+    else
+      delete (window as unknown as { devicePixelRatio?: number })
+        .devicePixelRatio;
+    window.dispatchEvent(new Event("resize"));
+  }
+}
+
+export function installCapture(o: {
+  root: HTMLElement;
+  picture: () => HTMLElement | null;
+  map: TvMap;
+  ctl: MapCtl;
+  drawn: () => boolean;
+}) {
+  let fonts: string | undefined;
+  const pic = () => o.picture() ?? o.root;
+  const m = o.map as unknown as AnyMap;
+  const cv = o.map.getCanvas();
+
+  const idle = () =>
+    new Promise<void>((ok) => {
+      const t = setTimeout(ok, 8000);
+      (m as unknown as { once: (e: string, f: () => void) => void }).once(
+        "idle",
+        () => {
+          clearTimeout(t);
+          ok();
+        },
+      );
+      m.triggerRepaint();
+    });
+
+  const hasMap = () => {
+    const r = cv.getBoundingClientRect();
+    return (
+      r.width > 8 && r.height > 8 && getComputedStyle(cv).display !== "none"
+    );
+  };
+
+  /** The page's HTML on a canvas, the map canvas swapped for `mapUrl`. */
+  async function dom(scale: number, mapUrl: string) {
+    const { toCanvas, getFontEmbedCSS } = await import("html-to-image");
+    const el = pic();
+    fonts ??= await getFontEmbedCSS(el).catch(() => "");
+    const own = cv as unknown as { toDataURL: () => string };
+    own.toDataURL = () => mapUrl;
+    try {
+      return await toCanvas(el, {
+        pixelRatio: scale,
+        fontEmbedCSS: fonts,
+        cacheBust: false,
+        width: el.clientWidth,
+        height: el.clientHeight,
+        // The tiny "i" credit is replaced by the footer line the file carries.
+        filter: (n) =>
+          !(
+            n instanceof Element &&
+            /maplibregl-ctrl|mapboxgl-ctrl/.test(n.getAttribute("class") ?? "")
+          ),
+      });
+    } finally {
+      delete (cv as unknown as { toDataURL?: unknown }).toDataURL;
+    }
+  }
+
+  /** The footer: the site and the map credits, small, along the bottom. */
+  function brand(c: HTMLCanvasElement, scale: number) {
+    const g = c.getContext("2d")!;
+    const k = c.width / 1080;
+    const font = getComputedStyle(document.body).fontFamily;
+    const accent =
+      getComputedStyle(document.documentElement)
+        .getPropertyValue("--accent")
+        .trim() || "#f5c86b";
+    g.save();
+    g.textBaseline = "alphabetic";
+    g.font = `700 ${Math.round(13 * k)}px ${font}`;
+    const t = "WEATHER.SSWX.SPACE";
+    const w = g.measureText(t).width + 26 * k;
+    const x = c.width - 16 * k - w;
+    const y = c.height - 14 * k;
+    g.fillStyle = "rgba(4,6,12,0.72)";
+    g.beginPath();
+    g.roundRect(x, y - 22 * k, w, 30 * k, 15 * k);
+    g.fill();
+    g.strokeStyle = accent;
+    g.globalAlpha = 0.8;
+    g.lineWidth = 1.2 * k;
+    g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = accent;
+    g.fillText(t, x + 13 * k, y - 1 * k);
+    if (scale >= 1) {
+      g.font = `500 ${Math.round(9.5 * k)}px ${font}`;
+      g.fillStyle = "rgba(255,255,255,0.5)";
+      g.textAlign = "left";
+      g.fillText(
+        "Map data © OpenStreetMap contributors, NASA, NOAA, Mapbox, MapLibre",
+        16 * k,
+        c.height - 8 * k,
+      );
+    }
+    g.restore();
+  }
+
+  async function mapPixels(scale: number) {
+    const undo = sharpen(m, Math.round(pic().clientWidth * scale));
+    try {
+      await idle();
+      return await grab(m);
+    } finally {
+      undo();
+    }
+  }
+
+  const handle: TvHandle = {
+    ready: () => o.drawn(),
+    size: () => ({ w: pic().clientWidth, h: pic().clientHeight }),
+    hasMap,
+    snap: (scale, withBrand) =>
+      dense(scale, async () => {
+        const url = hasMap()
+          ? (await mapPixels(scale)).toDataURL("image/jpeg", 0.95)
+          : CLEAR;
+        const out = await dom(scale, url);
+        if (withBrand) brand(out, scale);
+        return out;
+      }),
+    begin: async (scale, withBrand) => {
+      const el = pic();
+      const w = Math.round(el.clientWidth * scale);
+      const h = Math.round(el.clientHeight * scale);
+      const undoMap = hasMap() ? sharpen(m, w) : () => {};
+      let restore = () => {};
+      const held = new Promise<void>((ok) => (restore = ok));
+      let begun!: () => void;
+      const started = new Promise<void>((ok) => (begun = ok));
+      // The page stays at the file's density until `end`.
+      const holder = dense(scale, async () => {
+        begun();
+        await held;
+      });
+      await started;
+      await new Promise((ok) => setTimeout(ok, 900));
+      const undo = () => {
+        undoMap();
+        restore();
+      };
+      let over = await dom(scale, CLEAR);
+      const out = document.createElement("canvas");
+      out.width = w;
+      out.height = h;
+      const g = out.getContext("2d")!;
+      const bg = getComputedStyle(o.root).backgroundColor || "#04060c";
+      return {
+        w,
+        h,
+        frame: async () => {
+          g.fillStyle = bg;
+          g.fillRect(0, 0, w, h);
+          if (hasMap()) {
+            const live = await grab(m);
+            const a = cv.getBoundingClientRect();
+            const b = el.getBoundingClientRect();
+            g.drawImage(
+              live,
+              (a.left - b.left) * scale,
+              (a.top - b.top) * scale,
+              a.width * scale,
+              a.height * scale,
+            );
+          }
+          g.drawImage(over, 0, 0, w, h);
+          if (withBrand) brand(out, scale);
+          return out;
+        },
+        refresh: async () => {
+          over = await dom(scale, CLEAR);
+        },
+        end: () => {
+          undo();
+          void holder;
+        },
+      };
+    },
+    basemap: async (style) => {
+      await o.ctl.swap(style);
+      await idle();
+    },
+    view: () => {
+      const c = o.map.getCenter();
+      return {
+        center: [c.lng, c.lat],
+        zoom: o.map.getZoom(),
+        pitch: o.map.getPitch(),
+        bearing: o.map.getBearing(),
+      };
+    },
+    pan: (dx, dy) => {
+      const v = handle.view();
+      const { w, h } = handle.size();
+      const deg = 360 / (512 * 2 ** v.zoom);
+      const lat = v.center[1];
+      o.map.stop();
+      o.map.jumpTo({
+        center: [
+          v.center[0] + dx * w * deg,
+          Math.max(
+            -84,
+            Math.min(84, lat - dy * h * deg * Math.cos((lat * Math.PI) / 180)),
+          ),
+        ],
+      });
+    },
+    jump: (v) => {
+      o.map.stop();
+      o.map.jumpTo({
+        ...(v.center ? { center: v.center } : {}),
+        ...(v.zoom != null ? { zoom: v.zoom } : {}),
+        ...(v.pitch != null ? { pitch: v.pitch } : {}),
+        ...(v.bearing != null ? { bearing: v.bearing } : {}),
+      });
+    },
+  };
+  window.__sswxTv = handle;
+  return () => {
+    if (window.__sswxTv === handle) delete window.__sswxTv;
+  };
+}
