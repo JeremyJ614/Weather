@@ -1,4 +1,4 @@
-import type { FrameJob, FrameOut, SeriesJob } from "./frame.worker";
+import type { DiffJob, FrameJob, FrameOut, SeriesJob } from "./frame.worker";
 
 /**
  * A couple of workers that draw model frames on the device (frame.worker.ts). A field and its
@@ -104,7 +104,7 @@ function reportWorker(why: string) {
 }
 
 function inWorker<T>(
-  job: Omit<FrameJob, "id"> | Omit<SeriesJob, "id">,
+  job: Omit<FrameJob, "id"> | Omit<SeriesJob, "id"> | Omit<DiffJob, "id">,
   /** What picks the worker: a field and its redraws share one. */
   key: string,
   limit: number,
@@ -157,6 +157,21 @@ export async function drawTotals(job: Omit<SeriesJob, "id">) {
   } catch {
     const { drawSeries } = await import("./draw");
     return await within(drawSeries(job), ms, "adding up the forecast");
+  }
+}
+
+/**
+ * Change from a base field, a pair of pictures per step (see `drawDiffs`), in a worker or on the
+ * page. The pictures that came out before a step NOAA doesn't have are kept.
+ */
+export async function drawChanges(job: Omit<DiffJob, "id">) {
+  type Out = Awaited<ReturnType<typeof import("./draw").drawDiffs>>;
+  const ms = 40000 + (job.steps.length + job.bases.length) * 5000;
+  try {
+    return (await inWorker<{ diffs: Out }>(job, job.steps[0].url, ms)).diffs;
+  } catch {
+    const { drawDiffs } = await import("./draw");
+    return await within(drawDiffs(job), ms, "measuring the change");
   }
 }
 

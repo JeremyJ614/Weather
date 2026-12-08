@@ -78,29 +78,91 @@ function stored(raw: Uint8Array) {
   return out;
 }
 
+/** A field painted as a palette PNG. */
+async function paint(
+  f: Field,
+  recipe: Pick<Recipe, "levels" | "full" | "clearAbove">,
+  colors: string[],
+  box: number[],
+  width: number,
+) {
+  const { idx, pal, w, h } = paintIndex(f, recipe, colors, box, width);
+  const bytes = pngFile(w, h, pal, await deflate(pngRows(w, h, idx)));
+  return new Blob([bytes as BlobPart], { type: "image/png" });
+}
+
+/** The field's value at each of the places [lat, lon], rounded; null off the grid. */
+const readAt = (f: Field, points: [number, number][] | undefined) =>
+  points
+    ? points.map(([lat, lon]) => {
+        const x = sampleAt(f, lat, lon);
+        return x === null ? null : Math.round(x * 100) / 100;
+      })
+    : null;
+
 /** Reads the field from NOAA and draws it as a palette PNG (in the worker, or on the page). */
 export async function drawJob(j: Omit<FrameJob, "id">) {
   const f = await field(j.url, j.recipe);
-  const { idx, pal, w, h } = paintIndex(f, j.recipe, j.colors, j.box, j.width);
-  const bytes = pngFile(w, h, pal, await deflate(pngRows(w, h, idx)));
   return {
-    png: new Blob([bytes as BlobPart], { type: "image/png" }),
+    png: await paint(f, j.recipe, j.colors, j.box, j.width),
     cities: j.cities ? cityValues(f, j.recipe) : null,
-    values: j.points
-      ? j.points.map(([lat, lon]) => {
-          const x = sampleAt(f, lat, lon);
-          return x === null ? null : Math.round(x * 100) / 100;
-        })
-      : null,
+    values: readAt(f, j.points),
   };
 }
 
 /**
+ * Loads `n` things a few at a time and hands them to `take` in order as they arrive, so only a
+ * handful are in memory at once. One that fails twice ends the run before it.
+ */
+async function inOrder<T>(
+  n: number,
+  load: (i: number) => Promise<T>,
+  take: (i: number, t: T) => Promise<void>,
+) {
+  const have = new Map<number, T | null>();
+  let at = 0;
+  let next = 0;
+  let stop = false;
+  let chain = Promise.resolve();
+  const eat = async () => {
+    while (!stop && have.has(at)) {
+      const t = have.get(at);
+      have.delete(at);
+      if (t == null) {
+        stop = true;
+        return;
+      }
+      await take(at, t);
+      at++;
+    }
+  };
+  const lane = async () => {
+    while (!stop && next < n) {
+      const i = next++;
+      let t: T | null = null;
+      for (let k = 0; k < 2 && !t && !stop; k++)
+        try {
+          t = await load(i);
+        } catch {
+          /* tried twice, then the run ends before this one */
+        }
+      have.set(i, t);
+      chain = chain.then(eat);
+      await chain;
+    }
+  };
+  await Promise.all([lane(), lane(), lane(), lane()]);
+  await chain;
+}
+
+const readField = (s: { url: string; recipe: Recipe }) =>
+  loadFieldFrom(get, [s.url], s.recipe);
+
+/**
  * Several fields added up, one picture per step: the picture after step k is the sum of steps 0
  * to k. Videos use it for a total that has to be built from the model's own windows (GFS has no
- * running snowfall, only six-hour rain and its snow share). Fields are read a few at a time and
- * added in order as they arrive, so only a handful are in memory at once; a step NOAA hasn't
- * published ends the series there.
+ * running snowfall, only six-hour rain and its snow share). A step NOAA hasn't published ends the
+ * series there.
  */
 export type SeriesJob = {
   id: number;
@@ -113,62 +175,92 @@ export type SeriesJob = {
 
 export async function drawSeries(j: Omit<SeriesJob, "id">) {
   const out: { png: Blob; values: (number | null)[] | null }[] = [];
-  const have = new Map<number, Field | null>();
   let total: Float32Array | null = null;
-  let at = 0;
-  let stop = false;
-  const eat = async () => {
-    while (!stop && have.has(at)) {
-      const f = have.get(at);
-      have.delete(at);
-      if (!f) {
-        stop = true;
-        return;
-      }
+  await inOrder(
+    j.steps.length,
+    (i) => readField(j.steps[i]),
+    async (i, f) => {
       if (!total) total = new Float32Array(f.values.length);
       for (let k = 0; k < total.length; k++) {
         const v = f.values[k];
         if (v === v) total[k] += v;
       }
       const sum: Field = { grid: f.grid, values: total };
-      const { idx, pal, w, h } = paintIndex(
-        sum,
-        j.steps[at].recipe,
-        j.colors,
-        j.box,
-        j.width,
-      );
-      const bytes = pngFile(w, h, pal, await deflate(pngRows(w, h, idx)));
       out.push({
-        png: new Blob([bytes as BlobPart], { type: "image/png" }),
-        values: j.points
-          ? j.points.map(([lat, lon]) => {
-              const x = sampleAt(sum, lat, lon);
-              return x === null ? null : Math.round(x * 100) / 100;
-            })
-          : null,
+        png: await paint(sum, j.steps[i].recipe, j.colors, j.box, j.width),
+        values: readAt(sum, j.points),
       });
-      at++;
-    }
+    },
+  );
+  return out;
+}
+
+/**
+ * Change from a base field, one pair of pictures per step: where the field is lower than its base
+ * (a cold swing) and where it is higher (a warm swing), each painted on its own ramp so a place
+ * that hardly changed stays clear. Also each place's change and the field itself.
+ */
+export type DiffJob = {
+  id: number;
+  /** The fields a step is measured against (the same time of day on the first day). */
+  bases: { url: string; recipe: Recipe }[];
+  steps: { url: string; recipe: Recipe; base: number }[];
+  /** How to paint the drop and the rise (levels rise from the smallest change worth a color). */
+  cold: {
+    recipe: Pick<Recipe, "levels" | "full" | "clearAbove">;
+    colors: string[];
   };
-  let chain = Promise.resolve();
-  let next = 0;
-  const lane = async () => {
-    while (!stop && next < j.steps.length) {
-      const i = next++;
-      let f: Field | null = null;
-      for (let t = 0; t < 2 && !f && !stop; t++)
-        try {
-          f = await loadFieldFrom(get, [j.steps[i].url], j.steps[i].recipe);
-        } catch {
-          /* tried twice, then the series ends before this step */
-        }
-      have.set(i, f);
-      chain = chain.then(eat);
-      await chain;
-    }
+  warm: {
+    recipe: Pick<Recipe, "levels" | "full" | "clearAbove">;
+    colors: string[];
   };
-  await Promise.all([lane(), lane(), lane(), lane()]);
-  await chain;
+  box: number[];
+  width: number;
+  points?: [number, number][];
+};
+
+export async function drawDiffs(j: Omit<DiffJob, "id">) {
+  const bases = await Promise.all(j.bases.map(readField));
+  const out: {
+    cold: Blob;
+    warm: Blob;
+    change: (number | null)[] | null;
+    now: (number | null)[] | null;
+  }[] = [];
+  await inOrder(
+    j.steps.length,
+    (i) => readField(j.steps[i]),
+    async (i, f) => {
+      const b = bases[j.steps[i].base];
+      const n = f.values.length;
+      const cool = new Float32Array(n);
+      const warm = new Float32Array(n);
+      const diff = new Float32Array(n);
+      for (let k = 0; k < n; k++) {
+        const x = f.values[k] - b.values[k];
+        diff[k] = x;
+        if (x < 0) cool[k] = -x;
+        else if (x > 0) warm[k] = x;
+      }
+      out.push({
+        cold: await paint(
+          { grid: f.grid, values: cool },
+          j.cold.recipe,
+          j.cold.colors,
+          j.box,
+          j.width,
+        ),
+        warm: await paint(
+          { grid: f.grid, values: warm },
+          j.warm.recipe,
+          j.warm.colors,
+          j.box,
+          j.width,
+        ),
+        change: readAt({ grid: f.grid, values: diff }, j.points),
+        now: readAt(f, j.points),
+      });
+    },
+  );
   return out;
 }

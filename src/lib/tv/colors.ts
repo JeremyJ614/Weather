@@ -1,5 +1,6 @@
 import { pick, type Colors } from "@/lib/colors/pick";
 import { M_TO_FT, WAVE_RAMP } from "@/lib/map/seas";
+import { SWING_COLD, SWING_WARM } from "@/lib/map/swing";
 
 /**
  * Every color the Weather Center TV paints itself (Fix list #44, 3rd round): the frame, the
@@ -191,6 +192,23 @@ export const TV_GROUPS: {
       `Waves ${Math.round(m * M_TO_FT)} ft and up`,
       c,
     ]),
+  },
+  {
+    id: "tv-swing",
+    label: "TV · Temperature swing",
+    note: "The temperature swing video: how many degrees colder or warmer than the same time on the first day.",
+    entries: [
+      ...SWING_COLD.map(([d, c], i): E => [
+        `tv:swing:cold:${i}`,
+        `Colder by ${d}° or more`,
+        c,
+      ]),
+      ...SWING_WARM.map(([d, c], i): E => [
+        `tv:swing:warm:${i}`,
+        `Warmer by ${d}° or more`,
+        c,
+      ]),
+    ],
   },
   {
     id: "tv-motion",
