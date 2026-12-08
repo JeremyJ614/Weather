@@ -60,6 +60,18 @@ export const LOOKS: Record<
       hint: "The worst window with a swaying 3D graph of each hazard's chances by hour",
     },
   ],
+  "place-rivers": [
+    {
+      id: "hydro",
+      label: "A · Hydrograph",
+      hint: "Stage now and its category, the last 3 days and the forecast against the flood stages, gauges near you",
+    },
+    {
+      id: "d3",
+      label: "B · 3D rivers",
+      hint: "Stage now with a swaying 3D graph of the nearest gauges as a share of their flood stage",
+    },
+  ],
   "fall-map": [
     {
       id: "map",

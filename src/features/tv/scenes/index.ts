@@ -288,6 +288,35 @@ const TIMING_SCENES: SceneDef[] = [
   },
 ];
 
+const RIVER_SCENES: SceneDef[] = [
+  {
+    id: "place-rivers",
+    group: "Place screens",
+    name: "River & Flood Gauges",
+    kick: "River & Flood Gauges",
+    title: "How High Is the River?",
+    sub: "The nearest gauge: stage, flood category, the last 3 days and the official forecast",
+    secs: 14,
+    map: "none",
+    off: true,
+    place: true,
+    opt: { mode: "rivers", pick: "nearest" },
+    opts: [
+      {
+        key: "pick",
+        label: "Gauge",
+        type: "select",
+        choices: [
+          ["nearest", "Nearest to the place"],
+          ["worst", "Highest nearby"],
+        ],
+        def: "nearest",
+      },
+    ],
+    load: () => import("./Rivers"),
+  },
+];
+
 const FALL_SCENES: SceneDef[] = [
   {
     id: "fall-map",
@@ -432,6 +461,7 @@ export const SCENES: SceneDef[] = [
   ...TROP_SCENES,
   ...PLACE_SCENES,
   ...TIMING_SCENES,
+  ...RIVER_SCENES,
   ...FALL_SCENES,
   {
     ...area(

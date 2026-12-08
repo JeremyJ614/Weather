@@ -260,9 +260,14 @@ export function LiveTerrain(p: LiveTerrainProps) {
         g.stroke();
         g.setLineDash([]);
         g.font = `700 ${Math.max(10, W * 0.019)}px ${mono}`;
+        g.textAlign = "right";
+        // A dark halo keeps the label readable over the columns.
+        g.lineJoin = "round";
+        g.lineWidth = 4;
+        g.strokeStyle = "rgba(4,6,12,0.85)";
+        g.strokeText(pl.label.toUpperCase(), b[0] - 4, b[1] - 6);
         g.fillStyle = pl.color;
-        g.textAlign = "left";
-        g.fillText(pl.label.toUpperCase(), a[0] + 4, a[1] - 5);
+        g.fillText(pl.label.toUpperCase(), b[0] - 4, b[1] - 6);
       }
       // Row names down the left edge, hour ticks along the front.
       g.textBaseline = "alphabetic";
