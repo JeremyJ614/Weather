@@ -13,6 +13,7 @@ import {
 } from "./core";
 import type { Field } from "./grib2";
 import { GFS, HRRR, REFS, SCALES, type Param } from "./params";
+import { LAG_MIN, candidateCycles, resolveCycles, type Seen } from "./cycles";
 
 export { cityValues, sampleAt } from "./core";
 
@@ -54,6 +55,14 @@ export const MODELS: Record<ModelId, Def> = {
     hours: Array.from({ length: 19 }, (_, i) => i),
     tpl: "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{d}/conus/hrrr.t{h}z.wrfsfcf{f2}.grib2",
     url: (d, h, f) => fill(MODELS.hrrr.tpl!, d, h, f),
+    // NOAA's own servers: the second source when AWS is down (server side only).
+    alt: (d, h, f) =>
+      fill(
+        "https://nomads.ncep.noaa.gov/pub/data/nccf/com/hrrr/prod/hrrr.{d}/conus/hrrr.t{h}z.wrfsfcf{f2}.grib2",
+        d,
+        h,
+        f,
+      ),
   },
   gfs: {
     label: "GFS",
@@ -63,6 +72,13 @@ export const MODELS: Record<ModelId, Def> = {
     hours: Array.from({ length: 21 }, (_, i) => i * 6),
     tpl: "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{f3}",
     url: (d, h, f) => fill(MODELS.gfs.tpl!, d, h, f),
+    alt: (d, h, f) =>
+      fill(
+        "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{f3}",
+        d,
+        h,
+        f,
+      ),
   },
   // HREF retires when REFS goes operational (NWS SCN 26-47/26-48, Fix list 2026-10-30 #8).
   refs: {
@@ -112,67 +128,120 @@ const serverGet: Get = (url, init) =>
 /** One GRIB record, found by its .idx line and fetched by byte range. */
 export const record = (url: string, match: string, also?: string) =>
   readRecord(serverGet, url, match, also);
-const pad = (n: number) => String(n).padStart(2, "0");
-const ymdh = (d: Date) =>
-  `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}`;
 
-export async function exists(url: string) {
+/**
+ * Asks NOAA whether a file exists, with three answers: a definite no (404, 403, 410) is not
+ * the same as "couldn't tell" (a timeout, a 429, a 5xx, no connection), and only the first
+ * rules a run out (lib/models/cycles.ts). Yes is remembered for a day (a published run never
+ * goes away), no for 45 seconds, unknown not at all.
+ */
+const probed = new Map<string, { v: Seen; t: number }>();
+export async function probe(url: string): Promise<Seen> {
+  const hit = probed.get(url);
+  if (hit && Date.now() - hit.t < (hit.v === "yes" ? 86400_000 : 45_000))
+    return hit.v;
+  let v: Seen = "unknown";
   try {
     const r = await fetch(`${url}.idx`, {
       method: "HEAD",
       headers: UA,
-      next: { revalidate: 300 },
+      cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    return r.ok;
+    v = r.ok ? "yes" : [403, 404, 410].includes(r.status) ? "no" : "unknown";
   } catch {
-    return false;
+    v = "unknown";
   }
+  if (v !== "unknown") {
+    probed.set(url, { v, t: Date.now() });
+    while (probed.size > 400) probed.delete(probed.keys().next().value!);
+  }
+  return v;
+}
+
+export async function exists(url: string) {
+  return (await probe(url)) === "yes";
 }
 
 /** Is this cycle's last forecast hour out (on the main feed or the fallback)? */
-async function complete(model: ModelId, id: string) {
+async function complete(model: ModelId, id: string): Promise<Seen> {
   const m = MODELS[model];
   const last = m.hours[m.hours.length - 1];
   const [d, h] = [id.slice(0, 8), id.slice(8)];
-  return (
-    (await exists(m.url(d, h, last))) ||
-    (!!m.alt && (await exists(m.alt(d, h, last))))
-  );
+  const main = await probe(m.url(d, h, last));
+  if (main === "yes" || !m.alt) return main;
+  const alt = await probe(m.alt(d, h, last));
+  return alt === "yes"
+    ? "yes"
+    : main === "unknown" || alt === "unknown"
+      ? "unknown"
+      : "no";
 }
+
+/** The last run list NOAA confirmed, by model, kept in memory so a bad minute never blanks a page. */
+const lastGood = new Map<ModelId, string[]>();
 
 /** The model's cycle ids within 36 hours before `from`, newest first. */
-function candidates(model: ModelId, from: number) {
-  const m = MODELS[model];
-  const t = new Date(from);
-  t.setUTCMinutes(0, 0, 0);
-  const out: string[] = [];
-  for (let back = 0; back < 36; back++) {
-    const c = new Date(t.getTime() - back * 3600_000);
-    if (m.cycles.includes(c.getUTCHours())) out.push(ymdh(c));
-  }
-  return out;
-}
+const candidates = (model: ModelId, from: number) =>
+  candidateCycles(MODELS[model].cycles, from);
 
-/** The newest cycle whose last forecast hour has been published ("YYYYMMDDHH"). */
+/**
+ * The newest cycle whose last forecast hour has been published ("YYYYMMDDHH"). Engines read
+ * real data from it, so only a confirmed run counts; when NOAA can't be reached at all, the last
+ * confirmed one stands in.
+ */
 export async function latestCycle(model: ModelId, from = Date.now()) {
-  for (const id of candidates(model, from))
-    if (await complete(model, id)) return id;
-  return null;
+  let unsure = false;
+  for (const id of candidates(model, from)) {
+    const c = await complete(model, id);
+    if (c === "yes") {
+      lastGood.set(
+        model,
+        [id, ...(lastGood.get(model) ?? []).filter((x) => x !== id)].slice(
+          0,
+          12,
+        ),
+      );
+      return id;
+    }
+    if (c === "unknown") unsure = true;
+  }
+  return unsure ? (lastGood.get(model)?.[0] ?? null) : null;
 }
 
 /**
- * Newest few complete cycles, newest first (the run list). Cycles are checked four at a time
- * rather than one by one, so the list comes back in a couple of round trips to NOAA.
+ * Newest few runs, newest first, with how sure we are (`status`): confirmed by NOAA ("live"),
+ * partly due by the clock because NOAA didn't answer ("estimated"), or the last confirmed list
+ * ("saved"). Runs are checked four at a time, so the list comes back in a couple of round trips.
  */
 export async function recentCycles(model: ModelId, n = 4) {
-  const out: string[] = [];
-  const list = candidates(model, Date.now());
-  for (let k = 0; k < list.length && out.length < n; k += 4) {
-    const batch = list.slice(k, k + 4);
-    const ok = await Promise.all(batch.map((id) => complete(model, id)));
-    batch.forEach((id, j) => ok[j] && out.length < n && out.push(id));
+  const ids = candidates(model, Date.now());
+  const seen = new Map<string, Seen>();
+  let have = 0;
+  for (let k = 0; k < ids.length && have < n; k += 4) {
+    const batch = ids.slice(k, k + 4);
+    const res = await Promise.all(batch.map((id) => complete(model, id)));
+    batch.forEach((id, j) => {
+      seen.set(id, res[j]);
+      if (res[j] !== "no") have++;
+    });
   }
+  const out = resolveCycles({
+    ids,
+    seen,
+    n,
+    lagMin: LAG_MIN[model],
+    now: Date.now(),
+    lastGood: lastGood.get(model),
+  });
+  if (out.status === "live")
+    lastGood.set(
+      model,
+      [
+        ...out.cycles,
+        ...(lastGood.get(model) ?? []).filter((x) => !out.cycles.includes(x)),
+      ].slice(0, 12),
+    );
   return out;
 }
 

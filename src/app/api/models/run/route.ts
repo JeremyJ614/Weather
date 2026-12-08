@@ -19,14 +19,19 @@ export async function GET(req: Request) {
   if (!m) return Response.json({ error: "Unknown model." }, { status: 400 });
   // Admin → Weather Center TV lists more runs to pick from (?n=12); viewers read the newest 4.
   const n = Math.min(12, Math.max(4, Number(q.get("n")) || 4));
-  const [cycles, colors] = await Promise.all([
+  const [{ cycles, status }, colors] = await Promise.all([
     recentCycles(model, n),
     getColors(),
   ]);
+  // Only when NOAA positively has nothing for 36 hours (never because a check timed out: those
+  // are offered by the clock, lib/models/cycles.ts). The viewer keeps a saved copy for this.
   if (!cycles.length)
     return Response.json(
-      { error: "NOAA hasn't published a complete run yet. Try again soon." },
-      { status: 502 },
+      {
+        error: "NOAA hasn't published a complete run yet. Try again soon.",
+        status: "down",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   return Response.json(
     {
@@ -34,6 +39,9 @@ export async function GET(req: Request) {
       res: m.res,
       // HRRR and GFS: the viewer reads NOAA's files and draws the frames itself.
       tpl: m.tpl ?? null,
+      /** live: NOAA confirmed these runs; estimated: NOAA didn't answer, so by the clock; saved: the last confirmed list. */
+      status,
+      asOf: Date.now(),
       cycles,
       hours: m.hours,
       regions: Object.entries(REGIONS).map(([id, r]) => ({
@@ -62,7 +70,13 @@ export async function GET(req: Request) {
     },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+        // A day of stale-while-revalidate: if the function or NOAA has a bad hour, the edge keeps
+        // answering with the last good list (the viewer checks each frame and steps back a run
+        // if one is missing) instead of an error. A guessed list is kept only briefly.
+        "Cache-Control":
+          status === "live"
+            ? "public, s-maxage=120, stale-while-revalidate=86400"
+            : "public, s-maxage=20, stale-while-revalidate=3600",
       },
     },
   );

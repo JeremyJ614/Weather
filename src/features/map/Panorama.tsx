@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { ReadyMap } from "./WeatherMap";
 import { TERRAIN_SOURCE } from "./styles/types";
-import { PRODUCTS, tileUrl } from "@/lib/radar/products";
+import { PRODUCTS, resilientTileUrl } from "@/lib/radar/products";
 
 /**
  * StormSync Panorama (docs/13 §4): the country tilted in 3D on VIP Gold, terrain raised, NASA
@@ -82,7 +82,7 @@ export function Panorama() {
     }
     m.addSource("pano-radar", {
       type: "raster",
-      tiles: [tileUrl(PRODUCTS[0], Math.floor(Date.now() / 300_000))],
+      tiles: [resilientTileUrl(PRODUCTS[0], Math.floor(Date.now() / 300_000))],
       tileSize: 256,
     });
     m.addLayer({

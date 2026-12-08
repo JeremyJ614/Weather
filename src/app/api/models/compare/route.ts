@@ -1,4 +1,4 @@
-import { COMPARE } from "@/lib/radar/products";
+import { COMPARE } from "@/lib/radar/compare";
 import { LIMITS, limited } from "@/lib/ratelimit";
 import { meteoFetch } from "@/lib/meteo/fetch";
 

@@ -10,7 +10,7 @@ import { RadarMap } from "@/features/radar/RadarMap";
 import { Nowcast } from "@/features/models/Nowcast";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { COMPARE } from "@/lib/radar/products";
+import { COMPARE } from "@/lib/radar/compare";
 import s from "./RadarView.module.css";
 
 /** Radar & Model Runs: the Jet Stream Globe, live radar, model map loops and the model comparison. */

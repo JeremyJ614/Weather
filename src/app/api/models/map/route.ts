@@ -14,6 +14,17 @@ import { LIMITS, limited } from "@/lib/ratelimit";
 
 export const maxDuration = 30;
 
+/** Fallback draws (`fb=1`) one function instance will do per hour. */
+const FALLBACK_PER_HOUR = 240;
+const spent: number[] = [];
+function fallbackBudget() {
+  const now = Date.now();
+  while (spent.length && now - spent[0] > 3600_000) spent.shift();
+  if (spent.length >= FALLBACK_PER_HOUR) return false;
+  spent.push(now);
+  return true;
+}
+
 /**
  * GET /api/models/map?model=&cycle=YYYYMMDDHH&fh=&p=&region= → one model field as a
  * transparent Web-Mercator PNG over the region, with the field's value at each map city in
@@ -69,13 +80,23 @@ export async function GET(req: Request) {
     !m.hours.includes(fh)
   )
     return new Response("Bad request", { status: 400 });
-  // HRRR and GFS are drawn in the viewer from NOAA's own files; only REFS is drawn here, so
-  // the server's free usage stays small (owner, 2026-11-02).
-  if (m.tpl)
-    return new Response("Drawn in the browser", {
-      status: 410,
-      headers: { "Cache-Control": "public, s-maxage=86400" },
-    });
+  // HRRR and GFS are drawn in the viewer from NOAA's own files; REFS is drawn here, so the
+  // server's free usage stays small (owner, 2026-11-02). The one exception is a viewer whose
+  // device could not read NOAA's files after two tries (`fb=1`, A1 2026-12-08): the server
+  // draws that frame, reading AWS and then NOAA's own servers, within an hourly budget so a
+  // bad hour can't run up usage. Its answer is cached at the edge like any frame.
+  if (m.tpl) {
+    if (q.get("fb") !== "1")
+      return new Response("Drawn in the browser", {
+        status: 410,
+        headers: { "Cache-Control": "public, s-maxage=86400" },
+      });
+    if (!fallbackBudget())
+      return new Response("Busy, try again shortly", {
+        status: 503,
+        headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+      });
+  }
   try {
     const [f, colors] = await Promise.all([
       fieldFor(model, cycle, fh, p),

@@ -8,7 +8,9 @@ import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { MODEL_CITIES } from "@/lib/models/cities";
 import type { Recipe } from "@/lib/models/core";
 import { fill } from "@/lib/models/tpl";
-import { canDraw, drawFrame } from "./frames";
+import { canDraw, drawFrame, reportFrameFailure } from "./frames";
+import { fetchRun, type RunFrom } from "./runs";
+import { olderRun } from "@/lib/models/cycles";
 import { FieldPicker } from "./FieldPicker";
 import s from "./Models.module.css";
 
@@ -87,6 +89,14 @@ const cityLabels = (v: (number | null)[] | null) => ({
  */
 export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   const [run, setRun] = useState<Run | "error" | null>(null);
+  // How sure the run list is (live, guessed by the clock, or a saved copy), when to ask again,
+  // when to redraw frames that failed, and the run we stepped back from if the newest had none.
+  const [from, setFrom] = useState<RunFrom>("live");
+  const [retry, setRetry] = useState(0);
+  const [again, setAgain] = useState(0);
+  const [stepped, setStepped] = useState<string | null>(null);
+  const picked = useRef(false);
+  const have = useRef(false);
   const [cycle, setCycle] = useState("");
   const [key, setKey] = useState("");
   const [region, setRegion] = useState("conus");
@@ -118,19 +128,42 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/models/run?model=${model}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: Run) => {
+    const ctl = new AbortController();
+    fetchRun<Run>(model, ctl.signal, ({ run: d, from: f }) => {
+      // The live answer is slow: show the saved copy meanwhile (only if nothing is showing).
+      if (!live || have.current) return;
+      have.current = true;
+      setRun(d);
+      setFrom(f);
+      setCycle(d.cycles[0]);
+      setKey(d.params[0].key);
+    })
+      .then(({ run: d, from: f }) => {
         if (!live) return;
+        have.current = true;
         setRun(d);
-        setCycle(d.cycles[0]);
-        setKey(d.params[0].key);
+        setFrom(f);
+        // A refresh keeps what the viewer picked; otherwise the newest run.
+        setCycle((c) =>
+          picked.current && d.cycles.includes(c) ? c : d.cycles[0],
+        );
+        setKey((k) =>
+          d.params.some((x) => x.key === k) ? k : d.params[0].key,
+        );
       })
-      .catch(() => live && setRun("error"));
+      .catch(() => live && setRun((old) => (old ? old : "error")));
     return () => {
       live = false;
+      ctl.abort();
     };
-  }, [model]);
+  }, [model, retry]);
+  // Keep asking: every 20 s with nothing to show, every 45 s on a saved or guessed list, and
+  // every ten minutes on a live one so a new run turns up without a reload.
+  useEffect(() => {
+    const wait = run === "error" ? 20000 : from === "live" ? 600000 : 45000;
+    const t = setTimeout(() => setRetry((n) => n + 1), wait);
+    return () => clearTimeout(t);
+  }, [run, from, retry]);
 
   const r = run && run !== "error" ? run : null;
   const p = r?.params.find((x) => x.key === key) ?? r?.params[0];
@@ -168,31 +201,62 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     let busy = 0;
     const box = reg.f ?? reg.b;
     const width = reg.id === "conus" ? 2400 : 2000;
+    // The server draws a frame too (and always does for REFS). It is the second way for
+    // HRRR and GFS: if reading NOAA's AWS files from this device fails twice, the server
+    // reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
+    // network never leaves the map empty.
+    const fromServer = async (u: string, fb = false) => {
+      let last: unknown;
+      for (let k = 0; k < 2; k++) {
+        try {
+          const res = await fetch(fb ? `${u}&fb=1` : u, {
+            signal: AbortSignal.timeout(30000),
+          });
+          if (!res.ok) throw new Error(String(res.status));
+          const v = res.headers.get("X-City-Values");
+          return {
+            blob: await res.blob(),
+            cities:
+              v === null
+                ? null
+                : v.split(",").map((x) => (x === "" ? null : Number(x))),
+          };
+        } catch (e) {
+          last = e;
+          await new Promise((ok) => setTimeout(ok, 1200));
+        }
+      }
+      // Every way failed: now it is an error worth reporting (once per visit).
+      reportFrameFailure(last);
+      throw last;
+    };
     const fetchFrame = async (u: string) => {
       if (direct) {
         const fh = hours[urls.indexOf(u)];
         // Fields built from many records read GFS's half-degree file (phone-sized downloads).
         const tpl = p.coarse ? r.tpl!.replace("0p25", "0p50") : r.tpl!;
-        const d = await drawFrame({
+        const job = {
           url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), fh),
           recipe: p,
           colors: p.colors,
           box,
           width,
           cities: true,
-        });
-        return { blob: d.png, cities: d.cities };
+        };
+        try {
+          const d = await drawFrame(job, true);
+          return { blob: d.png, cities: d.cities };
+        } catch {
+          try {
+            await new Promise((ok) => setTimeout(ok, 1500));
+            const d = await drawFrame(job, true);
+            return { blob: d.png, cities: d.cities };
+          } catch {
+            return fromServer(u, true);
+          }
+        }
       }
-      const res = await fetch(u);
-      if (!res.ok) throw new Error(String(res.status));
-      const v = res.headers.get("X-City-Values");
-      return {
-        blob: await res.blob(),
-        cities:
-          v === null
-            ? null
-            : v.split(",").map((x) => (x === "" ? null : Number(x))),
-      };
+      return fromServer(u);
     };
     const load = (u: string) => {
       started.add(u);
@@ -238,9 +302,9 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         }
       }, 15000);
     };
-    // `urls` stands for the model, run, field and region.
+    // `urls` stands for the model, run, field and region; `again` is "redraw what failed".
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urls]);
+  }, [urls, again]);
   useEffect(() => {
     at.current = i;
     looping.current = playing;
@@ -248,6 +312,24 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   }, [i, playing]);
 
   const cur = urls[Math.min(i, urls.length - 1)];
+  // The newest run's first hour failed both ways (NOAA lists it but a file isn't really there
+  // yet, or the feed is mid-update): step back to the previous run instead of an empty map,
+  // unless the viewer chose this run themselves.
+  useEffect(() => {
+    if (!r || picked.current || !urls.length || loaded[urls[0]] !== "err")
+      return;
+    const older = olderRun(r.cycles, cycle);
+    if (!older) return;
+    setStepped((x) => x ?? cycle);
+    setCycle(older);
+    setI(0);
+  }, [loaded, urls, r, cycle]);
+  const redraw = () => {
+    setLoaded((m) =>
+      Object.fromEntries(Object.entries(m).filter(([, v]) => v !== "err")),
+    );
+    setAgain((n) => n + 1);
+  };
   useEffect(() => {
     const m = map.current;
     if (!m || !ready || !cur || !reg || loaded[cur] !== "ok") return;
@@ -468,9 +550,15 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
 
   if (run === "error")
     return (
-      <p className={s.muted}>
-        NOAA&apos;s model data isn&apos;t answering right now. Try again soon.
-      </p>
+      <div className={s.notice} role="status">
+        <p>
+          The model feed isn&apos;t answering right now. This page keeps trying
+          every few seconds and will fill in on its own.
+        </p>
+        <button type="button" onClick={() => setRetry((n) => n + 1)}>
+          Try now
+        </button>
+      </div>
     );
   if (!r || !p || !reg)
     return <p className={s.muted}>Finding the newest run…</p>;
@@ -490,7 +578,12 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           <small>Archive</small>
           <select
             value={cycle}
-            onChange={(e) => (setCycle(e.target.value), setI(0))}
+            onChange={(e) => (
+              (picked.current = true),
+              setStepped(null),
+              setCycle(e.target.value),
+              setI(0)
+            )}
           >
             {r.cycles.map((c, k) => (
               <option key={c} value={c}>
@@ -512,6 +605,15 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           <b>{r.res}</b>
         </div>
       </div>
+      {(from !== "live" || stepped) && (
+        <p className={s.notice} role="status">
+          {stepped
+            ? `The ${cycleLabel(stepped)} run isn't fully available yet, so this is the ${cycleLabel(cycle)} run. The newest takes over by itself.`
+            : from === "saved"
+              ? "Showing the run list saved on this device. The data service isn't answering; this page keeps trying."
+              : "NOAA's file index was slow to answer, so these runs are listed by the clock. Each frame is checked as it loads."}
+        </p>
+      )}
       <FieldPicker params={r.params} value={p.key} onPick={setKey} />
       <div className={s.tabs} role="group" aria-label="Region">
         {r.regions.map((x) => (
@@ -540,10 +642,13 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         {loaded[cur] !== "ok" && (
           <span className={s.wait}>
             {loaded[cur] === "err"
-              ? direct
-                ? "This hour couldn't be drawn on this device."
-                : "This hour isn't in the run."
+              ? "This hour couldn't be drawn yet. "
               : "Rendering from NOAA's data…"}
+            {loaded[cur] === "err" && (
+              <button type="button" onClick={redraw}>
+                Try again
+              </button>
+            )}
           </span>
         )}
       </div>

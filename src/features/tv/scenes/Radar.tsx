@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PRODUCTS, tileUrl } from "@/lib/radar/products";
+import { PRODUCTS, resilientTileUrl } from "@/lib/radar/products";
 import { CONUS, useMapScene, useScene } from "../core";
 import t from "../Tv.module.css";
 import s from "./Scenes.module.css";
@@ -35,7 +35,7 @@ export default function Radar() {
     steps.forEach((f, i) => {
       kit.src(`tvr-${i}`, {
         type: "raster",
-        tiles: [tileUrl(p, bust, f)],
+        tiles: [resilientTileUrl(p, bust, f)],
         tileSize: 256,
       });
       kit.layer({

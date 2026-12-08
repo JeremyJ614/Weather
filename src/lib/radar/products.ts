@@ -1,3 +1,5 @@
+import { feedBad, watchFeeds } from "./health";
+
 /** Radar, MRMS and satellite tile products for Radar & Model Runs (ported from VIP). */
 export type Swatch = { color: string; label: string };
 const REFL: Swatch[] = [
@@ -36,8 +38,8 @@ export type Product = {
   id: string;
   label: string;
   group: "Radar" | "MRMS" | "Satellite";
-  /** IEM codes support a 50-minute loop; RealEarth products show the latest image. */
-  source: "iem" | "realearth";
+  /** IEM codes support a 50-minute loop; RealEarth products show the latest image; "wms" is NOAA's own server (the backup, latest image only). */
+  source: "iem" | "realearth" | "wms";
   code: string;
   desc: string;
   legend: Swatch[];
@@ -145,6 +147,55 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+/**
+ * NOAA's own national reflectivity mosaic (NWS GeoServer): the last-resort radar when both IEM
+ * and RealEarth are down. Latest image only; allows browsers (CORS *). Never in the picker.
+ */
+export const NOAA_BREF: Product = {
+  id: "noaa-bref",
+  label: "Base Reflectivity (NOAA)",
+  group: "Radar",
+  source: "wms",
+  code: "conus_bref_qcd",
+  desc: "Where it is raining and how hard, from NOAA's own radar mosaic. Latest image only.",
+  legend: REFL,
+};
+
+const PRODUCT_BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
+
+/**
+ * The product to actually draw for the one the viewer picked, given which feeds are down:
+ * IEM's mosaic falls back to RealEarth's MRMS composite (which loops) and then NOAA's own
+ * image; RealEarth's radar products fall back to IEM's mosaic and then NOAA's. Satellite has no
+ * second source, so it stays and the page says so.
+ */
+export function pickProduct(p: Product): Product {
+  if (p.source === "iem" && feedBad("iem")) {
+    const re = PRODUCT_BY_ID.get("nexrcomp");
+    return re && !feedBad("realearth") ? re : NOAA_BREF;
+  }
+  if (
+    p.source === "realearth" &&
+    p.group !== "Satellite" &&
+    feedBad("realearth")
+  )
+    return !feedBad("iem") ? PRODUCTS[0] : NOAA_BREF;
+  return p;
+}
+
+/**
+ * `tileUrl` for pages that show the IEM mosaic as one layer or their own loop (homepage
+ * Panorama, Weather Center TV): starts the feed watch, and while IEM is down draws NOAA's image.
+ */
+export function resilientTileUrl(p: Product, bust: number, frame = "") {
+  watchFeeds();
+  return tileUrl(
+    p.source === "iem" && feedBad("iem") ? NOAA_BREF : p,
+    bust,
+    frame,
+  );
+}
+
 /** IEM's 50-minute reflectivity loop, oldest first ("" is now). */
 export const LOOP = [
   "-m50m",
@@ -162,6 +213,8 @@ export const LOOP = [
 
 /** Tile URL for one frame: an IEM loop suffix, or a RealEarth time ("YYYYMMDD.HHMMSS"). */
 export function tileUrl(p: Product, bust: number, frame = ""): string {
+  if (p.source === "wms")
+    return `https://opengeo.ncep.noaa.gov/geoserver/conus/${p.code}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${p.code}&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&_=${bust}`;
   if (p.source === "iem")
     return `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${p.code}${frame}/{z}/{x}/{y}.png?_=${bust}`;
   return frame
@@ -184,12 +237,4 @@ export function reAge(t: string, now: number) {
 /** How many frames each RealEarth loop holds. */
 export const RE_FRAMES = 10;
 
-/** Models compared at your location (Open-Meteo ids) with their default line colors. */
-export const COMPARE = [
-  { id: "ncep_hrrr_conus", key: "hrrr", label: "HRRR", color: "#f472b6" },
-  { id: "ncep_nam_conus", key: "nam", label: "NAM", color: "#fbbf24" },
-  { id: "gfs_seamless", key: "gfs", label: "GFS", color: "#f97316" },
-  { id: "ecmwf_ifs025", key: "ecmwf", label: "ECMWF", color: "#4cc9f0" },
-  { id: "icon_seamless", key: "icon", label: "ICON", color: "#a78bfa" },
-  { id: "gem_seamless", key: "gem", label: "GEM", color: "#6ee7a8" },
-];
+export { COMPARE } from "./compare";

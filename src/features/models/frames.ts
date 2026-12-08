@@ -50,12 +50,24 @@ function workers() {
 
 type Drawn = { png: Blob; cities: (number | null)[] | null };
 let reported = false;
+/** Reports a frame that failed every way, once per visit, to admin → Errors. */
+export function reportFrameFailure(e: unknown) {
+  if (reported) return;
+  reported = true;
+  setTimeout(() => {
+    throw new Error(`Model frame failed: ${String(e).slice(0, 200)}`);
+  });
+}
 
 /**
  * Draws a frame in a worker, or on the page itself where the worker can't (an older phone or
  * app webview). A frame that fails both ways is reported to admin → Errors once per visit.
  */
-export async function drawFrame(job: Omit<FrameJob, "id">): Promise<Drawn> {
+export async function drawFrame(
+  job: Omit<FrameJob, "id">,
+  /** The caller has another way to get the frame, so a failure here is not yet an error. */
+  quiet = false,
+): Promise<Drawn> {
   try {
     return await inWorker(job);
   } catch {
@@ -63,12 +75,7 @@ export async function drawFrame(job: Omit<FrameJob, "id">): Promise<Drawn> {
       const { drawJob } = await import("./draw");
       return await drawJob(job);
     } catch (e) {
-      if (!reported) {
-        reported = true;
-        setTimeout(() => {
-          throw new Error(`Model frame failed: ${String(e).slice(0, 200)}`);
-        });
-      }
+      if (!quiet) reportFrameFailure(e);
       throw e;
     }
   }

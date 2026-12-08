@@ -43,6 +43,7 @@ jobs:
       actions: write
       contents: write
       id-token: write
+      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -67,6 +68,25 @@ jobs:
         run: python3 scripts/share/hq.py check || echo "n=0" >> "$GITHUB_OUTPUT"
       - if: steps.hq.outputs.n != '0' && steps.hq.outputs.n != ''
         run: gh api -X POST "repos/${{ github.repository }}/dispatches" -f event_type=hq-share
+      # Radar and model feed watch: the site checks the feeds and tells the owner (email and push)
+      # when one stays down. This step also watches the site itself: if it can't answer at all, a
+      # GitHub issue opens (GitHub emails the owner), and closes when the site is back.
+      - name: Feed watch
+        env:
+          ISSUES: ${{ github.repository }}
+        run: |
+          tok=$(curl -s -m 20 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=weather.sswx.space" | python3 -c "import json,sys;print(json.load(sys.stdin)['value'])" || true)
+          code=$(curl -s -m 100 -o feed.json -w "%{http_code}" -H "Authorization: Bearer $tok" https://weather.sswx.space/api/cron/feed-watch || echo 000)
+          echo "feed-watch: $code $(head -c 400 feed.json 2>/dev/null)"
+          open=$(gh api "repos/$ISSUES/issues?state=open&labels=site-down&per_page=1" --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ "$code" = "200" ]; then
+            if [ -n "$open" ]; then
+              gh api -X POST "repos/$ISSUES/issues/$open/comments" -f body="The site answers again." >/dev/null || true
+              gh api -X PATCH "repos/$ISSUES/issues/$open" -f state=closed >/dev/null || true
+            fi
+          elif [ -z "$open" ]; then
+            gh api -X POST "repos/$ISSUES/issues" -f title="Weather site or feed check not answering ($code)" -f body="The scheduled feed check got HTTP $code from https://weather.sswx.space/api/cron/feed-watch. If the whole site is down, check Vercel (deployments, usage, domains). This closes by itself when the site answers." -f 'labels[]=site-down' >/dev/null || true
+          fi
       - name: Jet Stream winds
         run: |
           built=$(curl -s https://raw.githubusercontent.com/${{ github.repository }}/data/latest.json | python3 -c "import json,sys;print(json.load(sys.stdin).get('globe',{}).get('built',''))" || true)

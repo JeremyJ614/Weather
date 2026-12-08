@@ -4,7 +4,12 @@ import { useMemo, useState, useTransition } from "react";
 import { SCENE_BY_ID } from "@/features/tv/scenes";
 import { FITS, type FitId } from "@/lib/tv/settings";
 import { STATE_CODES } from "@/lib/map/stateBounds";
-import { DEFAULT_LOOK, LOOKS, SHARE_GROUPS, shareUrl } from "@/lib/tv/share-pages";
+import {
+  DEFAULT_LOOK,
+  LOOKS,
+  SHARE_GROUPS,
+  shareUrl,
+} from "@/lib/tv/share-pages";
 import { saveLook } from "./actions";
 import s from "./Share.module.css";
 

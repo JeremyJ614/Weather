@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import dynamic from "next/dynamic";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { Pause, Play, RefreshCw } from "lucide-react";
@@ -10,10 +16,19 @@ import {
   LOOP,
   PRODUCTS,
   RE_FRAMES,
+  pickProduct,
   reAge,
   tileUrl,
   type Product,
 } from "@/lib/radar/products";
+import {
+  feedBad,
+  feedKey,
+  setFeed,
+  subscribeFeeds,
+  tileVerdict,
+  watchFeeds,
+} from "@/lib/radar/health";
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
@@ -31,9 +46,11 @@ const ageOf = (p: Product, f: string) =>
     ? f
       ? Number(f.slice(2, 4))
       : 0
-    : f
-      ? reAge(f, now())
-      : 0;
+    : p.source === "wms"
+      ? 0
+      : f
+        ? reAge(f, now())
+        : 0;
 
 /**
  * Live radar, MRMS and satellite on the interactive map, every product looping: IEM
@@ -45,7 +62,18 @@ export function RadarMap() {
   const { active } = usePlaces();
   const map = useRef<MaplibreMap | null>(null);
   const [ready, setReady] = useState(false);
-  const [prod, setProd] = useState<Product>(PRODUCTS[0]);
+  // `chosen` is what the viewer picked; `prod` is what is drawn: the same, unless that feed is
+  // down, when a working source stands in and a note says so (lib/radar/health.ts).
+  const [chosen, setProd] = useState<Product>(PRODUCTS[0]);
+  const feeds = useSyncExternalStore(subscribeFeeds, feedKey, () => "");
+  const prod = useMemo(
+    () => pickProduct(chosen),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `feeds` is the feeds' state
+    [chosen, feeds],
+  );
+  const stoodIn = prod.id !== chosen.id;
+  const satDown = chosen.group === "Satellite" && feedBad("realearth");
+  useEffect(() => watchFeeds(), []);
   const [bust, setBust] = useState(() => Math.floor(Date.now() / 240000));
   const [frame, setFrame] = useState(LOOP.length - 1);
   const [playing, setPlaying] = useState(true);
@@ -113,6 +141,39 @@ export function RadarMap() {
     });
     queueMicrotask(() => setFrame(frames.length - 1));
   }, [prod, bust, ready, frameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- frameKey is the frames
+
+  // Watch the tiles actually arriving: a feed whose tiles keep failing is marked down, so the
+  // next render draws a working source; a feed delivering tiles is marked up again.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    const feed = prod.source === "realearth" ? "realearth" : "iem";
+    if (prod.source === "wms") return;
+    let ok = 0;
+    let err = 0;
+    const t0 = Date.now();
+    const mine = (id: unknown) => String(id ?? "").startsWith("radar-");
+    const onErr = (e: unknown) => {
+      if (mine((e as { sourceId?: string }).sourceId)) err++;
+    };
+    const onData = (e: unknown) => {
+      const d = e as { sourceId?: string; tile?: unknown };
+      if (mine(d.sourceId) && d.tile) ok++;
+    };
+    m.on("error", onErr);
+    m.on("sourcedata", onData);
+    const t = setInterval(() => {
+      const v = tileVerdict(ok, err, Date.now() - t0);
+      if (v === "wait") return;
+      setFeed(feed, v);
+      clearInterval(t);
+    }, 2000);
+    return () => {
+      clearInterval(t);
+      m.off("error", onErr);
+      m.off("sourcedata", onData);
+    };
+  }, [prod, bust, ready, frameKey]);
 
   // Play the loop: one frame visible at a time, the newest held a little longer.
   useEffect(() => {
@@ -182,7 +243,7 @@ export function RadarMap() {
             <button
               key={p.id}
               type="button"
-              aria-pressed={p.id === prod.id}
+              aria-pressed={p.id === chosen.id}
               onClick={() => {
                 setProd(p);
                 setPlaying(true);
@@ -202,6 +263,13 @@ export function RadarMap() {
           onReady={onReady}
           actions={false}
         />
+        {(stoodIn || satDown) && (
+          <span className={s.feedNote} role="status">
+            {satDown
+              ? "Satellite feed (SSEC RealEarth) isn't answering. Trying again every minute."
+              : `Backup feed: ${prod.label}. ${chosen.source === "iem" ? "Iowa Environmental Mesonet" : "SSEC RealEarth"} isn't answering; this switches back by itself.`}
+          </span>
+        )}
         {loops && frames[frame] !== undefined && (
           <span className={s.stamp}>
             {ageOf(prod, frames[frame])

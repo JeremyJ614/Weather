@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { UsageCard } from "./UsageCard";
+import { FeedCard } from "./FeedCard";
 import {
   Bars,
   Banner,
@@ -120,6 +121,7 @@ export default async function HealthPage() {
           .filter(Boolean)
           .join(" · ")}
       />
+      <FeedCard />
       <UsageCard maps={maps} />
       <Tiles>
         <Tile
