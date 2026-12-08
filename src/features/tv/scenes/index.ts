@@ -1,5 +1,6 @@
 import type { SceneDef } from "../core";
 import { AREA_CHOICES } from "@/lib/map/areas";
+import { SEA_CHOICES } from "@/lib/map/seas";
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -430,6 +431,58 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: { area: "OH", model: "hrrr", span: "18", mode: "radar" },
     opts: AREA_OPTS,
     load: () => import("./RainBuild"),
+  },
+  {
+    id: "vid-waves",
+    group: "Social videos",
+    name: "Wave Forecast (video)",
+    kick: "Wave forecast",
+    title: "Wave Forecast",
+    sub: "The WaveWatch III model's wave height over a stretch of ocean, with the way the waves travel",
+    secs: 16,
+    clip: 16,
+    map: "full",
+    off: true,
+    opt: { sea: "westcoast", span: "48", unit: "ft" },
+    opts: [
+      {
+        key: "sea",
+        label: "Ocean area",
+        type: "select",
+        choices: SEA_CHOICES,
+        def: "westcoast",
+      },
+      {
+        key: "box",
+        label: "Or type a box: west,south,east,north (e.g. -150,30,-120,55)",
+        type: "text",
+        def: "",
+      },
+      {
+        key: "span",
+        label: "Hours to show",
+        type: "select",
+        choices: [
+          ["24", "24 hours"],
+          ["48", "48 hours"],
+          ["72", "3 days"],
+          ["96", "4 days"],
+          ["120", "5 days"],
+        ],
+        def: "48",
+      },
+      {
+        key: "unit",
+        label: "Wave height in",
+        type: "select",
+        choices: [
+          ["ft", "Feet"],
+          ["m", "Meters"],
+        ],
+        def: "ft",
+      },
+    ],
+    load: () => import("./Waves"),
   },
   ...(
     [

@@ -1,4 +1,5 @@
 import { pick, type Colors } from "@/lib/colors/pick";
+import { M_TO_FT, WAVE_RAMP } from "@/lib/map/seas";
 
 /**
  * Every color the Weather Center TV paints itself (Fix list #44, 3rd round): the frame, the
@@ -180,6 +181,16 @@ export const TV_GROUPS: {
         "#ff4fd8",
       ],
     ],
+  },
+  {
+    id: "tv-waves",
+    label: "TV · Wave height",
+    note: "The wave forecast video: significant wave height, low to high.",
+    entries: WAVE_RAMP.map(([m, c], i): E => [
+      `tv:wave:${i}`,
+      `Waves ${Math.round(m * M_TO_FT)} ft and up`,
+      c,
+    ]),
   },
   {
     id: "tv-motion",
