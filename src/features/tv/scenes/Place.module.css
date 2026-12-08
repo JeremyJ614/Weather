@@ -478,3 +478,55 @@
   width: min(100%, calc(var(--u) * 520));
   color: var(--tv-text);
 }
+
+/* Plain-language text blocks (forecast discussion) */
+.prose {
+  display: grid;
+  gap: calc(var(--u) * 10);
+  font: 500 calc(var(--u) * 23) / 1.42 var(--ff-dmsans, sans-serif);
+  color: color-mix(in srgb, var(--tv-text) 90%, transparent);
+}
+.prose p {
+  margin: 0;
+}
+.prose ul {
+  display: grid;
+  gap: calc(var(--u) * 8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prose li {
+  position: relative;
+  padding-left: calc(var(--u) * 24);
+}
+.prose li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 calc(var(--u) * 10) var(--gold);
+}
+.prose strong {
+  color: var(--tv-text);
+  font-weight: 800;
+}
+.lead .prose {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.36;
+}
+.grid2 {
+  position: relative;
+  display: grid;
+  gap: calc(var(--u) * 18);
+}
+@container tv (aspect-ratio >= 1.3) {
+  .grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}

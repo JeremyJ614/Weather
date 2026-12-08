@@ -96,6 +96,18 @@ export const LOOKS: Record<
       hint: "Moon phases, seasons and the next meteor showers",
     },
   ],
+  "place-afd": [
+    {
+      id: "cards",
+      label: "A · Cards",
+      hint: "A card for each part: the big picture, today, the days ahead, what to watch",
+    },
+    {
+      id: "reader",
+      label: "B · Reader",
+      hint: "The big picture large, the rest in cards beneath",
+    },
+  ],
   mds: [
     {
       id: "map",

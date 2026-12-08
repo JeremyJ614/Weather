@@ -6,7 +6,7 @@ import { colorOf, isMarine, rankOf } from "@/lib/warnings/style";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 /**
- * GET /api/maps/geo?k=spc1|spc2|spc3|warnings → a GeoJSON overlay for any WeatherMap (Satellite
+ * GET /api/maps/geo?k=spc1|spc2|spc3|warnings|alerts → a GeoJSON overlay for any WeatherMap (Satellite
  * Studio, Panorama, TV): SPC categorical outlooks and active land warnings, each feature carrying
  * its admin color as `fill` (most dangerous last, so it draws on top).
  */
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   if (slow) return slow;
   const k = new URL(req.url).searchParams.get("k") ?? "";
   const day = /^spc([123])$/.exec(k)?.[1];
-  if (!day && k !== "warnings")
+  if (!day && k !== "warnings" && k !== "alerts")
     return Response.json({ error: "Unknown overlay" }, { status: 400 });
   try {
     const colors = await getColors();
@@ -66,7 +66,9 @@ export async function GET(req: Request) {
         WWA,
         120,
         false,
-        "prod_type LIKE '%Warning%'",
+        k === "alerts"
+          ? "prod_type LIKE '%Warning%' OR prod_type LIKE '%Watch%' OR prod_type LIKE '%Advisory%' OR prod_type LIKE '%Statement%'"
+          : "prod_type LIKE '%Warning%'",
       );
       features = feats
         .map((f) => ({ f, ev: String(f.properties.prod_type ?? "") }))

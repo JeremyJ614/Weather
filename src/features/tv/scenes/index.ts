@@ -240,6 +240,14 @@ const PLACE_SCENES: SceneDef[] = (
       "mosquito",
     ],
     [
+      "place-afd",
+      "Simplified Forecast Discussion",
+      "Forecast Discussion",
+      "What the Forecasters Are Thinking",
+      "The National Weather Service discussion, in plain words",
+      "afd",
+    ],
+    [
       "place-astro",
       "Astronomy",
       "Astronomy",
@@ -260,7 +268,7 @@ const PLACE_SCENES: SceneDef[] = (
   off: true,
   place: true,
   opt: { mode },
-  load: () => import("./Place"),
+  load: () => (mode === "afd" ? import("./Discussion") : import("./Place")),
 }));
 
 const ENGINE_LIST: [string, string][] = [
@@ -305,6 +313,19 @@ export const SCENES: SceneDef[] = [
     sub: "Every land warning in effect right now",
     secs: 14,
     map: "full",
+    load: () => import("./Warnings"),
+  },
+  {
+    id: "alerts-all",
+    group: "Warnings",
+    name: "Watches, Warnings & Advisories",
+    kick: "National Weather Service",
+    title: "Active Alerts",
+    sub: "Every watch, warning and advisory in effect, colored as weather.gov colors them",
+    secs: 14,
+    map: "full",
+    off: true,
+    opt: { all: 1 },
     load: () => import("./Warnings"),
   },
   {

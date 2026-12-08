@@ -20,7 +20,12 @@ type W = {
 export default function Warnings() {
   const ctx = useScene();
   const colors = useColors();
-  const { data: geo } = useFeed<object>("/api/maps/geo?k=warnings", 120_000);
+  // `all`: watches, warnings and advisories (Jay's Social Corner), else land warnings.
+  const all = ctx.opt.all === 1 || ctx.opt.all === "1";
+  const { data: geo } = useFeed<object>(
+    `/api/maps/geo?k=${all ? "alerts" : "warnings"}`,
+    120_000,
+  );
   const { data: list } = useFeed<{ items: W[] }>("/api/warnings", 120_000);
   const groups = useMemo(() => {
     const m = new Map<
@@ -34,7 +39,13 @@ export default function Warnings() {
       }
     >();
     for (const w of list?.items ?? []) {
-      if (isMarine(w.event) || !/Warning|Emergency/.test(w.event)) continue;
+      if (
+        isMarine(w.event) ||
+        !(all ? /Warning|Emergency|Watch|Advisory/ : /Warning|Emergency/).test(
+          w.event,
+        )
+      )
+        continue;
       const g = m.get(w.event) ?? {
         event: w.event,
         color: w.color ?? tvc(colors, "tv:alert"),
@@ -48,13 +59,15 @@ export default function Warnings() {
       m.set(w.event, g);
     }
     return [...m.values()].sort((a, b) => a.rank - b.rank || b.n - a.n);
-  }, [list, colors]);
+  }, [list, colors, all]);
   const total = groups.reduce((a, g) => a + g.n, 0);
 
   useEffect(() => {
     if (list)
       ctx.title({
-        title: total ? `${total} Active Warnings` : "No Active Warnings",
+        title: total
+          ? `${total} Active ${all ? "Alerts" : "Warnings"}`
+          : `No Active ${all ? "Alerts" : "Warnings"}`,
       });
     // ctx.title is stable for this scene
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,16 +115,18 @@ export default function Warnings() {
       );
       ctx.done();
     },
-    [geo],
+    [geo, all],
   );
 
   const shown = groups.slice(0, ctx.portrait ? 5 : 7);
   return (
     <div className={`${t.card} ${s.legend}`}>
-      <div className={t.cardHead}>Warning legend</div>
+      <div className={t.cardHead}>
+        {all ? "Alert legend" : "Warning legend"}
+      </div>
       {!list ? null : groups.length === 0 ? (
         <p style={{ fontSize: "calc(var(--u) * 22)" }}>
-          All clear: no land warnings in effect.
+          All clear: no land {all ? "alerts" : "warnings"} in effect.
         </p>
       ) : (
         <div className={s.list}>
