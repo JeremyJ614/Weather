@@ -1,4 +1,4 @@
-import type { FrameJob, FrameOut } from "./frame.worker";
+import type { FrameJob, FrameOut, SeriesJob } from "./frame.worker";
 
 /**
  * A couple of workers that draw model frames on the device (frame.worker.ts). A field and its
@@ -6,9 +6,10 @@ import type { FrameJob, FrameOut } from "./frame.worker";
  */
 let pool: Worker[] | null = null;
 let seq = 0;
+type Answer = Exclude<FrameOut, { error: string }>;
 const waiting = new Map<
   number,
-  { ok: (o: Extract<FrameOut, { png: Blob }>) => void; no: (e: Error) => void }
+  { ok: (o: Answer) => void; no: (e: Error) => void }
 >();
 
 /** Can this browser draw frames itself? */
@@ -73,7 +74,7 @@ export async function drawFrame(
   quiet = false,
 ): Promise<Drawn> {
   try {
-    return await inWorker(job);
+    return await inWorker<Drawn>(job, job.url + job.recipe.key, WORKER_MS);
   } catch {
     try {
       const { drawJob } = await import("./draw");
@@ -102,15 +103,19 @@ function reportWorker(why: string) {
   });
 }
 
-function inWorker(job: Omit<FrameJob, "id">) {
+function inWorker<T>(
+  job: Omit<FrameJob, "id"> | Omit<SeriesJob, "id">,
+  /** What picks the worker: a field and its redraws share one. */
+  key: string,
+  limit: number,
+) {
   // A worker that never answered a single job on this device is not used again this visit.
   if (workerBroken) return Promise.reject(new Error("worker unavailable"));
   const id = ++seq;
   const ws = workers();
   let h = 0;
-  for (const ch of job.url + job.recipe.key)
-    h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return new Promise<Extract<FrameOut, { png: Blob }>>((ok, no) => {
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return new Promise<T>((ok, no) => {
     const timer = setTimeout(() => {
       waiting.delete(id);
       if (!workerAnswered) {
@@ -124,20 +129,35 @@ function inWorker(job: Omit<FrameJob, "id">) {
         }
       }
       no(new Error("worker timed out"));
-    }, WORKER_MS);
+    }, limit);
     waiting.set(id, {
       ok: (o) => {
         clearTimeout(timer);
         workerAnswered = true;
-        ok(o);
+        ok(o as T);
       },
       no: (e) => {
         clearTimeout(timer);
         no(e);
       },
     });
-    ws[Math.abs(h) % ws.length].postMessage({ ...job, id } satisfies FrameJob);
+    ws[Math.abs(h) % ws.length].postMessage({ ...job, id });
   });
+}
+
+/**
+ * Fields added up, a picture after each step (see `drawSeries`), in a worker or on the page. The
+ * pictures that came out before a step NOAA doesn't have are kept.
+ */
+export async function drawTotals(job: Omit<SeriesJob, "id">) {
+  type Out = { png: Blob; values: (number | null)[] | null }[];
+  const ms = 30000 + job.steps.length * 6000;
+  try {
+    return (await inWorker<{ steps: Out }>(job, job.steps[0].url, ms)).steps;
+  } catch {
+    const { drawSeries } = await import("./draw");
+    return await within(drawSeries(job), ms, "adding up the forecast");
+  }
 }
 
 /** Rejects if `p` hasn't settled in `ms`. */

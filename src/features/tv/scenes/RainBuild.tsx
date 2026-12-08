@@ -32,7 +32,9 @@ import sc from "./Scenes.module.css";
  * Video 1, the rain build-up (Jay's Social Corner; picks U1, U2, U3): a model's running rain
  * total laid over a state, several states or a region, the area lit and the ground around it
  * dimmed, a timeline chip counting the weekday and hour, each big city's own total climbing, and a
- * last "storm total" picture held at the end. HRRR and GFS fields are read from NOAA on this
+ * last "storm total" picture held at the end. `mode: "snow"` is the snowfall build-up (pick N1):
+ * HRRR's own running snowfall, or for GFS (which has none) the six-hour rain times its snow share
+ * at 10:1, added up window by window. HRRR and GFS fields are read from NOAA on this
  * device and drawn by the same code as the model pages; between two forecast frames the picture
  * fades, so the total grows smoothly. Numbers are the model's, labeled as such.
  */
@@ -87,8 +89,10 @@ export default function RainBuild() {
     .filter(Boolean)
     .join(",");
   const model = ctx.opt.model === "hrrr" ? "hrrr" : "gfs";
+  // `mode: "snow"` is the snowfall build-up (pick N1): the model's running snowfall, not rain.
+  const snow = ctx.opt.mode === "snow";
   const span = Math.min(
-    model === "hrrr" ? 18 : 240,
+    model === "hrrr" ? 18 : snow ? 120 : 240,
     Math.max(6, Number(ctx.opt.span) || 72),
   );
   const { data: area, failed: noArea } = useArea(raw);
@@ -98,7 +102,11 @@ export default function RainBuild() {
   );
   // `mode: "radar"` is Video 2 (the future radar): the model's reflectivity, hour by hour, no running total.
   const radar = ctx.opt.mode === "radar";
-  const p = run?.params.find((x) => x.key === (radar ? "refc" : "apcp"));
+  const p = run?.params.find(
+    (x) =>
+      x.key ===
+      (radar ? "refc" : snow ? (model === "hrrr" ? "asnow" : "snow6") : "apcp"),
+  );
   const cycle = run?.cycles[0] ?? "";
   const mask = useMask(area, ctx, colors);
   const [seq, setSeq] = useState<Seq | null>(null);
@@ -121,6 +129,40 @@ export default function RainBuild() {
       if (hours.length < 3) return setFailed(true);
       const tpl = p.coarse ? run.tpl.replace("0p25", "0p50") : run.tpl;
       const points = area.cities.map((c): [number, number] => [c.lat, c.lon]);
+      if (snow && model === "gfs") {
+        // GFS has no running snowfall: each six-hour window's rain times its snow share, added up.
+        const steps = run.hours.filter((h) => h >= 6 && h <= span);
+        if (steps.length < 2) return setFailed(true);
+        setNote("Adding up the snowfall forecast");
+        const { drawTotals } = await import("@/features/models/frames");
+        const outs = await drawTotals({
+          steps: steps.map((h) => ({
+            url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), h),
+            recipe: {
+              ...p,
+              also: `${h - 6}-${h} hour acc`,
+              extra: [`:CSNOW:surface:${h - 6}-${h} hour ave`],
+            },
+          })),
+          colors: p.colors,
+          box,
+          width: ctx.tier === "low" ? 1100 : 1700,
+          points,
+        });
+        if (!live) return;
+        if (outs.length < 2) return setFailed(true);
+        const maps = await Promise.all(
+          outs.map((o) => createImageBitmap(o.png)),
+        );
+        if (!live) return;
+        setSeq({
+          bmps: [await blank(maps[0]), ...maps],
+          hours: [0, ...steps.slice(0, outs.length)],
+          vals: [area.cities.map(() => 0), ...outs.map((o) => o.values ?? [])],
+          box,
+        });
+        return;
+      }
       const got: ({ png: Blob; values: (number | null)[] } | null)[] =
         hours.map(() => null);
       let next = 0;
@@ -263,15 +305,15 @@ export default function RainBuild() {
   useEffect(() => {
     if (area)
       ctx.title({
-        kick: radar ? "Future radar" : "Rain forecast",
-        title: `${areaName(area.codes).replace(/^the /, "The ")}|${radar ? "Future Radar" : "Rain Build-Up"}`,
+        kick: radar ? "Future radar" : snow ? "Snow forecast" : "Rain forecast",
+        title: `${areaName(area.codes).replace(/^the /, "The ")}|${radar ? "Future Radar" : snow ? "Snowfall Build-Up" : "Rain Build-Up"}`,
         sub: radar
           ? `HRRR model simulated radar, the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`
-          : `${model === "hrrr" ? "HRRR" : "GFS"} model, running total for the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`,
+          : `${model === "hrrr" ? "HRRR" : "GFS"} model, running ${snow ? "snowfall" : "total"} for the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`,
       });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [area, model, seq, radar]);
+  }, [area, model, seq, radar, snow]);
   useEffect(() => {
     if (noArea || noRun || failed) ctx.done();
     // ctx.done is stable for this screen
@@ -291,6 +333,7 @@ export default function RainBuild() {
     };
   }, [p]);
 
+  const show = snow ? snowIn : inches;
   const draw = (h: HudCtx) => {
     if (!seq || !area || !p) return;
     const { g, w, u } = h;
@@ -347,7 +390,8 @@ export default function RainBuild() {
           ? null
           : (a ?? 0) + ((b ?? a ?? 0) - (a ?? 0)) * k;
       const s = m.project([c.lon, c.lat]);
-      const col = v != null && v >= 0.01 ? ramp(v) : alpha(h.ink, 0.6);
+      const col =
+        v != null && v >= (snow ? 0.05 : 0.01) ? ramp(v) : alpha(h.ink, 0.6);
       g.save();
       g.beginPath();
       g.arc(s.x, s.y, 6 * u, 0, Math.PI * 2);
@@ -383,7 +427,7 @@ export default function RainBuild() {
       if (v != null) {
         g.font = `800 ${40 * u}px ${h.font.display}`;
         g.fillStyle = col;
-        g.fillText(inches(v), x0 + 12 * u, y1 - 14 * u);
+        g.fillText(show(v), x0 + 12 * u, y1 - 14 * u);
       }
       if ((v ?? -1) > top.v) {
         top.v = v ?? -1;
@@ -395,10 +439,13 @@ export default function RainBuild() {
       1,
       Math.max(0, (h.sec % RAIN_CLIP) - (INTRO + BUILD)) / 0.8,
     );
-    if (f >= seq.bmps.length - 1.001 && fin > 0 && top.v >= 0.01) {
+    const wet = top.v >= (snow ? 0.1 : 0.01);
+    if (f >= seq.bmps.length - 1.001 && fin > 0 && (wet || snow)) {
       g.save();
       g.globalAlpha = fin;
-      const text = `STORM TOTAL  ${inches(top.v)} ${top.n.toUpperCase()}`;
+      const text = wet
+        ? `STORM TOTAL  ${show(top.v)} ${top.n.toUpperCase()}`
+        : "NO MEASURABLE SNOW IN THIS FORECAST";
       g.font = `800 ${34 * u}px ${h.font.display}`;
       const bw = g.measureText(text).width + 44 * u;
       const bx = h.portrait ? (w - bw) / 2 : w - 40 * u - bw;
@@ -441,16 +488,21 @@ export default function RainBuild() {
         title={
           radar
             ? "Simulated radar, dBZ (model forecast)"
-            : "Rain total, inches (model forecast)"
+            : snow
+              ? "Snowfall total, inches (model forecast)"
+              : "Rain total, inches (model forecast)"
         }
         items={items}
-        foot={`${model === "hrrr" ? "HRRR" : "GFS"} ${run0} run · through hour ${hrs}${radar ? " · a forecast, not live radar" : " · city numbers are the model's"}`}
+        foot={`${model === "hrrr" ? "HRRR" : "GFS"} ${run0} run · through hour ${hrs}${radar ? " · a forecast, not live radar" : snow && model === "gfs" ? " · 10:1 snow-to-liquid, city numbers are the model's" : " · city numbers are the model's"}`}
       />
     </>
   );
 }
 
 type Rect = [number, number, number, number];
+
+/** 0.4" under ten inches, whole inches past that. */
+const snowIn = (v: number) => `${v >= 10 ? Math.round(v) : v.toFixed(1)}"`;
 
 /** 0.04" under an inch, 1.3" up to ten, whole inches past that. */
 const inches = (v: number) =>
