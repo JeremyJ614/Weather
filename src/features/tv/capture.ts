@@ -203,6 +203,13 @@ export function installCapture(o: {
     own.toDataURL = () => mapUrl;
     const undoSvg = inlineSvg(el);
     const undoBg = over ? seeThrough(el) : () => {};
+    // Canvases the page draws itself and keeps moving (`data-live`) are laid on every frame by
+    // `begin`, so the overlay leaves them out.
+    const live = over
+      ? [...el.querySelectorAll<HTMLCanvasElement>("canvas[data-live]")]
+      : [];
+    for (const c of live)
+      (c as unknown as { toDataURL: () => string }).toDataURL = () => CLEAR;
     try {
       return await toCanvas(el, {
         pixelRatio: scale,
@@ -218,6 +225,8 @@ export function installCapture(o: {
           ),
       });
     } finally {
+      for (const c of live)
+        delete (c as unknown as { toDataURL?: unknown }).toDataURL;
       undoBg();
       undoSvg();
       delete (cv as unknown as { toDataURL?: unknown }).toDataURL;
@@ -342,6 +351,20 @@ export function installCapture(o: {
             if (!drew) flats++;
           }
           g.drawImage(over, 0, 0, w, h);
+          const b = el.getBoundingClientRect();
+          for (const c of el.querySelectorAll<HTMLCanvasElement>(
+            "canvas[data-live]",
+          )) {
+            const r = c.getBoundingClientRect();
+            if (r.width > 1 && c.width > 1)
+              g.drawImage(
+                c,
+                (r.left - b.left) * scale,
+                (r.top - b.top) * scale,
+                r.width * scale,
+                r.height * scale,
+              );
+          }
           if (withBrand) brand(out, scale);
           return out;
         },

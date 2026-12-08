@@ -1,0 +1,22 @@
+/* Jay's Social Corner: the fall color screens. */
+.hud {
+  display: block;
+  width: 100%;
+  margin-top: calc(var(--u) * 10);
+}
+.ramp {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--u) * 6) calc(var(--u) * 12);
+  margin-top: calc(var(--u) * 12);
+  font: 700 calc(var(--u) * 13) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 62%, transparent);
+}
+.ramp i {
+  grid-column: 1 / -1;
+  height: calc(var(--u) * 8);
+  border-radius: 999px;
+  box-shadow: 0 0 calc(var(--u) * 14) -4px var(--c, var(--gold));
+}

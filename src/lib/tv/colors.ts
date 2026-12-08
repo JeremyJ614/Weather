@@ -134,7 +134,7 @@ export const TV_GROUPS: {
   {
     id: "tv-social",
     label: "TV · Jay's Social Corner screens",
-    note: "The tropical, daily brief, air, mosquito and astronomy screens.",
+    note: "The tropical, daily brief, air, mosquito, astronomy and fall color screens.",
     entries: [
       ["tv:trop:ai", "Tropical: Google DeepMind track", "#5ee6ff"],
       ["tv:trop:nhc", "Tropical: NHC official forecast track", "#f5c86b"],
@@ -156,6 +156,9 @@ export const TV_GROUPS: {
       ["tv:brief:hot", "Daily brief: high", "#ff7a3d"],
       ["tv:brief:cold", "Daily brief: low", "#7cc4ff"],
       ["tv:brief:wind", "Daily brief: wind", "#59e0c2"],
+      ["tv:fall:fresh", "Fall color: just turned", "#b6d94c"],
+      ["tv:fall:mid", "Fall color: a few weeks in", "#f0a030"],
+      ["tv:fall:late", "Fall color: six weeks or more", "#c4301c"],
       ["tv:astro:moon", "Astronomy: moon glow", "#cdd6ff"],
       ["tv:astro:sun", "Astronomy: sun", "#f5c86b"],
       ["tv:astro:dark", "Astronomy: dark sky window", "#5b4bd6"],

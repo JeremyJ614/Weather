@@ -48,6 +48,30 @@ export const LOOKS: Record<
       hint: "Map with the strongest storm up close and the whole season's scale",
     },
   ],
+  "fall-map": [
+    {
+      id: "map",
+      label: "A · Map",
+      hint: "The map with a playback card: date, reports so far and the color front",
+    },
+    {
+      id: "board",
+      label: "B · Board",
+      hint: "The map with a card that adds the weekly bars as the season fills in",
+    },
+  ],
+  "fall-stats": [
+    {
+      id: "tiles",
+      label: "A · Tiles",
+      hint: "The season in six tiles, the weekly bars and where color showed first",
+    },
+    {
+      id: "regions",
+      label: "B · Regions",
+      hint: "The color front by band, earliest states, species, mountains and lowlands",
+    },
+  ],
   "place-brief": [
     {
       id: "cards",

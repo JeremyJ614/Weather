@@ -271,6 +271,47 @@ const PLACE_SCENES: SceneDef[] = (
   load: () => (mode === "afd" ? import("./Discussion") : import("./Place")),
 }));
 
+const FALL_SCENES: SceneDef[] = [
+  {
+    id: "fall-map",
+    group: "Fall color",
+    name: "Fall Map + Playback",
+    kick: "Fall color",
+    title: "The Color Is Moving South",
+    sub: "Where observers first saw leaves turn, replayed from August",
+    secs: 20,
+    map: "full",
+    off: true,
+    opt: { mode: "map" },
+    opts: [
+      {
+        key: "play",
+        label: "Date shown",
+        type: "select",
+        choices: [
+          ["sweep", "Plays the whole season"],
+          ["latest", "Latest day only"],
+        ],
+        def: "sweep",
+      },
+    ],
+    load: () => import("./Fall"),
+  },
+  {
+    id: "fall-stats",
+    group: "Fall color",
+    name: "Fall Statistics",
+    kick: "Fall color",
+    title: "Fall Color by the Numbers",
+    sub: "This season's first-color reports from across the country",
+    secs: 14,
+    map: "none",
+    off: true,
+    opt: { mode: "stats" },
+    load: () => import("./Fall"),
+  },
+];
+
 const ENGINE_LIST: [string, string][] = [
   ["stp", "Significant Tornado"],
   ["scp", "Supercell Composite"],
@@ -373,6 +414,7 @@ export const SCENES: SceneDef[] = [
   ...QPF_SCENES,
   ...TROP_SCENES,
   ...PLACE_SCENES,
+  ...FALL_SCENES,
   {
     ...area(
       "drought-usdm",
