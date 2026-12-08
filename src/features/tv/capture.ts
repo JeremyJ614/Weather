@@ -112,9 +112,11 @@ export function installCapture(o: {
   const m = o.map as unknown as AnyMap;
   const cv = o.map.getCanvas();
 
-  const idle = () =>
+  // A still waits for every tile: satellite tiles on a slow connection can take a while, and a
+  // half-drawn picture is worse than a slow one.
+  const idle = (ms = 20_000) =>
     new Promise<void>((ok) => {
-      const t = setTimeout(ok, 8000);
+      const t = setTimeout(ok, ms);
       (m as unknown as { once: (e: string, f: () => void) => void }).once(
         "idle",
         () => {
