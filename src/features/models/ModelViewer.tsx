@@ -205,7 +205,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     // HRRR and GFS: if reading NOAA's AWS files from this device fails twice, the server
     // reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
     // network never leaves the map empty.
-    const fromServer = async (u: string, fb = false) => {
+    type Out = { blob: Blob; cities: (number | null)[] | null };
+    const fromServer = async (u: string, fb = false, quiet = false): Promise<Out> => {
       let last: unknown;
       for (let k = 0; k < 2; k++) {
         try {
@@ -227,11 +228,15 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         }
       }
       // Every way failed: now it is an error worth reporting (once per visit).
-      reportFrameFailure(last);
+      if (!quiet) reportFrameFailure(last);
       throw last;
     };
-    const fetchFrame = async (u: string) => {
-      if (direct) {
+    // HRRR and GFS: the device draws the frame; if it hasn't finished in 18 s (a stuck worker, a
+    // slow phone or link, NOAA's files out of reach) the server draws it too and whichever
+    // arrives first is used, so no frame waits forever on a device that went quiet. Only when
+    // both fail is it an error.
+    const fromDevice = (u: string) =>
+      new Promise<Out>((ok, no) => {
         const fh = hours[urls.indexOf(u)];
         // Fields built from many records read GFS's half-degree file (phone-sized downloads).
         const tpl = p.coarse ? r.tpl!.replace("0p25", "0p50") : r.tpl!;
@@ -243,21 +248,53 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           width,
           cities: true,
         };
-        try {
-          const d = await drawFrame(job, true);
-          return { blob: d.png, cities: d.cities };
-        } catch {
+        let done = false;
+        let asked = false;
+        let deviceErr: unknown;
+        let serverErr: unknown;
+        let deviceFailed = false;
+        let serverFailed = false;
+        const finish = (v: Out) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          ok(v);
+        };
+        const fail = () => {
+          if (done || !deviceFailed || !serverFailed) return;
+          done = true;
+          clearTimeout(timer);
+          reportFrameFailure(serverErr ?? deviceErr);
+          no(serverErr ?? deviceErr);
+        };
+        const ask = () => {
+          if (asked || done) return;
+          asked = true;
+          fromServer(u, true, true).then(finish, (e) => {
+            serverErr = e;
+            serverFailed = true;
+            fail();
+          });
+        };
+        const timer = setTimeout(ask, 18000);
+        const attempt = async () => {
           try {
-            await new Promise((ok) => setTimeout(ok, 1500));
             const d = await drawFrame(job, true);
             return { blob: d.png, cities: d.cities };
           } catch {
-            return fromServer(u, true);
+            await new Promise((go) => setTimeout(go, 1500));
+            const d = await drawFrame(job, true);
+            return { blob: d.png, cities: d.cities };
           }
-        }
-      }
-      return fromServer(u);
-    };
+        };
+        attempt().then(finish, (e) => {
+          deviceErr = e;
+          deviceFailed = true;
+          ask();
+          fail();
+        });
+      });
+    const fetchFrame = (u: string) => (direct ? fromDevice(u) : fromServer(u));
     const load = (u: string) => {
       started.add(u);
       busy++;

@@ -73,7 +73,7 @@ export async function drawFrame(
   } catch {
     try {
       const { drawJob } = await import("./draw");
-      return await drawJob(job);
+      return await within(drawJob(job), PAGE_MS, "drawing on the page");
     } catch (e) {
       if (!quiet) reportFrameFailure(e);
       throw e;
@@ -81,14 +81,68 @@ export async function drawFrame(
   }
 }
 
+/** A frame this long in the worker with no answer is stuck (a heavy one on a slow link still has the server racing it, see ModelViewer). */
+const WORKER_MS = 40000;
+/** The page draws too, with the same limit, so no frame waits forever. */
+const PAGE_MS = 60000;
+let workerAnswered = false;
+let workerBroken = false;
+let reportedWorker = false;
+
+/** Reports once per visit that the worker never answered, so admin → Errors shows what a device is doing. */
+function reportWorker(why: string) {
+  if (reportedWorker) return;
+  reportedWorker = true;
+  setTimeout(() => {
+    throw new Error(`Model worker: ${why}`);
+  });
+}
+
 function inWorker(job: Omit<FrameJob, "id">) {
+  // A worker that never answered a single job on this device is not used again this visit.
+  if (workerBroken) return Promise.reject(new Error("worker unavailable"));
   const id = ++seq;
   const ws = workers();
   let h = 0;
   for (const ch of job.url + job.recipe.key)
     h = (h * 31 + ch.charCodeAt(0)) | 0;
   return new Promise<Extract<FrameOut, { png: Blob }>>((ok, no) => {
-    waiting.set(id, { ok, no });
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      if (!workerAnswered) {
+        workerBroken = true;
+        reportWorker("never answered");
+        for (const w of ws) w.terminate();
+        pool = null;
+        for (const [k, p] of waiting) {
+          waiting.delete(k);
+          p.no(new Error("worker never answered"));
+        }
+      }
+      no(new Error("worker timed out"));
+    }, WORKER_MS);
+    waiting.set(id, {
+      ok: (o) => {
+        clearTimeout(timer);
+        workerAnswered = true;
+        ok(o);
+      },
+      no: (e) => {
+        clearTimeout(timer);
+        no(e);
+      },
+    });
     ws[Math.abs(h) % ws.length].postMessage({ ...job, id } satisfies FrameJob);
+  });
+}
+
+/** Rejects if `p` hasn't settled in `ms`. */
+function within<T>(p: Promise<T>, ms: number, what: string) {
+  return new Promise<T>((ok, no) => {
+    const t = setTimeout(() => no(new Error(`${what} timed out`)), ms);
+    p.then(
+      (v) => (clearTimeout(t), ok(v)),
+      (e) => (clearTimeout(t), no(e)),
+    );
   });
 }
