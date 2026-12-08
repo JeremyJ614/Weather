@@ -24,6 +24,30 @@ export const LOOKS: Record<
       hint: "Map plus a live board of the newest reports",
     },
   ],
+  "trop-active": [
+    {
+      id: "cards",
+      label: "A · Cards",
+      hint: "Map with a card per storm: category, wind, pressure, movement",
+    },
+    {
+      id: "board",
+      label: "B · Board",
+      hint: "Map with the strongest storm up close and the whole season's scale",
+    },
+  ],
+  "trop-world": [
+    {
+      id: "cards",
+      label: "A · Cards",
+      hint: "Map with a card per storm: category, wind, pressure, movement",
+    },
+    {
+      id: "board",
+      label: "B · Board",
+      hint: "Map with the strongest storm up close and the whole season's scale",
+    },
+  ],
   mds: [
     {
       id: "map",

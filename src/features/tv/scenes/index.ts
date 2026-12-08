@@ -82,6 +82,136 @@ const CPC_SCENES: SceneDef[] = (
   ),
 );
 
+/** Jay's Social Corner (Fix list #45): WPC rainfall forecasts, off the TV rotation until turned on. */
+const QPF_SCENES: SceneDef[] = (
+  [
+    [
+      "d1",
+      "Rainfall Forecast, Day 1",
+      "Rain in the Next 24 Hours",
+      "WPC forecast rainfall, today and tonight",
+    ],
+    [
+      "d2",
+      "Rainfall Forecast, Day 2",
+      "Rain Tomorrow",
+      "WPC forecast rainfall for the second 24 hours",
+    ],
+    [
+      "d3",
+      "Rainfall Forecast, Day 3",
+      "Rain on Day Three",
+      "WPC forecast rainfall for the third 24 hours",
+    ],
+    [
+      "t3",
+      "Rainfall Total, 3 Days",
+      "Three Days of Rain",
+      "Forecast rainfall, the next 72 hours added up",
+    ],
+    [
+      "t5",
+      "Rainfall Total, 5 Days",
+      "Five Days of Rain",
+      "Forecast rainfall, the next five days added up",
+    ],
+    [
+      "t7",
+      "Rainfall Total, 7 Days",
+      "A Week of Rain",
+      "Forecast rainfall, the next seven days added up",
+    ],
+  ] as const
+).map(([p, name, title, sub]) => ({
+  ...area(
+    `qpf-${p}`,
+    "Flooding Outlook",
+    name,
+    "Weather Prediction Center",
+    title,
+    sub,
+    {
+      src: `layer:${p}`,
+      legend: "Forecast rainfall",
+    },
+  ),
+  off: true,
+}));
+
+/** Jay's Social Corner (Fix list #45): the tropical screens, one component, five modes. */
+const TROP_SCENES: SceneDef[] = (
+  [
+    [
+      "trop-active",
+      "Active Storms",
+      "Tropical Outlook",
+      "Every Hurricane, Typhoon and Tropical Storm",
+      "Where each one is, where it has been, where it is forecast to go",
+      "active",
+    ],
+    [
+      "trop-world",
+      "Worldwide Storms",
+      "Tropics Worldwide",
+      "Storms Around the World",
+      "Every ocean basin on Earth, NHC and JTWC together",
+      "world",
+    ],
+    [
+      "trop-history",
+      "Tropical History",
+      "Tropical History",
+      "A Hurricane Season, Storm by Storm",
+      "Every track of the season, colored by strength",
+      "history",
+    ],
+    [
+      "trop-models",
+      "Model Tracks",
+      "Model Tracks",
+      "Every Model Run for One Storm",
+      "American and European ensemble members, with their means",
+      "models",
+    ],
+    [
+      "trop-ai",
+      "Google DeepMind",
+      "Google DeepMind",
+      "Google DeepMind Against the Hurricane Center",
+      "The AI model's track against NHC's official forecast",
+      "ai",
+    ],
+  ] as const
+).map(([id, name, kick, title, sub, mode]) => ({
+  id,
+  group: "Tropical",
+  name,
+  kick,
+  title,
+  sub,
+  secs: 14,
+  map: "full" as const,
+  off: true,
+  opt: {
+    mode,
+    ...(mode === "active" || mode === "world" ? { look: "cards" } : {}),
+  },
+  opts:
+    mode === "models" || mode === "ai"
+      ? [
+          {
+            key: "storm",
+            label: "Storm id (blank: the strongest active storm)",
+            type: "text" as const,
+            def: "",
+          },
+        ]
+      : mode === "history"
+        ? [{ key: "year", label: "Season", type: "number" as const, def: 0 }]
+        : undefined,
+  load: () => import("./Tropics"),
+}));
+
 const ENGINE_LIST: [string, string][] = [
   ["stp", "Significant Tornado"],
   ["scp", "Supercell Composite"],
@@ -168,6 +298,20 @@ export const SCENES: SceneDef[] = [
     load: () => import("./Spc"),
   })),
   ...CPC_SCENES,
+  ...QPF_SCENES,
+  ...TROP_SCENES,
+  {
+    ...area(
+      "drought-usdm",
+      "Hazards & Droughts",
+      "US Drought Monitor",
+      "U.S. Drought Monitor",
+      "Drought Across the Country",
+      "Abnormally dry to exceptional drought, updated every Thursday",
+      { src: "usdm", legend: "Drought" },
+    ),
+    off: true,
+  },
   area(
     "hazards-map",
     "Hazards & Droughts",

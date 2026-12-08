@@ -1,0 +1,310 @@
+/* Jay's Social Corner screens (Fix list #45): docks, storm cards, scoreboards (TV design units). */
+.dock {
+  position: absolute;
+  left: calc(var(--u) * 28);
+  right: calc(var(--u) * 28);
+  bottom: calc(var(--u) * 84);
+  display: grid;
+  gap: calc(var(--u) * 12);
+  pointer-events: none;
+}
+@container tv (aspect-ratio >= 1) {
+  .dock {
+    left: auto;
+    right: calc(var(--u) * 36);
+    top: calc(var(--u) * 190);
+    bottom: calc(var(--u) * 60);
+    width: calc(var(--u) * 560);
+    align-content: end;
+  }
+}
+.card {
+  position: relative;
+  padding: calc(var(--u) * 18) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 22);
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 40%, transparent);
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--c, var(--gold)) 14%, rgb(8 11 22 / 0.9)),
+    rgb(6 9 18 / 0.86)
+  );
+  backdrop-filter: blur(10px);
+  box-shadow:
+    0 0 calc(var(--u) * 36) -16px var(--c, var(--gold)),
+    0 calc(var(--u) * 18) calc(var(--u) * 50) -22px rgb(0 0 0 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  animation: rise 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.storm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 18);
+}
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: calc(var(--u) * 92);
+  height: calc(var(--u) * 92);
+  padding: 0 calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 24);
+  font: 400 calc(var(--u) * 30) / 1 var(--ff-russo, sans-serif);
+  text-align: center;
+  color: #06080f;
+  background: var(--c);
+  box-shadow:
+    0 0 calc(var(--u) * 34) -4px var(--c),
+    inset 0 -6px 14px rgb(0 0 0 / 0.18);
+}
+.badge small {
+  display: block;
+  margin-top: calc(var(--u) * 3);
+  font: 700 calc(var(--u) * 11) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.16em;
+}
+.name {
+  min-width: 0;
+}
+.name b {
+  display: block;
+  font: 800 calc(var(--u) * 38) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tv-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name span {
+  display: block;
+  margin-top: calc(var(--u) * 5);
+  font: 700 calc(var(--u) * 15) / 1.25 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 62%, transparent);
+}
+.stats {
+  display: grid;
+  gap: calc(var(--u) * 4);
+  text-align: right;
+}
+.stats b {
+  font: 400 calc(var(--u) * 46) / 1 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 22)
+    color-mix(in srgb, var(--c, var(--gold)) 70%, transparent);
+}
+.stats b i {
+  font-style: normal;
+  font-size: 0.42em;
+  margin-left: 0.25em;
+  color: color-mix(in srgb, var(--tv-text) 60%, transparent);
+}
+.stats span {
+  font: 700 calc(var(--u) * 14) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 55%, transparent);
+}
+.compact .storm {
+  gap: calc(var(--u) * 12);
+}
+.compact .badge {
+  min-width: calc(var(--u) * 64);
+  height: calc(var(--u) * 64);
+  border-radius: calc(var(--u) * 17);
+  font-size: calc(var(--u) * 21);
+}
+.compact .name b {
+  font-size: calc(var(--u) * 28);
+}
+.compact .stats b {
+  font-size: calc(var(--u) * 32);
+}
+.compact {
+  padding: calc(var(--u) * 12) calc(var(--u) * 18);
+}
+.quiet {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(calc(var(--u) * 820), 86%);
+  translate: -50% -50%;
+  text-align: center;
+  display: grid;
+  gap: calc(var(--u) * 14);
+  justify-items: center;
+}
+.quiet h3 {
+  margin: 0;
+  font: 400 calc(var(--u) * 66) / 1.02 var(--ff-russo, sans-serif);
+  text-transform: uppercase;
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 34)
+    color-mix(in srgb, var(--gold) 60%, transparent);
+}
+.quiet p {
+  margin: 0;
+  font: 500 calc(var(--u) * 26) / 1.3 var(--ff-dm, sans-serif);
+  color: color-mix(in srgb, var(--tv-text) 78%, transparent);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--u) * 10);
+}
+.chip {
+  padding: calc(var(--u) * 8) calc(var(--u) * 16);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+  background: color-mix(in srgb, var(--c, var(--gold)) 14%, rgb(6 9 18 / 0.8));
+  font: 800 calc(var(--u) * 20) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tv-text);
+  box-shadow: 0 0 calc(var(--u) * 22) -8px var(--c, var(--gold));
+}
+/* The Saffir-Simpson strip: a lit scale with each storm's marker. */
+.scale {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: calc(var(--u) * 5);
+  margin-top: calc(var(--u) * 40);
+}
+.scale i {
+  display: block;
+  height: calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 8);
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 14) -2px var(--c);
+}
+.scale span {
+  display: block;
+  margin-top: calc(var(--u) * 8);
+  font: 700 calc(var(--u) * 13) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.1em;
+  text-align: center;
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+}
+.pin {
+  position: absolute;
+  top: calc(var(--u) * -34);
+  translate: -50% 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 9);
+  border-radius: 999px;
+  font: 800 calc(var(--u) * 16) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #06080f;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 16) var(--c);
+  white-space: nowrap;
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * -6);
+  translate: -50% 0;
+  border: calc(var(--u) * 6) solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--c);
+}
+.rows {
+  display: grid;
+  gap: calc(var(--u) * 9);
+}
+.line {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 150) minmax(0, 1fr) calc(var(--u) * 90);
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  font: 700 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 78%, transparent);
+}
+.line em {
+  font: 400 calc(var(--u) * 26) / 1 var(--ff-russo, sans-serif);
+  font-style: normal;
+  text-align: right;
+  color: var(--tv-text);
+}
+.meter {
+  position: relative;
+  height: calc(var(--u) * 14);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  overflow: hidden;
+}
+.meter i {
+  position: absolute;
+  inset: 0;
+  width: var(--w, 0%);
+  border-radius: inherit;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 14) var(--c);
+}
+.legendRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 8) calc(var(--u) * 22);
+  font: 700 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tv-text) 85%, transparent);
+}
+.legendRow span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 9);
+}
+.legendRow i {
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 6);
+  border-radius: 99px;
+  background: var(--c);
+  box-shadow: 0 0 calc(var(--u) * 10) var(--c);
+}
+.tiles4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--u) * 10);
+}
+.tiles4 > div {
+  display: grid;
+  gap: calc(var(--u) * 5);
+  padding: calc(var(--u) * 10) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 16);
+  background: rgb(255 255 255 / 0.04);
+  text-align: center;
+}
+.tiles4 b {
+  font: 400 calc(var(--u) * 46) / 1 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  text-shadow: 0 0 calc(var(--u) * 20)
+    color-mix(in srgb, var(--c, var(--gold)) 65%, transparent);
+}
+.tiles4 small {
+  font: 700 calc(var(--u) * 13) / 1.1 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 26));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation-duration: 0.01s;
+  }
+}
+:root[data-motion="off"] .card {
+  animation: none;
+}

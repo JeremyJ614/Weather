@@ -33,6 +33,11 @@ export async function loadADeck(id: string): Promise<string> {
   return a;
 }
 
+/** A storm's best track so far (b-deck): where it has been and how strong it was. */
+export async function loadBest(id: string): Promise<Map<string, Best>> {
+  return parseB((await deckText(id, "b")) ?? "");
+}
+
 /** A storm's roster rows (a-deck) and best track (b-deck). Callers cache their small results. */
 export async function loadDecks(
   id: string,

@@ -19,6 +19,7 @@
   gap: calc(var(--u) * 4);
 }
 .ramp i {
+  display: block;
   height: calc(var(--u) * 12);
   border-radius: calc(var(--u) * 6);
   background: var(--c);
