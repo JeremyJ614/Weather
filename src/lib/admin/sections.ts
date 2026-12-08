@@ -180,15 +180,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     perm: "news",
   },
   {
-    id: "newsbreak",
-    group: "content",
-    label: "NewsBreak posts",
-    icon: "Newspaper",
-    phase: "B9",
-    href: "/admin/newsbreak",
-    perm: "news",
-  },
-  {
     id: "news",
     group: "content",
     label: "News & announcements",
@@ -277,15 +268,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/tv",
   },
   {
-    id: "share-pages",
-    perm: "tv",
-    group: "content",
-    label: "Share pages",
-    icon: "Tv",
-    phase: "Fix list 44",
-    href: "/admin/share",
-  },
-  {
     id: "stormscope",
     group: "content",
     label: "StormScope scans",
@@ -301,14 +283,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     icon: "Scan",
     phase: "Fix list 44",
     href: "/admin/ar",
-  },
-  {
-    id: "capture",
-    group: "content",
-    label: "Page capture",
-    icon: "Camera",
-    phase: "Fix list 44",
-    href: "/admin/capture",
   },
   {
     id: "subtabs",

@@ -38,17 +38,21 @@ export default async function Home() {
       </h1>
       {!disabled.includes("weather") && <WeatherClock />}
       <div className="mx-auto grid w-full max-w-xl gap-5">
-        <HomeTabs
-          label="Weather Center"
-          tabs={[
-            {
-              id: "tv",
-              label: "Weather Center TV",
-              panel: <TvPlayer settings={tv} mode="embed" />,
-            },
-            { id: "panorama", label: "Panorama", panel: <Panorama /> },
-          ]}
-        />
+        {tv.homeTv === false ? (
+          <Panorama />
+        ) : (
+          <HomeTabs
+            label="Weather Center"
+            tabs={[
+              {
+                id: "tv",
+                label: "Weather Center TV",
+                panel: <TvPlayer settings={tv} mode="embed" />,
+              },
+              { id: "panorama", label: "Panorama", panel: <Panorama /> },
+            ]}
+          />
+        )}
         <HomeTabs
           label="News"
           tabs={[

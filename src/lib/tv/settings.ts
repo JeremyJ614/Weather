@@ -348,6 +348,8 @@ export type TickerFont = (typeof TICKER_FONTS)[number]["id"];
 
 export type TvSettings = {
   v: 1;
+  /** Homepage: false turns the Weather Center TV tab off and the Panorama stands alone. */
+  homeTv?: boolean;
   scenes: SceneSetting[];
   shuffle: boolean;
   transition: TransitionId | "mix";
@@ -570,6 +572,7 @@ export function cleanTv(raw: unknown): TvSettings {
   const mix = arr(r.mix).filter(isTransition);
   return {
     v: 1,
+    ...(r.homeTv === false ? { homeTv: false } : {}),
     scenes,
     shuffle: r.shuffle === true,
     transition:

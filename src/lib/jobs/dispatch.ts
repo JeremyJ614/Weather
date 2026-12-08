@@ -1,12 +1,12 @@
 import "server-only";
 
 /**
- * Starts a GitHub Actions job right away (`repository_dispatch`): page captures, StormScope
+ * Starts a GitHub Actions job right away (`repository_dispatch`): StormScope
  * scans and high-quality shares. Needs GITHUB_DISPATCH_TOKEN (a token with Contents: write on
  * the Weather repo); without it the jobs workflow's schedule starts them within minutes.
  * GitHub wants a JSON content type and a User-Agent, or it turns the call down.
  */
-export async function dispatch(event: "capture" | "stormscope" | "hq-share") {
+export async function dispatch(event: "stormscope" | "hq-share") {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) return false;
   try {

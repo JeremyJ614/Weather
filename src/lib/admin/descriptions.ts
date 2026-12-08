@@ -23,8 +23,6 @@ export const ADMIN_DESC: Record<string, string> = {
   audit: "Every admin action, newest first",
   storage: "Database and file storage against the free limits",
   releases: "App update notes shown on the homepage",
-  newsbreak:
-    "Ready-to-post NewsBreak stories on storm days, and how to apply as a creator",
   news: "Write, schedule and pin SSWX News posts",
   members: "Every member, their details and referrals; CSV export",
   "signup-form": "Which optional questions the signup form asks",
@@ -36,13 +34,9 @@ export const ADMIN_DESC: Record<string, string> = {
   polls: "Schedule weekly polls and see the tallies",
   colors: "Hex colors for every map and data scale, with live previews",
   tv: "Weather Center TV: screens, order and timing, transitions, ticker messages, partner logos and pinned widgets",
-  "share-pages":
-    "Share any page on its own the way Weather Center TV shows it: title and legend only, a link, embed code, picture or video",
   stormscope:
     "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",
   ar: "Camera AR: the newest 3D radar scan near you, or a famous storm, over your phone's camera; save to your phone, the site, or until a set time",
-  capture:
-    "Any page or TV screen as a picture, GIF or video, to download or share",
   subtabs: "Rename the subtabs on any page, right on the page",
   copilot:
     "Ask what broke today: errors, jobs, AI limits and storage, explained",

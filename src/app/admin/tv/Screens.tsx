@@ -88,6 +88,17 @@ export function Screens({
       <section className="panel grid gap-3 p-4">
         <div className={s.row}>
           <Switch
+            on={cfg.homeTv !== false}
+            set={(on) => {
+              const { homeTv: _, ...rest } = cfg;
+              void _;
+              set(on ? rest : { ...rest, homeTv: false });
+            }}
+            label="Show the Weather Center TV on the homepage (off: the Panorama stands alone)"
+          />
+        </div>
+        <div className={s.row}>
+          <Switch
             on={cfg.shuffle}
             set={(shuffle) => set({ ...cfg, shuffle })}
             label="Shuffle the order each time through"
