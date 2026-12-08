@@ -206,7 +206,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     // reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
     // network never leaves the map empty.
     type Out = { blob: Blob; cities: (number | null)[] | null };
-    const fromServer = async (u: string, fb = false, quiet = false): Promise<Out> => {
+    const fromServer = async (
+      u: string,
+      fb = false,
+      quiet = false,
+    ): Promise<Out> => {
       let last: unknown;
       for (let k = 0; k < 2; k++) {
         try {
