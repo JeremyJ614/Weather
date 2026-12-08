@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { pick } from "@/lib/colors/pick";
 import { colorOf } from "@/lib/warnings/style";
-import { CONUS, feed, useMapScene, useScene } from "../core";
+import { CONUS, feed, useColors, useMapScene, useScene } from "../core";
 import { LegendCard, polyFeature } from "./kit";
 
 type Poly = { d: string; kind: "TO" | "SV" | "FF"; tier: number; date: string };
@@ -15,6 +16,9 @@ const NAME = {
 /** Every tornado, severe thunderstorm and flash flood warning of the last 7, 30 or 60 days. */
 export default function WarnHistory() {
   const ctx = useScene();
+  const colors = useColors();
+  const warnColor = (k: keyof typeof NAME) =>
+    pick(colors, `warn:${NAME[k]}`, colorOf(NAME[k]));
   const days = Number(ctx.opt.days ?? 7);
   const [polys, setPolys] = useState<Poly[] | null>(null);
   useEffect(() => {
@@ -78,7 +82,7 @@ export default function WarnHistory() {
           type: "FeatureCollection",
           features: shown.map((p) =>
             polyFeature(p.d, {
-              c: colorOf(NAME[p.kind]),
+              c: warnColor(p.kind),
               r: order[p.kind] * 4 + p.tier,
             }),
           ),
@@ -128,7 +132,7 @@ export default function WarnHistory() {
         .filter((k) => !allow.length || allow.includes(NAME[k]))
         .map((k) => ({
           label: `${NAME[k].replace(" Warning", "")} · ${counts[k].toLocaleString()}`,
-          color: colorOf(NAME[k]),
+          color: warnColor(k),
         }))}
       foot="Iowa Environmental Mesonet warning archive"
     />

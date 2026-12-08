@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { areaName, areaZone } from "@/lib/map/areas";
 import { colorOf } from "@/lib/warnings/style";
+import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
 import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
 import {
@@ -267,7 +268,7 @@ export default function WarnCount() {
     const clipT = (t: number) => INTRO + (RUN * (t - log.start)) / span;
     const n = lower(events, now + 1);
     const wide = w / h.h > 1.25;
-    const base = lift(colorOf(NAME[kind]));
+    const base = lift(pick(colors, `warn:${NAME[kind]}`, colorOf(NAME[kind])));
     const hot = tvc(colors, "tv:vid:pds");
     const accent = tvc(colors, "tv:vid:edge");
     const panel = tvc(colors, "tv:vid:panel");
@@ -304,8 +305,11 @@ export default function WarnCount() {
           g.moveTo(s.x + r, s.y);
           g.arc(s.x, s.y, r, 0, Math.PI * 2);
         }
-        g.fillStyle = alpha(base, live ? 0.95 : 0.62);
+        g.fillStyle = alpha(base, live ? 0.95 : 0.7);
         g.fill();
+        g.lineWidth = 1.4 * u;
+        g.strokeStyle = "rgba(2,4,10,0.75)";
+        g.stroke();
       };
       dots(false);
       dots(true);

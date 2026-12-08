@@ -28,11 +28,11 @@ export const PRIORITY: Record<string, number> = {
   "Flood Advisory": 17,
 };
 
-/** NWS's own warning-map colors. */
+/** The warning-map colors: NWS's own, except the owner's purple tornado and green flash flood warnings (2026-12-08). */
 export const COLOR: Record<string, string> = {
-  "Tornado Warning": "#ff0000",
+  "Tornado Warning": "#5b5ea6",
   "Severe Thunderstorm Warning": "#ffa500",
-  "Flash Flood Warning": "#8b0000",
+  "Flash Flood Warning": "#00a860",
   "Flood Warning": "#00ff00",
   "Flood Advisory": "#00ff7f",
   "Flood Watch": "#2e8b57",

@@ -115,7 +115,11 @@ export default function TracksWarn() {
           features: shownPolys.map((p) => polyFeature(p.d, {})),
         },
       });
-      const wc = colorOf("Tornado Warning");
+      const wc = pick(
+        colors,
+        "warn:Tornado Warning",
+        colorOf("Tornado Warning"),
+      );
       kit.layer({
         id: "tvtw-wf",
         type: "fill",
@@ -187,7 +191,7 @@ export default function TracksWarn() {
   if (warn)
     items.push({
       label: `Tornado warnings · ${shownPolys.length.toLocaleString()}`,
-      color: colorOf("Tornado Warning"),
+      color: pick(colors, "warn:Tornado Warning", colorOf("Tornado Warning")),
     });
   return (
     <LegendCard
