@@ -49,7 +49,8 @@ export function tileVerdict(
 
 const PROBES: Record<Feed, string> = {
   iem: "https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/4/3/6.png",
-  realearth: "https://realearth.ssec.wisc.edu/api/times?products=nexrcomp",
+  realearth:
+    "https://realearth.ssec.wisc.edu/api/times?products=NOAA-MRMS-MergedReflectivityQCComposite",
 };
 
 function once(f: Feed): Promise<boolean> {
@@ -58,7 +59,7 @@ function once(f: Feed): Promise<boolean> {
       .then(async (r) => {
         if (!r.ok) return false;
         const d = (await r.json()) as Record<string, string[]>;
-        return (d.nexrcomp?.length ?? 0) > 0;
+        return (d["NOAA-MRMS-MergedReflectivityQCComposite"]?.length ?? 0) > 0;
       })
       .catch(() => false);
   return new Promise((ok) => {

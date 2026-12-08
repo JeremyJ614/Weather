@@ -87,7 +87,7 @@ export async function runFeedChecks(): Promise<Check[]> {
       "MRMS and satellite (SSEC RealEarth)",
       async () => {
         const r = await fetch(
-          "https://realearth.ssec.wisc.edu/api/times?products=nexrcomp",
+          "https://realearth.ssec.wisc.edu/api/times?products=NOAA-MRMS-MergedReflectivityQCComposite",
           {
             headers: UA,
             cache: "no-store",
@@ -95,7 +95,10 @@ export async function runFeedChecks(): Promise<Check[]> {
           },
         );
         if (!r.ok) throw new Error(`answers ${r.status}`);
-        const t = ((await r.json()) as Record<string, string[]>).nexrcomp ?? [];
+        const t =
+          ((await r.json()) as Record<string, string[]>)[
+            "NOAA-MRMS-MergedReflectivityQCComposite"
+          ] ?? [];
         if (!t.length) throw new Error("no frames listed");
         const last = t[t.length - 1];
         const ageMin =
