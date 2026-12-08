@@ -36,8 +36,12 @@ export type AreaData = {
   cities: City[];
 };
 
+/** `raw` empty: no spotlight (a video over the whole lower 48 reads nothing). */
 export const useArea = (raw: string) =>
-  useFeed<AreaData>(`/api/maps/area?s=${encodeURIComponent(raw)}`, 86_400_000);
+  useFeed<AreaData>(
+    raw ? `/api/maps/area?s=${encodeURIComponent(raw)}` : null,
+    86_400_000,
+  );
 
 const mercY = (lat: number) =>
   Math.log(

@@ -153,6 +153,24 @@ export function alpha(hex: string, a: number) {
   return m ? `rgba(${+`0x${m[1]}`},${+`0x${m[2]}`},${+`0x${m[3]}`},${a})` : hex;
 }
 
+/** A color that reads on the dark panels: dark ones (a maroon flood warning) are mixed toward white until they do. */
+export function lift(hex: string, min = 0.3) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const c = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
+  const lum = (v: number[]) =>
+    (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
+  let k = 0;
+  while (k < 1 && lum(c.map((v) => v + (255 - v) * k)) < min) k += 0.05;
+  return `#${c
+    .map((v) =>
+      Math.round(v + (255 - v) * k)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 /* ---------- Time in the area's own zone */
 
 export type Stamp = { day: string; time: string; date: string; zone: string };
@@ -177,6 +195,37 @@ export function stamp(ms: number, tz: string): Stamp {
       .formatToParts(d)
       .find((p) => p.type === "timeZoneName")!.value,
   };
+}
+
+/** Midnight at the start of the local date "YYYY-MM-DD" in `tz`, as ms; null when the text isn't a date. */
+export function zonedMidnight(date: string, tz: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date.trim());
+  if (!m) return null;
+  const guess = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  if (!Number.isFinite(guess)) return null;
+  const f = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  });
+  const wall = (ms: number) => {
+    const p = f.formatToParts(ms);
+    const g = (t: string) => +p.find((x) => x.type === t)!.value;
+    return Date.UTC(
+      g("year"),
+      g("month") - 1,
+      g("day"),
+      g("hour"),
+      g("minute"),
+    );
+  };
+  // The zone's offset, then once more (it can differ at the far end of a clock change).
+  const t = guess - (wall(guess) - guess);
+  return guess - (wall(t) - t);
 }
 
 /** Where each new local day starts between two instants, as 0 to 1 along them, with its weekday letter. */

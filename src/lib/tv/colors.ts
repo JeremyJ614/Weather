@@ -174,6 +174,11 @@ export const TV_GROUPS: {
       ["tv:vid:county", "Videos: county lines", "#ffffff"],
       ["tv:vid:panel", "Videos: chip and call-out background", "#05080f"],
       ["tv:vid:total", "Videos: storm total highlight", "#ffe27a"],
+      [
+        "tv:vid:pds",
+        "Videos: PDS, destructive and emergency warnings",
+        "#ff4fd8",
+      ],
     ],
   },
   {

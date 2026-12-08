@@ -335,6 +335,44 @@ const AREA_OPTS: NonNullable<SceneDef["opts"]> = [
   },
 ];
 
+/** The warning counters' options: the area (or the whole lower 48), and the days they count. */
+const WARN_OPTS: NonNullable<SceneDef["opts"]> = [
+  {
+    key: "area",
+    label: "State or region",
+    type: "select",
+    choices: [["us", "Whole lower 48"], ...AREA_CHOICES],
+    def: "us",
+  },
+  AREA_OPTS[1],
+  {
+    key: "days",
+    label: "Days to count (back from now)",
+    type: "select",
+    choices: [
+      ["1", "24 hours"],
+      ["2", "2 days"],
+      ["3", "3 days"],
+      ["5", "5 days"],
+      ["7", "7 days"],
+      ["10", "10 days"],
+    ],
+    def: "7",
+  },
+  {
+    key: "from",
+    label: "Or start on this local day (YYYY-MM-DD)",
+    type: "text",
+    def: "",
+  },
+  {
+    key: "to",
+    label: "…and end on this local day (YYYY-MM-DD)",
+    type: "text",
+    def: "",
+  },
+];
+
 /** Jay's Social Corner videos (the owner's picks, 2026-12-08): stories that play start to finish. */
 const VIDEO_SCENES: SceneDef[] = [
   {
@@ -393,6 +431,27 @@ const VIDEO_SCENES: SceneDef[] = [
     opts: AREA_OPTS,
     load: () => import("./RainBuild"),
   },
+  ...(
+    [
+      ["tor", "TO", "Tornado Warnings", "Tornado"],
+      ["svr", "SV", "Severe Thunderstorm Warnings", "Severe thunderstorm"],
+      ["ff", "FF", "Flash Flood Warnings", "Flash flood"],
+    ] as const
+  ).map(([id, kind, title, word]): SceneDef => ({
+    id: `vid-warn-${id}`,
+    group: "Social videos",
+    name: `${word} Warning Counter (video)`,
+    kick: "Warning counter",
+    title,
+    sub: `Every ${word.toLowerCase()} warning the NWS issued, pulsing where it was issued with a running count`,
+    secs: 16,
+    clip: 16,
+    map: "full",
+    off: true,
+    opt: { area: "us", days: "7", kind },
+    opts: WARN_OPTS,
+    load: () => import("./WarnCount"),
+  })),
 ];
 
 const CLIMO_MAP_SCENES: SceneDef[] = (

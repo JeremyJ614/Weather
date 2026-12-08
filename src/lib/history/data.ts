@@ -212,6 +212,85 @@ export async function warningHistory(
   return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.tier - b.tier);
 }
 
+/** One warning as a counter video needs it: when it was issued and ends, where, and how severe. */
+export type WarnEvent = {
+  /** Issued, ms since 1970. */
+  t: number;
+  /** Ends, ms since 1970. */
+  e: number;
+  /** Middle of its polygon. */
+  x: number;
+  y: number;
+  k: WarnPoly["kind"];
+  /** `warnTier`: 0 base, 1 considerable or observed, 2 destructive or PDS, 3 emergency. */
+  r: number;
+  /** The state under its middle (two letters). */
+  st?: string;
+};
+
+/**
+ * Every tornado, severe thunderstorm or flash flood warning issued in a window, one entry per
+ * warning (the archive lists a warning again each time its polygon is trimmed), oldest first.
+ */
+export async function warningLog(
+  startIso: string,
+  endIso: string,
+  kinds: readonly WarnPoly["kind"][],
+  fresh = false,
+): Promise<WarnEvent[]> {
+  const r = await fetch(`${IEM}?sts=${startIso}&ets=${endIso}`, {
+    headers: UA,
+    ...(fresh
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: 1800 } }),
+    signal: AbortSignal.timeout(55000),
+  });
+  if (!r.ok) throw new Error(`IEM ${r.status}`);
+  const j = (await r.json()) as {
+    features?: { geometry: Geometry; properties: Record<string, unknown> }[];
+  };
+  const seen = new Map<string, WarnEvent>();
+  for (const f of j.features ?? []) {
+    const p = f.properties;
+    const kind = String(p.phenomena) as WarnPoly["kind"];
+    if (p.significance !== "W" || !kinds.includes(kind)) continue;
+    const id = `${p.wfo}-${p.year}-${kind}-${p.eventid}`;
+    const tier = warnTier(p);
+    const had = seen.get(id);
+    if (had) {
+      // A later version of the same warning can add the PDS or emergency tag.
+      had.r = Math.max(had.r, tier);
+      continue;
+    }
+    const t = Date.parse(String(p.issue ?? ""));
+    if (!Number.isFinite(t)) continue;
+    const g = f.geometry as { type: string; coordinates: unknown };
+    const ring = (
+      g.type === "MultiPolygon"
+        ? (g.coordinates as number[][][][])[0]?.[0]
+        : (g.coordinates as number[][][])[0]
+    ) as number[][] | undefined;
+    if (!ring?.length) continue;
+    // The closing point repeats the first: leave it out of the average.
+    const pts = ring.length > 1 ? ring.slice(0, -1) : ring;
+    const x = pts.reduce((a, c) => a + c[0], 0) / pts.length;
+    const y = pts.reduce((a, c) => a + c[1], 0) / pts.length;
+    const mid = project(x, y);
+    const st = mid ? stateAt(mid.x, mid.y) : "";
+    const e = Date.parse(String(p.expire_utc ?? p.expire ?? ""));
+    seen.set(id, {
+      t,
+      e: Number.isFinite(e) && e > t ? e : t + 3_600_000,
+      x: Math.round(x * 100) / 100,
+      y: Math.round(y * 100) / 100,
+      k: kind,
+      r: tier,
+      ...(st ? { st } : {}),
+    });
+  }
+  return [...seen.values()].sort((a, b) => a.t - b.t);
+}
+
 const BUCKET = "history";
 /** A month counts as finished (and is filed for good) two days after it ends. */
 const SETTLE_MS = 2 * 86400_000;
