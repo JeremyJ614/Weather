@@ -2,6 +2,7 @@ import type { AnyMap, MapCtl } from "@/features/map/WeatherMap";
 import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
 import type { TvMap } from "./core";
+import { armClock } from "./vclock";
 
 /**
  * Picture, GIF and video of a Weather Center TV screen, made on the device (Jay's Social Corner).
@@ -16,6 +17,12 @@ import type { TvMap } from "./core";
 export type TvMotion = {
   w: number;
   h: number;
+  /**
+   * True when the page's clock is ours: every `frame()` moves the page on by exactly 1/fps and
+   * the file is that many frames at a fixed rate, however long drawing takes. False means frames
+   * are taken as fast as the device allows (time follows the wall clock).
+   */
+  fixed: boolean;
   /** Next frame: the map as it is now under the page's overlay. */
   frame: () => Promise<HTMLCanvasElement>;
   /** Draw the overlay again (counters and clocks change). */
@@ -31,7 +38,11 @@ export type TvHandle = {
   /** The picture's size in CSS pixels. */
   size: () => { w: number; h: number };
   snap: (scale: number, brand: boolean) => Promise<HTMLCanvasElement>;
-  begin: (scale: number, brand: boolean) => Promise<TvMotion>;
+  begin: (
+    scale: number,
+    brand: boolean,
+    opt?: { fps?: number },
+  ) => Promise<TvMotion>;
   basemap: (style: StyleId) => Promise<void>;
   view: () => {
     center: [number, number];
@@ -78,6 +89,8 @@ export function armCapture() {
   };
 }
 armCapture();
+// Before any map code loads, so every timer and animation frame it asks for can be driven by hand.
+armClock();
 
 /** The page lays itself out for a screen with this pixel density while `fn` runs. */
 async function dense<T>(scale: number, fn: () => Promise<T>): Promise<T> {
@@ -298,8 +311,10 @@ export function installCapture(o: {
         if (withBrand) brand(out, scale);
         return out;
       }),
-    begin: async (scale, withBrand) => {
+    begin: async (scale, withBrand, opt) => {
       const el = pic();
+      const clock = opt?.fps ? (window.__sswxClock ?? null) : null;
+      const step = opt?.fps ? 1000 / opt.fps : 0;
       const w = Math.round(el.clientWidth * scale);
       const h = Math.round(el.clientHeight * scale);
       const undoMap = hasMap() ? sharpen(m, w, true) : () => {};
@@ -322,6 +337,8 @@ export function installCapture(o: {
         restore();
       };
       let over = await dom(scale, CLEAR, true);
+      // From here the page's time only moves when a frame is asked for.
+      clock?.start();
       const out = document.createElement("canvas");
       out.width = w;
       out.height = h;
@@ -329,52 +346,74 @@ export function installCapture(o: {
       const bg = getComputedStyle(o.root).backgroundColor || "#04060c";
       let frames = 0;
       let flats = 0;
+      const paint = async () => {
+        g.fillStyle = bg;
+        g.fillRect(0, 0, w, h);
+        if (hasMap()) {
+          const a = cv.getBoundingClientRect();
+          const b = el.getBoundingClientRect();
+          frames++;
+          // Straight from the map into the file's canvas: no spare full-size copy per frame.
+          const drew = await grabInto(m, (src) => {
+            if (flat(src)) flats++;
+            g.drawImage(
+              src,
+              (a.left - b.left) * scale,
+              (a.top - b.top) * scale,
+              a.width * scale,
+              a.height * scale,
+            );
+          });
+          if (!drew) flats++;
+        }
+        g.drawImage(over, 0, 0, w, h);
+        const b = el.getBoundingClientRect();
+        for (const c of el.querySelectorAll<HTMLCanvasElement>(
+          "canvas[data-live]",
+        )) {
+          const r = c.getBoundingClientRect();
+          if (r.width > 1 && c.width > 1)
+            g.drawImage(
+              c,
+              (r.left - b.left) * scale,
+              (r.top - b.top) * scale,
+              r.width * scale,
+              r.height * scale,
+            );
+        }
+        if (withBrand) brand(out, scale);
+        return out;
+      };
+      // A moved map asks for new tiles: give them a moment (the page's clock is held still) so the
+      // frame is never half-drawn.
+      const settle = async (c: NonNullable<typeof clock>) => {
+        const done = (m as unknown as { areTilesLoaded?: () => boolean })
+          .areTilesLoaded;
+        await c.wait(10);
+        for (let t = 0; t < 900 && done && !done.call(m); t += 30)
+          await c.wait(30);
+      };
       return {
         w,
         h,
+        fixed: !!clock,
         frame: async () => {
-          g.fillStyle = bg;
-          g.fillRect(0, 0, w, h);
-          if (hasMap()) {
-            const a = cv.getBoundingClientRect();
-            const b = el.getBoundingClientRect();
-            frames++;
-            // Straight from the map into the file's canvas: no spare full-size copy per frame.
-            const drew = await grabInto(m, (src) => {
-              if (flat(src)) flats++;
-              g.drawImage(
-                src,
-                (a.left - b.left) * scale,
-                (a.top - b.top) * scale,
-                a.width * scale,
-                a.height * scale,
-              );
-            });
-            if (!drew) flats++;
-          }
-          g.drawImage(over, 0, 0, w, h);
-          const b = el.getBoundingClientRect();
-          for (const c of el.querySelectorAll<HTMLCanvasElement>(
-            "canvas[data-live]",
-          )) {
-            const r = c.getBoundingClientRect();
-            if (r.width > 1 && c.width > 1)
-              g.drawImage(
-                c,
-                (r.left - b.left) * scale,
-                (r.top - b.top) * scale,
-                r.width * scale,
-                r.height * scale,
-              );
-          }
-          if (withBrand) brand(out, scale);
-          return out;
+          clock?.advance(step);
+          const draw = async () => {
+            if (clock && hasMap()) await settle(clock);
+            return paint();
+          };
+          return clock ? clock.hold(draw) : draw();
         },
         refresh: async () => {
-          over = await dom(scale, CLEAR, true);
+          const redraw = async () => {
+            over = await dom(scale, CLEAR, true);
+          };
+          return clock ? clock.hold(redraw) : redraw();
         },
         blank: () => ({ frames, flat: flats }),
         end: () => {
+          clock?.stop();
           undo();
           void holder;
         },

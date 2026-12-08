@@ -16,6 +16,10 @@ export type { Kind };
  */
 export type Made = { blob: Blob; w: number; h: number; ext: string };
 
+/** Frames a second: smooth video, and a GIF at 12.5 (an 80 ms delay is what GIF players keep exact). */
+const FPS_STD = 24;
+const FPS_HIGH = 30;
+const FPS_GIF = 12.5;
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
 const png = (c: HTMLCanvasElement) =>
   new Promise<Blob>((ok, no) =>
@@ -45,7 +49,13 @@ export async function makeFile(
   }
 
   o.progress(0.02, "Getting ready");
-  const mo = await h.begin(fileScale(o.kind, o.scale > 1, h.size()), o.brand);
+  // Frames come at a fixed rate and the page's clock moves exactly one frame each time, so the
+  // file plays smoothly however slowly the device draws (a phone at full size manages a few
+  // frames a second; recorded in real time that played back as a slideshow).
+  const fps = o.kind === "gif" ? FPS_GIF : o.scale > 1 ? FPS_HIGH : FPS_STD;
+  const mo = await h.begin(fileScale(o.kind, o.scale > 1, h.size()), o.brand, {
+    fps,
+  });
   const { w, h: ht } = mo;
   let sink: Sink | null;
   let ow = w;
@@ -54,11 +64,11 @@ export async function makeFile(
   if (o.kind === "gif") sink = await gifSink(w, ht, w * ht <= 700_000);
   else {
     ext = "mp4";
-    sink = await mp4Sink(even(w), even(ht), 15);
+    sink = await mp4Sink(even(w), even(ht), fps);
     if (!sink) {
       ow = even(w * 0.75);
       oh = even(ht * 0.75);
-      sink = await mp4Sink(ow, oh, 15);
+      sink = await mp4Sink(ow, oh, fps);
     }
     if (!sink) {
       ow = w;
@@ -76,16 +86,22 @@ export async function makeFile(
     small.width = ow;
     small.height = oh;
   }
+  const step = 1000 / fps;
+  // A fixed count of frames; where the clock could not be taken, as many as `secs` of real time allow.
+  const frames = Math.max(1, Math.round(o.secs * fps));
   const total = o.secs * 1000;
   const t0 = performance.now();
   let last = t0;
   let lastRefresh = t0;
   let n = 0;
   try {
-    while (performance.now() - t0 < total && !o.cancelled()) {
+    while (
+      (mo.fixed ? n < frames : performance.now() - t0 < total) &&
+      !o.cancelled()
+    ) {
       const c = await mo.frame();
       const now = performance.now();
-      const ms = Math.max(40, Math.min(1000, now - last));
+      const ms = mo.fixed ? step : Math.max(40, Math.min(1000, now - last));
       last = now;
       let f = c;
       if (small) {
@@ -100,8 +116,14 @@ export async function makeFile(
         throw new Error(
           "The map did not draw on this device, so the clip would be empty. Try Standard quality, close other tabs and try again.",
         );
-      o.progress(Math.min(0.95, (now - t0) / total), `${n} frames`);
-      if (now - lastRefresh > 10_000) {
+      o.progress(
+        Math.min(0.95, mo.fixed ? n / frames : (now - t0) / total),
+        `${n} frames`,
+      );
+      // The overlay's counters and clocks move: draw it again every ten seconds of the clip.
+      if (
+        mo.fixed ? n % Math.round(fps * 10) === 0 : now - lastRefresh > 10_000
+      ) {
         await mo.refresh();
         lastRefresh = performance.now();
         last = lastRefresh; // the redraw's pause is not part of the clip
