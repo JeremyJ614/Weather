@@ -214,7 +214,7 @@ export function SocialCorner({
       const r = await makeFile(h, {
         kind,
         scale: max ? 2 : 1, // clips size themselves from this (features/social/size.ts)
-        secs,
+        secs: def?.clip ?? secs,
         brand,
         progress: (p, n) => setBusy({ p, note: n }),
         cancelled: () => cancel.current,
@@ -593,7 +593,13 @@ export function SocialCorner({
             </div>
           </fieldset>
           <div className={s.row}>
-            {kind !== "image" && (
+            {kind !== "image" && def?.clip && (
+              <p className={s.hint}>
+                This video plays one story from start to finish:{" "}
+                {Math.round(def.clip)} seconds.
+              </p>
+            )}
+            {kind !== "image" && !def?.clip && (
               <label>
                 <span>Length</span>
                 <select

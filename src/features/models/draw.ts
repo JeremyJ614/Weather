@@ -1,6 +1,7 @@
 import {
   cityValues,
   loadFieldFrom,
+  sampleAt,
   paintIndex,
   pngFile,
   pngRows,
@@ -18,6 +19,8 @@ export type FrameJob = {
   width: number;
   /** Also return the city values (a full frame, not a zoomed redraw). */
   cities: boolean;
+  /** Places [lat, lon] to read the field at (videos print each city's own number); null where the map draws nothing. */
+  points?: [number, number][];
 };
 
 const get = (url: string, init?: RequestInit) => fetch(url, init);
@@ -83,5 +86,11 @@ export async function drawJob(j: Omit<FrameJob, "id">) {
   return {
     png: new Blob([bytes as BlobPart], { type: "image/png" }),
     cities: j.cities ? cityValues(f, j.recipe) : null,
+    values: j.points
+      ? j.points.map(([lat, lon]) => {
+          const x = sampleAt(f, lat, lon);
+          return x === null ? null : Math.round(x * 100) / 100;
+        })
+      : null,
   };
 }

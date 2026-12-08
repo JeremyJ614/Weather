@@ -339,6 +339,8 @@ export function installCapture(o: {
       let over = await dom(scale, CLEAR, true);
       // From here the page's time only moves when a frame is asked for.
       clock?.start();
+      // Screens that play a story (a rain build-up, a warning count) start it over, so frame one is second zero.
+      window.dispatchEvent(new Event("sswx:clip"));
       const out = document.createElement("canvas");
       out.width = w;
       out.height = h;

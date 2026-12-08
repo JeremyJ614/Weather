@@ -144,6 +144,17 @@ export type LayoutReport = {
   over: string[];
 };
 
+/** The headline's words; in "Ohio|Rain Total" the words after the bar take the accent (the two-tone plate). */
+function headWords(t: string): [string, boolean][] {
+  const [lead, ...tail] = t.split("|");
+  const words = (x: string, accent: boolean) =>
+    x
+      .split(" ")
+      .filter(Boolean)
+      .map((w): [string, boolean] => [w, accent]);
+  return [...words(lead, false), ...words(tail.join(" "), true)];
+}
+
 export function Tv({ settings: given, mode = "full" }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -427,7 +438,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
         const nxt = list[(pos + 1) % list.length];
         await stinger.current?.play(
           transitionFor(n),
-          titles[nxt.def.id]?.title ?? nxt.def.title,
+          (titles[nxt.def.id]?.title ?? nxt.def.title).replace("|", " "),
           async () => {
             const ready = new Promise<void>((res) => {
               doneBox.fn = res;
@@ -799,12 +810,13 @@ export function Tv({ settings: given, mode = "full" }: Props) {
                 {title.kick}
               </div>
               <h2 className={s.headline}>
-                {title.title.split(" ").map((w, j) => (
+                {headWords(title.title).map(([w, accent], j) => (
                   <span
                     key={j}
                     style={{
                       animationDelay: `${120 + j * 80}ms`,
                       marginRight: "0.22em",
+                      ...(accent ? { color: "var(--gold)" } : null),
                     }}
                   >
                     {w}

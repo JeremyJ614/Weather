@@ -48,7 +48,11 @@ function workers() {
   return pool;
 }
 
-type Drawn = { png: Blob; cities: (number | null)[] | null };
+type Drawn = {
+  png: Blob;
+  cities: (number | null)[] | null;
+  values?: (number | null)[] | null;
+};
 let reported = false;
 /** Reports a frame that failed every way, once per visit, to admin → Errors. */
 export function reportFrameFailure(e: unknown) {

@@ -8,7 +8,12 @@ import { drawJob, type FrameJob } from "./draw";
  */
 export type { FrameJob };
 export type FrameOut =
-  | { id: number; png: Blob; cities: (number | null)[] | null }
+  | {
+      id: number;
+      png: Blob;
+      cities: (number | null)[] | null;
+      values: (number | null)[] | null;
+    }
   | { id: number; error: string };
 
 self.onmessage = async (e: MessageEvent<FrameJob>) => {

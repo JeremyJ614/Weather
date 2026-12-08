@@ -165,6 +165,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video",
+    label: "TV · Social videos",
+    note: "Jay's Social Corner videos: the spotlight on a state or region, the timeline chip and the call-outs.",
+    entries: [
+      ["tv:vid:edge", "Videos: spotlight outline", "#f5c86b"],
+      ["tv:vid:dim", "Videos: dimmed ground outside the spotlight", "#03050a"],
+      ["tv:vid:county", "Videos: county lines", "#ffffff"],
+      ["tv:vid:panel", "Videos: chip and call-out background", "#05080f"],
+      ["tv:vid:total", "Videos: storm total highlight", "#ffe27a"],
+    ],
+  },
+  {
     id: "tv-motion",
     label: "TV · Transitions and ads",
     entries: [

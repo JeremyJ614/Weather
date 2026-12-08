@@ -55,11 +55,13 @@ export async function serviceLayer<P>(
   revalidate: number,
   fresh = false,
   where = "1=1",
+  /** Generalization in degrees (0.04 is about 4 km: a national overlay; 0.004 keeps a county's shape). */
+  offset = 0.04,
 ): Promise<{ properties: P; geometry: Geometry }[]> {
   // Plain GeoJSON files (SPC) are fetched as they are; map services are queried.
   const q = url.endsWith(".geojson")
     ? url
-    : `${url}/query?where=${encodeURIComponent(where)}&outFields=*&returnGeometry=true&maxAllowableOffset=0.04&geometryPrecision=3&outSR=4326&f=geojson`;
+    : `${url}/query?where=${encodeURIComponent(where)}&outFields=*&returnGeometry=true&maxAllowableOffset=${offset}&geometryPrecision=${offset < 0.02 ? 4 : 3}&outSR=4326&f=geojson`;
   const r = await fetch(q, {
     headers: { "User-Agent": "StormSync Weather (https://weather.sswx.space)" },
     ...(fresh ? { cache: "no-store" as const } : { next: { revalidate } }),

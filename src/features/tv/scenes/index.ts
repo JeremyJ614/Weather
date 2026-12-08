@@ -1,4 +1,5 @@
 import type { SceneDef } from "../core";
+import { AREA_CHOICES } from "@/lib/map/areas";
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -317,6 +318,68 @@ const RIVER_SCENES: SceneDef[] = [
   },
 ];
 
+/** The "Area" and "More states" options every spotlight video shares (Jay's Social Corner). */
+const AREA_OPTS: NonNullable<SceneDef["opts"]> = [
+  {
+    key: "area",
+    label: "State or region",
+    type: "select",
+    choices: AREA_CHOICES,
+    def: "OH",
+  },
+  {
+    key: "more",
+    label: "Add states (codes, e.g. WV,KY)",
+    type: "text",
+    def: "",
+  },
+];
+
+/** Jay's Social Corner videos (the owner's picks, 2026-12-08): stories that play start to finish. */
+const VIDEO_SCENES: SceneDef[] = [
+  {
+    id: "vid-rain-build",
+    group: "Social videos",
+    name: "Rain Build-Up (video)",
+    kick: "Rain forecast",
+    title: "Rain Build-Up",
+    sub: "A model's running rain total over a state or region, city by city",
+    secs: 15.5,
+    clip: 15.5,
+    map: "full",
+    off: true,
+    opt: { area: "OH", model: "gfs", span: "72" },
+    opts: [
+      ...AREA_OPTS,
+      {
+        key: "model",
+        label: "Model",
+        type: "select",
+        choices: [
+          ["gfs", "GFS (up to 10 days)"],
+          ["hrrr", "HRRR (up to 18 hours)"],
+        ],
+        def: "gfs",
+      },
+      {
+        key: "span",
+        label: "Hours to show",
+        type: "select",
+        choices: [
+          ["18", "18 hours"],
+          ["24", "24 hours"],
+          ["48", "48 hours"],
+          ["72", "72 hours"],
+          ["120", "5 days"],
+          ["168", "7 days"],
+        ],
+        def: "72",
+      },
+    ],
+    load: () => import("./RainBuild"),
+  },
+];
+
 const CLIMO_MAP_SCENES: SceneDef[] = (
   [
     [
@@ -491,6 +554,7 @@ export const SCENES: SceneDef[] = [
   ...PLACE_SCENES,
   ...TIMING_SCENES,
   ...RIVER_SCENES,
+  ...VIDEO_SCENES,
   ...CLIMO_MAP_SCENES,
   ...FALL_SCENES,
   {
