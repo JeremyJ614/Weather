@@ -10,6 +10,7 @@ import { getColors } from "@/lib/colors/server";
 import { warningsList } from "@/lib/warnings/feed";
 import { KIND, type ReportKind } from "@/lib/warnings/reports";
 import { ReportsView } from "./ReportsView";
+import { ShareWarn } from "./ShareWarn";
 import { WarningsView } from "./WarningsView";
 import s from "./Warn.module.css";
 
@@ -48,33 +49,36 @@ export default async function WarningsReports() {
       {disabled.includes("warnings") ? (
         <ModuleOff label="Warnings & Reports" />
       ) : (
-        <HomeTabs
-          variant="arcade"
-          label="Warnings and reports"
-          tabs={[
-            {
-              id: "wr-warnings",
-              label: "Active Warnings",
-              sub: "Every alert, most serious first",
-              icon: <Siren aria-hidden />,
-              panel: list ? (
-                <WarningsView initial={list.items} at={list.at} />
-              ) : (
-                <p className={s.empty}>
-                  The National Weather Service alert feed isn&apos;t answering
-                  right now. Try again in a minute.
-                </p>
-              ),
-            },
-            {
-              id: "wr-reports",
-              label: "Storm Reports",
-              sub: "What people saw on the ground",
-              icon: <Radio aria-hidden />,
-              panel: <ReportsView colors={kinds} />,
-            },
-          ]}
-        />
+        <>
+          <ShareWarn kinds={kinds} />
+          <HomeTabs
+            variant="arcade"
+            label="Warnings and reports"
+            tabs={[
+              {
+                id: "wr-warnings",
+                label: "Active Warnings",
+                sub: "Every alert, most serious first",
+                icon: <Siren aria-hidden />,
+                panel: list ? (
+                  <WarningsView initial={list.items} at={list.at} />
+                ) : (
+                  <p className={s.empty}>
+                    The National Weather Service alert feed isn&apos;t answering
+                    right now. Try again in a minute.
+                  </p>
+                ),
+              },
+              {
+                id: "wr-reports",
+                label: "Storm Reports",
+                sub: "What people saw on the ground",
+                icon: <Radio aria-hidden />,
+                panel: <ReportsView colors={kinds} />,
+              },
+            ]}
+          />
+        </>
       )}
     </main>
   );

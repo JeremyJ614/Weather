@@ -17,6 +17,7 @@ import {
 } from "@/lib/timing/calc";
 import s from "./Timing.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
+import { ShareStrip } from "@/features/share/ShareStrip";
 
 const Terrain3D = dynamic(
   () => import("@/components/charts/Terrain3D").then((m) => m.Terrain3D),
@@ -186,6 +187,20 @@ export function TimingView({ colors }: { colors: TimingColors }) {
           </>
         )}
       </section>
+
+      <ShareStrip
+        title="Storm Timing Index"
+        file="sswx-storm-timing"
+        hint="The worst window, each hazard's peak and the hour-by-hour chances for this place, as a 2160-pixel picture."
+        make={async () =>
+          (await import("@/features/share/pageCards")).timingCard({
+            place: active.label,
+            hours,
+            sun: data.sun,
+            colors,
+          })
+        }
+      />
 
       <section className={s.card}>
         <div className={s.head}>

@@ -2,7 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
-import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import {
+  WeatherMap,
+  type AnyMap,
+  type ReadyMap,
+} from "@/features/map/WeatherMap";
+import { ShareStrip } from "@/features/share/ShareStrip";
 import {
   GIBS_LAYERS,
   STAR_BANDS,
@@ -407,6 +412,28 @@ export function StudioView() {
         </div>
       )}
       {dark && layer.night && <p className={s.note}>{layer.night}</p>}
+
+      <ShareStrip
+        title="Satellite Studio"
+        file={`sswx-satellite-${layer.label.toLowerCase().replace(/\W+/g, "-")}`}
+        ready={ready && !!t}
+        why="Waiting for the satellite frame, then you can share it."
+        hint="The frame on screen with its time, product and what it shows, as a 2160-pixel picture."
+        make={async () =>
+          (await import("@/features/share/pageCards")).satelliteCard({
+            map: map.current as unknown as AnyMap,
+            product: layer.label,
+            what: layer.what,
+            time: t ?? null,
+            frames: frames.length,
+            overlays: [
+              ov.radar && "Radar",
+              ov.spc && "SPC outlook",
+              ov.warnings && "Warnings",
+            ].filter((x): x is string => !!x),
+          })
+        }
+      />
 
       <div className={s.pills} role="group" aria-label="Loop speed">
         {SPEEDS.map((x) => (

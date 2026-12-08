@@ -20,10 +20,12 @@ export function grab(map: AnyMap) {
   });
 }
 
-export async function mapPng(map: AnyMap, title: string): Promise<Blob> {
-  // Sharp enough for a 2160-pixel-wide picture, then the map goes back as it was.
+/**
+ * The live map as a canvas sharp enough for a 2160-pixel-wide picture, once its tiles have
+ * settled (at most 8 seconds), and the map goes back as it was. Share cards frame this.
+ */
+export async function mapShot(map: AnyMap): Promise<HTMLCanvasElement> {
   const undo = sharpen(map);
-  let shot: HTMLCanvasElement;
   try {
     await new Promise<void>((ok) => {
       const t = setTimeout(ok, 8000);
@@ -33,10 +35,14 @@ export async function mapPng(map: AnyMap, title: string): Promise<Blob> {
       });
       map.triggerRepaint();
     });
-    shot = await grab(map);
+    return await grab(map);
   } finally {
     undo();
   }
+}
+
+export async function mapPng(map: AnyMap, title: string): Promise<Blob> {
+  const shot = await mapShot(map);
   const css = getComputedStyle(document.documentElement);
   const font = getComputedStyle(document.body).fontFamily;
   const k = shot.width / Math.max(1, map.getCanvas().clientWidth);

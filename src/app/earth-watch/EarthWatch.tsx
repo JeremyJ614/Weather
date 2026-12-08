@@ -27,6 +27,7 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { EARTH_KINDS, EARTH_LEVELS } from "@/lib/earth/colors";
 import type { Earth, EarthEvent, Kind } from "@/lib/earth/watch";
 import { WIND, windUrls } from "@/lib/earth/wind";
+import { ShareStrip } from "@/features/share/ShareStrip";
 import s from "./Earth.module.css";
 
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
@@ -1133,6 +1134,40 @@ export function EarthWatch({
           </div>
         )}
       </div>
+
+      <ShareStrip
+        title="Earth Watch"
+        file="sswx-earth-watch"
+        ready={!!ready}
+        hint="The globe as it is now with its overlays, the biggest event and what's happening, as a 2160-pixel picture."
+        make={async () =>
+          (await import("@/features/share/pageCards")).earthCard({
+            map: ready!.map,
+            layers: LAYERS.filter((l) => layers.has(l.id)).map((l) => ({
+              label: l.label,
+              grade: l.grade,
+            })),
+            kinds: EARTH_KINDS.map((k) => ({
+              id: k.id,
+              label: k.label,
+              color: kindColor(k.id),
+            })),
+            counts: data?.counts ?? {},
+            levels: EARTH_LEVELS.map((l, i) => ({
+              label: l.label,
+              color: levelColor(i + 1),
+            })),
+            biggest: biggest
+              ? {
+                  title: biggest.title,
+                  place: biggest.place,
+                  level: biggest.level,
+                  story: biggest.story,
+                }
+              : null,
+          })
+        }
+      />
 
       <section className={s.overlays} aria-labelledby="ew-ov">
         <h2 id="ew-ov">Overlays</h2>
