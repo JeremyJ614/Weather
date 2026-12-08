@@ -391,10 +391,8 @@ export default function Tropics() {
       ? new Date().getFullYear()
       : new Date().getFullYear() - 1);
 
-  const live = useFeed<TvTropical>(
-    mode === "history" ? null : "/api/tv/tropical",
-    600_000,
-  ).data;
+  // The season's screen needs it too: the strength scale colors each track segment.
+  const live = useFeed<TvTropical>("/api/tv/tropical", 600_000).data;
   const al = useFeed<Season>(
     mode === "history" ? `/api/tropical/season?year=${year}&basin=al` : null,
     3_600_000,
