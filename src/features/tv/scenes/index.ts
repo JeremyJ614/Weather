@@ -378,6 +378,21 @@ const VIDEO_SCENES: SceneDef[] = [
     ],
     load: () => import("./RainBuild"),
   },
+  {
+    id: "vid-future-radar",
+    group: "Social videos",
+    name: "Future Radar (video)",
+    kick: "Future radar",
+    title: "Future Radar",
+    sub: "The HRRR model's simulated radar over a state or region",
+    secs: 15.5,
+    clip: 15.5,
+    map: "full",
+    off: true,
+    opt: { area: "OH", model: "hrrr", span: "18", mode: "radar" },
+    opts: AREA_OPTS,
+    load: () => import("./RainBuild"),
+  },
 ];
 
 const CLIMO_MAP_SCENES: SceneDef[] = (

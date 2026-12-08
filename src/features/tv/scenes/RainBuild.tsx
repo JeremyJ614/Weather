@@ -96,7 +96,9 @@ export default function RainBuild() {
     `/api/models/run?model=${model}`,
     900_000,
   );
-  const p = run?.params.find((x) => x.key === "apcp");
+  // `mode: "radar"` is Video 2 (the future radar): the model's reflectivity, hour by hour, no running total.
+  const radar = ctx.opt.mode === "radar";
+  const p = run?.params.find((x) => x.key === (radar ? "refc" : "apcp"));
   const cycle = run?.cycles[0] ?? "";
   const mask = useMask(area, ctx, colors);
   const [seq, setSeq] = useState<Seq | null>(null);
@@ -113,7 +115,7 @@ export default function RainBuild() {
       if (!canDraw() || !run.tpl) return setFailed(true);
       const box = padBox(area.bounds, 0.1);
       const hours = thin(
-        (p.hours ?? run.hours).filter((h) => h > 0 && h <= span),
+        (p.hours ?? run.hours).filter((h) => h >= (radar ? 0 : 1) && h <= span),
         FRAMES,
       );
       if (hours.length < 3) return setFailed(true);
@@ -159,10 +161,10 @@ export default function RainBuild() {
       );
       if (!live) return;
       setSeq({
-        bmps: [await blank(bmps[0]), ...bmps],
-        hours: [0, ...hours.slice(0, n)],
+        bmps: radar ? bmps : [await blank(bmps[0]), ...bmps],
+        hours: radar ? hours.slice(0, n) : [0, ...hours.slice(0, n)],
         vals: [
-          area.cities.map(() => 0),
+          ...(radar ? [] : [area.cities.map(() => 0)]),
           ...got.slice(0, n).map((g) => g!.values),
         ],
         box,
@@ -261,13 +263,15 @@ export default function RainBuild() {
   useEffect(() => {
     if (area)
       ctx.title({
-        kick: "Rain forecast",
-        title: `${areaName(area.codes).replace(/^the /, "The ")}|Rain Build-Up`,
-        sub: `${model === "hrrr" ? "HRRR" : "GFS"} model, running total for the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`,
+        kick: radar ? "Future radar" : "Rain forecast",
+        title: `${areaName(area.codes).replace(/^the /, "The ")}|${radar ? "Future Radar" : "Rain Build-Up"}`,
+        sub: radar
+          ? `HRRR model simulated radar, the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`
+          : `${model === "hrrr" ? "HRRR" : "GFS"} model, running total for the next ${seq ? seq.hours[seq.hours.length - 1] : span} hours`,
       });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [area, model, seq]);
+  }, [area, model, seq, radar]);
   useEffect(() => {
     if (noArea || noRun || failed) ctx.done();
     // ctx.done is stable for this screen
@@ -290,7 +294,7 @@ export default function RainBuild() {
   const draw = (h: HudCtx) => {
     if (!seq || !area || !p) return;
     const { g, w, u } = h;
-    const { q, i, k } = at(h.sec);
+    const { i, k } = at(h.sec);
     const f = i + k;
     // Hours into the run, between this picture and the next.
     const j = Math.min(i + 1, seq.hours.length - 1);
@@ -313,6 +317,7 @@ export default function RainBuild() {
       panel,
       tag: "FORECAST",
     });
+    if (radar) return;
     // Each big city's own number, climbing with the map.
     const m = ctx.map as unknown as {
       project: (l: [number, number]) => { x: number; y: number };
@@ -426,16 +431,20 @@ export default function RainBuild() {
   const lv = p.levels ?? [];
   const items = p.colors
     .slice(0, lv.length || p.colors.length)
-    .map((c, j) => ({ label: `${lv[j] ?? j}"`, color: c }));
+    .map((c, j) => ({ label: `${lv[j] ?? j}${radar ? "" : '"'}`, color: c }));
   const run0 = cycle ? `${cycle.slice(8)}Z` : "";
   const hrs = seq.hours[seq.hours.length - 1];
   return (
     <>
       <Hud draw={draw} />
       <LegendCard
-        title="Rain total, inches (model forecast)"
+        title={
+          radar
+            ? "Simulated radar, dBZ (model forecast)"
+            : "Rain total, inches (model forecast)"
+        }
         items={items}
-        foot={`${model === "hrrr" ? "HRRR" : "GFS"} ${run0} run · through hour ${hrs} · city numbers are the model's`}
+        foot={`${model === "hrrr" ? "HRRR" : "GFS"} ${run0} run · through hour ${hrs}${radar ? " · a forecast, not live radar" : " · city numbers are the model's"}`}
       />
     </>
   );
