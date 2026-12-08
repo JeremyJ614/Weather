@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
+import { clipSecs } from "@/features/tv/core";
 import type { TvHandle } from "@/features/tv/capture";
 import { FITS, type FitId } from "@/lib/tv/settings";
 import {
@@ -104,6 +105,14 @@ export function SocialCorner({
       /^[a-z]{1,12}$/i.test(o.key) &&
       (o.type === "select" || o.type === "text" || o.type === "number"),
   );
+
+  // How long a story video runs for the options picked (some can be paced slower or faster).
+  const over: Record<string, string> = {};
+  for (const o of def?.opts ?? []) {
+    const v = optVals[`${id}.${o.key}`];
+    if (v && /^[\w .,:-]{1,40}$/.test(v)) over[o.key] = v;
+  }
+  const clip = clipSecs(def, over);
 
   const src = useMemo(() => {
     const sc = SCENE_BY_ID.get(id);
@@ -214,7 +223,7 @@ export function SocialCorner({
       const r = await makeFile(h, {
         kind,
         scale: max ? 2 : 1, // clips size themselves from this (features/social/size.ts)
-        secs: def?.clip ?? secs,
+        secs: clip ?? secs,
         brand,
         progress: (p, n) => setBusy({ p, note: n }),
         cancelled: () => cancel.current,
@@ -593,13 +602,13 @@ export function SocialCorner({
             </div>
           </fieldset>
           <div className={s.row}>
-            {kind !== "image" && def?.clip && (
+            {kind !== "image" && clip && (
               <p className={s.hint}>
                 This video plays one story from start to finish:{" "}
-                {Math.round(def.clip)} seconds.
+                {Math.round(clip)} seconds.
               </p>
             )}
-            {kind !== "image" && !def?.clip && (
+            {kind !== "image" && !clip && (
               <label>
                 <span>Length</span>
                 <select

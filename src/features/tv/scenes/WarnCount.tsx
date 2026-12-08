@@ -5,19 +5,23 @@ import { areaName, areaZone } from "@/lib/map/areas";
 import { colorOf } from "@/lib/warnings/style";
 import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
-import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
+import { CONUS, feed, useColors, useMapScene, useScene } from "../core";
 import {
   Hud,
+  addDays,
   alpha,
-  dayTicks,
   drawTimeChip,
   ease,
   lift,
+  localDate,
+  monthName,
   rr,
+  spanTicks,
   stamp,
   zonedMidnight,
   type HudCtx,
 } from "./video/clip";
+import { WARN_HOLD, WARN_INTRO, WARN_MAX_DAYS, warnRun } from "./warnClip";
 import { addSpotlight, useArea, useMask } from "./video/area";
 import sc from "./Scenes.module.css";
 
@@ -74,10 +78,7 @@ const WORDS: Record<
   },
 };
 
-const INTRO = 1.2;
-const RUN = 10.5;
-const HOLD = 4.3;
-export const WARN_CLIP = INTRO + RUN + HOLD;
+const INTRO = WARN_INTRO;
 const PULSE = 1.1;
 const BIG = 2.6;
 const DAY = 86_400_000;
@@ -94,52 +95,149 @@ function lower(ev: Ev[], at: number) {
   return a;
 }
 
-/** The bars' columns: a column per local day, or per three hours when the window is a day or two. */
+/**
+ * The bars' columns: three hours each when the window is a day or two, then a local day, a week
+ * (past a month) or a calendar month (past five months), so there are never more than about 31.
+ */
 function makeBins(from: number, to: number, tz: string): Bin[] {
-  const hours = to - from <= 2.2 * DAY;
-  const f = new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-  });
-  const key = (ms: number) => {
-    const p = f.formatToParts(ms);
-    const g = (t: string) => +p.find((x) => x.type === t)!.value;
-    return hours
-      ? `${g("year")}-${g("month")}-${g("day")}-${Math.floor(g("hour") / 3)}`
-      : `${g("year")}-${g("month")}-${g("day")}`;
-  };
-  const starts: number[] = [from];
-  let last = key(from);
-  for (let t = from + 3_600_000; t < to; t += 3_600_000) {
-    const k = key(t);
-    if (k !== last) {
-      last = k;
-      starts.push(t);
+  if (to - from <= 2.2 * DAY) {
+    const f = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+    });
+    const key = (ms: number) => {
+      const p = f.formatToParts(ms);
+      const g = (t: string) => +p.find((x) => x.type === t)!.value;
+      return `${g("year")}-${g("month")}-${g("day")}-${Math.floor(g("hour") / 3)}`;
+    };
+    const starts: number[] = [from];
+    let last = key(from);
+    for (let t = from + 3_600_000; t < to; t += 3_600_000) {
+      const k = key(t);
+      if (k !== last) {
+        last = k;
+        starts.push(t);
+      }
     }
+    return starts.map((t) => {
+      const s = stamp(t, tz);
+      const h = Number(
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: tz,
+          hourCycle: "h23",
+          hour: "numeric",
+        }).format(t),
+      );
+      return {
+        from: t,
+        label: `${h % 12 || 12}${h < 12 ? "A" : "P"}`,
+        full: `${s.day} ${s.time}`,
+      };
+    });
   }
-  return starts.map((t) => {
-    const s = stamp(t, tz);
-    const h = Number(
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: tz,
-        hourCycle: "h23",
-        hour: "numeric",
-      }).format(t),
-    );
+  const first = localDate(from, tz);
+  const last = localDate(to - 1, tz);
+  const day0 = Date.parse(`${first}T00:00:00Z`);
+  const total = Math.round((Date.parse(`${last}T00:00:00Z`) - day0) / DAY) + 1;
+  const unit = total <= 31 ? "day" : total <= 150 ? "week" : "month";
+  const starts: { date: string; at: number }[] = [];
+  let prev = "";
+  for (let d = first; d <= last; d = addDays(d, 1)) {
+    const i = Math.round((Date.parse(`${d}T00:00:00Z`) - day0) / DAY);
+    const k =
+      unit === "day"
+        ? d
+        : unit === "week"
+          ? String(Math.floor(i / 7))
+          : d.slice(0, 7);
+    if (k === prev) continue;
+    prev = k;
+    starts.push({
+      date: d,
+      at: i === 0 ? from : (zonedMidnight(d, tz) ?? from + i * DAY),
+    });
+  }
+  // Labels that fit: weekday letters for a few days, then day numbers, week dates (every other
+  // one when there are many), month letters with the year at January.
+  const n = starts.length;
+  return starts.map(({ date, at }, q) => {
+    const s = stamp(at, tz);
+    const m = monthName(date);
+    if (unit === "month")
+      return {
+        from: at,
+        label:
+          m === "JAN" ? `'${date.slice(2, 4)}` : n > 14 ? m.slice(0, 1) : m,
+        full: `${m} ${date.slice(0, 4)}`,
+      };
+    if (unit === "week")
+      return {
+        from: at,
+        label: n > 12 && q % 2 ? "" : `${+date.slice(5, 7)}/${+date.slice(8)}`,
+        full: `WEEK OF ${s.date}`,
+      };
     return {
-      from: t,
-      label: hours
-        ? `${h % 12 || 12}${h < 12 ? "A" : "P"}`
-        : starts.length > 8
-          ? s.day.slice(0, 2)
-          : s.day,
-      full: hours ? `${s.day} ${s.time}` : `${s.day} ${s.date}`,
+      from: at,
+      label:
+        n <= 8 ? s.day : n <= 14 ? s.day.slice(0, 2) : String(+date.slice(8)),
+      full: `${s.day} ${s.date}`,
     };
   });
+}
+
+/** A long window's clock: the date big, the year beside it, the weekday under. */
+function dateStamp(ms: number, tz: string) {
+  const s = stamp(ms, tz);
+  const d = localDate(ms, tz);
+  return {
+    ...s,
+    day: `${monthName(d)} ${+d.slice(8)}`,
+    time: d.slice(0, 4),
+    date: new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long" })
+      .format(ms)
+      .toUpperCase(),
+  };
+}
+
+/** Counts that fit a narrow column: 1,240 as 1.2k. */
+const compact = (n: number) =>
+  n >= 10_000
+    ? `${Math.round(n / 1000)}k`
+    : n >= 1000
+      ? `${(n / 1000).toFixed(1)}k`
+      : String(n);
+
+/** The URLs that bring in a window: one request for a few days, then a month at a time (a finished month is filed on the server) and the odd partial month as a window. */
+function chunkUrls(kind: Kind, start: number, end: number, now: number) {
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
+  const base = `/api/history/warnlog?kind=${kind}`;
+  const window = (a: number, b: number) =>
+    `${base}&start=${iso(a)}&end=${iso(b)}`;
+  if (end - start <= 10 * DAY + 3_600_000) return [window(start, end)];
+  const out: string[] = [];
+  const s = new Date(start);
+  for (
+    let mStart = Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), 1);
+    mStart < end;
+  ) {
+    const d = new Date(mStart);
+    const y = d.getUTCFullYear();
+    const m = d.getUTCMonth();
+    const mEnd = Date.UTC(y, m + 1, 1);
+    const a = Math.max(start, mStart);
+    const b = Math.min(end, mEnd);
+    out.push(
+      a === mStart && b === mEnd && mEnd + 2 * DAY < now
+        ? `${base}&month=${y}-${String(m + 1).padStart(2, "0")}`
+        : window(a, b),
+    );
+    mStart = mEnd;
+  }
+  return out;
 }
 
 export default function WarnCount() {
@@ -159,7 +257,10 @@ export default function WarnCount() {
   // The window: the last few days, or the local days the owner typed.
   const [nowH] = useState(() => Math.floor(Date.now() / 3_600_000) * 3_600_000);
   const win = useMemo(() => {
-    const days = Math.min(10, Math.max(1, Number(ctx.opt.days) || 7));
+    const days = Math.min(
+      WARN_MAX_DAYS,
+      Math.max(1, Number(ctx.opt.days) || 7),
+    );
     const from = zonedMidnight(String(ctx.opt.from ?? ""), tz);
     if (from == null) {
       // A day or two reads in three-hour columns that begin on a local three-hour mark; longer
@@ -184,16 +285,64 @@ export default function WarnCount() {
       return { start, end: nowH };
     }
     const to = zonedMidnight(String(ctx.opt.to ?? ""), tz);
-    const end = Math.min(nowH, to != null ? to + DAY : from + days * DAY);
-    return { start: from, end: Math.max(from + 3_600_000, end) };
+    // The archive starts in 2008; two years is the longest a video covers.
+    const begin = Math.max(from, Date.UTC(2008, 0, 1));
+    const end = Math.min(
+      nowH,
+      begin + WARN_MAX_DAYS * DAY,
+      to != null ? to + DAY : begin + days * DAY,
+    );
+    return { start: begin, end: Math.max(begin + 3_600_000, end) };
   }, [ctx.opt.days, ctx.opt.from, ctx.opt.to, tz, nowH]);
-  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
-  const { data: log, failed: noLog } = useFeed<Log>(
-    spot && !area
-      ? null
-      : `/api/history/warnlog?kind=${kind}&start=${iso(win.start)}&end=${iso(win.end)}`,
-    1_800_000,
+  // How long the warnings play over: the owner's speed, however far back the window goes.
+  const run = warnRun(ctx.opt, nowH);
+
+  // The window's warnings: one request for a few days, a month at a time for longer ones.
+  const urls = useMemo(
+    () => (spot && !area ? null : chunkUrls(kind, win.start, win.end, nowH)),
+    [spot, area, kind, win, nowH],
   );
+  const urlKey = urls?.join(" ") ?? "";
+  const [got, setGot] = useState<{ key: string; log: Log | null } | null>(null);
+  const [note, setNote] = useState("Reading the warning archive");
+  useEffect(() => {
+    if (!urls) return;
+    let live = true;
+    (async () => {
+      const parts: (Log | null)[] = urls.map(() => null);
+      let next = 0;
+      let done = 0;
+      const lane = async () => {
+        while (live && next < urls.length) {
+          const i = next++;
+          for (let t = 0; t < 2 && !parts[i]; t++)
+            try {
+              parts[i] = await feed<Log>(urls[i], 1_800_000);
+            } catch {
+              /* retried once; a month that never comes fails the video */
+            }
+          done++;
+          if (live && urls.length > 1)
+            setNote(`Reading the warning archive (${done} of ${urls.length})`);
+        }
+      };
+      await Promise.all([lane(), lane(), lane()]);
+      if (!live) return;
+      if (parts.some((x) => !x)) return setGot({ key: urlKey, log: null });
+      const events = parts
+        .flatMap((x) => x!.events)
+        .filter((e) => e.t >= win.start && e.t < win.end)
+        .sort((a, b) => a.t - b.t);
+      setGot({ key: urlKey, log: { start: win.start, end: win.end, events } });
+    })().catch(() => live && setGot({ key: urlKey, log: null }));
+    return () => {
+      live = false;
+    };
+    // One load per set of requests.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKey]);
+  const log = got?.key === urlKey ? got.log : null;
+  const noLog = got?.key === urlKey && !got.log;
 
   // The warnings inside the area, how they fall into columns, and the busiest column.
   const data = useMemo(() => {
@@ -203,6 +352,7 @@ export default function WarnCount() {
       (e) => !spot || codes.includes(e.st ?? ""),
     );
     const bins = makeBins(log.start, log.end, tz);
+    const ticks = spanTicks(log.start, log.end, tz);
     const binOf = events.map((e) => {
       let i = bins.length - 1;
       while (i > 0 && bins[i].from > e.t) i--;
@@ -213,7 +363,7 @@ export default function WarnCount() {
     const top = final.reduce((m, n, i) => (n > final[m] ? i : m), 0);
     const mid = events.filter((e) => e.r === 2).length;
     const emerg = events.filter((e) => e.r >= 3).length;
-    return { events, bins, binOf, final, top, mid, emerg };
+    return { events, bins, ticks, binOf, final, top, mid, emerg };
   }, [log, area, spot, tz]);
 
   useMapScene(
@@ -234,9 +384,25 @@ export default function WarnCount() {
 
   const place = spot && area ? areaName(area.codes) : "the lower 48";
   const range = (() => {
-    const s = stamp(win.start, tz);
-    const e = stamp(win.end - 1, tz);
-    return s.date === e.date ? s.date : `${s.date} to ${e.date}`;
+    // The year when the window is long or crosses New Year.
+    const withYear =
+      win.end - win.start > 60 * DAY ||
+      localDate(win.start, tz).slice(0, 4) !==
+        localDate(win.end - 1, tz).slice(0, 4);
+    const f = (ms: number) =>
+      withYear
+        ? new Intl.DateTimeFormat("en-US", {
+            timeZone: tz,
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+            .format(ms)
+            .toUpperCase()
+        : stamp(ms, tz).date;
+    const s = f(win.start);
+    const e = f(win.end - 1);
+    return s === e ? s : `${s} to ${e}`;
   })();
   useEffect(() => {
     ctx.title({
@@ -257,15 +423,15 @@ export default function WarnCount() {
   const draw = (h: HudCtx) => {
     if (!log || !data) return;
     const { g, w, u } = h;
-    const sec = h.sec % WARN_CLIP;
-    const { events, bins, binOf, final } = data;
+    const sec = h.sec % (INTRO + run + WARN_HOLD);
+    const { events, bins, ticks, binOf, final } = data;
     const m = ctx.map as unknown as {
       project: (l: [number, number]) => { x: number; y: number };
     } | null;
     const span = log.end - log.start;
-    const p = Math.min(1, Math.max(0, (sec - INTRO) / RUN));
+    const p = Math.min(1, Math.max(0, (sec - INTRO) / run));
     const now = log.start + span * p;
-    const clipT = (t: number) => INTRO + (RUN * (t - log.start)) / span;
+    const clipT = (t: number) => INTRO + (run * (t - log.start)) / span;
     const n = lower(events, now + 1);
     const wide = w / h.h > 1.25;
     const base = lift(pick(colors, `warn:${NAME[kind]}`, colorOf(NAME[kind])));
@@ -276,6 +442,7 @@ export default function WarnCount() {
     const words = WORDS[kind];
 
     // The chip: weekday, hour, how far through the window.
+    const long = span > 14 * DAY;
     const chipW = 340;
     const chipX = wide ? w - (chipW + 40) * u : w - (chipW + 32) * u;
     const chipY = wide ? 40 * u : h.h * 0.205;
@@ -283,9 +450,9 @@ export default function WarnCount() {
       x: chipX,
       y: chipY,
       w: chipW,
-      stamp: stamp(now, tz),
+      stamp: long ? dateStamp(now, tz) : stamp(now, tz),
       p,
-      ticks: dayTicks(log.start, log.end, tz),
+      ticks,
       accent,
       panel,
       tag: "ARCHIVE",
@@ -294,7 +461,7 @@ export default function WarnCount() {
     // Where each warning was issued: dots (bright while it is in effect), pulses as they appear.
     if (m) {
       // Dots: bright for the warnings of the last couple of seconds, softer after.
-      const recent = (span * 2.5) / RUN;
+      const recent = (span * 2.5) / run;
       const dots = (live: boolean) => {
         g.beginPath();
         for (let i = 0; i < n; i++) {
@@ -313,7 +480,7 @@ export default function WarnCount() {
       };
       dots(false);
       dots(true);
-      const lo = lower(events, now - (BIG * span) / RUN);
+      const lo = lower(events, now - (BIG * span) / run);
       let pulses = 0;
       const tags: { x: number; y: number; txt: string; a: number }[] = [];
       for (let i = lo; i < n && pulses < 260; i++) {
@@ -515,7 +682,7 @@ export default function WarnCount() {
       g.fill();
       if (so[i] > 0) {
         g.fillStyle = alpha(h.ink, 0.85);
-        g.fillText(String(so[i]), x + bw / 2, by0 - hh - 8 * u);
+        g.fillText(compact(so[i]), x + bw / 2, by0 - hh - 8 * u);
       }
       g.fillStyle = alpha(h.ink, i === cur && p < 1 ? 0.95 : 0.55);
       g.fillText(b.label, x + bw / 2, by0 + 24 * u);
@@ -533,7 +700,7 @@ export default function WarnCount() {
     g.restore();
 
     // The last picture: the busiest column, or an honest "none".
-    const fin = Math.min(1, Math.max(0, sec - (INTRO + RUN)) / 0.8);
+    const fin = Math.min(1, Math.max(0, sec - (INTRO + run)) / 0.8);
     if (fin > 0) {
       const none = events.length === 0;
       const text = none
@@ -567,8 +734,7 @@ export default function WarnCount() {
           : "The warning archive isn't answering right now"}
       </p>
     );
-  if (!log || !data)
-    return <p className={sc.note}>Reading the warning archive</p>;
+  if (!log || !data) return <p className={sc.note}>{note}</p>;
   return <Hud draw={draw} />;
 }
 

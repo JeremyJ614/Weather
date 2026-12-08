@@ -1,6 +1,7 @@
 import type { SceneDef } from "../core";
 import { AREA_CHOICES } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
+import { WARN_DAYS, WARN_SPEEDS, warnClip } from "./warnClip";
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -348,21 +349,21 @@ const WARN_OPTS: NonNullable<SceneDef["opts"]> = [
   AREA_OPTS[1],
   {
     key: "days",
-    label: "Days to count (back from now)",
+    label: "How far back to count (up to 2 years)",
     type: "select",
-    choices: [
-      ["1", "24 hours"],
-      ["2", "2 days"],
-      ["3", "3 days"],
-      ["5", "5 days"],
-      ["7", "7 days"],
-      ["10", "10 days"],
-    ],
+    choices: WARN_DAYS,
     def: "7",
   },
   {
+    key: "speed",
+    label: "Speed",
+    type: "select",
+    choices: WARN_SPEEDS,
+    def: "slow",
+  },
+  {
     key: "from",
-    label: "Or start on this local day (YYYY-MM-DD)",
+    label: "Or start on this local day (YYYY-MM-DD, 2008 on)",
     type: "text",
     def: "",
   },
@@ -539,11 +540,12 @@ const VIDEO_SCENES: SceneDef[] = [
     kick: "Warning counter",
     title,
     sub: `Every ${word.toLowerCase()} warning the NWS issued, pulsing where it was issued with a running count`,
-    secs: 16,
-    clip: 16,
+    secs: warnClip({ days: "7" }),
+    // The owner picks the speed, so the length follows the days and the speed picked.
+    clip: (o) => warnClip(o),
     map: "full",
     off: true,
-    opt: { area: "us", days: "7", kind },
+    opt: { area: "us", days: "7", speed: "slow", kind },
     opts: WARN_OPTS,
     load: () => import("./WarnCount"),
   })),
@@ -834,7 +836,7 @@ export const SCENES: SceneDef[] = [
     opt: { span },
     load: () => import("./Tracks"),
   })),
-  ...([7, 30, 60] as const).map((days): SceneDef => ({
+  ...([7, 30, 60, 90, 180] as const).map((days): SceneDef => ({
     id: `warnhist-${days}`,
     group: "Severe Weather History",
     name: `Warnings, Last ${days} Days`,

@@ -87,6 +87,12 @@ export type SceneCtx = {
 export const SceneContext = createContext<SceneCtx | null>(null);
 export const useScene = () => useContext(SceneContext)!;
 
+/** A screen's clip length for the options in force (`over` is what the owner changed). */
+export const clipSecs = (
+  d: SceneDef | undefined,
+  over: Record<string, string> = {},
+) => (typeof d?.clip === "function" ? d.clip({ ...d.opt, ...over }) : d?.clip);
+
 export type SceneDef = {
   id: string;
   group: string;
@@ -102,8 +108,8 @@ export type SceneDef = {
   heavy?: boolean;
   /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */
   off?: boolean;
-  /** A screen that plays one story start to finish (a build-up, a count): its length in seconds. The Social Corner makes a clip exactly that long; the TV plays it round and round. */
-  clip?: number;
+  /** A screen that plays one story start to finish (a build-up, a count): its length in seconds, or a function of the options when the owner can change the pace. The Social Corner makes a clip exactly that long; the TV plays it round and round. */
+  clip?: number | ((opt: Record<string, string | number | boolean>) => number);
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
   place?: boolean;
   /** Built-in options this screen reads (the admin can override them). */

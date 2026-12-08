@@ -343,3 +343,48 @@ export async function warningMonth(key: string): Promise<WarnPoly[]> {
       .catch(() => undefined);
   return polys;
 }
+
+/**
+ * One calendar month of tornado, severe thunderstorm and flash flood warnings as the counter videos
+ * need them (every warning issued in that month, all three kinds). A finished month is filed once
+ * in the private `history` bucket and read from there after, so a year-long video asks for twelve
+ * small files; the running month comes from IEM.
+ */
+export async function warningLogMonth(key: string): Promise<WarnEvent[]> {
+  const start = Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, 1);
+  const end = Date.UTC(+key.slice(0, 4), +key.slice(5, 7), 1);
+  const done = monthDone(key);
+  const path = `warnlog/v1/${key}.json.gz`;
+  let store: ReturnType<
+    ReturnType<typeof supabaseAdmin>["storage"]["from"]
+  > | null = null;
+  try {
+    store = supabaseAdmin().storage.from(BUCKET);
+  } catch {}
+  if (done && store) {
+    const got = await store.download(path).catch(() => null);
+    if (got?.data)
+      return JSON.parse(
+        gunzipSync(Buffer.from(await got.data.arrayBuffer())).toString(),
+      );
+  }
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
+  // The archive lists a warning that was still in effect when the month began; each belongs to
+  // the month it was issued in.
+  const events = (
+    await warningLog(
+      iso(start),
+      iso(Math.min(end, Date.now())),
+      ["TO", "SV", "FF"],
+      true,
+    )
+  ).filter((e) => e.t >= start && e.t < end);
+  if (done && store)
+    await store
+      .upload(path, gzipSync(JSON.stringify(events)), {
+        upsert: true,
+        contentType: "application/gzip",
+      })
+      .catch(() => undefined);
+  return events;
+}

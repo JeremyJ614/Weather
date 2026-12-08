@@ -258,6 +258,69 @@ export function dayTicks(from: number, to: number, tz: string) {
   return out;
 }
 
+/** The local calendar date (YYYY-MM-DD) of a moment in `tz`. */
+export const localDate = (ms: number, tz: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(ms);
+
+/** A calendar date (YYYY-MM-DD) `n` days after another. */
+export function addDays(date: string, n: number) {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+const MONTHS = [
+  "JAN",
+  "FEB",
+  "MAR",
+  "APR",
+  "MAY",
+  "JUN",
+  "JUL",
+  "AUG",
+  "SEP",
+  "OCT",
+  "NOV",
+  "DEC",
+];
+export const monthName = (date: string) => MONTHS[+date.slice(5, 7) - 1];
+
+/**
+ * Notches for a timeline of any length: a weekday letter pair for each day up to ten days, a
+ * date each week up to about ten weeks, a month (the year at January) past that. The weekday
+ * ones are `dayTicks`.
+ */
+export function spanTicks(from: number, to: number, tz: string) {
+  const days = (to - from) / 86_400_000;
+  if (days <= 10.5) return dayTicks(from, to, tz);
+  const monthly = days > 75;
+  const first = localDate(from, tz);
+  const t0 = Date.parse(`${first}T00:00:00Z`);
+  const out: { p: number; label: string }[] = [];
+  for (
+    let d = addDays(first, 1);
+    d <= localDate(to - 1, tz);
+    d = addDays(d, 1)
+  ) {
+    const n = Math.round((Date.parse(`${d}T00:00:00Z`) - t0) / 86_400_000);
+    if (monthly ? d.slice(8) !== "01" : n % 7 !== 0) continue;
+    const at = zonedMidnight(d, tz);
+    if (at == null || at <= from || at >= to) continue;
+    const m = monthName(d);
+    out.push({
+      p: (at - from) / (to - from),
+      label: !monthly
+        ? `${+d.slice(5, 7)}/${+d.slice(8)}`
+        : m === "JAN"
+          ? `'${d.slice(2, 4)}`
+          : days > 150
+            ? m.slice(0, 1)
+            : m,
+    });
+  }
+  return out;
+}
+
 /**
  * The timeline chip (U3): the weekday and time the picture shows, the date and zone, and a bar
  * of how far through the forecast we are, with a notch at each new day.
