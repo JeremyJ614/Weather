@@ -27,6 +27,7 @@ import {
   useMask,
   type AreaData,
 } from "./video/area";
+import { pickCallouts, type Rect } from "./video/callouts";
 import sc from "./Scenes.module.css";
 
 /**
@@ -654,8 +655,6 @@ export default function RainBuild() {
   );
 }
 
-type Rect = [number, number, number, number];
-
 /** A change in degrees, signed: −34°, +8°, 0°. */
 const degrees = (v: number) => {
   const n = Math.round(v);
@@ -687,62 +686,6 @@ const snowIn = (v: number) => `${v >= 10 ? Math.round(v) : v.toFixed(1)}"`;
 /** 0.04" under an inch, 1.3" up to ten, whole inches past that. */
 const inches = (v: number) =>
   `${v >= 10 ? Math.round(v) : v >= 1 ? v.toFixed(1) : v.toFixed(2)}"`;
-
-/**
- * The cities to label, biggest first, each with the spot for its pill (above or below its dot,
- * to the right or left) that is on the picture and clear of the title, the chip, the legend and
- * every pill already placed.
- */
-function pickCallouts(
-  h: HudCtx,
-  cities: AreaData["cities"],
-  project: (l: [number, number]) => { x: number; y: number },
-  /** The text a pill has to fit (the biggest it will show); the name by default. */
-  label: ((c: AreaData["cities"][number]) => string) | undefined,
-  taken: Rect[],
-) {
-  const { g, u, w } = h;
-  const out: { ci: number; box: Rect }[] = [];
-  const max = cities.length > 20 ? 9 : 7;
-  g.save();
-  g.font = `700 ${15 * u}px ${h.font.mono}`;
-  g.letterSpacing = `${1.6 * u}px`;
-  const boxes = [...taken];
-  const dots: { x: number; y: number }[] = [];
-  for (let ci = 0; ci < cities.length && out.length < max; ci++) {
-    const c = cities[ci];
-    const s = project([c.lon, c.lat]);
-    // One label per cluster: a suburb never stands next to its big city.
-    if (dots.some((d) => Math.hypot(d.x - s.x, d.y - s.y) < 150 * u)) continue;
-    const pw = Math.max(
-      g.measureText(label ? label(c) : c.n.toUpperCase()).width + 26 * u,
-      118 * u,
-    );
-    const ph = 84 * u;
-    const spots: Rect[] = [
-      [s.x + 8 * u, s.y - ph - 8 * u, s.x + 8 * u + pw, s.y - 8 * u],
-      [s.x + 8 * u, s.y + 8 * u, s.x + 8 * u + pw, s.y + 8 * u + ph],
-      [s.x - 8 * u - pw, s.y - ph - 8 * u, s.x - 8 * u, s.y - 8 * u],
-      [s.x - 8 * u - pw, s.y + 8 * u, s.x - 8 * u, s.y + 8 * u + ph],
-    ];
-    const box = spots.find(
-      (r) =>
-        r[0] > 6 &&
-        r[2] < w - 6 &&
-        r[1] > 6 &&
-        r[3] < h.h - 6 &&
-        !boxes.some(
-          (b) => r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1],
-        ),
-    );
-    if (!box) continue;
-    boxes.push(box);
-    dots.push(s);
-    out.push({ ci, box });
-  }
-  g.restore();
-  return out;
-}
 
 /** An empty picture the size of `like`: the map before any rain has fallen. */
 async function blank(like: ImageBitmap) {
