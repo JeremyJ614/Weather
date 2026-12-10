@@ -1,0 +1,142 @@
+{
+ "volumes": [
+  {
+   "id": "KDGX-202612041711",
+   "radar": "KDGX",
+   "time": "2026-12-04 17:03:56Z",
+   "name": "Neshoba, MS; Newton, MS",
+   "mode": "live",
+   "warning": "002",
+   "keep": false
+  },
+  {
+   "id": "KSHV-202612032146",
+   "radar": "KSHV",
+   "time": "2026-12-03 21:36:05Z",
+   "name": "De Soto, LA; Natchitoches, LA; Sabine, LA; Shelby, TX",
+   "mode": "live",
+   "warning": "001",
+   "keep": false
+  },
+  {
+   "id": "KPOE-202612032145",
+   "radar": "KPOE",
+   "time": "2026-12-03 21:37:56Z",
+   "name": "Natchitoches, LA",
+   "mode": "live",
+   "warning": "001",
+   "keep": false
+  },
+  {
+   "id": "KMVX-202506210300-L18",
+   "radar": "KMVX",
+   "time": "2025-06-21 03:03:04Z",
+   "until": "2025-06-21 04:54:23Z",
+   "frames": 18,
+   "name": "Enderlin",
+   "mode": "admin",
+   "keep": true,
+   "dv": 61
+  },
+  {
+   "id": "KILN-202403142330-L17",
+   "radar": "KILN",
+   "time": "2024-03-14 23:29:52Z",
+   "until": "2024-03-15 00:54:26Z",
+   "frames": 17,
+   "name": "Scan before Lakeview",
+   "mode": "admin",
+   "keep": true,
+   "dv": 56
+  },
+  {
+   "id": "KMVX-202506210400-L9",
+   "radar": "KMVX",
+   "time": "2025-06-21 04:01:44Z",
+   "until": "2025-06-21 05:01:16Z",
+   "frames": 9,
+   "name": "Indian Lake",
+   "mode": "admin",
+   "keep": true,
+   "dv": 59
+  },
+  {
+   "id": "KICT-202204300045-L8",
+   "radar": "KICT",
+   "time": "2022-04-30 00:44:20Z",
+   "until": "2022-04-30 01:31:22Z",
+   "frames": 8,
+   "name": "Andover 2022 (EF3)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 56
+  },
+  {
+   "id": "KDGX-202303250052-L8",
+   "radar": "KDGX",
+   "time": "2023-03-25 00:54:28Z",
+   "until": "2023-03-25 02:12:19Z",
+   "frames": 8,
+   "name": "Rolling Fork 2023 (EF4)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 64
+  },
+  {
+   "id": "KDMX-202405211954-L8",
+   "radar": "KDMX",
+   "time": "2024-05-21 19:56:43Z",
+   "until": "2024-05-21 20:51:33Z",
+   "frames": 8,
+   "name": "Greenfield 2024 (EF4)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 65
+  },
+  {
+   "id": "KBMX-201104272138-L8",
+   "radar": "KBMX",
+   "time": "2011-04-27 21:38:28Z",
+   "until": "2011-04-27 23:18:35Z",
+   "frames": 8,
+   "name": "Tuscaloosa 2011 (EF4)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 92
+  },
+  {
+   "id": "KSGF-201105222229-L8",
+   "radar": "KSGF",
+   "time": "2011-05-22 22:29:19Z",
+   "until": "2011-05-22 23:27:16Z",
+   "frames": 8,
+   "name": "Joplin 2011 (EF5)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 67
+  },
+  {
+   "id": "KTLX-201305312258-L8",
+   "radar": "KTLX",
+   "time": "2013-05-31 22:56:11Z",
+   "until": "2013-05-31 23:46:45Z",
+   "frames": 8,
+   "name": "El Reno 2013 (EF3, widest on record)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 82
+  },
+  {
+   "id": "KTLX-201305201951-L8",
+   "radar": "KTLX",
+   "time": "2013-05-20 19:51:11Z",
+   "until": "2013-05-20 20:42:15Z",
+   "frames": 8,
+   "name": "Moore 2013 (EF5)",
+   "mode": "admin",
+   "keep": true,
+   "dv": 84
+  }
+ ],
+ "built": "2026-12-10T23:24Z"
+}

@@ -1,0 +1,574 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 245.83333333333334,
+ "dz": 218.75,
+ "origin": [
+  37.65,
+  -97.25
+ ],
+ "name": "Andover 2022 (EF3)",
+ "radar": {
+  "id": "KICT",
+  "lat": 37.65444564819336,
+  "lon": -97.44305419921875
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2022-04-30 00:44:20Z",
+   "file": "KICT20220430_004420_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f00/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f00/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f00/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f00/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.5381,
+    "lon": -97.3128,
+    "dv": 35,
+    "top_km": 0.2,
+    "debris": false,
+    "column": [
+     [
+      37.5448,
+      -97.31,
+      0.11
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 00:51:14Z",
+   "file": "KICT20220430_005114_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f01/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f01/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f01/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f01/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.7087,
+    "lon": -97.2626,
+    "dv": 45,
+    "top_km": 0.2,
+    "debris": false,
+    "column": [
+     [
+      37.722,
+      -97.2793,
+      0.11
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 00:57:26Z",
+   "file": "KICT20220430_005726_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f02/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f02/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f02/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f02/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.5558,
+    "lon": -97.2821,
+    "dv": 56,
+    "top_km": 0.4,
+    "debris": false,
+    "column": [
+     [
+      37.5536,
+      -97.2793,
+      0.11
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 01:03:46Z",
+   "file": "KICT20220430_010346_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f03/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f03/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f03/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f03/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.629,
+    "lon": -97.1872,
+    "dv": 44,
+    "top_km": 12.7,
+    "debris": false,
+    "column": [
+     [
+      37.6157,
+      -97.204,
+      0.11
+     ],
+     [
+      37.6134,
+      -97.204,
+      0.55
+     ],
+     [
+      37.6134,
+      -97.204,
+      0.98
+     ],
+     [
+      37.6267,
+      -97.2068,
+      1.42
+     ],
+     [
+      37.629,
+      -97.1928,
+      1.86
+     ],
+     [
+      37.6312,
+      -97.1928,
+      2.3
+     ],
+     [
+      37.6334,
+      -97.19,
+      2.73
+     ],
+     [
+      37.6356,
+      -97.1872,
+      3.17
+     ],
+     [
+      37.6378,
+      -97.1705,
+      3.61
+     ],
+     [
+      37.6422,
+      -97.1621,
+      4.05
+     ],
+     [
+      37.6467,
+      -97.151,
+      4.48
+     ],
+     [
+      37.6467,
+      -97.1482,
+      4.92
+     ],
+     [
+      37.6467,
+      -97.1426,
+      5.36
+     ],
+     [
+      37.6489,
+      -97.1398,
+      5.8
+     ],
+     [
+      37.6489,
+      -97.137,
+      6.23
+     ],
+     [
+      37.6467,
+      -97.1203,
+      6.67
+     ],
+     [
+      37.6467,
+      -97.1203,
+      7.11
+     ],
+     [
+      37.6489,
+      -97.1203,
+      7.55
+     ],
+     [
+      37.6511,
+      -97.1231,
+      7.98
+     ],
+     [
+      37.6511,
+      -97.1259,
+      8.42
+     ],
+     [
+      37.6511,
+      -97.1259,
+      8.86
+     ],
+     [
+      37.6489,
+      -97.1203,
+      9.3
+     ],
+     [
+      37.6334,
+      -97.1315,
+      9.73
+     ],
+     [
+      37.629,
+      -97.1398,
+      10.17
+     ],
+     [
+      37.629,
+      -97.1426,
+      10.61
+     ],
+     [
+      37.6312,
+      -97.1482,
+      11.05
+     ],
+     [
+      37.6312,
+      -97.137,
+      11.48
+     ],
+     [
+      37.6334,
+      -97.1119,
+      11.92
+     ],
+     [
+      37.629,
+      -97.1119,
+      12.36
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 01:10:40Z",
+   "file": "KICT20220430_011040_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f04/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f04/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f04/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f04/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.7176,
+    "lon": -97.2988,
+    "dv": 50,
+    "top_km": 0.4,
+    "debris": false,
+    "column": [
+     [
+      37.7131,
+      -97.296,
+      0.11
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 01:17:35Z",
+   "file": "KICT20220430_011735_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f05/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f05/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f05/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f05/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.7464,
+    "lon": -97.2319,
+    "dv": 45,
+    "top_km": 0.4,
+    "debris": false,
+    "column": [
+     [
+      37.7331,
+      -97.243,
+      0.11
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2022-04-30 01:24:28Z",
+   "file": "KICT20220430_012428_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f06/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f06/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f06/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f06/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.5558,
+    "lon": -97.2793,
+    "dv": 47,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2022-04-30 01:31:22Z",
+   "file": "KICT20220430_013122_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f07/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f07/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f07/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f07/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 37.6555,
+    "lon": -97.2542,
+    "dv": 53,
+    "top_km": 1.1,
+    "debris": false,
+    "column": [
+     [
+      37.6578,
+      -97.2514,
+      0.11
+     ],
+     [
+      37.6578,
+      -97.2514,
+      0.55
+     ],
+     [
+      37.6578,
+      -97.2514,
+      0.98
+     ]
+    ]
+   }
+  }
+ ],
+ "couplet": {
+  "lat": 37.5558,
+  "lon": -97.2821,
+  "dv": 56,
+  "top_km": 0.4,
+  "debris": false,
+  "column": [
+   [
+    37.5536,
+    -97.2793,
+    0.11
+   ]
+  ]
+ },
+ "ground": "plain"
+}
