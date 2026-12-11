@@ -36,7 +36,7 @@ the list. Extra: all Social Corner videos (new ones included) must look amazing,
 - [ ] A2 Severe Weather History: basemap change keeps tracks/warnings sharp and visible; Winter Center and Flooding
       next-7-days playbacks keep data when basemap changes; better-looking tracks/warnings, clearer selection, softer
       glow (no white dot at low zoom); 3D terrain (auto) with tracks following elevation
-- [ ] A3 Social Corner: scrolling option lists pulls the page and refreshes (fix)
+- [x] A3 Social Corner: scrolling option lists pulls the page and refreshes (fix)
 - [ ] A4 Admin Outlook Accuracy: audit and fix scoring logic (see Z12 picks)
 - [ ] A5 Social Corner: faster gif/video prep + server-side "make the gif / make the video" job (2 h download window)
 - [ ] A6 Social Videos: "Temperature through the next days" in two styles (US highs map, one-city week)
@@ -114,3 +114,4 @@ dashboard | 55 share and publish a playable link (all unchecked)
 - Step 0 (setup): auto-merge-prod triggers on `jay/**` in Weather, Jay, VD, Spectra; this tracker created.
 - Step 1 (additions): owner picked and answered (above). Promise made before Additions.
 - A1 done: Social Corner Model Runs show the same Field (grouped by category, every HRRR/GFS/RRFS parameter) and Run pickers as Admin TV, via shared ModelPick.
+- A3 done: pull-to-refresh ignores touches that start in any scrolling box (verified by touch emulation, old script reloaded, new does not); .groups has overscroll-behavior contain.
