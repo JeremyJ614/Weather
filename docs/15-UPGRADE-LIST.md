@@ -18,38 +18,98 @@ Read this first in any session that continues the list. Update it every time wor
    If a checkpoint was missed, do it at once. The owner stops the session otherwise.
 
 ## Order of work
-1. Familiarize with the apps (done) -> 2. Build rules (done) -> 3. Additions section (interactive picks in chat, owner
-   picks, answers questions) -> 4. Add picked items to this list -> 5. Build: section A Weather, B Jay, C VD, D Spectra.
+1. Familiarize with the apps (done) -> 2. Build rules (done) -> 3. Additions section (done, owner picked 2026-12-11)
+   -> 4. Picks added below (done) -> 5. Build: A Weather fixes, then Weather picks (W), then B Jay, then C VD, then
+   D Spectra RPG LAST.
+**D (Spectra RPG) rule:** before starting any D item, STOP everything and tell the owner "about to start the RPG" so
+they can raise the model from Sonnet to Opus and raise the effort. Do not start D until they confirm.
 
-## Additions (Z1-Z13), served as one interactive picks page
-Z1 35 Weather Center ideas | Z2 25 Social Videos ideas | Z3 20 Extras-page engine ideas | Z4 15+15 performance upgrades
-(archive + chasers log, pros/cons, 1-25 rating) | Z5 15+15 feature upgrades (archive + chasers log) | Z6 15 Jay dashboard |
-Z7 25 VD interactivity | Z8 20 VD improvements | Z9 RPG game + map editor hyper-detailed list | Z10 3 flagship base maps
-(described, pros/cons, rendered) | Z11 15 free-advertising ways each for Weather, Academy, VD | Z12 storm chasing outlook
-accuracy improvements (pros/cons, 1-25) | Z13 Pixel 10 Pro free apps and tools.
-Status: owner picks pending.
+## Additions: owner picks (2026-12-11) and answers
+Owner answers: A5 background job runs on a SERVER (finishes even if the app is closed); finished file waits for
+download about 2 hours; A6 builds BOTH styles (US map of daily highs for the week + one city's week with a glowing
+temperature line); A2 3D terrain is AUTO (on for fast phones/computers, off for slower ones, always a 3D toggle); B2
+brings only Golden Slate; Z10 only Data Glass; default basemap for visitors stays as today, new styles are added to
+the list. Extra: all Social Corner videos (new ones included) must look amazing, world-class, true wow factor.
 
-## Section A: Weather Center
-- [ ] A1 Social Corner Model Runs (HRRR/GFS): allow every parameter the public Models page has
+## Section A: Weather Center fixes (always built)
+- [ ] A1 Social Corner Model Runs (HRRR/GFS/RRFS): allow every parameter and cycle the public Models page has
 - [ ] A2 Severe Weather History: basemap change keeps tracks/warnings sharp and visible; Winter Center and Flooding
       next-7-days playbacks keep data when basemap changes; better-looking tracks/warnings, clearer selection, softer
-      glow (no white dot at low zoom); 3D terrain/elevation in Severe Weather History with tracks following elevation
-- [ ] A3 Social Corner: scrolling up on option lists pulls the page down and refreshes (fix)
-- [ ] A4 Admin Outlook Accuracy: audit storm chase outlook scoring logic, fix to be best and reliable
-- [ ] A5 Social Corner: speed up gif/video prep; add "make the gif / make the video" background job that keeps
-      rendering when the screen is left or app is closed, and waits for download on return
-- [ ] A6 Social Videos: add "Temperature through the next days" (week of temperatures; not Swing), world-class look
-- [ ] A7 Historical Tornado Archive (and Chasers Log) lag: find cause (radar fetching suspected), fix to perform perfectly
+      glow (no white dot at low zoom); 3D terrain (auto) with tracks following elevation
+- [ ] A3 Social Corner: scrolling option lists pulls the page and refreshes (fix)
+- [ ] A4 Admin Outlook Accuracy: audit and fix scoring logic (see Z12 picks)
+- [ ] A5 Social Corner: faster gif/video prep + server-side "make the gif / make the video" job (2 h download window)
+- [ ] A6 Social Videos: "Temperature through the next days" in two styles (US highs map, one-city week)
+- [ ] A7 Historical Tornado Archive and Chasers Log lag (see Z4 picks)
+
+## Section W: Weather Center picks
+Z10: [ ] z10-glass Data Glass base map (added to the list, default unchanged)
+Z4 performance: [ ] a01 memoize warning polygons | [ ] a02 publish monthly warnings once per batch | [ ] a05 pause hidden
+tab panels | [ ] a09 non scaling strokes | [ ] c01 playback clock out of React state | [ ] c02 range fetch only needed
+radar sweeps | [ ] c03 pre render radar into images | [ ] c05 no radar reload on map move while playing
+Z12 outlook: [ ] 01 HRRR/RRFS fields directly | [ ] 02 finer adaptive grid | [ ] 04 convective initiation | [ ] 05 storm
+mode | [ ] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/surveys | [ ] 16 incomplete feed guard |
+[ ] 19 region labels
+Z2 videos (all must be world-class): [ ] 01 Tornado Season Race | [ ] 03 Yesterday in 15 Seconds | [ ] 04 Outbreak Track
+Draw-On | [ ] 05 On This Day Storm | [ ] 09 Jet Stream Ribbon | [ ] 10 Gulf Moisture Return | [ ] 11 Three Day Severe
+Risk | [ ] 12 Lightning Night | [ ] 14 Hurricane Track and Cone | [ ] 15 Wildfire Smoke Drift | [ ] 16 River Crest Wave |
+[ ] 17 Tonight's Sunset Score | [ ] 18 Stargazing Tonight | [ ] 19 Week Ahead in 20 Seconds | [ ] 21 Breaking Warning
+Card | [ ] 23 Forecast vs Reality | [ ] 25 Season Wrapped
+Z1 pages: [ ] 01 Storm Day Replay Theater | [ ] 22 Best Time Finder | [ ] 26 Body Weather | [ ] 27 Farm and Garden
+Weather | [ ] 30 Space Station and Satellite Passes
+Z3 engines: [ ] 01 Tornado Debris Signature Detector | [ ] 02 Hodograph Shape Classifier | [ ] 03 Storm Mode Forecast |
+[ ] 05 Lake Effect Snow Bands | [ ] 09 Black Ice Risk
+Z5 features: [ ] a01 season timeline scrubber | [ ] a03 compare mode | [ ] a15 embeds and public data endpoints |
+[ ] c01 chase stats and season summary
+Z11 advertising (in-app parts + a ready-to-use kit): Weather [ ] w03 embeddable widgets | [ ] w04 press and data
+reports | [ ] w08 classroom pack | [ ] w10 Product Hunt/HN/directories launch copy | [ ] w12 newsjack explainers |
+[ ] w14 QR flyers and decals. Academy [ ] a01 free lessons front door | [ ] a06 Skywarn and EMA | [ ] a10 course
+directories. VD [ ] v01 free site scan lead magnet | [ ] v14 footer badge on client sites.
 
 ## Section B: Jay's Dashboard
 - [ ] B1 Weekly Checklist Statistics: completed vs not completed and more visuals
-- [ ] B2 Add the three owner-sent dashboard maps (Wanderlust map themes) to the Weather Center at highest resolution,
-      keeping terrain/elevation/3D detail
+- [ ] B2 Golden Slate map style added to the Weather Center at highest resolution, terrain/elevation/3D kept
 - [ ] B3 Projects: multiple checklist sections per project
 - [ ] B4 New "Tasks" page: same as Weekly Checklist, for free-form checklists
+- Z6 picks: [ ] z06-06 goals with progress rings | [ ] z06-14 receipt and document scanner
 
-## Section C: SSWX Studio (VD): only picked Additions
-## Section D: Spectra RPG: only picked Additions
+## Section C: SSWX Studio (VD), picked Additions
+Z7: [ ] 01 click to edit on the live site | [ ] 05 test as a client simulator | [ ] 10 live theme designer |
+[ ] 11 drag everything, bulk actions | [ ] 20 save and finish later | [ ] 23 email template editor
+Z8: [ ] 01 make public pages static again | [ ] 03 optimize every image | [ ] 04 self host fonts | [ ] 09 deposit
+payment inside the form | [ ] 16 speed and health dashboard
+
+## Section D: Spectra RPG (LAST, stop and tell the owner first, see rule above)
+Z9 (22): 01 replace tile / select all of a type | 03 shape tools | 04 symmetry and mirror | 06 smart select | 09
+decoration layer | 10 elevation levels | 14 light sources | 18 palette presets | 19 much bigger tile/prop/building
+kit | 21 prefab library | 22 NPC sprite uploads and animation | 27 pinch zoom and two finger pan | 31 minimap and
+bookmarks | 40 bigger maps | 41 world map editor | 42 procedural town/dungeon wizard v2 | 43 map templates and starter
+packs | 44 cutscene camera editor | 46 dialogue editor with portraits | 47 character and monster editor | 49 balance
+dashboard | 55 share and publish a playable link (all unchecked)
+
+## Diagnostics from the inventory pass (starting points, verify before editing)
+- A1: Social Corner `optFields` (SocialCorner.tsx ~103) keeps only select/text/number, so Model Runs `field` and `run`
+  option types are hidden. Scenes in `src/features/tv/scenes/index.ts` ~1220. Param lists `src/lib/models/params.ts`
+  (HRRR 24, GFS 40, RRFS 13 + probability fields). Future radar video hard-codes `refc` (RainBuild.tsx).
+- A3: `src/features/motion/pull.ts` (injected by `src/app/layout.tsx`) only checks window scrollY on touchstart, not the
+  scrollable ancestor. `.groups` list in Social.module.css. Fix: check nearest scrollable ancestor + overscroll-behavior.
+- A2: UsMap.tsx rasterizes the SVG overlay to one PNG (UsGl.tsx) = blur, thick strokes, white blob (geo-unit glow).
+  SevenDayMap uses blob: URLs that `svgImage` never inlines. Plan: native MapLibre GeoJSON vector layers for tracks and
+  warnings; terrain code in `src/features/map/basemap.ts` (`setTerrain`), DEM sources in styles/mapbox.ts + maplibre.ts.
+- A7 ranked causes: unmemoized polys in Warnings.tsx re-raster; useMonths re-sort; basemap picture pipeline; per path
+  calc(var(--px)); unmemoized HistoryView lists; HomeTabs keeps panels mounted. Chasers Log: useClock.ts sets state
+  every rAF; Level II full-file fetch in level2/scan.ts.
+- A4/Z12: grading.ts Pulse hit nearly automatic; mixed 50/100 mi radii; "found best" by distance alone; LSR only;
+  engine.ts silent SPC `.catch(()=>[])`; gradeRun partial feed overwrites; units ignored; backfill 16 pts vs 60;
+  regionOf Ohio; timing clamp; loadGrades limit(800) ascending. Score formula score.ts:62-89.
+- A5/A6: pipeline `src/features/social/make.ts`, `src/features/tv/capture.ts`, `src/features/share/motion.ts`. Renders
+  on device (gifenc, WebCodecs + mp4-muxer). Scenes list `scenes/index.ts`. Existing Swing = RainBuild mode "swing".
+- B: Jay checklist stats `src/components/checklist/ChkStats.tsx`; projects `ProjectView.tsx` + `src/lib/projects/*`,
+  tables chk_tasks/chk_recurring/chk_history/project_milestones; basemaps `src/lib/maps/basemaps.ts`.
+- Z10 renders were made with MapLibre + MapTiler vector/terrain (OpenMapTiles schema) at localhost; style recipes live
+  only in the session scratchpad, rebuild from the descriptions (Data Glass: near black land #0b0f16, water #04060a,
+  hairline state lines #4b5c78 with soft halo, faint hillshade, muted labels).
 
 ## Log
 - Step 0 (setup): auto-merge-prod triggers on `jay/**` in Weather, Jay, VD, Spectra; this tracker created.
+- Step 1 (additions): owner picked and answered (above). Promise made before Additions.
