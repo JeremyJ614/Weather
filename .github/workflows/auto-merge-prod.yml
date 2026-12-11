@@ -1,6 +1,6 @@
 name: Auto-merge to production
 
-# Every push to an agent branch (ccr-*, claude/*, agent/*) and every pull request into main is merged into
+# Every push to an agent branch (ccr-*, claude/*, agent/*, jay/*) and every pull request into main is merged into
 # main right away, then the source branch is deleted. Vercel deploys main to production, so the owner never
 # merges a pull request or promotes a deployment by hand. If the default branch is not main, it is brought
 # level with main so scheduled workflows always run the newest code.
@@ -9,7 +9,7 @@ name: Auto-merge to production
 # pushes to main must also trigger other GitHub workflows. Vercel deploys either way.
 on:
   push:
-    branches: ["ccr-**", "claude/**", "agent/**"]
+    branches: ["ccr-**", "claude/**", "agent/**", "jay/**"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
