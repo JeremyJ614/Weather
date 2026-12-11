@@ -31,10 +31,13 @@ export default function ModelPick({
   o,
   value,
   pick,
+  className = input,
 }: {
   o: NonNullable<SceneDef["opts"]>[number];
   value: string;
   pick: (v: string) => void;
+  /** Admin TV styles its own selects; Social Corner passes its own (or none) to match its form. */
+  className?: string;
 }) {
   const [list, setList] = useState<ModelList | null | "wait">("wait");
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function ModelPick({
   }, [o.model]);
   if (list === "wait")
     return (
-      <select className={input} disabled>
+      <select className={className || undefined} disabled>
         <option>Loading…</option>
       </select>
     );
@@ -54,7 +57,7 @@ export default function ModelPick({
     const runs = list?.cycles ?? [];
     return (
       <select
-        className={input}
+        className={className || undefined}
         value={value}
         onChange={(e) => pick(e.target.value)}
       >
@@ -75,7 +78,7 @@ export default function ModelPick({
     groups.set(p.group, [...(groups.get(p.group) ?? []), p]);
   return (
     <select
-      className={input}
+      className={className || undefined}
       value={value}
       onChange={(e) => pick(e.target.value)}
     >

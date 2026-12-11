@@ -14,6 +14,7 @@ import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
 import { PlaceSearch } from "@/features/location/PlaceSearch";
+import ModelPick from "../tv/ModelPick";
 import { saveLook } from "./actions";
 import s from "./Social.module.css";
 
@@ -103,7 +104,11 @@ export function SocialCorner({
   const optFields = (def?.opts ?? []).filter(
     (o) =>
       /^[a-z]{1,12}$/i.test(o.key) &&
-      (o.type === "select" || o.type === "text" || o.type === "number"),
+      (o.type === "select" ||
+        o.type === "text" ||
+        o.type === "number" ||
+        o.type === "field" ||
+        o.type === "run"),
   );
 
   // How long a story video runs for the options picked (some can be paced slower or faster).
@@ -399,7 +404,14 @@ export function SocialCorner({
                   return (
                     <label key={o.key}>
                       <span>{o.label}</span>
-                      {o.type === "select" ? (
+                      {o.type === "field" || o.type === "run" ? (
+                        <ModelPick
+                          o={o}
+                          value={v || String(o.def ?? "")}
+                          pick={set}
+                          className=""
+                        />
+                      ) : o.type === "select" ? (
                         <select value={v} onChange={(e) => set(e.target.value)}>
                           <option value="">Default</option>
                           {o.choices?.map(([val, label]) => (
