@@ -159,9 +159,6 @@ export const MATCH_KM = 5;
 /** A preliminary report is placed by its town or a spotter's call, so it gets more room (km). */
 export const REPORT_KM = 8;
 
-const near = (a: string, b: string) =>
-  Math.abs(Date.parse(a) - Date.parse(b)) <= DAY;
-
 /**
  * Pairs each SPC row with the nearest surveyed track within MATCH_KM on the same or the next
  * or previous date. Unless `share` is set, a surveyed track pairs with one row only, so two

@@ -4,6 +4,7 @@ import type { Geometry } from "@/lib/map/geo";
 import { pick, type Colors } from "./registry";
 import {
   KIND_TITLE,
+  labelPct,
   PROB_STEPS,
   SPC_PALETTES,
   kindFor,
@@ -68,6 +69,7 @@ export async function outlookLayer(
     color: pick(colors, `spc:${kind}:${i}`, l.color),
   }));
   let top = -1;
+  let topPct: number | null = null;
   const polys: { c: string; d: string; sig: boolean; i: number }[] = [];
   for (const f of feats) {
     const label = String(f.properties.LABEL ?? "");
@@ -82,6 +84,10 @@ export async function outlookLayer(
     const d = geoPath(f.geometry);
     if (!d) continue;
     top = Math.max(top, idx);
+    if (day <= 2 && hz !== "cat" && !intense) {
+      const pct = labelPct(label);
+      if (pct !== null && (topPct === null || pct > topPct)) topPct = pct;
+    }
     polys.push({
       c: pal[idx]?.color ?? "#888888",
       d,
@@ -96,6 +102,8 @@ export async function outlookLayer(
     polys: polys.map(({ c, d, sig }) => ({ c, d, sig })),
     legend: pal.map((l) => ({ label: l.label, color: l.color })),
     top: top >= 0 ? pal[top].label : null,
+    /** The highest SPC probability drawn (Day 1 and 2 hazard likelihood maps only). */
+    topPct,
   };
 }
 

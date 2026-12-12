@@ -128,3 +128,7 @@ dependency, a bundled data file, a cron, a poll or a stored file needs a line he
 ## Season videos on SPC's tornado list (2026-12-12)
 `/api/history/season?year=` reads SPC's `1950-YYYY_actual_tornadoes.csv` (about 9 MB, too big for Next's fetch cache, so one copy is kept in function memory for 6 hours and the answer is cached a week at the CDN for a finished year). The year in progress also reads one small SPC file a day (`YYMMDD_rpts_filtered_torn.csv`, about 2 KB, up to 346 per cold fill, each kept in Next's data cache a week, the last three days half an hour) and answers for an hour. No new dependency, table, cron or stored file; Vercel function time per cold fill is about 8 s.
 
+
+## Super Outbreak videos (2026-12-12)
+
+No new dependency, cron, poll or stored file. `/api/history/season` gained an optional two-date window (a finished year back to 1950, at most 8 days): it reads the same in-memory copy of SPC's database file as before and returns about 20 to 55 KB for a Super Outbreak, cached a week at the CDN. The three day risk by hazard makes four more small SPC GeoJSON requests (already cached 10 minutes by the outlook route).

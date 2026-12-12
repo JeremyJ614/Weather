@@ -1,4 +1,4 @@
-import type { Season, Trk } from "./season";
+import { MONTHS, type Season, type Trk } from "./season";
 
 /**
  * The outbreak day for the Outbreak Track Draw-On video (Z2 04): the year's busiest tornado day,
@@ -53,7 +53,9 @@ export type Piece = Trk & {
 };
 
 export type Outbreak = {
+  /** First and last day of the year (0 for January 1) the outbreak covers. */
   day: number;
+  last: number;
   tracks: Piece[];
   total: number;
   /** Tornadoes by strength, EF0 (and unrated) through EF5. */
@@ -66,14 +68,20 @@ export type Outbreak = {
   states: { st: string; n: number }[];
 };
 
-export function outbreakOf(season: Season): Outbreak | null {
+export function outbreakOf(
+  season: Season,
+  /** A run of days to show instead of the year's busiest day. */
+  win?: { from: number; to: number },
+): Outbreak | null {
   if (!season.tracks.length) return null;
-  const day =
-    season.busiest.n >= 2
+  const day = win
+    ? win.from
+    : season.busiest.n >= 2
       ? season.busiest.day
       : (season.strongest ?? season.tracks[0]).day;
+  const last = win ? win.to : day;
   const tracks: Piece[] = season.tracks
-    .filter((t) => t.day === day)
+    .filter((t) => t.day >= day && t.day <= last)
     .map((t) => {
       const polys = polysOf(t.d);
       const first = polys[0]?.[0] ?? [t.x, t.y];
@@ -107,6 +115,7 @@ export function outbreakOf(season: Season): Outbreak | null {
   }
   return {
     day,
+    last,
     tracks,
     total: tracks.length,
     byLvl,
@@ -121,13 +130,13 @@ export function outbreakOf(season: Season): Outbreak | null {
 }
 
 /**
- * When each track starts drawing, in clip seconds: west to east (an outbreak sweeps that way),
- * spread across `t0` to `t1`; and how long it takes (a longer track takes longer).
+ * When each track starts drawing, in clip seconds: day by day, and west to east within a day (an
+ * outbreak sweeps that way), spread across `t0` to `t1`; and how long it takes (a longer track takes longer).
  */
 export function schedule(tracks: Piece[], t0: number, t1: number) {
   const order = tracks
-    .map((t, i) => ({ i, x: t.a[0] }))
-    .sort((p, q) => p.x - q.x || p.i - q.i);
+    .map((t, i) => ({ i, d: t.day, x: t.a[0] }))
+    .sort((p, q) => p.d - q.d || p.x - q.x || p.i - q.i);
   const n = order.length;
   const at = new Array<number>(n);
   order.forEach((o, rank) => {
@@ -136,3 +145,46 @@ export function schedule(tracks: Piece[], t0: number, t1: number) {
   const dur = tracks.map((t) => Math.min(2.4, 0.7 + t.miles * 0.02));
   return { at, dur };
 }
+
+const DAY_MS = 86_400_000;
+
+/** The two Super Outbreaks the video can show, as SPC's database dates them. */
+export const SUPER = {
+  super74: {
+    year: 1974,
+    from: "04-03",
+    to: "04-04",
+    name: "1974 Super Outbreak",
+  },
+  super11: {
+    year: 2011,
+    from: "04-25",
+    to: "04-28",
+    name: "2011 Super Outbreak",
+  },
+} as const;
+export type SuperKey = keyof typeof SUPER;
+export const superOf = (v: unknown) =>
+  typeof v === "string" && Object.hasOwn(SUPER, v)
+    ? SUPER[v as SuperKey]
+    : null;
+
+/** Day of the year (0 for January 1) of an "MM-DD" date. */
+export const dayOfYear = (year: number, md: string) =>
+  Math.round(
+    (Date.parse(`${year}-${md}T00:00:00Z`) - Date.UTC(year, 0, 1)) / DAY_MS,
+  );
+
+/** "APR 27", or "APR 25 TO 28" for a run of days (and "MAR 31 TO APR 2" across a month). */
+export function spanLabel(year: number, from: number, to: number) {
+  const at = (d: number) => new Date(Date.UTC(year, 0, 1) + d * DAY_MS);
+  const a = at(from);
+  const b = at(to);
+  if (from === to) return `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()}`;
+  return a.getUTCMonth() === b.getUTCMonth()
+    ? `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()} TO ${b.getUTCDate()}`
+    : `${MONTHS[a.getUTCMonth()]} ${a.getUTCDate()} TO ${MONTHS[b.getUTCMonth()]} ${b.getUTCDate()}`;
+}
+
+/** Tornadoes were rated on the Fujita scale before February 2007, the Enhanced Fujita scale since. */
+export const scaleOf = (year: number) => (year < 2007 ? "F" : "EF");

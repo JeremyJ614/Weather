@@ -28,14 +28,15 @@ import {
 /**
  * On This Day Storm (Jay's Social Corner, upgrade list Z2 05): the storm NOAA's records feature for
  * today's date. The year spins back from 1950 to the event's year on a timeline of every year's
- * count, then the camera settles on the event and its tornado tracks (or hurricane path, or wind
- * and hail reports) draw on from west to east; the last beat names the storm and gives NOAA's facts.
+ * count while the event's tornado tracks (or hurricane path, or wind and hail reports) already draw
+ * on from west to east, so the map never waits for the timeline; the last beat names the storm and
+ * gives NOAA's facts.
  */
 export const ON_THIS_DAY_CLIP = 18;
 const INTRO = 0.6;
 const S0 = 0.9;
 const S1 = 3.6;
-const M0 = 3.7;
+const M0 = 1.3;
 const M1 = 12.4;
 const CARD_AT = 12.2;
 
@@ -250,7 +251,7 @@ export default function OnThisDayStorm() {
       line: "rgba(190,215,255,0.3)",
     });
 
-    const live = into(sec, S1 - 0.6, 0.8);
+    const live = into(sec, M0 - 0.3, 0.6);
     // A bright pulse over the strong tracks once the sweep is done.
     const pulse = Math.max(0, 1 - Math.abs(sec - (M1 + 0.2)) / 0.7);
     let landed = 0;

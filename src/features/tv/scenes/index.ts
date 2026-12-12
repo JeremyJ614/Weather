@@ -2,6 +2,7 @@ import type { SceneDef } from "../core";
 import { AREA_CHOICES } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
 import { WARN_DAYS, WARN_SPEEDS, warnClip } from "./warnClip";
+import { VIEW_CHOICES, asView, threeDayClip } from "./video/outlookViews";
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -102,6 +103,22 @@ const SEASON_OPTS: NonNullable<SceneDef["opts"]> = [
     ],
     def: "auto",
   },
+];
+
+/** What the Outbreak Track Draw-On shows: a season's busiest day, or a Super Outbreak. */
+const OUTBREAK_OPTS: NonNullable<SceneDef["opts"]> = [
+  {
+    key: "pick",
+    label: "Which outbreak",
+    type: "select",
+    choices: [
+      ["day", "The busiest day of a season"],
+      ["super74", "1974 Super Outbreak (April 3 and 4)"],
+      ["super11", "2011 Super Outbreak (April 25 to 28)"],
+    ],
+    def: "day",
+  },
+  { ...SEASON_OPTS[0], label: "Season (for the busiest day)" },
 ];
 
 /** Jay's Social Corner (Fix list #45): WPC rainfall forecasts, off the TV rotation until turned on. */
@@ -610,7 +627,19 @@ const VIDEO_SCENES: SceneDef[] = [
     clip: 16.5,
     map: "full",
     off: true,
-    opt: {},
+    opt: { tilt: "flat" },
+    opts: [
+      {
+        key: "tilt",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["flat", "Flat, looking straight down"],
+          ["tilt", "3D tilt, cards hanging in the sky"],
+        ],
+        def: "flat",
+      },
+    ],
     load: () => import("./WeekHighs"),
   },
   {
@@ -679,11 +708,20 @@ const VIDEO_SCENES: SceneDef[] = [
     title: "Three Day|Severe Risk",
     sub: "The SPC outlook for today, tomorrow and day 3 sweeping across the map, with the highest level and the states under it",
     secs: 16,
-    clip: 16,
+    clip: (o) => threeDayClip(asView(o.view)),
     map: "none",
     off: true,
     social: true,
-    opt: {},
+    opt: { view: "all" },
+    opts: [
+      {
+        key: "view",
+        label: "What to show",
+        type: "select",
+        choices: VIEW_CHOICES,
+        def: "all",
+      },
+    ],
     load: () => import("./ThreeDayRisk"),
   },
   {
@@ -859,14 +897,14 @@ const VIDEO_SCENES: SceneDef[] = [
     name: "Outbreak Track Draw-On (video)",
     kick: "Tornado season",
     title: "Outbreak|Day",
-    sub: "The year's busiest tornado day, zoomed in: every track drawn on along its real path, a tally by strength, and the day's toll",
+    sub: "A busiest tornado day or one of the two Super Outbreaks, zoomed in: every track drawn on along its path, a tally by strength, and the toll",
     secs: 16,
     clip: 16,
     map: "none",
     off: true,
     social: true,
-    opt: { year: "auto" },
-    opts: SEASON_OPTS,
+    opt: { year: "auto", pick: "day" },
+    opts: OUTBREAK_OPTS,
     load: () => import("./OutbreakDrawOn"),
   },
   ...(

@@ -9,7 +9,7 @@ import { useColors, useFeed, useMapScene, useScene } from "../core";
 import { LegendCard } from "./kit";
 import { Hud, alpha, ease, rr, useClipLoop, type HudCtx } from "./video/clip";
 import { traceStates, useMask, type AreaData } from "./video/area";
-import { pickCallouts } from "./video/callouts";
+import type { Rect } from "./video/callouts";
 import sc from "./Scenes.module.css";
 
 /**
@@ -117,10 +117,12 @@ export default function WeekHighs() {
   const [note, setNote] = useState("Reading the forecast");
   const [failed, setFailed] = useState(false);
   const dc = useRef<HTMLCanvasElement | null>(null);
-  const cityShow = useRef<
-    { ci: number; box: [number, number, number, number] }[] | null
-  >(null);
-  const cityKey = useRef("");
+  // Which cards are showing (and since when), so the set stays steady while the map moves.
+  const cards = useRef({
+    key: "",
+    t: 0,
+    born: new Map<number, number>(),
+  });
 
   const key = `${cycle}|${ctx.tier}`;
   useEffect(() => {
@@ -205,7 +207,6 @@ export default function WeekHighs() {
       c.width = seq.bmps[0].width;
       c.height = seq.bmps[0].height;
       dc.current = c;
-      cityShow.current = null;
       const cut = document.createElement("canvas");
       cut.width = c.width;
       cut.height = c.height;
@@ -271,14 +272,26 @@ export default function WeekHighs() {
           ? { top: 0.2, bottom: 0.3, left: 0.03, right: 0.03 }
           : { top: 0.2, bottom: 0.14, left: 0.06, right: 0.06 },
       );
-      kit.shot(cam, { ...cam, zoom: cam.zoom + 0.12 });
+      if (ctx.opt.tilt === "tilt") {
+        // A 3D view from the south, the near states large and the far ones small; it turns a
+        // little as it drifts in. The cards hang in the air over their cities.
+        const at: [number, number] = [
+          cam.center[0],
+          cam.center[1] - (ctx.portrait ? 1.2 : 2.4),
+        ];
+        const z = ctx.portrait ? -0.08 : 0.38;
+        kit.shot(
+          { center: at, zoom: cam.zoom + z, pitch: 55, bearing: -9 },
+          { center: at, zoom: cam.zoom + z + 0.12, pitch: 58, bearing: 7 },
+        );
+      } else kit.shot(cam, { ...cam, zoom: cam.zoom + 0.12 });
       ctx.done();
       return () => {
         dc.current = null;
         inside.current = null;
       };
     },
-    [area, seq, mask],
+    [area, seq, mask, ctx.opt.tilt],
   );
 
   const week = useMemo(() => {
@@ -377,72 +390,189 @@ export default function WeekHighs() {
       g.shadowBlur = 0;
     });
     g.restore();
-    // Each big city's own high, counting from the day before to this one.
+    // Each big city's own high, counting from the day before to this one, on a card that hangs in
+    // the air above the city. The cards are placed again every frame from where the map is now, so
+    // they stay on their cities when the map is moved, zoomed or tilted.
     const m = ctx.map as unknown as {
       project: (l: [number, number]) => { x: number; y: number };
+      getPitch: () => number;
+      getCenter: () => { lng: number; lat: number };
     } | null;
     if (!m) return;
-    const sizeKey = `${Math.round(w)}x${Math.round(h.h)}`;
-    if (!cityShow.current || cityKey.current !== sizeKey) {
-      cityKey.current = sizeKey;
-      cityShow.current = pickCallouts(
-        h,
-        CITIES,
-        (l) => m.project(l),
-        (c) => `${c.n.toUpperCase()} · 100°`,
-        [
-          [0, 0, w * (h.portrait ? 0.8 : 0.7), h.h * (h.portrait ? 0.2 : 0.22)],
-          [plateX, plateY, w, plateY + 210 * u],
-          h.portrait ? [0, h.h * 0.7, w, h.h] : [w * 0.5, h.h * 0.72, w, h.h],
-          h.portrait
-            ? [w * 0.04, h.h * 0.7 - 150 * u, w * 0.96, h.h * 0.7]
-            : [w * 0.3, plateY + 210 * u, w, plateY + 360 * u],
-        ],
-        11,
+    const pitch = (Math.min(75, Math.max(0, m.getPitch())) * Math.PI) / 180;
+    const ctr = m.getCenter();
+    // How wide a degree of longitude is on screen at a place (a tilted map shows the near cities
+    // larger), against the middle of the picture: near cities get bigger cards.
+    const per = (lon: number, lat: number) => {
+      const p0 = m.project([lon, lat]);
+      const p1 = m.project([lon + 0.5, lat]);
+      return (
+        Math.hypot(p1.x - p0.x, p1.y - p0.y) /
+        Math.max(0.2, Math.cos((lat * Math.PI) / 180))
       );
+    };
+    const ref = per(ctr.lng, ctr.lat) || 1;
+    const keepOut: Rect[] = [
+      [0, 0, w * (h.portrait ? 0.8 : 0.7), h.h * (h.portrait ? 0.2 : 0.22)],
+      [plateX, plateY, w, plateY + 210 * u],
+      h.portrait ? [0, h.h * 0.7, w, h.h] : [w * 0.5, h.h * 0.72, w, h.h],
+      h.portrait
+        ? [w * 0.04, h.h * 0.7 - 150 * u, w * 0.96, h.h * 0.7]
+        : [w * 0.3, plateY + 210 * u, w, plateY + 360 * u],
+    ];
+    const live = cards.current;
+    const sizeKey = `${Math.round(w)}x${Math.round(h.h)}`;
+    if (live.key !== sizeKey || tNow < live.t - 0.5) {
+      live.key = sizeKey;
+      live.born.clear();
     }
-    for (const { ci, box } of cityShow.current) {
+    live.t = tNow;
+    g.save();
+    g.font = `700 ${15 * u}px ${h.font.mono}`;
+    g.letterSpacing = `${1.6 * u}px`;
+    const placed: {
+      ci: number;
+      s: { x: number; y: number };
+      box: Rect;
+      sc: number;
+    }[] = [];
+    const rects: Rect[] = [...keepOut];
+    const hits = (r: Rect) =>
+      rects.some(
+        (q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1],
+      );
+    // The cards already on screen keep their place in the line, so a card does not blink out
+    // while the map moves; then the rest, biggest city first.
+    const all = CITIES.map((_, ci) => ci);
+    const order = [
+      ...all.filter((ci) => live.born.has(ci)),
+      ...all.filter((ci) => !live.born.has(ci)),
+    ];
+    for (const ci of order) {
+      if (placed.length >= 11) break;
+      const c = CITIES[ci];
+      const s = m.project([c.lon, c.lat]);
+      if (s.x < 6 || s.x > w - 6 || s.y < 6 || s.y > h.h - 6) continue;
+      // One card per cluster: a suburb never hangs next to its big city.
+      if (placed.some((q) => Math.hypot(q.s.x - s.x, q.s.y - s.y) < 140 * u))
+        continue;
+      const sc = Math.min(
+        1.45,
+        Math.max(0.72, (per(c.lon, c.lat) / ref) ** 0.8),
+      );
+      const cw =
+        Math.max(
+          g.measureText(`${c.n.toUpperCase()} · 100°`).width + 26 * u,
+          118 * u,
+        ) * sc;
+      const ch = 84 * u * sc;
+      // Higher up the more the map is tilted: a flat map hangs the card just over its city.
+      const lift = (34 * u + 130 * u * Math.sin(pitch)) * sc;
+      // Over the city first (a little to either side, then a second tier up), then lower, then
+      // beside it or under it when the sky above is taken.
+      const up = (dx: number, tier: number, k = 1): Rect => {
+        const x0 = s.x - cw / 2 + dx;
+        const y1 = s.y - lift * k - tier * (ch + 12 * u);
+        return [x0, y1 - ch, x0 + cw, y1];
+      };
+      const near = 16 * u * sc;
+      const tries: Rect[] = [
+        up(0, 0),
+        up(cw * 0.58, 0),
+        up(-cw * 0.58, 0),
+        up(0, 1),
+        up(cw * 0.58, 1),
+        up(-cw * 0.58, 1),
+        up(0, 0, 0.4),
+        up(cw * 0.58, 0, 0.4),
+        up(-cw * 0.58, 0, 0.4),
+        [s.x + near, s.y - ch * 0.7, s.x + near + cw, s.y + ch * 0.3],
+        [s.x - near - cw, s.y - ch * 0.7, s.x - near, s.y + ch * 0.3],
+        [s.x - cw / 2, s.y + near, s.x + cw / 2, s.y + near + ch],
+      ];
+      const box =
+        tries.find(
+          (r) =>
+            r[0] > 6 && r[2] < w - 6 && r[1] > 6 && r[3] < h.h - 6 && !hits(r),
+        ) ?? null;
+      if (!box) continue;
+      rects.push(box);
+      placed.push({ ci, s, box, sc });
+    }
+    g.restore();
+    const seen = new Set(placed.map((q) => q.ci));
+    for (const ci of [...live.born.keys()])
+      if (!seen.has(ci)) live.born.delete(ci);
+    for (const { ci, s, box, sc } of placed) {
+      if (!live.born.has(ci)) live.born.set(ci, tNow);
       const c = CITIES[ci];
       const a = i > 0 ? seq.high[i - 1][ci] : null;
       const b = seq.high[i][ci];
       const v = b == null ? null : a == null ? b : a + (b - a) * k;
       if (v == null) continue;
       const col = hi(v);
-      const s = m.project([c.lon, c.lat]);
-      const pop = ease(Math.min(1, Math.max(0, (tNow - 0.5) / 0.8)));
+      const pop =
+        ease(Math.min(1, Math.max(0, (tNow - 0.5) / 0.8))) *
+        ease(Math.min(1, (tNow - (live.born.get(ci) ?? tNow)) / 0.35 + 0.001));
+      const [x0, y0, x1, y1] = box;
       g.save();
       g.globalAlpha = pop;
+      // On the ground: a flat ring under a bright dot (the ring flattens as the map tilts).
+      const ry = Math.max(0.28, Math.cos(pitch));
       g.beginPath();
-      g.arc(s.x, s.y, 6 * u, 0, Math.PI * 2);
+      g.ellipse(s.x, s.y, 13 * u * sc, 13 * u * sc * ry, 0, 0, Math.PI * 2);
+      g.strokeStyle = alpha(col, 0.7);
+      g.lineWidth = 2 * u;
+      g.stroke();
+      g.beginPath();
+      g.arc(s.x, s.y, 6 * u * sc, 0, Math.PI * 2);
       g.fillStyle = "#fff";
       g.shadowColor = col;
       g.shadowBlur = 12 * u;
       g.fill();
       g.shadowBlur = 0;
-      const [x0, y0, x1, y1] = box;
-      g.strokeStyle = alpha(col, 0.85);
-      g.lineWidth = 2 * u;
+      // The stem from the dot to the card: straight up to a card that hangs above, else to the
+      // nearest edge.
+      const ex = Math.min(Math.max(s.x, x0 + 14 * u * sc), x1 - 14 * u * sc);
+      const [tx, ty] =
+        y1 <= s.y
+          ? [ex, y1]
+          : y0 >= s.y
+            ? [ex, y0]
+            : [
+                s.x < x0 ? x0 : x1,
+                Math.min(Math.max(s.y, y0 + 10 * u), y1 - 10 * u),
+              ];
+      const grad = g.createLinearGradient(s.x, s.y, tx, ty + 0.01);
+      grad.addColorStop(0, alpha(col, 0.95));
+      grad.addColorStop(1, alpha(col, 0.4));
+      g.strokeStyle = grad;
+      g.lineWidth = 2 * u * sc;
       g.beginPath();
       g.moveTo(s.x, s.y);
-      g.lineTo(
-        Math.min(Math.max(s.x, x0 + 14 * u), x1 - 14 * u),
-        s.y < y0 ? y0 + 6 * u : y1 - 6 * u,
-      );
+      g.lineTo(tx, ty);
       g.stroke();
-      rr(g, x0, y0, x1 - x0, y1 - y0, 14 * u);
-      g.fillStyle = alpha(panel, 0.88);
+      // The card, drawn at its own size and scaled to its distance.
+      g.translate(x0, y0);
+      g.scale(sc, sc);
+      const bw = (x1 - x0) / sc;
+      const bh = (y1 - y0) / sc;
+      rr(g, 0, 0, bw, bh, 14 * u);
+      g.fillStyle = alpha(panel, 0.9);
       g.fill();
       g.lineWidth = 1.5 * u;
       g.strokeStyle = alpha(col, 0.95);
       g.stroke();
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
       g.font = `700 ${15 * u}px ${h.font.mono}`;
       g.letterSpacing = `${1.6 * u}px`;
       g.fillStyle = alpha(h.ink, 0.78);
-      g.fillText(c.n.toUpperCase(), x0 + 12 * u, y0 + 26 * u);
+      g.fillText(c.n.toUpperCase(), 12 * u, 26 * u);
       g.letterSpacing = "0px";
       g.font = `800 ${40 * u}px ${h.font.display}`;
       g.fillStyle = col;
-      g.fillText(`${Math.round(v)}°`, x0 + 12 * u, y1 - 14 * u);
+      g.fillText(`${Math.round(v)}°`, 12 * u, bh - 14 * u);
       g.restore();
     }
     // The last seconds: the warmest and the coldest high of the week.

@@ -74,30 +74,44 @@ async function preliminary(year: number, now: Date): Promise<SpcRow[]> {
   return out.flat();
 }
 
+/** The damage survey (NWS Damage Assessment Toolkit) holds tornadoes from the 2007 season on. */
+const SURVEY_FROM = 2007;
+
+const nextDay = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + DAY).toISOString().slice(0, 10);
+
 /**
  * The year's tornadoes the way SPC counts them (see spc.ts). A finished year is SPC's database;
  * the year in progress (or any year the database does not hold yet) is the damage survey plus
- * SPC's preliminary reports.
+ * SPC's preliminary reports. With `win` (two dates of a finished year) only those days, for the
+ * outbreak videos: real paths where the survey has them, a straight line from start to end for
+ * the older record.
  */
 export async function seasonData(
   year: number,
   now = new Date(),
+  win?: { from: string; to: string },
 ): Promise<SeasonData> {
   const thisYear = now.getUTCFullYear();
-  const start = `${year}-01-01`;
-  const end = `${year + 1}-01-01`;
+  const start = win?.from ?? `${year}-01-01`;
+  const end = win ? nextDay(win.to) : `${year + 1}-01-01`;
   const finished = year < thisYear;
-  const survey = await surveyedTracks(start, end, finished ? 7 * 86400 : 3600);
+  const survey =
+    year >= SURVEY_FROM
+      ? await surveyedTracks(start, end, finished ? 7 * 86400 : 3600)
+      : [];
   const db = await database(now);
-  const rows = db && year <= db.through ? parseWcm(db.text, year) : [];
+  const all = db && year <= db.through ? parseWcm(db.text, year) : [];
+  const rows = win ? all.filter((r) => r.date >= start && r.date < end) : all;
   // The database lists a year only when it is final enough to publish.
-  if (rows.length > 500)
+  if (win ? rows.length > 0 : rows.length > 500)
     return {
       year,
       source: "spc",
       through: rows.reduce((a, r) => (r.date > a ? r.date : a), start),
       tracks: mergeFinal(rows, survey),
     };
+  if (win) throw new Error("SPC's database has no tornadoes for those days");
   const reports = await preliminary(year, now);
   return {
     year,

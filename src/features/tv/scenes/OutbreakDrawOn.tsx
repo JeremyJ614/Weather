@@ -18,8 +18,16 @@ import {
   title,
   useLand,
 } from "./video/kit";
-import { outbreakOf, partOf, schedule } from "./video/outbreak";
-import { labelOf, seasonYear, sourceKick, useSeason } from "./video/season";
+import {
+  dayOfYear,
+  outbreakOf,
+  partOf,
+  scaleOf,
+  schedule,
+  spanLabel,
+  superOf,
+} from "./video/outbreak";
+import { seasonYear, sourceKick, useSeason } from "./video/season";
 
 /**
  * Outbreak Track Draw-On (Jay's Social Corner, upgrade list Z2 04): the year's busiest tornado
@@ -32,18 +40,33 @@ const INTRO = 0.6;
 const T0 = 1.4;
 const T1 = 11.2;
 const CARD_AT = 12.4;
-const LABELS = ["EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
 
 export default function OutbreakDrawOn() {
   const ctx = useScene();
   const colors = useColors();
+  // The busiest day of a season, or one of the two Super Outbreaks (several days of one year).
+  const sup = superOf(ctx.opt.pick);
   const year = useMemo(
-    () => seasonYear(String(ctx.opt.year ?? "auto")),
-    [ctx.opt.year],
+    () => sup?.year ?? seasonYear(String(ctx.opt.year ?? "auto")),
+    [ctx.opt.year, sup],
   );
   const { land, failed: noLand } = useLand();
-  const { season, failed } = useSeason(year);
-  const ob = useMemo(() => (season ? outbreakOf(season) : null), [season]);
+  const { season, failed } = useSeason(year, sup ?? undefined);
+  const ob = useMemo(
+    () =>
+      season
+        ? outbreakOf(
+            season,
+            sup
+              ? {
+                  from: dayOfYear(year, sup.from),
+                  to: dayOfYear(year, sup.to),
+                }
+              : undefined,
+          )
+        : null,
+    [season, sup, year],
+  );
   const built = useMemo(() => {
     if (!ob || !land) return null;
     let x0 = Infinity;
@@ -112,14 +135,15 @@ export default function OutbreakDrawOn() {
 
   useEffect(() => {
     if (!ob || !season) return;
+    const when = spanLabel(year, ob.day, ob.last);
     ctx.title({
-      kick: sourceKick(season, `Tornado season ${year}`),
-      title: "Outbreak|Day",
-      sub: `${labelOf(year, ob.day)}: ${ob.total} tornadoes in one day`,
+      kick: sourceKick(season, sup ? sup.name : `Tornado season ${year}`),
+      title: sup ? "Super|Outbreak" : "Outbreak|Day",
+      sub: `${when}: ${ob.total} tornadoes in ${ob.last > ob.day ? `${ob.last - ob.day + 1} days` : "one day"}`,
     });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ob, season, year]);
+  }, [ob, season, year, sup]);
 
   if (!land || !ob || !built || !season)
     return failed || noLand || (season && !ob) ? (
@@ -138,6 +162,9 @@ export default function OutbreakDrawOn() {
   const gold = tvc(colors, "tv:vb:gold");
   const ef = (b: number) => tvc(colors, `tv:vs:ef${Math.min(4, b)}`);
   const strongB = Math.min(4, ob.strongest.lvl);
+  const scale = scaleOf(year);
+  const LABELS = [0, 1, 2, 3, 4, 5].map((n) => `${scale}${n}`);
+  const when = spanLabel(year, ob.day, ob.last);
 
   const draw = (h: HudCtx) => {
     const { g, u, sec } = h;
@@ -299,13 +326,10 @@ export default function OutbreakDrawOn() {
       a: 0.88,
       r: 20 * cs,
     });
-    tag(
-      h,
-      `${labelOf(year, ob.day)}  ·  ${year}`,
-      cx + 22 * u * cs,
-      cy + 34 * u * cs,
-      { size: 14 * cs, color: accent },
-    );
+    tag(h, `${when}  ·  ${year}`, cx + 22 * u * cs, cy + 34 * u * cs, {
+      size: 14 * cs,
+      color: accent,
+    });
     g.textAlign = "left";
     g.textBaseline = "alphabetic";
     g.font = `800 ${34 * u * cs}px ${h.font.display}`;
@@ -330,8 +354,17 @@ export default function OutbreakDrawOn() {
     let y = side.y;
     g.save();
     g.globalAlpha = intro;
-    tag(h, "TORNADO OUTBREAK DAY", sx, y + 14 * u, { size: 13, a: 0.7 });
-    title(h, labelOf(year, ob.day), sx, y + (h.portrait ? 92 : 80) * u, {
+    tag(
+      h,
+      sup ? sup.name.toUpperCase() : "TORNADO OUTBREAK DAY",
+      sx,
+      y + 14 * u,
+      {
+        size: 13,
+        a: 0.7,
+      },
+    );
+    title(h, when, sx, y + (h.portrait ? 92 : 80) * u, {
       size: h.portrait ? 84 : 70,
       glow: accent,
     });
@@ -396,7 +429,7 @@ export default function OutbreakDrawOn() {
         glow: true,
         r: 24,
       });
-      tag(h, "THE DAY'S TOLL", sx + 26 * u, y + 38 * u, {
+      tag(h, sup ? "THE TOLL" : "THE DAY'S TOLL", sx + 26 * u, y + 38 * u, {
         size: 13,
         color: gold,
       });

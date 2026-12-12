@@ -213,11 +213,14 @@ export function buildSeason(
 }
 
 /** The year's tornadoes (a finished year never changes, so it is cached for good). */
-export function useSeason(year: number) {
+export function useSeason(year: number, win?: { from: string; to: string }) {
   const { data, failed } = useFeed<{
     tracks: Track[];
     source: Season["src"];
-  }>(`/api/history/season?year=${year}`, 3_600_000);
+  }>(
+    `/api/history/season?year=${year}${win ? `&from=${win.from}&to=${win.to}` : ""}`,
+    3_600_000,
+  );
   const season = useMemo(
     () =>
       data?.tracks
