@@ -1,7 +1,6 @@
 "use server";
 
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { SCENE_BY_ID } from "@/features/tv/scenes";
 import { dispatch } from "@/lib/jobs/dispatch";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
@@ -59,7 +58,10 @@ export async function queueRender(
   raw: unknown,
 ): Promise<{ id?: string; now?: boolean; error?: string }> {
   const user = await me();
-  const c = cleanSpec(raw, (s) => SCENE_BY_ID.has(s));
+  // The scene registry is not imported here: its screens are client modules, and a server import
+  // of it would ship every one of them with this page. The address check below (scene must match
+  // the /tv address) is enough for an admin-only action.
+  const c = cleanSpec(raw);
   if ("error" in c) return { error: c.error };
   const { spec } = c;
   const db = supabaseAdmin();

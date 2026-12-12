@@ -65,11 +65,11 @@ const num = (v: unknown, lo: number, hi: number) =>
 /** Checks what the browser sent; nothing outside the Social Corner's own options gets through. */
 export function cleanSpec(
   raw: unknown,
-  known: (scene: string) => boolean,
+  known?: (scene: string) => boolean,
 ): { spec: RenderSpec } | { error: string } {
   const r = (raw ?? {}) as Record<string, unknown>;
   const scene = typeof r.scene === "string" ? r.scene : "";
-  if (!/^[a-z0-9-]{2,40}$/.test(scene) || !known(scene))
+  if (!/^[a-z0-9-]{2,40}$/.test(scene) || (known && !known(scene)))
     return { error: "Pick a page first." };
   const src = typeof r.src === "string" ? r.src : "";
   if (

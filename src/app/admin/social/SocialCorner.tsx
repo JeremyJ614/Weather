@@ -20,8 +20,7 @@ import {
 import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
-import { PlaceSearch } from "@/features/location/PlaceSearch";
-import ModelPick from "../tv/ModelPick";
+import dynamic from "next/dynamic";
 import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
 import { saveLook } from "./actions";
 import {
@@ -32,6 +31,12 @@ import {
   retryRender,
 } from "./jobs";
 import s from "./Social.module.css";
+
+// Only some pages ask for a place or a model run, so those pickers load when one is chosen.
+const PlaceSearch = dynamic(() =>
+  import("@/features/location/PlaceSearch").then((m) => m.PlaceSearch),
+);
+const ModelPick = dynamic(() => import("../tv/ModelPick"));
 
 /** Where the map starts for a share (the page's own view when none is picked). */
 const VIEWS: {
