@@ -748,6 +748,22 @@ const VIDEO_SCENES: SceneDef[] = [
     ],
     load: () => import("./WarningCard"),
   },
+  {
+    id: "vid-sunset-score",
+    group: "Social videos",
+    name: "Tonight's Sunset Score (video)",
+    kick: "Tonight's sunset",
+    title: "Sunset|Score",
+    sub: "A time lapse of the sky the forecast says is coming, painted in the colors its score predicts, with the four things that make a sunset and where to look",
+    secs: 14,
+    clip: 14,
+    map: "none",
+    place: true,
+    off: true,
+    social: true,
+    opt: {},
+    load: () => import("./SunsetScore"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],
