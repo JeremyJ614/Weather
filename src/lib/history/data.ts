@@ -46,16 +46,32 @@ const ef = (v: unknown) => {
       : "EFU";
 };
 
+/** A surveyed track with its vertices ([lon, lat] pairs), for matching against other records. */
+export type Surveyed = { track: Track; pts: [number, number][] };
+
 /** Every surveyed tornado track between two dates (UTC, end exclusive), oldest first. */
 export async function tornadoTracks(
   start: string,
   end: string,
   revalidate: number,
 ): Promise<Track[]> {
+  return (await surveyedTracks(start, end, revalidate)).map((s) => s.track);
+}
+
+/**
+ * The same tracks with their vertices. The damage survey holds only the tornadoes an office
+ * surveyed (about nine in ten of SPC's count, fewer in the Plains), so a count or a ranking
+ * never comes from this alone: `spcSeason` (spc.ts) starts from SPC's own list.
+ */
+export async function surveyedTracks(
+  start: string,
+  end: string,
+  revalidate: number,
+): Promise<Surveyed[]> {
   const where = encodeURIComponent(
     `stormdate >= date '${start}' AND stormdate < date '${end}' AND ${DAT_TORNADOES}`,
   );
-  const out: Track[] = [];
+  const out: Surveyed[] = [];
   // DAT sometimes lists one track twice (an edit saved as a new feature): keep one.
   const seen = new Set<string>();
   for (let offset = 0; offset < 40000; offset += 2000) {
@@ -84,20 +100,30 @@ export async function tornadoTracks(
       const lon = Number(p.startlon) || first?.[0];
       const lat = Number(p.startlat) || first?.[1];
       const at = lon && lat ? project(lon, lat) : null;
+      const g = x.geometry as { type?: string; coordinates?: unknown };
+      const lines =
+        g.type === "LineString"
+          ? [g.coordinates as number[][]]
+          : g.type === "MultiLineString"
+            ? (g.coordinates as number[][][])
+            : [];
       out.push({
-        d,
-        ef: ef(p.efscale),
-        date: new Date(Number(p.stormdate)).toISOString().slice(0, 10),
-        st: at ? stateAt(at.x, at.y) : "",
-        miles: Math.max(0, Math.round((Number(p.length) || 0) * 10) / 10),
-        // DAT writes -99 for an unknown width.
-        yards: Math.max(0, Math.round(Number(p.width) || 0)),
-        deaths: Math.max(0, Number(p.fatalities) || 0),
-        hurt: Math.max(0, Number(p.injuries) || 0),
-        wfo: String(p.wfo ?? "")
-          .split(",")
-          .filter(Boolean)
-          .join(", "),
+        pts: lines.flat().map((c) => [c[0], c[1]] as [number, number]),
+        track: {
+          d,
+          ef: ef(p.efscale),
+          date: new Date(Number(p.stormdate)).toISOString().slice(0, 10),
+          st: at ? stateAt(at.x, at.y) : "",
+          miles: Math.max(0, Math.round((Number(p.length) || 0) * 10) / 10),
+          // DAT writes -99 for an unknown width.
+          yards: Math.max(0, Math.round(Number(p.width) || 0)),
+          deaths: Math.max(0, Number(p.fatalities) || 0),
+          hurt: Math.max(0, Number(p.injuries) || 0),
+          wfo: String(p.wfo ?? "")
+            .split(",")
+            .filter(Boolean)
+            .join(", "),
+        },
       });
     }
     if (f.length < 2000) break;

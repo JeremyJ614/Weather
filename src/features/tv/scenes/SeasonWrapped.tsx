@@ -25,6 +25,7 @@ import {
   labelOf,
   seasonClock,
   seasonYear,
+  sourceKick,
   useSeason,
   type Trk,
 } from "./video/season";
@@ -117,7 +118,7 @@ export default function SeasonWrapped() {
   useEffect(() => {
     if (!season) return;
     ctx.title({
-      kick: "Season wrapped",
+      kick: sourceKick(season, "Season wrapped"),
       title: `${year} Tornado|Season Wrapped`,
       sub: `${season.total.toLocaleString("en-US")} tornadoes, five numbers`,
     });
@@ -184,7 +185,7 @@ export default function SeasonWrapped() {
     {
       value: String(lead.total),
       n: lead.total,
-      label: `${(STATE_NAMES[lead.st] ?? lead.st).toUpperCase()} LED THE NATION`,
+      label: `${(STATE_NAMES[lead.st] ?? lead.st).toUpperCase()} ${season.src === "spc" ? "LED" : "LEADS"} THE NATION${season.src === "spc" ? "" : " SO FAR"}`,
       sub: `${lead.total} tornadoes, ${Math.round((lead.total / season.total) * 100)} percent of the year`,
       color: accent,
       hot: (t) => t.st === lead.st,

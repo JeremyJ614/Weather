@@ -27,6 +27,7 @@ import {
   labelOf,
   seasonClock,
   seasonYear,
+  sourceKick,
   useSeason,
   valueAt,
 } from "./video/season";
@@ -114,7 +115,7 @@ export default function TornadoRace() {
   useEffect(() => {
     if (!season) return;
     ctx.title({
-      kick: "Tornado season",
+      kick: sourceKick(season, "Tornado season"),
       title: `${year} Tornado|Season Race`,
       sub: `${season.total.toLocaleString("en-US")} tornadoes · the states race for the lead`,
     });
@@ -438,7 +439,7 @@ export default function TornadoRace() {
       const lname = STATE_NAMES[lead.st] ?? lead.st;
       tag(
         h,
-        `${lname.toUpperCase()} LED THE YEAR WITH ${lead.total}`,
+        `${lname.toUpperCase()} ${season.src === "spc" ? "LED THE YEAR" : "LEADS SO FAR"} WITH ${lead.total}`,
         L.bars.x + L.bars.w,
         L.bars.y + L.rowH * ROWS + 26 * u,
         {

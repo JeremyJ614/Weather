@@ -12,13 +12,14 @@ import {
   plate,
   span,
   splitStage,
+  stageBox,
   stage,
   tag,
   title,
   useLand,
 } from "./video/kit";
 import { outbreakOf, partOf, schedule } from "./video/outbreak";
-import { labelOf, seasonYear, useSeason } from "./video/season";
+import { labelOf, seasonYear, sourceKick, useSeason } from "./video/season";
 
 /**
  * Outbreak Track Draw-On (Jay's Social Corner, upgrade list Z2 04): the year's busiest tornado
@@ -112,7 +113,7 @@ export default function OutbreakDrawOn() {
   useEffect(() => {
     if (!ob || !season) return;
     ctx.title({
-      kick: `Tornado season ${year}`,
+      kick: sourceKick(season, `Tornado season ${year}`),
       title: "Outbreak|Day",
       sub: `${labelOf(year, ob.day)}: ${ob.total} tornadoes in one day`,
     });
@@ -141,7 +142,17 @@ export default function OutbreakDrawOn() {
   const draw = (h: HudCtx) => {
     const { g, u, sec } = h;
     stage(h, accent);
-    const { map, side } = splitStage(h, built.aspect);
+    let { map, side } = splitStage(h, built.aspect);
+    // A 4:5 post leaves the side too short for the tally and the toll: the map gives up room.
+    const need = 650 * u;
+    if (h.portrait && side.h < need) {
+      const s = stageBox(h);
+      const gap = 36 * u;
+      const mh = Math.max(s.h * 0.34, Math.min(map.h, s.h - need - gap));
+      const mw = Math.min(s.w, mh * built.aspect);
+      map = { x: s.x + (s.w - mw) / 2, y: s.y, w: mw, h: mw / built.aspect };
+      side = { x: s.x, y: s.y + map.h + gap, w: s.w, h: s.h - map.h - gap };
+    }
     // The camera: wide at first, then close on the front of the outbreak as it sweeps east, then
     // back out to the whole day when the toll arrives.
     const n = built.front.length;
@@ -277,28 +288,33 @@ export default function OutbreakDrawOn() {
     g.restore(); // the map clip
 
     // The chip: what this is and how many have landed.
+    // The chip shrinks with a small map (a 4:5 post) so it does not hide the tracks.
+    const cs = Math.max(0.72, Math.min(1, map.w / (600 * u)));
     const chipW = Math.min(map.w * 0.7, 480 * u);
-    const cx = map.x + 22 * u;
-    const cy = map.y + 22 * u;
-    plate(h, cx, cy, chipW, 88 * u, {
+    const cx = map.x + 22 * u * cs;
+    const cy = map.y + 22 * u * cs;
+    plate(h, cx, cy, chipW, 88 * u * cs, {
       panel,
       edge: alpha(accent, 0.6),
       a: 0.88,
-      r: 20,
+      r: 20 * cs,
     });
-    tag(h, `${labelOf(year, ob.day)}  ·  ${year}`, cx + 22 * u, cy + 34 * u, {
-      size: 14,
-      color: accent,
-    });
+    tag(
+      h,
+      `${labelOf(year, ob.day)}  ·  ${year}`,
+      cx + 22 * u * cs,
+      cy + 34 * u * cs,
+      { size: 14 * cs, color: accent },
+    );
     g.textAlign = "left";
     g.textBaseline = "alphabetic";
-    g.font = `800 ${34 * u}px ${h.font.display}`;
+    g.font = `800 ${34 * u * cs}px ${h.font.display}`;
     g.fillStyle = h.ink;
     g.fillText(
       `${landed} OF ${ob.total} TORNADOES`,
-      cx + 22 * u,
-      cy + 72 * u,
-      chipW - 44 * u,
+      cx + 22 * u * cs,
+      cy + 72 * u * cs,
+      chipW - 44 * u * cs,
     );
     rr(g, map.x, map.y, map.w, map.h, 26 * u);
     g.lineWidth = 2 * u;
@@ -322,7 +338,7 @@ export default function OutbreakDrawOn() {
     y += (h.portrait ? 124 : 112) * u;
 
     // The tally: one column per strength, filling as the tracks land.
-    const th = (h.portrait ? 230 : 220) * u;
+    const th = (h.portrait ? 210 : 220) * u;
     plate(h, sx, y, sw, th, {
       panel,
       edge: alpha(accent, 0.55),
@@ -369,7 +385,7 @@ export default function OutbreakDrawOn() {
     // The card: the strongest, the longest and the cost.
     const ka = into(sec, CARD_AT, 0.8);
     if (ka > 0) {
-      const ch = Math.max(210 * u, Math.min(side.y + side.h - y, 350 * u));
+      const ch = Math.max(262 * u, Math.min(side.y + side.h - y, 350 * u));
       g.save();
       g.globalAlpha = intro * ka;
       g.translate(0, (1 - ka) * 26 * u);

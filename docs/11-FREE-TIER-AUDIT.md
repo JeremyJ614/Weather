@@ -124,3 +124,7 @@ functions storage, 4 CPU-hours, 1 M invocations, 360 GB-hrs memory, 100 deployme
 image transformations), Supabase Free (500 MB database, 1 GB files, 5 GB egress), GitHub Free
 (public repository: Actions and Pages free; keep the repository under 1 GB). A step that adds a
 dependency, a bundled data file, a cron, a poll or a stored file needs a line here on what it costs.
+
+## Season videos on SPC's tornado list (2026-12-12)
+`/api/history/season?year=` reads SPC's `1950-YYYY_actual_tornadoes.csv` (about 9 MB, too big for Next's fetch cache, so one copy is kept in function memory for 6 hours and the answer is cached a week at the CDN for a finished year). The year in progress also reads one small SPC file a day (`YYMMDD_rpts_filtered_torn.csv`, about 2 KB, up to 346 per cold fill, each kept in Next's data cache a week, the last three days half an hour) and answers for an hour. No new dependency, table, cron or stored file; Vercel function time per cold fill is about 8 s.
+

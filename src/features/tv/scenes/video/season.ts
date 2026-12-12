@@ -56,6 +56,9 @@ export type StateRun = {
 
 export type Season = {
   year: number;
+  /** "spc": SPC's finished database. "prelim": the year in progress (reports, not final). */
+  src: "spc" | "prelim";
+  year2?: never;
   days: number;
   /** The last day with a full set of data: today for the year in progress. */
   last: number;
@@ -94,6 +97,13 @@ export function seasonYear(opt: string, now = new Date()): number {
   return now.getUTCMonth() >= 6 ? y : y - 1;
 }
 
+/** The line a season video opens with: where its numbers come from. */
+export function sourceKick(s: Season, lead: string) {
+  return s.src === "spc"
+    ? `${lead} · SPC tornado database`
+    : `${lead} · SPC preliminary`;
+}
+
 /** "APR 27" for a day of the year. */
 export function labelOf(year: number, day: number) {
   const d = new Date(Date.UTC(year, 0, 1) + Math.max(0, day) * DAY);
@@ -109,7 +119,12 @@ export function valueAt(a: Float32Array, day: number) {
 const run = (n: number, mk: () => Float32Array) =>
   Array.from({ length: n }, mk);
 
-export function buildSeason(year: number, raw: Track[], now = Date.now()) {
+export function buildSeason(
+  year: number,
+  raw: Track[],
+  now = Date.now(),
+  src: Season["src"] = "spc",
+) {
   const days = daysIn(year);
   const t0 = Date.UTC(year, 0, 1);
   const today = Math.floor((now - t0) / DAY);
@@ -176,6 +191,7 @@ export function buildSeason(year: number, raw: Track[], now = Date.now()) {
   const states = [...by.values()].sort((a, b) => b.total - a.total);
   const out: Season = {
     year,
+    src,
     days,
     last,
     tracks,
@@ -198,12 +214,15 @@ export function buildSeason(year: number, raw: Track[], now = Date.now()) {
 
 /** The year's tornadoes (a finished year never changes, so it is cached for good). */
 export function useSeason(year: number) {
-  const { data, failed } = useFeed<{ tracks: Track[] }>(
-    `/api/history/tornadoes?year=${year}`,
-    3_600_000,
-  );
+  const { data, failed } = useFeed<{
+    tracks: Track[];
+    source: Season["src"];
+  }>(`/api/history/season?year=${year}`, 3_600_000);
   const season = useMemo(
-    () => (data?.tracks ? buildSeason(year, data.tracks) : null),
+    () =>
+      data?.tracks
+        ? buildSeason(year, data.tracks, undefined, data.source)
+        : null,
     [data, year],
   );
   return { season, failed };
