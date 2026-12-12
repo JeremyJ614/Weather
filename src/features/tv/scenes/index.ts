@@ -853,6 +853,22 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: {},
     load: () => import("./OnThisDayStorm"),
   },
+  {
+    id: "vid-outbreak-draw",
+    group: "Social videos",
+    name: "Outbreak Track Draw-On (video)",
+    kick: "Tornado season",
+    title: "Outbreak|Day",
+    sub: "The year's busiest tornado day, zoomed in: every track drawn on along its real path, a tally by strength, and the day's toll",
+    secs: 16,
+    clip: 16,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { year: "auto" },
+    opts: SEASON_OPTS,
+    load: () => import("./OutbreakDrawOn"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],

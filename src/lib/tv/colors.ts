@@ -264,6 +264,12 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-outbreak",
+    label: "TV · Social videos: outbreak day",
+    note: "The Outbreak Track Draw-On video: the highlight color of the day's toll. The tracks use the Season EF colors.",
+    entries: [["tv:vb:gold", "Outbreak day: toll highlight", "#ffd166"]],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",
