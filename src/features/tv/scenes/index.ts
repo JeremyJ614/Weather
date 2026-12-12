@@ -764,6 +764,22 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: {},
     load: () => import("./SunsetScore"),
   },
+  {
+    id: "vid-stargazing",
+    group: "Social videos",
+    name: "Stargazing Tonight (video)",
+    kick: "Tonight's sky",
+    title: "Stargazing|Tonight",
+    sub: "A time lapse of the night sky over a place, with the stars the air can show, the moon in its true phase, the planets that are up and the best hours",
+    secs: 16,
+    clip: 16,
+    map: "none",
+    place: true,
+    off: true,
+    social: true,
+    opt: {},
+    load: () => import("./Stargazing"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],

@@ -146,3 +146,15 @@ export function goldenStart(sunset: Date, lat: number, lon: number) {
   }
   return null;
 }
+
+/** A clock time in a place's own zone, like 4:57 PM. */
+export const clock = (d: Date, tz: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(d);
+
+/** Just the hour in a place's own zone, like 9 PM. */
+export const hourOf = (d: Date, tz: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric" }).format(d);

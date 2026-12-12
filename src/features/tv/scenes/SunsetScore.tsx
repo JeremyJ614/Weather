@@ -17,7 +17,12 @@ import {
   type Box,
 } from "./video/kit";
 import { cloud, horizon, mix, rng, streak } from "./video/skyart";
-import { goldenStart, sunsetGlow, useSky } from "./video/skydata";
+import {
+  clock as clockOf,
+  goldenStart,
+  sunsetGlow,
+  useSky,
+} from "./video/skydata";
 
 /**
  * Tonight's Sunset Score (Jay's Social Corner, upgrade list Z2 17): a time lapse of the sky the
@@ -29,13 +34,6 @@ import { goldenStart, sunsetGlow, useSky } from "./video/skydata";
 export const SUNSET_SCORE_CLIP = 14;
 const LAPSE_AT = 0.7;
 const LAPSE_LEN = 8.4;
-
-const clockOf = (d: Date, tz: string) =>
-  new Intl.DateTimeFormat("en-US", {
-    timeZone: tz,
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(d);
 
 const verdict = (s: number) =>
   s >= 75
