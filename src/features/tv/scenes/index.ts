@@ -780,6 +780,22 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: {},
     load: () => import("./Stargazing"),
   },
+  {
+    id: "vid-river-crest",
+    group: "Social videos",
+    name: "River Crest Wave (video)",
+    kick: "River gauges",
+    title: "Crest|Wave",
+    sub: "The river gauges near a place as waves of their stage against flood stage, a bright edge sweeping through the last days and the forecast, each crest popping as it is reached",
+    secs: 16,
+    clip: 16,
+    map: "none",
+    place: true,
+    off: true,
+    social: true,
+    opt: {},
+    load: () => import("./RiverCrest"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],

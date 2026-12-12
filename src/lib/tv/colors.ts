@@ -219,6 +219,12 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-river",
+    label: "TV · Social videos: river crest",
+    note: "The River Crest Wave video: the water under a gauge that is below flood stage (above it, the flood category colors under Rivers apply).",
+    entries: [["tv:vc:water", "River crest: calm water", "#38bdf8"]],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",
