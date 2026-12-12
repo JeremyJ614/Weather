@@ -11,6 +11,7 @@ import {
 import { useColors, useFeed, useScene } from "../core";
 import { Empty, useDone } from "./PlaceKit";
 import { Hud, alpha, ease, lift, rr, stamp, type HudCtx } from "./video/clip";
+import { tzForLon } from "./video/zone";
 import {
   drawLand,
   fitFrame,
@@ -77,16 +78,6 @@ const TONE = {
   bad: "tv:vf:bad",
   quiet: "tv:vf:quiet",
 } as const;
-
-/** The time zone the reports sit in, by the middle of where they fell. */
-const tzFor = (lon: number) =>
-  lon > -85
-    ? "America/New_York"
-    : lon > -102
-      ? "America/Chicago"
-      : lon > -114
-        ? "America/Denver"
-        : "America/Los_Angeles";
 
 type Box4 = [number, number, number, number];
 
@@ -184,7 +175,7 @@ export default function ForecastReality() {
       sliceMax: Math.max(1, ...slices),
       polys,
       box,
-      tz: tzFor(midLon),
+      tz: tzForLon(midLon),
       w0,
       w1,
       ordered,

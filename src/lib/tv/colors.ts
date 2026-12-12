@@ -242,6 +242,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-lightning",
+    label: "TV · Social videos: lightning night",
+    note: "The Lightning Night video: the flash of a strike, and the color of the night's rating (quiet, active, busy, electric). The glow of the strikes themselves uses the Lightning colors.",
+    entries: [
+      ["tv:vl:flash", "Lightning night: strike flash", "#d6ecff"],
+      ["tv:vl:quiet", "Lightning night: quiet", "#7dd3fc"],
+      ["tv:vl:active", "Lightning night: active", "#ffd166"],
+      ["tv:vl:busy", "Lightning night: busy", "#fb923c"],
+      ["tv:vl:electric", "Lightning night: electric", "#e879f9"],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",

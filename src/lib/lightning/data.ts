@@ -3,6 +3,7 @@ import { PLACES } from "@/lib/geo/places.data";
 import { nearestPlace, parsePlaces } from "@/lib/geo/search";
 import { decodePng } from "./png";
 import { classOf } from "./style";
+import { areaSqMi, pool2, sparse } from "./loop";
 
 /**
  * Lightning from NOAA nowCOAST's strike-density product (NLDN and GLD360 ground networks,
@@ -181,6 +182,20 @@ export async function national() {
       cell.peak = Math.max(cell.peak, c);
       cells.set(key, cell);
     }
+  const picks = pickSpots(cells);
+  return {
+    t: now,
+    before: before ?? null,
+    lit: lit(a),
+    litBefore: lit(b),
+    hotspots: picks,
+  };
+}
+
+type Cell = { lat: number; lon: number; score: number; peak: number };
+
+/** The strongest 1° cells, 2.5° apart, each named by the nearest town. */
+function pickSpots(cells: Map<string, Cell>) {
   rows ??= parsePlaces(PLACES);
   const picks: {
     lat: number;
@@ -221,13 +236,7 @@ export async function national() {
     });
     if (picks.length >= 8) break;
   }
-  return {
-    t: now,
-    before: before ?? null,
-    lit: lit(a),
-    litBefore: lit(b),
-    hotspots: picks,
-  };
+  return picks;
 }
 
 /** A rough name for lightning far from any US town. */
@@ -265,4 +274,57 @@ export async function nationalStrikes(box: Box, w: number, h: number) {
     for (let i = 0; i < out.length; i++) if (f[i] > out[i]) out[i] = f[i];
   }
   return any ? out : null;
+}
+
+/**
+ * Every 15-minute frame nowCOAST still holds (about the last four hours) over the lower 48,
+ * shrunk to 0.2° cells and packed as lists of lit cells, with each frame's lit area and the
+ * worst places over the whole stretch. This is the Lightning Night video's data.
+ */
+export async function loop() {
+  const times = await frameTimes();
+  if (!times.length) return null;
+  const W = 590;
+  const H = 260;
+  const grids = await Promise.all(
+    times.map((t) => frame(t, CONUS, W, H).catch(() => null)),
+  );
+  const cells = new Map<string, Cell>();
+  const frames: { t: string; area: number; c: number[] }[] = [];
+  let pw = 0;
+  let ph = 0;
+  grids.forEach((cls, i) => {
+    if (!cls) return;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const c = cls[y * W + x];
+        if (c < 0) continue;
+        const plat = 50 - (y + 0.5) * 0.1;
+        const plon = -125 + (x + 0.5) * 0.1;
+        const key = `${Math.floor(plat)},${Math.floor(plon)}`;
+        const cell = cells.get(key) ?? { lat: 0, lon: 0, score: 0, peak: -1 };
+        const wgt = 1 + c;
+        cell.lat += plat * wgt;
+        cell.lon += plon * wgt;
+        cell.score += wgt;
+        cell.peak = Math.max(cell.peak, c);
+        cells.set(key, cell);
+      }
+    const small = pool2(cls, W, H);
+    pw = small.w;
+    ph = small.h;
+    frames.push({
+      t: times[i],
+      area: areaSqMi(cls, W, H, CONUS),
+      c: sparse(small.cls),
+    });
+  });
+  if (!frames.length) return null;
+  return {
+    box: CONUS,
+    w: pw,
+    h: ph,
+    frames,
+    hotspots: pickSpots(cells).slice(0, 4),
+  };
 }

@@ -823,6 +823,21 @@ const VIDEO_SCENES: SceneDef[] = [
     ],
     load: () => import("./ForecastReality"),
   },
+  {
+    id: "vid-lightning-night",
+    group: "Social videos",
+    name: "Lightning Night (video)",
+    kick: "NOAA lightning detection",
+    title: "Lightning|Night",
+    sub: "The last few hours of lightning across the lower 48 as a glowing loop, how active the night was, and where it was worst",
+    secs: 16,
+    clip: 16,
+    map: "none",
+    off: true,
+    social: true,
+    opt: {},
+    load: () => import("./LightningNight"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],
