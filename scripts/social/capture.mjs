@@ -1,7 +1,7 @@
 // Draws one Social Corner clip in a headless Chrome and returns the numbered frames' folder.
 // The page (/tv-render) runs the same frame loop as the admin page; this side only catches each
 // frame it posts and writes it to disk (render.mjs encodes and uploads them).
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import {
   frameName,
@@ -127,28 +127,38 @@ export async function capture(o) {
   const k = o.shards ?? shardsOf(o.job);
   if (k <= 1) return captureOne(o);
   const parts = rangesOf(total, k);
-  const gate = { stop: false };
-  const done = parts.map(() => 0);
-  const report =
-    (i, [a, b]) =>
-    (p) => {
-      done[i] = Math.round(Math.min(1, Math.max(0, p)) * (b - a));
-      const sum = done.reduce((x, y) => x + y, 0);
-      o.onProgress(sum / total, `${sum} of ${total} frames`);
-    };
-  const runs = await Promise.all(
-    parts.map((part, i) =>
-      captureOne({ ...o, part, gate, onProgress: report(i, part) }).catch(
-        (e) => {
-          gate.stop = true;
-          throw e;
-        },
+  try {
+    const gate = { stop: false };
+    const done = parts.map(() => 0);
+    const report =
+      (i, [a, b]) =>
+      (p) => {
+        done[i] = Math.round(Math.min(1, Math.max(0, p)) * (b - a));
+        const sum = done.reduce((x, y) => x + y, 0);
+        o.onProgress(sum / total, `${sum} of ${total} frames`);
+      };
+    const runs = await Promise.all(
+      parts.map((part, i) =>
+        captureOne({ ...o, part, gate, onProgress: report(i, part) }).catch(
+          (e) => {
+            gate.stop = true;
+            throw e;
+          },
+        ),
       ),
-    ),
-  );
-  const frames = runs.reduce((x, r) => x + r.frames, 0);
-  if (frames !== total)
-    throw new Error(`The parts drew ${frames} of ${total} frames.`);
-  const [first] = runs;
-  return { ...first, frames };
+    );
+    const frames = runs.reduce((x, r) => x + r.frames, 0);
+    if (frames !== total)
+      throw new Error(`The parts drew ${frames} of ${total} frames.`);
+    return { ...runs[0], frames };
+  } catch (e) {
+    // A page that does not know parts yet (a deploy still going out) or one part failing: the
+    // whole clip in one browser, as before.
+    console.log(
+      "parts failed, drawing in one browser:",
+      String(e).slice(0, 200),
+    );
+    await rm(o.dir, { recursive: true, force: true }).catch(() => {});
+    return captureOne(o);
+  }
 }
