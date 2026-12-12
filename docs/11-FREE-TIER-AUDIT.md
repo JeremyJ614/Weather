@@ -136,3 +136,6 @@ No new dependency, cron, poll or stored file. `/api/history/season` gained an op
 ## Wave Forecast 3D (2026-12-12)
 
 No new dependency, cron, poll, stored file or server route: the video reads the same `/api/maps/waves` grid as the flat wave video and draws it with the 2D canvas (about 11,000 faces a frame at most; the render worker has no extra cost beyond the flat wave clip).
+
+## Data audit fixes (2026-12-12)
+No new dependency, cron or poll. Rebuilt data files only: `src/lib/climo/{hurricane,tornado}.json` (same size) and `src/data/tornado/` (same 12 MB, multi-state tornadoes no longer counted twice). Warning month files move from `warnings/v2/` to `warnings/v3/` in the private `history` bucket (about 1 percent more polygons, each a dot or a few points); old v2 objects are unused and can be deleted. The JTWC and NHC fetches keep their caches; a warning older than 12 hours is dropped after the read.

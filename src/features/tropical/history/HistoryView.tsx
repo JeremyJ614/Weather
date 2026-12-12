@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { INTENSITY, mph } from "@/lib/tropical/style";
+import { INTENSITY, windMph } from "@/lib/tropical/style";
 import { read as readPlaces } from "@/features/location/store";
 import {
   BASINS,
@@ -599,7 +599,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
       return {
         globe: g,
         title: `${f.name} ${f.season}`,
-        sub: `Storm View · peak ${INTENSITY[f.tier].label}${f.kt ? ` · ${mph(f.kt)} mph` : ""} · ${BASIN_NAME[f.basin]}`,
+        sub: `Storm View · peak ${INTENSITY[f.tier].label}${f.kt ? ` · ${windMph(f.kt)} mph` : ""} · ${BASIN_NAME[f.basin]}`,
         from: S.t0[i],
         to: S.t0[i] + t.hour[o + n - 1],
         fresh: 30,
@@ -610,7 +610,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           return [
             fmtDate(h),
             at.known && at.kt
-              ? `${INTENSITY[tierIndex(at.kt)].short.toUpperCase()} · ${mph(at.kt)} MPH`
+              ? `${INTENSITY[tierIndex(at.kt)].short.toUpperCase()} · ${windMph(at.kt)} MPH`
               : "TRACK",
           ];
         },
@@ -631,7 +631,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
       return {
         globe: g,
         title: `${f.name} ${f.season}`,
-        sub: `${INTENSITY[f.tier].label} · ${BASIN_NAME[f.basin]} · ${f.kt ? `${mph(f.kt)} mph peak` : "winds not recorded"}${f.hpa ? ` · ${f.hpa} mb` : ""}`,
+        sub: `${INTENSITY[f.tier].label} · ${BASIN_NAME[f.basin]} · ${f.kt ? `${windMph(f.kt)} mph peak` : "winds not recorded"}${f.hpa ? ` · ${f.hpa} mb` : ""}`,
         from: S.t0[sel],
         to: S.t1[sel],
         fresh: 36,
@@ -643,7 +643,9 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           const kt = t.wind[p] === 255 ? 0 : t.wind[p];
           return [
             day(h),
-            kt ? `${INTENSITY[tierIndex(kt)].short} · ${mph(kt)} MPH` : "TRACK",
+            kt
+              ? `${INTENSITY[tierIndex(kt)].short} · ${windMph(kt)} MPH`
+              : "TRACK",
           ];
         },
         label: {
@@ -935,7 +937,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
             <div>
               <dt>Peak winds</dt>
               <dd>
-                {facts.kt ? `${mph(facts.kt)} mph` : "Not recorded"}
+                {facts.kt ? `${windMph(facts.kt)} mph` : "Not recorded"}
                 {facts.kt ? <small>{facts.kt} kt</small> : null}
               </dd>
             </div>
@@ -1153,7 +1155,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
               <li key={i}>
                 <button type="button" onClick={() => pickStorm(i)}>
                   <b>{S.name[i]}</b> {S.y[i]} · {BASIN_NAME[BASINS[S.b[i]]]} ·{" "}
-                  {S.w[i] ? `${mph(S.w[i])} mph` : "winds not recorded"}
+                  {S.w[i] ? `${windMph(S.w[i])} mph` : "winds not recorded"}
                 </button>
               </li>
             ))}

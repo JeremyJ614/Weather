@@ -6,7 +6,7 @@ import { Medal, Pause, Play, RotateCcw } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { ROSTER, type Score } from "@/lib/tropical/atcf";
-import { mph, tierOf } from "@/lib/tropical/style";
+import { windMph, tierOf } from "@/lib/tropical/style";
 import type { Archived } from "@/lib/tropical/spaghetti";
 import { Spaghetti } from "./spaghetti/Spaghetti";
 import s from "./ModelBattle.module.css";
@@ -564,9 +564,9 @@ function Battle({ storms, colors }: { storms: StormPick[]; colors: Colors }) {
           <header>
             <h3>Leaderboard</h3>
             <small>
-              Average miles off, scored on {d.cycles} NHC forecast cycles ·
-              newest NHC forecast{" "}
-              {d.tracks[0] ? cycleTime(d.tracks[0].dtg) : "–"}
+              Average miles off, each model on the forecasts it made that could
+              be checked (NHC&apos;s own on {d.cycles} cycles) · newest NHC
+              forecast {d.tracks[0] ? cycleTime(d.tracks[0].dtg) : "–"}
             </small>
           </header>
           {scored.length < 3 ? (
@@ -587,8 +587,12 @@ function Battle({ storms, colors }: { storms: StormPick[]; colors: Colors }) {
                     <Medal aria-hidden />
                     <b>{name.get(x.tech)?.name}</b>
                     <span>
-                      {Math.round((x.track[48] ?? x.track[24])!.err * MI)} mi at{" "}
-                      {x.track[48] && x.track[48].n >= 2 ? 48 : 24} h
+                      {Math.round(
+                        (x.track[48] && x.track[48].n >= 2
+                          ? x.track[48]
+                          : x.track[24])!.err * MI,
+                      )}{" "}
+                      mi at {x.track[48] && x.track[48].n >= 2 ? 48 : 24} h
                     </span>
                   </li>
                 ))}
@@ -717,7 +721,7 @@ function Intensity({
                   }}
                 />
               </span>
-              <b>{mph(r.kt)}</b>
+              <b>{windMph(r.kt)}</b>
               <em style={{ color: tc, borderColor: tc }}>{tier.short}</em>
             </li>
           );

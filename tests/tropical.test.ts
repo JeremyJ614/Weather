@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { binLayers, parseChance, parseTwo } from "@/lib/tropical/nhc";
-import { classLabel, compass, mph, tierOf } from "@/lib/tropical/style";
+import { binLayers, chanceOf, parseChance, parseTwo } from "@/lib/tropical/nhc";
+import {
+  classLabel,
+  compass,
+  mph,
+  tierOf,
+  windMph,
+} from "@/lib/tropical/style";
 
 const TWO = `000
 ABNT20 KNHC 141146
@@ -57,6 +63,10 @@ describe("tropical", () => {
     expect(tierOf(95).key).toBe("C2");
     expect(classLabel("HU", 95)).toBe("Category 2 Hurricane");
     expect(mph(40)).toBe(46);
+    expect(windMph(40)).toBe(45);
+    expect(windMph(25)).toBe(30);
+    expect(windMph(85)).toBe(100);
+    expect(windMph(160)).toBe(185);
     expect(compass(320)).toBe("NW");
   });
 });
@@ -76,5 +86,15 @@ describe("satellite frames", () => {
       "2026-10-14T04:00:00.000Z",
     ]);
     expect(f[1].url).toBe("https://x/20262870400_G19-taw-GEOCOLOR-900x540.jpg");
+  });
+});
+
+describe("formation chances from NHC's map service", () => {
+  it("reads text like 70% and plain numbers, and nothing else", () => {
+    expect(chanceOf("70%")).toBe(70);
+    expect(chanceOf("0%")).toBe(0);
+    expect(chanceOf(40)).toBe(40);
+    expect(chanceOf("Low")).toBeNull();
+    expect(chanceOf(undefined)).toBeNull();
   });
 });

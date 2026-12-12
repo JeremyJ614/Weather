@@ -795,7 +795,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
       <div className={s.band}>
         <div>
           <b>{data ? shown.length.toLocaleString("en-US") : "–"}</b>
-          <span>tornado tracks</span>
+          <span>surveyed tornado tracks</span>
         </div>
         <div>
           <b>{data ? strong : "–"}</b>
@@ -807,7 +807,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
         </div>
         <div>
           <b>{data ? deaths : "–"}</b>
-          <span>deaths · {hurt} hurt</span>
+          <span>deaths · {hurt} hurt, in surveyed tornadoes</span>
         </div>
       </div>
       {inStates.length > 0 && (

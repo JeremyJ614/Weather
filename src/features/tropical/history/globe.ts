@@ -10,7 +10,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
-import { INTENSITY, mph } from "@/lib/tropical/style";
+import { INTENSITY, windMph } from "@/lib/tropical/style";
 import {
   stormAt,
   tierIndex,
@@ -1029,7 +1029,7 @@ export class TrackGlobe {
     const tier = tierIndex(sv.head.kt);
     const color = this.o.palette.tiers[tier];
     const rate = sv.head.known
-      ? `${INTENSITY[tier].short.toUpperCase()} · ${mph(sv.head.kt)} MPH`
+      ? `${INTENSITY[tier].short.toUpperCase()} · ${windMph(sv.head.kt)} MPH`
       : "WINDS NOT RECORDED";
     const sans = this.sans;
     const mono =

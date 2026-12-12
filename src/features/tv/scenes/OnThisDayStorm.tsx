@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { pick } from "@/lib/colors/registry";
 import type { OtdClip } from "@/lib/history/clip";
-import { mph, tierOf } from "@/lib/tropical/style";
+import { windMph, tierOf } from "@/lib/tropical/style";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useFeed, useScene } from "../core";
 import { Empty, useDone } from "./PlaceKit";
@@ -410,7 +410,7 @@ export default function OnThisDayStorm() {
       built.storm && crossed ? built.storm.pts[built.landAt].kt : curKt;
     const chipText = built.storm
       ? chipKt > 0
-        ? `${crossed ? "LANDFALL  " : ""}${tier(chipKt).label.toUpperCase()}  ${mph(chipKt)} MPH`
+        ? `${crossed ? "LANDFALL  " : ""}${tier(chipKt).label.toUpperCase()}  ${windMph(chipKt)} MPH`
         : `${data.year}`
       : data.kind === "tornado"
         ? `${data.year}  ·  ${landed} TRACKS`

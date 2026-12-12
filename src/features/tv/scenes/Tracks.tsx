@@ -103,8 +103,8 @@ export default function Tracks() {
       ctx.title({
         title:
           span === "year"
-            ? `${tracks.length.toLocaleString()} Tornadoes in ${new Date().getFullYear()}`
-            : `${tracks.length} Tornadoes, Last ${span} Days`,
+            ? `${tracks.length.toLocaleString()} Surveyed Tornadoes in ${new Date().getFullYear()}`
+            : `${tracks.length} Surveyed Tornadoes, Last ${span} Days`,
       });
     },
     [tracks, colors],
@@ -128,7 +128,7 @@ export default function Tracks() {
               },
             ]
       }
-      foot="NWS damage surveys and SPC reports"
+      foot="NWS damage surveys: every tornado a survey has mapped so far"
     />
   );
 }

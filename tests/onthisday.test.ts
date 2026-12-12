@@ -2,8 +2,16 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { landfallsOn, pickFeatures, reportsOn, tornadoesOn, trackOf } =
-  await import("@/lib/history/onthisday");
+const {
+  landfallsOn,
+  localMmdd,
+  onUsSoil,
+  pickFeatures,
+  reportsOn,
+  tornadoesOn,
+  trackOf,
+  tropicalPeakOf,
+} = await import("@/lib/history/onthisday");
 const { cleanFeature } = await import("@/lib/history/story");
 
 const CSV = `om,yr,mo,dy,date,time,tz,st,stf,stn,mag,inj,fat,loss,closs,slat,slon,elat,elon,len,wid,ns,sn,sg,f1,f2,f3,f4,fc
@@ -131,5 +139,39 @@ describe("On This Day records", () => {
       cleanFeature(JSON.stringify({ ...ok, story: ok.story.slice(0, 2) })),
     ).toBeNull();
     expect(cleanFeature("not json")).toBeNull();
+  });
+});
+
+describe("On This Day hurricane landfalls", () => {
+  it("counts only landfalls on U.S. soil, not a nearby coast of another country", () => {
+    expect(onUsSoil(29.3, -89.6)).toBe(true); // Katrina, Louisiana
+    expect(onUsSoil(29.1, -90.2)).toBe(true); // Ida, Louisiana
+    expect(onUsSoil(18.0, -65.9)).toBe(true); // Puerto Rico
+    expect(onUsSoil(26.7, -79.0)).toBe(false); // Matthew, Grand Bahama
+    expect(onUsSoil(24.8, -97.6)).toBe(false); // Emily, Mexico
+    expect(onUsSoil(44.3, -66.3)).toBe(false); // Lee, Nova Scotia
+  });
+
+  it("dates a landfall by the clocks where it hit, not UTC", () => {
+    expect(localMmdd("20240927", "0310", 29.9, -83.9)).toBe("0926"); // Helene
+    expect(localMmdd("20121030", "0000", 39.4, -74.4)).toBe("1029"); // Sandy
+    expect(localMmdd("20050829", "1110", 29.3, -89.6)).toBe("0829"); // Katrina
+    expect(localMmdd("19920824", "0900", 25.5, -80.4)).toBe("0824");
+    expect(localMmdd("20170920", "0615", 18.0, -65.9)).toBe("0920"); // Maria, no daylight time
+  });
+
+  it("names a landfall by its own status and takes the peak from the tropical part", () => {
+    const text = `AL182012,             SANDY,     30,
+20121029, 1200,  , HU, 35.0N,  72.0W,  80,  945,
+20121030, 0000, L, EX, 39.4N,  74.4W,  70,  945,
+AL011925,            UNNAMED,     10,
+19250101, 0000,  , TS, 25.0N,  80.0W,  55,  990,
+19250102, 0000,  , EX, 30.0N,  70.0W,  80,  980,`;
+    const l = landfallsOn(text, "10-29", "Atlantic");
+    expect(l.map((x) => [x.name, x.strength])).toEqual([
+      ["Sandy", "Post-tropical storm"],
+    ]);
+    expect(tropicalPeakOf(text, "AL011925")).toBe(55);
+    expect(tropicalPeakOf(text, "AL182012")).toBe(80);
   });
 });

@@ -34,7 +34,13 @@ export async function GET(req: Request) {
   try {
     const list = await fetch(dir, { next: { revalidate } });
     if (!list.ok) throw new Error(String(list.status));
-    const ids = deckIds(await list.text(), basin, year);
+    // The Pacific is counted by area (east and west of 140W), so both series are read.
+    const area = basin === "al" ? undefined : (basin as "ep" | "cp");
+    const ids = deckIds(
+      await list.text(),
+      basin === "al" ? "al" : "ep|cp",
+      year,
+    );
     const storms = (
       await Promise.all(
         ids.map(async (id) => {
@@ -45,7 +51,7 @@ export async function GET(req: Request) {
           const text = current
             ? await r.text()
             : gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8");
-          return summariseStorm(id, text);
+          return summariseStorm(id, text, area);
         }),
       )
     ).filter((s) => s !== null);

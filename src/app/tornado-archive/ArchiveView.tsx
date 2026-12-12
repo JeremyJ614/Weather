@@ -345,11 +345,12 @@ function Surveyed({
   return (
     <div className={s.wrap}>
       <p className={s.lede}>
-        Every tornado since January 2023 (NOAA&rsquo;s Storm Prediction Center
-        database through 2025, then each NWS survey as it&rsquo;s published and
-        revised); before that, every F4 and F5 since 1950 and the violent and
-        significant tornadoes of 2000 to 2022 (EF3s that ran 20 miles or killed,
-        deadly EF2s).
+        Every tornado from 2023 through 2025 (NOAA&rsquo;s Storm Prediction
+        Center database), then every tornado the NWS has surveyed this year, so
+        the current year runs a little short of SPC&rsquo;s count until the
+        surveys catch up; before that, every F4 and F5 since 1950 and the
+        violent and significant tornadoes of 2000 to 2022 (EF3s that ran 20
+        miles or killed, deadly EF2s).
       </p>
       <div className={s.tools}>
         <input

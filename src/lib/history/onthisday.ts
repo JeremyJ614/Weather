@@ -1,6 +1,8 @@
 import "server-only";
 import { PLACES } from "@/lib/geo/places.data";
 import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { project } from "@/lib/map/usAlbers";
+import { stateAt } from "./states";
 import { firstFile } from "./unzip";
 
 /**
@@ -250,6 +252,102 @@ const SS = [
   [0, "Tropical depression"],
 ] as const;
 
+/**
+ * Is a landfall on U.S. soil? In a state's outline (HURDAT2 puts landfalls right on the coast,
+ * so the outline's own 20 km slack is enough) or in Puerto Rico and the Virgin Islands. A town
+ * within 90 miles is not enough: Brownsville is that close to Mexico's coast, and Eastport, Maine,
+ * to Nova Scotia's. Exported for the tests.
+ */
+export function onUsSoil(lat: number, lon: number): boolean {
+  const p = project(lon, lat);
+  if (stateAt(p.x, p.y)) return true;
+  return lat >= 17.6 && lat <= 18.7 && lon >= -67.5 && lon <= -64.5;
+}
+
+const nthSunday = (y: number, m0: number, n: number) => {
+  const first = new Date(Date.UTC(y, m0, 1)).getUTCDay();
+  return 1 + ((7 - first) % 7) + (n - 1) * 7;
+};
+const lastSunday = (y: number, m0: number) => {
+  const last = new Date(Date.UTC(y, m0 + 1, 0));
+  return last.getUTCDate() - last.getUTCDay();
+};
+/** Was U.S. daylight time in force on this date (the uniform rules from 1967 on)? */
+function dstOn(y: number, mo: number, d: number): boolean {
+  if (y < 1967) return false;
+  const [a, b] =
+    y >= 2007
+      ? [
+          [2, nthSunday(y, 2, 2)],
+          [10, nthSunday(y, 10, 1)],
+        ]
+      : y >= 1987
+        ? [
+            [3, nthSunday(y, 3, 1)],
+            [9, lastSunday(y, 9)],
+          ]
+        : [
+            [3, lastSunday(y, 3)],
+            [9, lastSunday(y, 9)],
+          ];
+  const v = mo * 100 + d;
+  return v >= a[0] * 100 + a[1] && v < b[0] * 100 + b[1];
+}
+
+/**
+ * The landfall's date on the clocks of the place it hit ("MMDD"). HURDAT2 times are UTC, so a
+ * landfall at 03:10 UTC on Sept 27 (Helene) is Sept 26 at 11:10 PM in Florida. Zones are by
+ * longitude; Puerto Rico and Hawaii keep standard time all year. Exported for the tests.
+ */
+export function localMmdd(
+  ymd: string,
+  hhmm: string,
+  lat: number,
+  lon: number,
+): string {
+  const y = +ymd.slice(0, 4);
+  const mo = +ymd.slice(4, 6);
+  const d = +ymd.slice(6, 8);
+  const noDst = (lat < 19 && lon > -68) || (lat < 23 && lon < -154);
+  const std =
+    lat < 19 && lon > -68
+      ? -4
+      : lon < -154
+        ? -10
+        : lon < -141
+          ? -9
+          : lon < -114
+            ? -8
+            : lon < -102
+              ? -7
+              : lon < -85
+                ? -6
+                : -5;
+  const off = std + (!noDst && dstOn(y, mo, d) ? 1 : 0);
+  const t = new Date(
+    Date.UTC(y, mo - 1, d, +hhmm.slice(0, 2) + off, +hhmm.slice(2, 4)),
+  );
+  return `${String(t.getUTCMonth() + 1).padStart(2, "0")}${String(t.getUTCDate()).padStart(2, "0")}`;
+}
+
+/** A landfall's strength by the best track's own status, then its wind. */
+function strengthOf(status: string, kt: number): string {
+  switch (status) {
+    case "HU":
+      return SS.find(([k]) => kt >= k)![1];
+    case "TS":
+      return "Tropical storm";
+    case "TD":
+      return "Tropical depression";
+    case "SS":
+      return "Subtropical storm";
+    case "SD":
+      return "Subtropical depression";
+    default:
+      return "Post-tropical storm";
+  }
+}
+
 /** U.S. landfalls on `md` from a HURDAT2 text file. Exported for the tests. */
 export function landfallsOn(
   text: string,
@@ -267,22 +365,17 @@ export function landfallsOn(
       id = c[0];
       continue;
     }
-    if (c[2] !== "L" || c[0].slice(4, 8) !== mmdd) continue;
+    if (c[2] !== "L") continue;
     const lat = coord(c[4]);
     const lon = coord(c[5]);
+    // Only landfalls on U.S. soil, dated by the local clock (HURDAT2 times are UTC).
+    if (!onUsSoil(lat, lon) || localMmdd(c[0], c[1], lat, lon) !== mmdd)
+      continue;
     const kt = Number(c[6]);
     const near = nearName(lat, lon, 90);
-    // Only landfalls on U.S. soil (within reach of a U.S. town).
     if (!near) continue;
     const mph = Math.round((kt * 1.15078) / 5) * 5;
-    const strength =
-      c[3] === "HU"
-        ? SS.find(([k]) => kt >= k)![1]
-        : c[3] === "TS"
-          ? "Tropical storm"
-          : c[3] === "TD"
-            ? "Tropical depression"
-            : "Post-tropical storm";
+    const strength = strengthOf(c[3], kt);
     out.push({
       id,
       year: Number(c[0].slice(0, 4)),
@@ -323,6 +416,26 @@ async function hurdatFiles() {
     atl: pick(/hurdat2-1851-\d{4}-\d+\.txt/g),
     epac: pick(/hurdat2-nepac-1949-\d{4}-\d+\.txt/g),
   };
+}
+
+/**
+ * A storm's peak wind in knots while it was a tropical or subtropical cyclone (an extratropical
+ * leg can be stronger, and is not the storm's peak). Exported for the tests.
+ */
+export function tropicalPeakOf(text: string, id: string) {
+  let peak = 0;
+  let on = false;
+  for (const line of text.split(/\r?\n/)) {
+    const c = line.split(",").map((x) => x.trim());
+    if (/^(AL|EP|CP)\d{6}$/.test(c[0])) {
+      if (on) break;
+      on = c[0] === id;
+      continue;
+    }
+    if (on && c.length > 6 && ["TS", "HU", "SS", "TD", "SD"].includes(c[3]))
+      peak = Math.max(peak, Number(c[6]));
+  }
+  return peak;
 }
 
 /** A storm's whole track from a HURDAT2 file: [lon, lat, knots]. Exported for the tests. */
@@ -402,6 +515,17 @@ const join = (a: string[]) =>
   a.length < 3
     ? a.join(" and ")
     : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`;
+/** The storm's title word at landfall ("Hurricane", "Tropical Storm", "Post-tropical Storm"). */
+function kindWord(strength: string): string {
+  if (strength.startsWith("Category")) return "Hurricane";
+  return strength
+    .split(" ")
+    .map((w, i) =>
+      i === 0 && w === "Post-tropical" ? w : w[0].toUpperCase() + w.slice(1),
+    )
+    .join(" ");
+}
+
 const SS_WEIGHT: Record<string, number> = {
   "Category 5 hurricane": 90,
   "Category 4 hurricane": 70,
@@ -432,6 +556,8 @@ export function pickFeatures(
   reports: Report[],
   tracks: Record<string, [number, number, number][]>,
   n = 3,
+  /** Each storm's peak wind (knots) while it was tropical or subtropical, by storm id. */
+  peaks: Record<string, number> = {},
 ): OtdFeature[] {
   const [mo, dy] = md.split("-").map(Number);
   const date = (y: number) => `${MONTHS[mo - 1]} ${dy}, ${y}`;
@@ -533,13 +659,13 @@ export function pickFeatures(
       score: lscore,
       year: l.year,
       make: () => {
-        const peak = Math.max(0, ...pts.map((p) => p[2]));
+        const peak = peaks[l.id] ?? Math.max(0, ...pts.map((p) => p[2]));
         const named = l.name !== "An unnamed storm";
         return {
           kind: "hurricane",
           year: l.year,
           label: named
-            ? `${l.strength.startsWith("Category") ? "Hurricane" : "Tropical Storm"} ${l.name}`
+            ? `${kindWord(l.strength)} ${l.name}`
             : `A ${l.strength.toLowerCase()}`,
           facts: [
             `${named ? l.name : "An unnamed storm"} made landfall ${l.near} on ${date(l.year)} as a ${l.strength.toLowerCase()} with ${l.mph} mph winds (NHC best track).`,
@@ -744,13 +870,25 @@ export async function buildDay(md: string): Promise<OtdData> {
     ...landfallsOn(epac, md, "East Pacific"),
   ].sort((a, b) => b.mph - a.mph || b.year - a.year);
   const tracks: Record<string, [number, number, number][]> = {};
-  for (const l of landfalls)
-    tracks[l.id] ??= trackOf(l.id.startsWith("AL") ? atl : epac, l.id);
+  const peaks: Record<string, number> = {};
+  for (const l of landfalls) {
+    const file = l.id.startsWith("AL") ? atl : epac;
+    tracks[l.id] ??= trackOf(file, l.id);
+    peaks[l.id] ??= tropicalPeakOf(file, l.id);
+  }
   return {
     md,
     through: t.through,
     tornadoes: t.tornadoes,
     landfalls,
-    candidates: pickFeatures(md, t.all, landfalls, [...wind, ...hail], tracks),
+    candidates: pickFeatures(
+      md,
+      t.all,
+      landfalls,
+      [...wind, ...hail],
+      tracks,
+      3,
+      peaks,
+    ),
   };
 }

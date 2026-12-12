@@ -135,7 +135,9 @@ export function TornadoHome({
               {mineTracks.length.toLocaleString("en-US")} surveyed tornado
               {mineTracks.length === 1 ? "" : "es"}
               {strong ? `, ${strong} rated EF3 or stronger` : ""}
-              {deaths ? `, ${deaths} ${deaths === 1 ? "death" : "deaths"}` : ""}
+              {deaths
+                ? `, ${deaths} ${deaths === 1 ? "death" : "deaths"} in them`
+                : ""}
               {newest ? `; the newest surveyed ${longDay(newest)}` : ""}. Only
               your state&apos;s paths are drawn; the map shows the region around
               it.

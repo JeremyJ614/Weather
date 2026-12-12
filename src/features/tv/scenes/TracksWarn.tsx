@@ -177,7 +177,7 @@ export default function TracksWarn() {
       const where = state === "US" ? "" : ` in ${state}`;
       const span = days === 1 ? "Last 24 Hours" : `Last ${days} Days`;
       ctx.title({
-        title: `${shownTracks.length.toLocaleString()} Tornadoes${where}, ${span}`,
+        title: `${shownTracks.length.toLocaleString()} Surveyed Tornadoes${where}, ${span}`,
       });
     },
     [shownTracks, shownPolys, colors, zoom],
@@ -206,7 +206,7 @@ export default function TracksWarn() {
               },
             ]
       }
-      foot={`NWS damage surveys, SPC reports and IEM warnings${state === "US" ? "" : ` · ${state} (warnings by area)`}`}
+      foot={`NWS damage surveys and IEM warnings${state === "US" ? "" : ` · ${state} (warnings by area)`}`}
     />
   );
 }

@@ -21,7 +21,7 @@ import {
   RISK,
   WATCH,
   compass,
-  mph,
+  windMph,
   tierOf,
   type BasinId,
 } from "@/lib/tropical/style";
@@ -710,8 +710,8 @@ function StormPage({
                   </b>
                   <span>
                     {m.mslp ? `${m.mslp} mb · ` : ""}
-                    {m.flKt ? `flight-level ${mph(m.flKt)} mph · ` : ""}
-                    {m.sfcKt ? `surface ${mph(m.sfcKt)} mph · ` : ""}
+                    {m.flKt ? `flight-level ${windMph(m.flKt)} mph · ` : ""}
+                    {m.sfcKt ? `surface ${windMph(m.sfcKt)} mph · ` : ""}
                     {m.fix
                       ? `fix ${when(m.fix)}`
                       : m.lastOb
@@ -848,7 +848,7 @@ function StormModels({ id, colors }: { id: string; colors: Colors }) {
                     }}
                   />
                 </u>
-                <b>{mph(r.kt)}</b>
+                <b>{windMph(r.kt)}</b>
                 <small style={{ color: c }}>{t.short}</small>
               </li>
             );

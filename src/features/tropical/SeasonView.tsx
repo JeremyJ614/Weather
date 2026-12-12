@@ -7,7 +7,7 @@ import {
   type SeasonStorm,
   type SeasonTotals,
 } from "@/lib/tropical/season";
-import { BASINS, mph, tierOf, type BasinId } from "@/lib/tropical/style";
+import { BASINS, windMph, tierOf, type BasinId } from "@/lib/tropical/style";
 import { TrackMap, type MapTrack } from "./TrackMap";
 import t from "@/app/tropical-outlook/Tropical.module.css";
 import s from "./Products.module.css";
@@ -157,7 +157,7 @@ export function SeasonView({
         <div className={s.stats} aria-live="polite">
           <div>
             <small>{picked.name}</small>
-            <b>{mph(picked.peakKt)} mph</b>
+            <b>{windMph(picked.peakKt)} mph</b>
             <span>
               peak ·{" "}
               {picked.peakKt >= 64
@@ -217,7 +217,7 @@ export function SeasonView({
                 </small>
               </span>
               <em>
-                {mph(x.peakKt)} mph
+                {windMph(x.peakKt)} mph
                 <br />
                 {x.minMb ? `${x.minMb} mb` : ""}
               </em>

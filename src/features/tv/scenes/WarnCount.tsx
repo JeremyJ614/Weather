@@ -382,7 +382,7 @@ export default function WarnCount() {
     [area, log, mask],
   );
 
-  const place = spot && area ? areaName(area.codes) : "the lower 48";
+  const place = spot && area ? areaName(area.codes) : "the United States";
   const range = (() => {
     // The year when the window is long or crosses New Year.
     const withYear =
@@ -407,7 +407,7 @@ export default function WarnCount() {
   useEffect(() => {
     ctx.title({
       kick: "Warning counter",
-      title: `${spot ? place.replace(/^the /, "The ") : "Lower 48"}|${WORDS[kind].plural.replace(/^./, (c) => c.toUpperCase())}`,
+      title: `${spot ? place.replace(/^the /, "The ") : "United States"}|${WORDS[kind].plural.replace(/^./, (c) => c.toUpperCase())}`,
       sub: `${range} · every warning the NWS issued`,
     });
     // ctx.title is stable for this screen

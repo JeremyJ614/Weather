@@ -51,6 +51,9 @@ export function tierOf(kt: number): Tier {
 
 export const mph = (kt: number) => Math.round(kt * 1.15078);
 
+/** A storm's wind in miles per hour, rounded to the nearest 5 the way NHC prints its advisories. */
+export const windMph = (kt: number) => Math.round((kt * 1.15078) / 5) * 5;
+
 /** Full storm-type name from NHC's classification code. */
 export function classLabel(code: string, kt: number): string {
   switch (code.toUpperCase()) {

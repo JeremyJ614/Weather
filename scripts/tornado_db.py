@@ -190,6 +190,9 @@ count = defaultdict(int); top = defaultdict(lambda: -2); last = defaultdict(str)
 seen = 0
 for r in csv.DictReader(open(CSV)):
     if r["sg"] not in ("1", "2"): continue
+    # A tornado that crossed a state line has a whole-track row (sg 1, ns 2+) and one segment row per
+    # state (sg 2); the segments carry the miles and the deaths, so the whole-track row would count it twice.
+    if r["sg"] == "1" and r["ns"] != "1": continue
     st = r["st"]; sf = r["stf"].zfill(2)
     slat, slon, elat, elon = (float(r[k] or 0) for k in ("slat", "slon", "elat", "elon"))
     if not slat or not slon: continue

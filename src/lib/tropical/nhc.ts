@@ -7,7 +7,7 @@ import {
   RISK,
   WATCH,
   classLabel,
-  mph,
+  windMph,
   tierOf,
   type BasinId,
 } from "./style";
@@ -123,6 +123,12 @@ const layer = async (id: number): Promise<FC> =>
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+};
+
+/** A formation chance from NHC's map service, which sends text like "70%" (or a plain number). */
+export const chanceOf = (v: unknown): number | null => {
+  const m = /^\s*(\d{1,3})(?:\.\d+)?\s*%?\s*$/.exec(String(v ?? ""));
+  return m ? Number(m[1]) : null;
 };
 
 type RawStorm = {
@@ -272,8 +278,8 @@ export async function getOutlook(colors: Colors = {}): Promise<Outlook> {
           lon: num(p.lon) ?? 0,
           tau: num(p.tau) ?? 0,
           kt: k,
-          mph: mph(k),
-          gustMph: num(p.gust) ? mph(num(p.gust)!) : null,
+          mph: windMph(k),
+          gustMph: num(p.gust) ? windMph(num(p.gust)!) : null,
           label: tierOf(k).short,
           when: `${p.datelbl ?? ""}${p.timezone ? ` ${p.timezone}` : ""}`.trim(),
           type: String(p.stormtype ?? ""),
@@ -286,7 +292,7 @@ export async function getOutlook(colors: Colors = {}): Promise<Outlook> {
       name: s.name,
       title: `${classLabel(s.classification, kt)} ${s.name}`,
       kt,
-      mph: mph(kt),
+      mph: windMph(kt),
       tier: tierOf(kt).short,
       color: color(colors, kt),
       pressure: num(s.pressure),
@@ -330,8 +336,8 @@ export async function getOutlook(colors: Colors = {}): Promise<Outlook> {
       const p = f.properties ?? {};
       return {
         basin: String(p.basin ?? ""),
-        two: num(p.prob2day),
-        seven: num(p.prob7day),
+        two: chanceOf(p.prob2day),
+        seven: chanceOf(p.prob7day),
         risk: String(p.risk7day ?? "low").toLowerCase(),
       };
     }),

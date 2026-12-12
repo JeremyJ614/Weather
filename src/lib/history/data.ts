@@ -1,4 +1,5 @@
 import "server-only";
+import { cstDate, cstWhere } from "./cst";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { geoPath, linePath, type Geometry } from "@/lib/map/geo";
 import { project } from "@/lib/map/usAlbers";
@@ -69,7 +70,7 @@ export async function surveyedTracks(
   revalidate: number,
 ): Promise<Surveyed[]> {
   const where = encodeURIComponent(
-    `stormdate >= date '${start}' AND stormdate < date '${end}' AND ${DAT_TORNADOES}`,
+    `${cstWhere(start, end)} AND ${DAT_TORNADOES}`,
   );
   const out: Surveyed[] = [];
   // DAT sometimes lists one track twice (an edit saved as a new feature): keep one.
@@ -112,7 +113,7 @@ export async function surveyedTracks(
         track: {
           d,
           ef: ef(p.efscale),
-          date: new Date(Number(p.stormdate)).toISOString().slice(0, 10),
+          date: cstDate(Number(p.stormdate)),
           st: at ? stateAt(at.x, at.y) : "",
           miles: Math.max(0, Math.round((Number(p.length) || 0) * 10) / 10),
           // DAT writes -99 for an unknown width.
@@ -206,8 +207,6 @@ export async function warningHistory(
     const p = f.properties;
     const kind = String(p.phenomena);
     if (p.significance !== "W" || !["TO", "SV", "FF"].includes(kind)) continue;
-    const d = geoPath(f.geometry, 0.8);
-    if (!d) continue;
     const tag = warnTag(p);
     // The state under the polygon's middle (its first ring's average point).
     const ring = String(
@@ -224,6 +223,14 @@ export async function warningHistory(
     }
     const mid = k ? project(sx / k, sy / k) : null;
     const st = mid ? stateAt(mid.x, mid.y) : "";
+    // Every warning is kept, so the counts are the archive's: one too small to see (under 3 px
+    // at national scale) is drawn as a speck at its middle.
+    const d =
+      geoPath(f.geometry, 0.8, 0) ||
+      (mid
+        ? `M${(mid.x - 0.8).toFixed(1)} ${(mid.y + 0.6).toFixed(1)}L${(mid.x + 0.8).toFixed(1)} ${(mid.y + 0.6).toFixed(1)}L${mid.x.toFixed(1)} ${(mid.y - 0.8).toFixed(1)}Z`
+        : "");
+    if (!d) continue;
     out.push({
       d,
       kind: kind as WarnPoly["kind"],
@@ -342,8 +349,8 @@ export async function warningMonth(key: string): Promise<WarnPoly[]> {
   );
   const iso = (d: Date) => d.toISOString().slice(0, 16) + "Z";
   const done = monthDone(key);
-  // v2: each warning carries its state.
-  const path = `warnings/v2/${key}.json.gz`;
+  // v2: each warning carries its state. v3: every warning is kept (v2 dropped the tiny ones).
+  const path = `warnings/v3/${key}.json.gz`;
   // No storage (a preview without database keys): every month comes from IEM.
   let store: ReturnType<
     ReturnType<typeof supabaseAdmin>["storage"]["from"]

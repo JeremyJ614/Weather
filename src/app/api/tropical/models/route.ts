@@ -1,4 +1,4 @@
-import { battle, latestTracks, rank } from "@/lib/tropical/atcf";
+import { addHours, battle, latestTracks, rank } from "@/lib/tropical/atcf";
 import { loadDecks } from "@/lib/tropical/decks";
 import { alignTracks } from "@/lib/tropical/geo";
 import { LIMITS, limited } from "@/lib/ratelimit";
@@ -33,8 +33,17 @@ export async function GET(req: Request) {
         tracks: framed.tracks,
         best: framed.best,
         board: rank(battle(rows, best)),
-        cycles: new Set(rows.filter((r) => r.tech === "OFCL").map((r) => r.dtg))
-          .size,
+        // NHC's forecast cycles that could be checked: a 48-hour position the storm has passed.
+        cycles: new Set(
+          rows
+            .filter(
+              (r) =>
+                r.tech === "OFCL" &&
+                r.tau === 48 &&
+                best.has(addHours(r.dtg, 48)),
+            )
+            .map((r) => r.dtg),
+        ).size,
       },
       {
         headers: {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseTcw, unwrap, warningCodes } from "@/lib/tropical/jtwc";
+import {
+  currentWarnings,
+  parseTcw,
+  unwrap,
+  warningCodes,
+} from "@/lib/tropical/jtwc";
 import {
   deckIds,
   parseBest,
@@ -137,7 +142,9 @@ describe("season", () => {
 
   it("counts a season and reads the deck list", () => {
     const s = summariseStorm("al052026", DECK)!;
-    expect(seasonTotals([s, { ...s, peakKt: 30, ace: 0 }])).toEqual({
+    expect(
+      seasonTotals([s, { ...s, peakKt: 30, ace: 0, aceExact: 0 }]),
+    ).toEqual({
       storms: 2,
       named: 1,
       hurricanes: 1,
@@ -151,5 +158,18 @@ describe("season", () => {
         2026,
       ),
     ).toEqual(["al012026", "al052026"]);
+  });
+});
+
+describe("current warnings", () => {
+  const at = (valid: string | null) =>
+    ({ ...parseTcw(TCW, "29W")!, valid }) as ReturnType<typeof parseTcw> &
+      object;
+  it("keeps warnings under 12 hours old and drops older cached ones", () => {
+    const now = Date.parse("2026-10-20T00:00:00Z");
+    const fresh = at("2026-10-19T18:00:00Z");
+    const old = at("2026-10-18T12:00:00Z");
+    expect(currentWarnings([fresh, old], now)).toEqual([fresh]);
+    expect(currentWarnings([at(null)], now)).toHaveLength(1);
   });
 });

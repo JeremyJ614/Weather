@@ -5,7 +5,7 @@ import type { ImageSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { INTENSITY, tierOf, mph } from "@/lib/tropical/style";
+import { INTENSITY, tierOf, windMph } from "@/lib/tropical/style";
 import { CLIMO_RAMP } from "@/lib/climo/style";
 import s from "./Climo.module.css";
 import {
@@ -181,7 +181,7 @@ export function Hurricanes({
   const atlAce = h?.ace.AL ?? [];
   const norm = atlAce.filter((x) => x[0] >= 1991 && x[0] <= 2020);
   const normAce = norm.length
-    ? Math.round(norm.reduce((a, x) => a + x[1], 0) / norm.length)
+    ? Math.round((norm.reduce((a, x) => a + x[1], 0) / norm.length) * 10) / 10
     : 0;
   const curve = (b: "AL" | "EP") =>
     h ? h.season[b].map((n) => n / years) : [];
@@ -232,7 +232,7 @@ export function Hurricanes({
                   <li key={`${p.name}${p.year}`}>
                     <b style={{ color: k.color }}>{k.tier.short}</b>
                     <span>
-                      {p.name} ({p.year}) · {mph(p.kt)} mph nearby
+                      {p.name} ({p.year}) · {windMph(p.kt)} mph nearby
                     </span>
                   </li>
                 );

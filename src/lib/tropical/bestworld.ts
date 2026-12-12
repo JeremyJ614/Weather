@@ -1,7 +1,7 @@
 import { coord } from "./atcf";
 import { validFix } from "./geo";
 import { JTWC, type WorldBasin, type WorldStorm } from "./jtwc";
-import { mph } from "./style";
+import { mph, windMph } from "./style";
 
 /**
  * The backup for the worldwide storm list (A2, 2026-12-08): JTWC's own best-track files,
@@ -128,7 +128,7 @@ export function toWorldStorm(
     name,
     title: `${kindOf(basin, last.kt)} ${name}`,
     kt: last.kt,
-    mph: mph(last.kt),
+    mph: windMph(last.kt),
     gustKt: null,
     pressure: last.mb,
     lat: last.lat,

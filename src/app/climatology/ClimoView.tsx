@@ -110,14 +110,22 @@ function Tornadoes({
   const stopKey = stops.map((x) => x.color).join();
   const nYears = t ? t.last - t.first + 1 : 1;
   const thisMonth = new Date().getMonth();
-  const avgYear = t
-    ? Math.round(t.months.reduce((a, b) => a + b, 0) / nYears)
+  // An average year is the last 30 full years: counts have risen since 1950 as radar, spotters
+  // and surveys improved, so the whole record's mean would be far too low. The monthly shape
+  // still comes from the whole record.
+  const recent = t ? t.byYear.slice(-30) : [];
+  const avgYear = recent.length
+    ? Math.round(recent.reduce((a, y) => a + y[0], 0) / recent.length)
     : 0;
-  const ytd = t
-    ? Math.round(
-        t.months.slice(0, thisMonth + 1).reduce((a, b) => a + b, 0) / nYears,
-      )
-    : 0;
+  const allMonths = t ? t.months.reduce((a, b) => a + b, 0) : 0;
+  const ytd =
+    t && allMonths
+      ? Math.round(
+          (avgYear *
+            t.months.slice(0, thisMonth + 1).reduce((a, b) => a + b, 0)) /
+            allMonths,
+        )
+      : 0;
   const busiest = t
     ? t.byYear.reduce<[number, number]>(
         (m, y, i) => (y[0] > m[1] ? [t.first + i, y[0]] : m),
@@ -241,7 +249,7 @@ function Tornadoes({
         <div className={s.keys}>
           <div>
             <b>{avgYear.toLocaleString("en-US")}</b>
-            <span>tornadoes in an average year</span>
+            <span>tornadoes in an average year, last 30 years</span>
           </div>
           <div>
             <b>{ytd.toLocaleString("en-US")}</b>
@@ -476,6 +484,9 @@ function Tornadoes({
           {t && (
             <section className={s.card}>
               <h3>By state</h3>
+              <p className={s.read}>
+                Each tornado counts once, in the state where it began.
+              </p>
               <ol className={s.list}>
                 {Object.entries(t.states)
                   .sort((a, b) => b[1][0] - a[1][0])

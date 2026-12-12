@@ -4,7 +4,7 @@
  * winds, forecast track, past track and the warning text. NHC stays the source for the
  * Atlantic and the Eastern and Central Pacific, so JTWC's copies of those are left out.
  */
-import { mph } from "./style";
+import { mph, windMph } from "./style";
 
 export const JTWC = "https://www.metoc.navy.mil/jtwc";
 export const WORLD_BASINS = {
@@ -128,7 +128,7 @@ export function parseTcw(raw: string, code: string): WorldStorm | null {
     name,
     title: `${kind} ${name}`,
     kt: now.kt,
-    mph: mph(now.kt),
+    mph: windMph(now.kt),
     gustKt: gust ? Number(gust[1]) : null,
     pressure: mb ? Number(mb[1]) : null,
     lat: now.lat,
@@ -151,3 +151,17 @@ export function parseTcw(raw: string, code: string): WorldStorm | null {
 }
 
 export { unwrap } from "./geo";
+
+/** A warning is six-hourly: one older than this is a finished storm or a copy kept too long. */
+export const WARNING_MAX_AGE_MS = 12 * 3600_000;
+
+/** Only the warnings that are still current (`now` is passed in so a test can pin it). */
+export function currentWarnings(
+  list: WorldStorm[],
+  now: number = Date.now(),
+): WorldStorm[] {
+  return list.filter((s) => {
+    const t = s.valid ? Date.parse(s.valid) : NaN;
+    return Number.isNaN(t) || now - t <= WARNING_MAX_AGE_MS;
+  });
+}

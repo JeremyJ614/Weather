@@ -1,4 +1,5 @@
 import { DAT_TORNADOES } from "@/lib/dat/tornado";
+import { cstDate } from "@/lib/history/cst";
 import "server-only";
 import { tornadoSummary } from "@/lib/climo/server";
 import { ledgerSince, type DayReports } from "./data";
@@ -210,12 +211,31 @@ async function dat(params: Record<string, string>) {
   return (j.features ?? []).map((f) => f.attributes);
 }
 
+/**
+ * How many tornadoes an average year has produced by `on`: the last 30 full years' average
+ * (SPC's final database, every tornado), shaped by month across the whole record.
+ */
+export function normalByNow(on: Date): number {
+  const c = tornadoSummary();
+  const recentYears = c.byYear.slice(-30).map((y) => y[0]);
+  const perYear = recentYears.reduce((a, b) => a + b, 0) / recentYears.length;
+  const shape = c.months.map((m) => m / c.months.reduce((a, b) => a + b, 0));
+  const m = on.getUTCMonth();
+  const frac =
+    (on.getUTCDate() - 1) /
+    new Date(Date.UTC(on.getUTCFullYear(), m + 1, 0)).getUTCDate();
+  return (
+    perYear * (shape.slice(0, m).reduce((a, b) => a + b, 0) + shape[m] * frac)
+  );
+}
+
 /** VIP's survey tiles from NWS damage surveys: strongest tornado, EF3+ days, casualties, pace. */
 export async function surveyTiles(
   year: number,
   on = new Date(),
 ): Promise<Tile[]> {
-  const where = `stormdate >= DATE '${year}-01-01' AND ${DAT_TORNADOES}`;
+  // SPC's dates are Central Standard Time dates (history/cst.ts).
+  const where = `stormdate >= timestamp '${year}-01-01 06:00:00' AND ${DAT_TORNADOES}`;
   const [stats, ef3] = await Promise.all([
     dat({
       where,
@@ -244,7 +264,7 @@ export async function surveyTiles(
     }),
   ]);
   const s = stats[0] ?? {};
-  const iso = (ms: unknown) => new Date(Number(ms)).toISOString().slice(0, 10);
+  const iso = (ms: unknown) => cstDate(Number(ms));
   const days = new Set(ef3.map((a) => iso(a.stormdate)));
   const top = [...ef3].sort(
     (a, b) =>
@@ -282,28 +302,6 @@ export async function surveyTiles(
     sub: `${n(Number(s.inj) || 0)} injuries · NWS surveys`,
     tone: Number(s.fat) ? "up" : "neutral",
   });
-  // Pace against the last 30 full years' average, shaped by month across the record.
-  const c = tornadoSummary();
-  const recentYears = c.byYear.slice(-30).map((y) => y[0]);
-  const perYear = recentYears.reduce((a, b) => a + b, 0) / recentYears.length;
-  const shape = c.months.map((m) => m / c.months.reduce((a, b) => a + b, 0));
-  const m = on.getUTCMonth();
-  const frac =
-    (on.getUTCDate() - 1) /
-    new Date(Date.UTC(on.getUTCFullYear(), m + 1, 0)).getUTCDate();
-  const expected =
-    perYear * (shape.slice(0, m).reduce((a, b) => a + b, 0) + shape[m] * frac);
-  const surveyed = Number(s.n) || 0;
-  if (expected > 0 && surveyed > 0) {
-    const pct = Math.round((surveyed / expected) * 100);
-    tiles.push({
-      id: "vsnormal",
-      label: "Vs. average pace",
-      value: `${pct}%`,
-      sub: `${n(surveyed)} surveyed vs ~${n(Math.round(expected))} normal by ${md(on.toISOString().slice(0, 10))}`,
-      tone: pct >= 100 ? "up" : "down",
-    });
-  }
   return tiles;
 }
 
@@ -312,11 +310,27 @@ export async function buildSeason(on = new Date()): Promise<Season> {
   const year = on.getUTCFullYear();
   const rows = await ledgerSince(`${year}-01-01`);
   const survey = await surveyTiles(year, on).catch(() => []);
+  // Pace is reports against SPC's all-tornado normal: like with like (the damage surveys cover
+  // only about 80 to 90 percent of SPC's count, so they would always read low against it).
+  const reported = rows.reduce((a, r) => a + r.torn, 0);
+  const expected = normalByNow(on);
+  const pace: Tile[] =
+    expected > 0 && reported > 0
+      ? [
+          {
+            id: "vsnormal",
+            label: "Vs. average pace",
+            value: `${Math.round((reported / expected) * 100)}%`,
+            sub: `${n(reported)} reports vs ~${n(Math.round(expected))} in an average year by ${md(on.toISOString().slice(0, 10))}`,
+            tone: reported >= expected ? "up" : "down",
+          },
+        ]
+      : [];
   return {
     year,
     since: rows[0]?.day ?? null,
     through: rows.at(-1)?.day ?? null,
     days: rows.length,
-    tiles: [...reportTiles(rows, year), ...survey],
+    tiles: [...reportTiles(rows, year), ...pace, ...survey],
   };
 }

@@ -71,12 +71,14 @@ def tornadoes():
     for r in rows:
         sg, ns = int(r["sg"]), int(r["ns"])
         mag = int(r["mag"])
-        # State tallies: whole single-state tracks plus each state's segment.
-        if (sg == 1 and ns == 1) or sg == 2:
+        # State tallies: each tornado once, in the state it began in, with its deaths (the
+        # "actual" file has one row per tornado, a multi-state one under its starting state), so
+        # the states add up to the national total.
+        if sg == 1:
             s = states[r["st"]]
             s[0] += 1
             s[1] += 1 if mag >= 2 else 0
-            s[2] += int(r["fat"]) if sg == 1 else 0
+            s[2] += int(r["fat"])
         if sg != 1:
             continue  # one record per tornado from here on
         y, m = int(r["yr"]), int(r["mo"])
@@ -161,8 +163,11 @@ def hurricanes():
         seen_hu, seen_ts, days = set(), set(), set()
         peak = 0
         for d, t, rec, st, lat, lon, kt in s["pts"]:
-            peak = max(peak, kt)
             tropical = st in ("TS", "HU", "SS")
+            # A storm's strength counts only while it was tropical or subtropical: its wind as a
+            # post-tropical or low system must not make it a hurricane or a named storm.
+            if tropical:
+                peak = max(peak, kt)
             if tropical and t in ("0000", "0600", "1200", "1800") and kt >= 35:
                 ace[s["basin"]][s["year"]][0] += kt * kt / 1e4
             if tropical:

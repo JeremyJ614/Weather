@@ -11,7 +11,12 @@ export type Geometry =
  * Each ring keeps the lobe of its first vertex, and vertices closer than `tol`
  * px to the last kept one are dropped, so national products stay small.
  */
-export function geoPath(g: Geometry | null | undefined, tol = 1.4): string {
+export function geoPath(
+  g: Geometry | null | undefined,
+  tol = 1.4,
+  /** Rings smaller than this many square pixels are left out (0 keeps every ring). */
+  minArea = 9,
+): string {
   if (!g) return "";
   const polys: Ring[][] =
     g.type === "Polygon"
@@ -44,7 +49,7 @@ export function geoPath(g: Geometry | null | undefined, tol = 1.4): string {
       });
       area += lx * fy - fx * ly;
       // Specks under ~3×3 px can't be seen at national scale.
-      if (n >= 3 && Math.abs(area) / 2 >= 9) d += `${part}Z`;
+      if (n >= 3 && Math.abs(area) / 2 >= minArea) d += `${part}Z`;
     }
   return d;
 }

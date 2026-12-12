@@ -12,6 +12,7 @@ import {
 } from "./bestworld";
 import {
   JTWC,
+  currentWarnings,
   parseTcw,
   warningCodes,
   type WorldBasin,
@@ -52,7 +53,8 @@ async function warnings(): Promise<WorldStorm[] | null> {
       return r ? parseTcw(await r.text(), code) : null;
     }),
   );
-  return all.filter((s): s is WorldStorm => s !== null);
+  // Cached copies can be old (the first look after a quiet spell gets the last one kept).
+  return currentWarnings(all.filter((s): s is WorldStorm => s !== null));
 }
 
 /** The live storms in JTWC's best-track files, or null when none of the file lists answered. */

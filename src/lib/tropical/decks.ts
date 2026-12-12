@@ -33,6 +33,11 @@ export async function loadADeck(id: string): Promise<string> {
   return a;
 }
 
+/** A storm's raw b-deck text (its best track so far), or empty when NHC has none. */
+export async function loadBestText(id: string): Promise<string> {
+  return (await deckText(id, "b")) ?? "";
+}
+
 /** A storm's best track so far (b-deck): where it has been and how strong it was. */
 export async function loadBest(id: string): Promise<Map<string, Best>> {
   return parseB((await deckText(id, "b")) ?? "");

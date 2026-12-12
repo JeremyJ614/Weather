@@ -49,7 +49,12 @@ export default async function TornadoSeason() {
   } catch {}
   const climo = tornadoSummary();
   const years = climo.last - climo.first + 1;
-  const avg = climo.months.map((m) => m / years);
+  // An average year is the last 30 full years (counts have risen since 1950); the monthly shape
+  // comes from the whole record.
+  const recent = climo.byYear.slice(-30);
+  const recentMean = recent.reduce((a, y) => a + y[0], 0) / recent.length;
+  const scale = recentMean / (climo.months.reduce((a, b) => a + b, 0) / years);
+  const avg = climo.months.map((m) => (m / years) * scale);
   const byMonth = MONTHS.map(() => 0);
   const states: Record<string, number> = {};
   let total = 0;
@@ -89,7 +94,9 @@ export default async function TornadoSeason() {
             </div>
             <div>
               <b>{n(avgYear)}</b>
-              <span>tornadoes in an average year, 1950–2025</span>
+              <span>
+                tornadoes in an average year, {climo.last - 29}–{climo.last}
+              </span>
             </div>
             {busiest[0] && (
               <div>
@@ -194,8 +201,9 @@ export default async function TornadoSeason() {
           reports, tallied each day by StormSync Weather; one tornado can be
           reported more than once, so they run higher than the final count.
           Survey figures come from the National Weather Service Damage
-          Assessment Toolkit. The average year comes from SPC&apos;s final
-          tornado database, 1950 to 2025. Updated daily.
+          Assessment Toolkit. The average year is the last 30 years of
+          SPC&apos;s final tornado database ({climo.last - 29} to {climo.last}).
+          Updated daily.
         </p>
       </section>
       <section className={s.card}>

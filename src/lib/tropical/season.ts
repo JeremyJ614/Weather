@@ -25,6 +25,8 @@ export type SeasonStorm = {
   first: string;
   last: string;
   ace: number;
+  /** The same energy before rounding, so a season's total adds up exactly (optional in old data). */
+  aceExact?: number;
   /** [lat, lon, kt] every best-track fix, oldest first. */
   track: [number, number, number][];
 };
@@ -40,8 +42,55 @@ export type SeasonTotals = {
 export const FIRST_SEASON = 2004;
 /** Tropical and subtropical cyclone types in a b-deck. */
 const TROPICAL = new Set(["TD", "TS", "HU", "TY", "ST", "TC", "SD", "SS"]);
-/** Types that count toward ACE: tropical storms and hurricanes. */
-const ACE_TYPES = new Set(["TS", "HU", "TY", "ST"]);
+/**
+ * Types that count toward ACE: tropical storms, hurricanes and typhoons, and subtropical storms
+ * (NHC counts them too). "ST" in a deck is a super typhoon, which this app's decks (Atlantic and
+ * eastern Pacific) never carry, so it is not listed.
+ */
+const ACE_TYPES = new Set(["TS", "HU", "TY", "SS"]);
+
+/** The 2004 decks carry no names; these are NHC's (HURDAT2) for that season's numbered systems. */
+const NAMES_2004: Record<string, string> = {
+  al012004: "Alex",
+  al022004: "Bonnie",
+  al032004: "Charley",
+  al042004: "Danielle",
+  al052004: "Earl",
+  al062004: "Frances",
+  al072004: "Gaston",
+  al082004: "Hermine",
+  al092004: "Ivan",
+  al112004: "Jeanne",
+  al122004: "Karl",
+  al132004: "Lisa",
+  al142004: "Matthew",
+  al152004: "Nicole",
+  al162004: "Otto",
+  ep012004: "Agatha",
+  ep032004: "Blas",
+  ep042004: "Celia",
+  ep052004: "Darby",
+  ep072004: "Estelle",
+  ep082004: "Frank",
+  ep102004: "Georgette",
+  ep112004: "Howard",
+  ep122004: "Isis",
+  ep132004: "Javier",
+  ep142004: "Kay",
+  ep152004: "Lester",
+};
+/** A deck's "name" that is only a placeholder or a number word (a storm that never got a name). */
+const PLACEHOLDER =
+  /^(NO-?NAME|UNNAMED|(TWENTY|THIRTY|FORTY)?-?(ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE|THIRTEEN|FOURTEEN|FIFTEEN|SIXTEEN|SEVENTEEN|EIGHTEEN|NINETEEN)|TWENTY|THIRTY|FORTY)$/;
+
+/** A storm's name for display: its NHC name, or "Unnamed AL10" for a numbered system that never got one. */
+export function stormName(id: string, deckName: string): string {
+  const key = id.toLowerCase();
+  if (NAMES_2004[key]) return NAMES_2004[key];
+  const n = deckName.trim();
+  if (n && !PLACEHOLDER.test(n)) return n[0] + n.slice(1).toLowerCase();
+  return `Unnamed ${key.slice(0, 4).toUpperCase()}`;
+}
 
 /** One storm's best track (one fix per time; wind-radii repeats dropped) and its last name. */
 export function parseBest(text: string): { name: string; points: BestPoint[] } {
@@ -77,14 +126,32 @@ export function parseBest(text: string): { name: string; points: BestPoint[] } {
  * potential tropical cyclone that didn't develop keeps its number but isn't in a season's
  * count).
  */
-export function summariseStorm(id: string, text: string): SeasonStorm | null {
+export function summariseStorm(
+  id: string,
+  text: string,
+  area?: "ep" | "cp",
+): SeasonStorm | null {
   const { name, points } = parseBest(text);
-  const life = points.filter((p) => TROPICAL.has(p.type));
+  // NHC counts the eastern Pacific east of 140W and the central Pacific from there to the date
+  // line by where a storm is, not by the series its number came from: a storm numbered EP that
+  // crosses 140W counts in both (its energy and strength split at the line).
+  const inArea = (p: BestPoint) =>
+    !area || (area === "ep" ? p.lon <= 0 && p.lon > -140 : p.lon <= -140);
+  const here = points.filter(inArea);
+  const life = here.filter((p) => TROPICAL.has(p.type));
   if (!life.length) return null;
   const peakKt = Math.max(...life.map((p) => p.kt));
+  // In an area, a storm that was only a depression there (its strength came in the other area)
+  // is not that area's storm.
+  if (
+    area &&
+    peakKt < 34 &&
+    points.some((p) => TROPICAL.has(p.type) && p.kt >= 34)
+  )
+    return null;
   const mbs = life.map((p) => p.mb).filter((m): m is number => m != null);
   const ace =
-    points
+    here
       .filter(
         (p) =>
           ACE_TYPES.has(p.type) && p.kt >= 35 && /(00|06|12|18)$/.test(p.dtg),
@@ -93,7 +160,7 @@ export function summariseStorm(id: string, text: string): SeasonStorm | null {
   return {
     id,
     num: Number(id.slice(2, 4)),
-    name: name ? name[0] + name.slice(1).toLowerCase() : id.toUpperCase(),
+    name: stormName(id, name),
     peakKt,
     minMb: mbs.length ? Math.min(...mbs) : null,
     peak:
@@ -101,6 +168,7 @@ export function summariseStorm(id: string, text: string): SeasonStorm | null {
     first: life[0].dtg,
     last: life[life.length - 1].dtg,
     ace: Math.round(ace * 10) / 10,
+    aceExact: ace,
     track: points.map((p) => [p.lat, p.lon, p.kt]),
   };
 }
@@ -111,7 +179,9 @@ export function seasonTotals(storms: SeasonStorm[]): SeasonTotals {
     named: storms.filter((s) => s.peakKt >= 34).length,
     hurricanes: storms.filter((s) => s.peakKt >= 64).length,
     majors: storms.filter((s) => s.peakKt >= 96).length,
-    ace: Math.round(storms.reduce((a, s) => a + s.ace, 0) * 10) / 10,
+    ace:
+      Math.round(storms.reduce((a, s) => a + (s.aceExact ?? s.ace), 0) * 10) /
+      10,
   };
 }
 
