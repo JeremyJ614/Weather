@@ -3,6 +3,7 @@ import { parseJson } from "@/lib/ai/gemini";
 import { askFrom } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { stormReportsBetween } from "@/lib/warnings/feed";
+import { feedComplete, spcReportCount } from "./feedCheck";
 import { chaseDay, type ChaseDay } from "./engine";
 import {
   chaseWindow,
@@ -43,6 +44,16 @@ export async function gradeOne(day: string): Promise<DayGrade> {
   // A whole day with no report anywhere in the country means the feed failed, not a quiet day.
   if (!reports.length)
     throw new Error(`The storm report feed had nothing for ${day}`);
+  // A settled day is graded only when the feed carries about what SPC's own list does; a
+  // partial answer would read as a quiet or missed day and overwrite a good grade.
+  if (final) {
+    const spc = await spcReportCount(day);
+    const check = feedComplete(reports, spc);
+    if (!check.ok)
+      throw new Error(
+        `The storm report feed looks incomplete for ${day} (${check.iem} convective reports against SPC's ${check.spc}); not graded`,
+      );
+  }
   const g = gradeDay(cd, reports, final);
   const keep = (old?.data as DayGrade | undefined)?.debrief;
   if (keep) g.debrief = keep;
@@ -110,12 +121,13 @@ export async function gradeDue(ms = 30_000) {
 
 /** Every graded day this year, oldest first. */
 export async function loadGrades(): Promise<DayGrade[]> {
+  // Newest first, then turned around, so a long history cuts off its oldest days, not today's.
   const { data } = await db()
     .from("chase_grades")
     .select("data")
-    .order("day", { ascending: true })
+    .order("day", { ascending: false })
     .limit(800);
-  return (data ?? []).map((r) => r.data as DayGrade);
+  return (data ?? []).map((r) => r.data as DayGrade).reverse();
 }
 
 /* ───────────────────────────── Gemini's notes ───────────────────────────── */

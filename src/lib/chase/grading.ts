@@ -46,11 +46,41 @@ export function weight(r: Pick<Report, "kind" | "mag">): number {
 /** NWS severe: a tornado, hail an inch or more, wind 58 mph or more (or damage). */
 export const SEVERE_W = 1.5;
 
+/**
+ * A report's magnitude in the units the weights expect: hail in inches, wind in mph. IEM sends
+ * "Inch" and "MPH", but a source that reports millimeters, knots or meters per second would
+ * otherwise be read as inches or mph and swing a hail or wind weight wildly.
+ */
+export function magnitude(r: Pick<Report, "kind" | "mag" | "unit">) {
+  if (r.mag == null) return null;
+  const u = (r.unit ?? "").trim().toLowerCase();
+  if (r.kind === "hail") {
+    if (u === "mm") return r.mag / 25.4;
+    if (u === "cm") return r.mag / 2.54;
+    return r.mag;
+  }
+  if (r.kind === "wind") {
+    if (u === "kts" || u === "kt" || u === "knots") return r.mag * 1.15078;
+    if (u === "m/s" || u === "mps") return r.mag * 2.23694;
+    if (u === "km/h" || u === "kph") return r.mag * 0.621371;
+    return r.mag;
+  }
+  return r.mag;
+}
+
 type Scored = Report & { w: number; ms: number };
 const scored = (reports: Report[]): Scored[] =>
   reports
     .filter(convective)
-    .map((r) => ({ ...r, w: weight(r), ms: Date.parse(r.valid) }))
+    .map((r) => {
+      const mag = magnitude(r);
+      return {
+        ...r,
+        mag,
+        w: weight({ kind: r.kind, mag }),
+        ms: Date.parse(r.valid),
+      };
+    })
     .filter((r) => r.w > 0 && Number.isFinite(r.lat) && Number.isFinite(r.lon));
 
 export type Counts = {
@@ -268,12 +298,20 @@ function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
   }
   const outcome = outcomeOf(r50);
   const mode = t.mode.mode;
+  // Judged on the same 50 miles as the outcome and the score, so one target is never "a hit"
+  // by one test and a miss by another. A supercell call needs a supercell's signature (a
+  // tornado, golf ball hail or 65 mph wind); a multicell call needs a cluster (two or more
+  // severe reports); a pulse call holds only while the day stayed small (no tornado, three
+  // or fewer severe reports, nothing significant); a weaker call holds when nothing was severe.
   const modeHit = mode.includes("upercell")
-    ? r100.tor > 0 || r100.maxHail >= 1.5 || r100.maxWind >= 65
+    ? r50.tor > 0 || r50.maxHail >= 1.75 || r50.maxWind >= 65
     : mode.includes("Multicell")
-      ? r100.severe > 0
+      ? r50.severe >= 2
       : mode.includes("Pulse")
-        ? r50.tor === 0 && r50.severe <= 5
+        ? r50.tor === 0 &&
+          r50.severe <= 3 &&
+          r50.maxHail < 2.75 &&
+          r50.maxWind < 75
         : r50.severe === 0;
   const hailErr =
     t.mode.hailIn > 0 || r50.maxHail > 0
@@ -425,16 +463,22 @@ export function gradeDay(
   const money = nation.quiet
     ? clamp(100 - Math.max(0, topScore - 25) * 2.5)
     : hit;
-  // 2. Found the country's best storm.
+  // 2. Found the country's best storm. Full credit within 40 miles of the biggest cluster,
+  // fading to nothing at 100 (a drive of an hour or two), so a target at 61 miles is not
+  // judged harshly against one at 59. Severe weather at the target itself counts too, by its
+  // share of the best cluster, so a target in the right region can still earn credit.
+  const near = (mi: number | null) =>
+    mi == null ? 0 : mi <= 40 ? 1 : mi >= 100 ? 0 : (100 - mi) / 60;
   const catchBest =
     nation.quiet || !best
       ? null
       : clamp(
           Math.max(
             ...targets.map((t) =>
-              t.toBestMi != null && t.toBestMi <= 60
-                ? 1
-                : Math.min(1, Math.sqrt(t.r50.weight / best.score)),
+              Math.max(
+                near(t.toBestMi),
+                Math.min(1, Math.sqrt(t.r50.weight / best.score)),
+              ),
             ),
           ) * 100,
         );
@@ -603,10 +647,18 @@ export const REGIONS: { id: string; label: string }[] = [
   { id: "se", label: "Southeast" },
   { id: "ne", label: "Northeast" },
 ];
+/**
+ * Which part of the country a target sat in. East of the Plains the Midwest stops at the Ohio
+ * River (so Kentucky and Tennessee are Mid-South), and the Northeast starts at the Ohio and
+ * Pennsylvania line (80.5°W) and the Mason-Dixon latitude, so all of Ohio is Midwest and
+ * Pittsburgh, Philadelphia and Washington are Northeast.
+ */
 export function regionOf(lat: number, lon: number): string {
   if (lon < -104) return "west";
   if (lon < -94) return lat >= 43 ? "np" : lat >= 37 ? "cp" : "sp";
-  if (lat >= 37) return lon < -82 ? "mw" : "ne";
+  if (lon > -80.5 && lat >= 38) return "ne";
+  const ohioRiver = lon < -88.5 ? 37 : lon < -84 ? 38.3 : 38.6;
+  if (lat >= ohioRiver) return "mw";
   return lon < -85 ? "ms" : "se";
 }
 
@@ -903,6 +955,8 @@ export function summarize(days: DayGrade[]) {
   return {
     days: ds.length,
     final: ds.filter((d) => d.final).length,
+    /** Days whose targets were rebuilt later from archives (fewer points and inputs than a live run). */
+    rebuilt: ds.filter((d) => d.backfill).length,
     overall,
     letter: overall == null ? "–" : letter(overall),
     letters: ["A", "B", "C", "D", "F"].map((l) => ({

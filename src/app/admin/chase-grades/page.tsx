@@ -295,7 +295,7 @@ export default async function ChaseGradesPage({
 
       <Card
         title="Chaser's report card"
-        meta={`${S.days} days · ${S.quietDays} quiet`}
+        meta={`${S.days} days · ${S.quietDays} quiet${S.rebuilt ? ` · ${S.rebuilt} rebuilt from archives` : ""}`}
       >
         <div className={s.hero}>
           <Ring value={S.overall} letter={S.letter} caption="Overall" />

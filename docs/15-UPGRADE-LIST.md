@@ -37,7 +37,7 @@ the list. Extra: all Social Corner videos (new ones included) must look amazing,
       next-7-days playbacks keep data when basemap changes; better-looking tracks/warnings, clearer selection, softer
       glow (no white dot at low zoom); 3D terrain (auto) with tracks following elevation
 - [x] A3 Social Corner: scrolling option lists pulls the page and refreshes (fix)
-- [ ] A4 Admin Outlook Accuracy: audit and fix scoring logic (see Z12 picks)
+- [x] A4 Admin Outlook Accuracy: audit and fix scoring logic (see Z12 picks; 10, 16, 19 done here, 01/02/04/05/15 are in W)
 - [ ] A5 Social Corner: faster gif/video prep + server-side "make the gif / make the video" job (2 h download window)
 - [ ] A6 Social Videos: "Temperature through the next days" in two styles (US highs map, one-city week)
 - [ ] A7 Historical Tornado Archive and Chasers Log lag (see Z4 picks)
@@ -48,8 +48,8 @@ Z4 performance: [ ] a01 memoize warning polygons | [ ] a02 publish monthly warni
 tab panels | [ ] a09 non scaling strokes | [ ] c01 playback clock out of React state | [ ] c02 range fetch only needed
 radar sweeps | [ ] c03 pre render radar into images | [ ] c05 no radar reload on map move while playing
 Z12 outlook: [ ] 01 HRRR/RRFS fields directly | [ ] 02 finer adaptive grid | [ ] 04 convective initiation | [ ] 05 storm
-mode | [ ] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/surveys | [ ] 16 incomplete feed guard |
-[ ] 19 region labels
+mode | [x] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/surveys | [x] 16 incomplete feed guard |
+[x] 19 region labels
 Z2 videos (all must be world-class): [ ] 01 Tornado Season Race | [ ] 03 Yesterday in 15 Seconds | [ ] 04 Outbreak Track
 Draw-On | [ ] 05 On This Day Storm | [ ] 09 Jet Stream Ribbon | [ ] 10 Gulf Moisture Return | [ ] 11 Three Day Severe
 Risk | [ ] 12 Lightning Night | [ ] 14 Hurricane Track and Cone | [ ] 15 Wildfire Smoke Drift | [ ] 16 River Crest Wave |
@@ -116,3 +116,4 @@ dashboard | 55 share and publish a playable link (all unchecked)
 - A1 done: Social Corner Model Runs show the same Field (grouped by category, every HRRR/GFS/RRFS parameter) and Run pickers as Admin TV, via shared ModelPick.
 - A3 done: pull-to-refresh ignores touches that start in any scrolling box (verified by touch emulation, old script reloaded, new does not); .groups has overscroll-behavior contain.
 - A2 done: History and Warnings draw native MapLibre vector layers (sharp, pixel widths, softer glow, white halo only on picks, zoom to 11.5), 3D terrain Auto/On/Off + Tilt (terrain from zoom 4.6, tracks follow it); Winter Center/Flooding 7-day frames survive a basemap change (blob hrefs inlined). Verified at 412, 820 and 1440 wide, zero console errors from the app. Other UsMap pages keep the picture overlay until their data is handed over as `geo`.
+- A4 done: audit of grading + engine. Fixed: SPC outage no longer saves a quiet plan (runs retry once then stop, backfill skips a bad day and carries on); settled days are graded only when the IEM feed holds at least 70% of SPC's own report count; regions (Ohio all Midwest, Pittsburgh/Philadelphia/DC Northeast, Ohio River as the Midwest line); report units normalized (mm, knots, m/s); mode hits judged on the same 50 mi as the score with real supercell/multicell/pulse tests; "found the best" credit fades 40 to 100 mi instead of a cliff at 60; newest grades kept past 800 days; rebuilt-from-archive days counted on the report card. Left for W: warnings/rotation/surveys verification (Z12 15), HRRR/RRFS fields (01), finer grid (02), convective initiation (04), storm mode (05).

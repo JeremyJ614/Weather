@@ -295,3 +295,130 @@ describe("the season", () => {
     expect(s.dist.reduce((n, d) => n + d.sev, 0)).toBeGreaterThan(0);
   });
 });
+
+describe("A4 audit fixes", () => {
+  it("puts cities in the right region", async () => {
+    const { regionOf } = await import("@/lib/chase/grading");
+    const at: [string, number, number, string][] = [
+      ["Columbus OH", 39.96, -83.0, "mw"],
+      ["Cincinnati OH", 39.1, -84.5, "mw"],
+      ["Chicago", 41.88, -87.63, "mw"],
+      ["St. Louis", 38.63, -90.2, "mw"],
+      ["Minneapolis", 44.98, -93.27, "mw"],
+      ["Pittsburgh", 40.44, -80.0, "ne"],
+      ["Philadelphia", 39.95, -75.17, "ne"],
+      ["Washington", 38.9, -77.04, "ne"],
+      ["Richmond", 37.54, -77.43, "se"],
+      ["Atlanta", 33.75, -84.39, "se"],
+      ["Nashville", 36.16, -86.78, "ms"],
+      ["Memphis", 35.15, -90.05, "ms"],
+      ["Little Rock", 34.75, -92.29, "ms"],
+      ["Dallas", 32.78, -96.8, "sp"],
+      ["Kansas City", 39.1, -94.58, "cp"],
+      ["Fargo", 46.88, -96.79, "np"],
+      ["Denver", 39.74, -104.99, "west"],
+    ];
+    for (const [name, lat, lon, want] of at)
+      expect(regionOf(lat, lon), name).toBe(want);
+  });
+
+  it("reads hail and wind in the right units", async () => {
+    const { magnitude, weight } = await import("@/lib/chase/grading");
+    expect(magnitude({ kind: "hail", mag: 50, unit: "MM" })).toBeCloseTo(
+      1.97,
+      2,
+    );
+    expect(magnitude({ kind: "hail", mag: 1.75, unit: "Inch" })).toBe(1.75);
+    expect(magnitude({ kind: "wind", mag: 60, unit: "KTS" })).toBeCloseTo(
+      69.05,
+      1,
+    );
+    expect(magnitude({ kind: "wind", mag: 70, unit: "MPH" })).toBe(70);
+    expect(magnitude({ kind: "wind", mag: null, unit: "" })).toBeNull();
+    // 60 knots is a 69 mph gust (2.5), not a 60 mph one (1.5).
+    expect(
+      weight({
+        kind: "wind",
+        mag: magnitude({ kind: "wind", mag: 60, unit: "KTS" }),
+      }),
+    ).toBeGreaterThan(weight({ kind: "wind", mag: 60 }));
+  });
+
+  it("fades full credit for the country's best cluster instead of cutting it at 60 miles", () => {
+    const rep = (lat: number, lon: number): Report =>
+      ({
+        kind: "tornado",
+        type: "TORNADO",
+        mag: null,
+        unit: "",
+        city: "",
+        county: "",
+        st: "OK",
+        lat,
+        lon,
+        valid: "2026-05-14T22:30:00Z",
+        remark: "",
+        source: "",
+      }) as Report;
+    // A busy cluster near (35.5, -97.5); one target far from it (about 80 mi), one on it.
+    const busy = Array.from({ length: 8 }, (_, i) =>
+      rep(35.5 + i * 0.01, -97.5),
+    );
+    const cd = (lat: number): ChaseDay =>
+      ({
+        day: "2026-05-14",
+        generated: "2026-05-14T16:40:00Z",
+        quiet: false,
+        spcTop: 4,
+        candidates: 10,
+        targets: [target(1, lat, -97.5), target(2, 29, -90)],
+      }) as ChaseDay;
+    const part = (g: ReturnType<typeof gradeDay>) =>
+      g.parts.find((p) => p.id === "best")!.score!;
+    const on = part(gradeDay(cd(35.5), busy, true));
+    const mid = part(gradeDay(cd(36.65), busy, true)); // about 79 mi north
+    const far = part(gradeDay(cd(38.5), busy, true)); // about 207 mi north
+    expect(on).toBe(100);
+    expect(mid).toBeLessThan(on);
+    expect(mid).toBeGreaterThan(far);
+  });
+
+  it("holds the mode call to the same 50 miles as the score", () => {
+    const rep = (
+      lat: number,
+      lon: number,
+      kind: "hail" | "wind",
+      mag: number,
+    ): Report =>
+      ({
+        kind,
+        type: kind === "hail" ? "HAIL" : "TSTM WND GST",
+        mag,
+        unit: kind === "hail" ? "Inch" : "MPH",
+        city: "",
+        county: "",
+        st: "OK",
+        lat,
+        lon,
+        valid: "2026-05-14T22:30:00Z",
+        remark: "",
+        source: "",
+      }) as Report;
+    const t = target(1, 35.5, -97.5, {
+      mode: { mode: "Supercell", flavor: "Classic", hailIn: 2, notes: [] },
+    });
+    const day = {
+      day: "2026-05-14",
+      generated: "2026-05-14T16:40:00Z",
+      quiet: false,
+      spcTop: 4,
+      candidates: 10,
+      targets: [t, target(2, 29, -90)],
+    } as ChaseDay;
+    // 2 inch hail about 80 miles away used to count as a supercell hit (100 mile test).
+    const far = gradeDay(day, [rep(36.65, -97.5, "hail", 2)], true);
+    expect(far.targets[0].modeHit).toBe(false);
+    const near = gradeDay(day, [rep(35.55, -97.5, "hail", 2)], true);
+    expect(near.targets[0].modeHit).toBe(true);
+  });
+});

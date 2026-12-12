@@ -1,5 +1,6 @@
 import "server-only";
 import { inside, spcFeatures } from "@/lib/colors/spc-server";
+import { retrying } from "./retry";
 import { stp, swti } from "@/lib/ingredients/calc";
 import {
   lowLayer,
@@ -159,7 +160,12 @@ function why(t: Omit<Target, "why" | "place" | "rank">): string[] {
   return out;
 }
 
-/** SPC's Day 1 outlook for a past day: the 1630Z issue, or the nearest one archived. */
+/**
+ * SPC's Day 1 outlook for a past day: the 1630Z issue, or the nearest one archived. A layer
+ * that loads with no shapes is a real (empty) outlook; one that will not load throws, so a
+ * missing archive never turns into a quiet day that looks real. Only the categorical layer
+ * is required: the hazard layers are missing from some old archives.
+ */
 async function archived(day: string, k: string) {
   const ymd = day.replaceAll("-", "");
   for (const z of ["1630", "1300", "2000"]) {
@@ -168,8 +174,21 @@ async function archived(day: string, k: string) {
     ).catch(() => null);
     if (f) return f;
   }
+  if (k === "cat")
+    throw new Error(`SPC's archived Day 1 outlook for ${day} did not load`);
   return [];
 }
+
+/**
+ * One of SPC's live Day 1 layers, tried twice. If it still will not load the run stops: with
+ * no outlook every point reads "no risk", and the day would be planned and saved as quiet
+ * (Z12 #10). The page then says the scan could not run, and the next visit or run tries again.
+ */
+const spcDay1 = (k: string) =>
+  retrying(
+    () => spcFeatures(`outlook/day1otlk_${k}`),
+    `SPC's Day 1 ${k} outlook`,
+  );
 
 /**
  * Runs the scan and returns the day (does not save). With `day` it rebuilds a past day
@@ -182,9 +201,7 @@ export async function runChase(
 ): Promise<ChaseDay> {
   const [cat, torn, hail, wind] = await Promise.all(
     ["cat", "torn", "hail", "wind"].map((k) =>
-      past
-        ? archived(past, k)
-        : spcFeatures(`outlook/day1otlk_${k}`).catch(() => []),
+      past ? archived(past, k) : spcDay1(k),
     ),
   );
   const at = (
@@ -460,15 +477,22 @@ export async function backfillChase(startFor = 20_000) {
   const queue = missing.reverse();
   const until = Date.now() + startFor;
   const done: [string, number][] = [];
+  const failed: [string, string][] = [];
   const worker = async () => {
     while (queue.length && Date.now() < until) {
       const day = queue.shift()!;
-      const d = await save(await runChase(new Date(), day));
-      done.push([day, d.targets[0]?.score ?? 0]);
+      // A day that cannot be rebuilt (no archive, model allowance spent) is left for the next
+      // call; the others carry on.
+      try {
+        const d = await save(await runChase(new Date(), day));
+        done.push([day, d.targets[0]?.score ?? 0]);
+      } catch (e) {
+        failed.push([day, e instanceof Error ? e.message : "failed"]);
+      }
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  return { done, left: queue.length };
+  return { done, failed, left: queue.length };
 }
 
 async function save(d: ChaseDay): Promise<ChaseDay> {
