@@ -26,12 +26,14 @@ export type Land = {
   box: [number, number, number, number];
   /** Each state's middle (of its largest piece), in the same units, with its abbreviation. */
   states: { id: string; x: number; y: number }[];
+  /** Each state's own outline and box (left, top, right, bottom), in the same units. */
+  shapes: Map<string, { path: Path2D; box: [number, number, number, number] }>;
 };
 
 type Ring = number[][];
-type Geo = { type: string; coordinates: unknown };
+export type Geo = { type: string; coordinates: unknown };
 
-function ringsOf(geo: Geo): Ring[] {
+export function ringsOf(geo: Geo): Ring[] {
   if (geo.type === "Polygon") return geo.coordinates as Ring[];
   if (geo.type === "MultiPolygon") return (geo.coordinates as Ring[][]).flat();
   return [];
@@ -44,25 +46,44 @@ function buildLand(d: AreaData): Land {
   let x1 = -Infinity;
   let y1 = -Infinity;
   const states: Land["states"] = [];
+  const shapes: Land["shapes"] = new Map();
   for (const f of d.states.features) {
     let big: { x: number; y: number }[] = [];
+    const own = new Path2D();
+    const ob: [number, number, number, number] = [
+      Infinity,
+      Infinity,
+      -Infinity,
+      -Infinity,
+    ];
     for (const ring of ringsOf(f.geometry as Geo)) {
       const pts: { x: number; y: number }[] = [];
       ring.forEach(([lon, lat], i) => {
         // The lower 48's own lobe for every point: Alaska and Hawaii are not drawn here.
         const p = projectIn(0, lon, lat);
         pts.push(p);
-        if (i === 0) path.moveTo(p.x, p.y);
-        else path.lineTo(p.x, p.y);
+        if (i === 0) {
+          path.moveTo(p.x, p.y);
+          own.moveTo(p.x, p.y);
+        } else {
+          path.lineTo(p.x, p.y);
+          own.lineTo(p.x, p.y);
+        }
+        ob[0] = Math.min(ob[0], p.x);
+        ob[1] = Math.min(ob[1], p.y);
+        ob[2] = Math.max(ob[2], p.x);
+        ob[3] = Math.max(ob[3], p.y);
         x0 = Math.min(x0, p.x);
         y0 = Math.min(y0, p.y);
         x1 = Math.max(x1, p.x);
         y1 = Math.max(y1, p.y);
       });
       path.closePath();
+      own.closePath();
       if (pts.length > big.length) big = pts;
     }
     const id = (f.properties as { id?: string } | null)?.id;
+    if (id && big.length) shapes.set(id, { path: own, box: ob });
     if (id && big.length)
       states.push({
         id,
@@ -70,7 +91,7 @@ function buildLand(d: AreaData): Land {
         y: big.reduce((a, p) => a + p.y, 0) / big.length,
       });
   }
-  return { path, box: [x0, y0, x1, y1], states };
+  return { path, box: [x0, y0, x1, y1], states, shapes };
 }
 
 /** The lower 48's outline (cached for a day), or null while it loads. */

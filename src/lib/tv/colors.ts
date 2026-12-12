@@ -210,6 +210,15 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-warning",
+    label: "TV · Social videos: breaking warning",
+    note: "The Breaking Warning Card: the red banner and the call to action.",
+    entries: [
+      ["tv:vw:breaking", "Warning card: breaking banner", "#e8212b"],
+      ["tv:vw:action", "Warning card: call to action", "#ff4d4d"],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",

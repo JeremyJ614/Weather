@@ -718,6 +718,36 @@ const VIDEO_SCENES: SceneDef[] = [
     opts: SEASON_OPTS,
     load: () => import("./SeasonWrapped"),
   },
+  {
+    id: "vid-warning-card",
+    group: "Social videos",
+    name: "Breaking Warning Card (video)",
+    kick: "Breaking",
+    title: "Breaking|Warning",
+    sub: "The most dangerous live warning as a news flash: the map drops onto its shape, the cities in its path light up, with the time left and what to do",
+    secs: 14,
+    clip: 14,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { kind: "auto" },
+    opts: [
+      {
+        key: "kind",
+        label: "Warning",
+        type: "select",
+        choices: [
+          ["auto", "Most dangerous right now"],
+          ["tor", "Tornado Warning"],
+          ["svr", "Severe Thunderstorm Warning"],
+          ["ff", "Flash Flood Warning"],
+          ["storm", "Any storm warning with a shape"],
+        ],
+        def: "auto",
+      },
+    ],
+    load: () => import("./WarningCard"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],
