@@ -265,6 +265,7 @@ export function UsMap({
   actions = true,
   card,
   zoomable = true,
+  steadyData = false,
   view,
   maxZoom = 10,
   focus,
@@ -301,6 +302,12 @@ export function UsMap({
   view?: { x: number; y: number; w: number };
   /** Still at first; "Zoom & pan" makes it grab-, pinch- and wheel-zoomable. */
   zoomable?: boolean;
+  /**
+   * The page's own data layer needs nothing that changes on every frame of a zoom (its strokes
+   * are non-scaling), so the per-frame `--px` and `--zs` go on the base map and overlay only,
+   * and a pinch restyles those instead of every one of thousands of shapes (Z4 a09).
+   */
+  steadyData?: boolean;
   /** Tap handler in canvas coordinates (975×610), with canvas units per screen pixel. */
   onTap?: (x: number, y: number, px: number) => void;
   /** Show the Download/Share buttons. */
@@ -409,6 +416,22 @@ export function UsMap({
   }, [deep, cities, towns]);
   // Canvas units per screen pixel, so city names stay a readable 11px at any zoom.
   const [cssW, setCssW] = useState(360);
+
+  // Canvas units per screen pixel: lines sized in screen pixels at any zoom. On a real basemap
+  // the picture is drawn once for a phone-wide view.
+  const frameVars = {
+    ["--zs" as string]: gl ? 1 : z.view.w / W,
+    ["--px" as string]: gl ? 2.2 : (zoomable ? z.view.w : W) / cssW,
+  };
+  // Z4 a09: what non-scaling strokes need: the national view in screen pixels per map unit, and
+  // the zoom in half-octave steps. Both change rarely, where --px changes on every frame of a pinch.
+  const band = {
+    ["--nat" as string]: cssW / W,
+    ["--zb" as string]: gl
+      ? 1
+      : 2 ** (Math.round(Math.log2(W / (zoomable ? z.view.w : W)) * 2) / 2),
+  };
+  const layerVars = steadyData ? frameVars : undefined;
   useEffect(() => {
     const el = svg.current;
     if (!el || !zoomable) return;
@@ -592,12 +615,7 @@ export function UsMap({
           viewBox={vb}
           xmlns="http://www.w3.org/2000/svg"
           className={`${s.svg} ${onTap ? s.picker : ""} ${live ? s.live : ""} ${gl ? s.off : ""}`}
-          style={{
-            ["--zs" as string]: gl ? 1 : z.view.w / W,
-            // Canvas units per screen pixel: lines sized in screen pixels at any zoom. On a
-            // real basemap the picture is drawn once for a phone-wide view.
-            ["--px" as string]: gl ? 2.2 : (zoomable ? z.view.w : W) / cssW,
-          }}
+          style={steadyData ? band : { ...frameVars, ...band }}
           {...(zoomable && !gl ? z.handlers : {})}
           aria-hidden={gl || undefined}
           onClick={(e) => {
@@ -626,7 +644,7 @@ export function UsMap({
           <rect width={W} height={H} fill={`url(#${uid}-sea)`} />
           {base && (
             <>
-              <path d={base.nation} className={s.land} />
+              <path d={base.nation} className={s.land} style={layerVars} />
               <g
                 clipPath={`url(#${uid}-nation)`}
                 className={s.data}
@@ -635,14 +653,14 @@ export function UsMap({
               >
                 {!native && children}
               </g>
-              <g className={s.states}>
+              <g className={s.states} style={layerVars}>
                 {base.states.map((st) => (
                   <path key={st.id} d={st.d} />
                 ))}
               </g>
-              <path d={base.nation} className={s.glow} />
-              <path d={base.nation} className={s.outline} />
-              <g className={s.labels}>
+              <path d={base.nation} className={s.glow} style={layerVars} />
+              <path d={base.nation} className={s.outline} style={layerVars} />
+              <g className={s.labels} style={layerVars}>
                 {base.labels.map((l) => (
                   <text key={l.abbr} x={l.x} y={l.y}>
                     {l.abbr}
@@ -650,7 +668,7 @@ export function UsMap({
                 ))}
               </g>
               {shown.length > 0 && (
-                <g className={s.cities} aria-hidden>
+                <g className={s.cities} style={layerVars} aria-hidden>
                   {shown.map(([name, x, y]) => (
                     <g
                       key={`${name}${x}`}
@@ -662,7 +680,9 @@ export function UsMap({
                   ))}
                 </g>
               )}
-              <g data-layer="overlay">{!native && overlay}</g>
+              <g data-layer="overlay" style={layerVars}>
+                {!native && overlay}
+              </g>
             </>
           )}
           <text x="18" y={H - 16} className={s.mark}>

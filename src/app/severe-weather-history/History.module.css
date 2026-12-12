@@ -178,21 +178,28 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Z4 a09: non-scaling strokes. The width is in screen pixels, so a zoom moves no CSS variable
+   on thousands of paths. --nat is the screen pixels per map unit at the national view and
+   --zb the zoom in half-octave steps, so a hairline at the national view still thickens as
+   it is zoomed, up to its steady width (--sw). */
 .tracks path {
+  vector-effect: non-scaling-stroke;
   stroke-width: min(
-    calc(var(--cw) * 1px),
-    calc(var(--px, 1) * var(--sw) * 1px)
+    calc(var(--cw) * var(--nat, 1) * var(--zb, 1) * 1px),
+    calc(var(--sw) * 1px)
   );
 }
 .tagged {
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
   stroke-width: min(
-    calc(var(--cw) * 1px),
-    calc(var(--px, 1) * var(--sw) * 1px)
+    calc(var(--cw) * var(--nat, 1) * var(--zb, 1) * 1px),
+    calc(var(--sw) * 1px)
   );
 }
 .plain {
-  stroke-width: min(0.3px, calc(var(--px, 1) * 0.8px));
+  vector-effect: non-scaling-stroke;
+  stroke-width: min(calc(0.3px * var(--nat, 1) * var(--zb, 1)), 0.8px);
 }
 .picked path {
   fill: none;

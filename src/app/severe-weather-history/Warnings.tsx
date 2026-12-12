@@ -68,38 +68,47 @@ function useMonths(range: { from: string; to: string } | null) {
     if (!range || !key) return;
     let live = true;
     const months = monthsOf(range.from, range.to);
-    const parts: WarnPoly[][] = [];
+    // Z4 a02: the months of a batch are joined, trimmed and sorted once, when the batch has
+    // landed, and the page hears about it once, not once per month.
+    let merged: WarnPoly[] = [];
     let done = 0;
     let failed = false;
     const rank = { FF: 0, SV: 1, TO: 2 };
+    const order = (a: WarnPoly, b: WarnPoly) =>
+      rank[a.kind] - rank[b.kind] || a.tier - b.tier;
     const publish = () =>
       live &&
       setGot({
         key,
-        polys: parts
-          .flat()
-          .filter((p) => p.date >= range.from && p.date <= range.to)
-          .sort((a, b) => rank[a.kind] - rank[b.kind] || a.tier - b.tier),
+        polys: merged,
         done,
         of: months.length,
         failed,
       });
+    // The first line of the status ("Loading month 1 of 12") shows at once.
+    publish();
     (async () => {
-      for (let i = 0; i < months.length && live; i += 3)
+      for (let i = 0; i < months.length && live; i += 3) {
+        const batch = months.slice(i, i + 3);
+        const landed: WarnPoly[][] = [];
         await Promise.all(
-          months.slice(i, i + 3).map((m) =>
+          batch.map((m) =>
             fetch(`/api/history/warnings?month=${m}`)
               .then((r) => (r.ok ? r.json() : Promise.reject()))
-              .then((d: { polys: WarnPoly[] }) => parts.push(d.polys))
+              .then((d: { polys: WarnPoly[] }) => landed.push(d.polys))
               .catch(() => {
                 failed = true;
-              })
-              .finally(() => {
-                done++;
-                publish();
               }),
           ),
         );
+        if (!live) return;
+        done += batch.length;
+        const fresh = landed
+          .flat()
+          .filter((p) => p.date >= range.from && p.date <= range.to);
+        if (fresh.length) merged = [...merged, ...fresh].sort(order);
+        publish();
+      }
     })();
     return () => {
       live = false;
@@ -170,17 +179,34 @@ export function Warnings({ colors }: { colors: Colors }) {
     () => (only ? loaded.filter((p) => only.has(p.st ?? "")) : loaded),
     [loaded, only],
   );
-  const tagOf = (p: WarnPoly) => p.tag ?? "none";
-  // Each chip counts what it would add, given the other row's choices.
-  const kindCount = (k: string) =>
-    inStates.filter((p) => p.kind === k && !hideTag.has(tagOf(p))).length;
-  const tagCount = (t: string) =>
-    inStates.filter((p) => tagOf(p) === t && !hideKind.has(p.kind)).length;
-  const polys = useMemo(
-    () =>
-      inStates.filter((p) => !hideKind.has(p.kind) && !hideTag.has(tagOf(p))),
-    [inStates, hideKind, hideTag],
-  );
+  // Z4 a01: the visible list and every chip's count come from one pass over the warnings,
+  // and are recomputed only when the warnings or the chip choices change.
+  const { polys, kindCounts, tagCounts, shownKind, shownTag, strong } =
+    useMemo(() => {
+      const polys: WarnPoly[] = [];
+      // Each chip counts what it would add, given the other row's choices.
+      const kindCounts: Record<string, number> = {};
+      const tagCounts: Record<string, number> = {};
+      const shownKind: Record<string, number> = {};
+      const shownTag: Record<string, number> = {};
+      let strong = 0;
+      for (const p of inStates) {
+        const t = p.tag ?? "none";
+        const kindOn = !hideKind.has(p.kind);
+        const tagOn = !hideTag.has(t);
+        if (tagOn) kindCounts[p.kind] = (kindCounts[p.kind] ?? 0) + 1;
+        if (kindOn) tagCounts[t] = (tagCounts[t] ?? 0) + 1;
+        if (kindOn && tagOn) {
+          polys.push(p);
+          shownKind[p.kind] = (shownKind[p.kind] ?? 0) + 1;
+          if (p.tag) shownTag[p.tag] = (shownTag[p.tag] ?? 0) + 1;
+          if (p.tier >= 2) strong += 1;
+        }
+      }
+      return { polys, kindCounts, tagCounts, shownKind, shownTag, strong };
+    }, [inStates, hideKind, hideTag]);
+  const kindCount = (k: string) => kindCounts[k] ?? 0;
+  const tagCount = (t: string) => tagCounts[t] ?? 0;
   const flip = (set: Set<string>, key: string) => {
     const n = new Set(set);
     if (n.has(key)) n.delete(key);
@@ -189,11 +215,8 @@ export function Warnings({ colors }: { colors: Colors }) {
   };
   const c = (k: Kind) => warnColor(colors, k);
   const tagC = (t: WarnTag) => pick(colors, `warntag:${t}`, TAG_COLOR[t]);
-  const n = (k: keyof typeof KIND) => polys.filter((p) => p.kind === k).length;
-  const tags = WARN_TAGS.map((t) => ({
-    t,
-    n: polys.filter((p) => p.tag === t).length,
-  }));
+  const n = (k: keyof typeof KIND) => shownKind[k] ?? 0;
+  const tags = WARN_TAGS.map((t) => ({ t, n: shownTag[t] ?? 0 }));
   const loading = short ? !quick : !long || long.done < long.of;
   const failed = short ? quick === "error" : Boolean(long?.failed);
   const status = bare
@@ -250,6 +273,36 @@ export function Warnings({ colors }: { colors: Colors }) {
           })),
     }),
     [bare, polys, colors, camTracks, camWarns, picked],
+  );
+  // Z4 a01: the shapes are made once per list and colours, so a pick, a hover or a zoom does
+  // not rebuild thousands of elements.
+  const paths = useMemo(
+    () =>
+      bare || raster
+        ? null
+        : polys.map((p, i) => (
+            <path
+              key={i}
+              d={p.d}
+              fill={warnColor(colors, p.kind)}
+              fillOpacity={0.5}
+              stroke={
+                p.tag
+                  ? pick(colors, `warntag:${p.tag}`, TAG_COLOR[p.tag])
+                  : warnColor(colors, p.kind)
+              }
+              className={p.tag ? s.tagged : s.plain}
+              style={
+                p.tag
+                  ? {
+                      ["--cw" as string]: 0.4 + p.tier * 0.5,
+                      ["--sw" as string]: 1.2 + p.tier * 0.5,
+                    }
+                  : undefined
+              }
+            />
+          )),
+    [bare, raster, polys, colors],
   );
   const choose = (p: WarnPoly) => {
     if (cm) return cm.camp.toggleWarn(p);
@@ -400,11 +453,7 @@ export function Warnings({ colors }: { colors: Colors }) {
           </div>
         ))}
         <div>
-          <b>
-            {status === "loading"
-              ? "–"
-              : polys.filter((p) => p.tier >= 2).length.toLocaleString("en-US")}
-          </b>
+          <b>{status === "loading" ? "–" : strong.toLocaleString("en-US")}</b>
           <span>
             PDS / destructive
             {tags[0].n ? ` · ${tags[0].n} emergencies` : ""}
@@ -421,6 +470,7 @@ export function Warnings({ colors }: { colors: Colors }) {
         </div>
       )}
       <UsMap
+        steadyData
         title={cm ? cm.title : `Severe warnings · ${label}`}
         // Only what is on the map, with counts (owner's follow-up #3).
         legend={[
@@ -501,24 +551,7 @@ export function Warnings({ colors }: { colors: Colors }) {
             line={(p) => (p.tag ? tagC(p.tag) : null)}
           />
         ) : (
-          polys.map((p, i) => (
-            <path
-              key={i}
-              d={p.d}
-              fill={c(p.kind)}
-              fillOpacity={0.5}
-              stroke={p.tag ? tagC(p.tag) : c(p.kind)}
-              className={p.tag ? s.tagged : s.plain}
-              style={
-                p.tag
-                  ? {
-                      ["--cw" as string]: 0.4 + p.tier * 0.5,
-                      ["--sw" as string]: 1.2 + p.tier * 0.5,
-                    }
-                  : undefined
-              }
-            />
-          ))
+          paths
         )}
       </UsMap>
       {details.length > 0 && <Picked items={details} onRemove={cm?.remove} />}

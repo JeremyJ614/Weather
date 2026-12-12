@@ -844,6 +844,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
       </div>
       <div id={mapId}>
         <UsMap
+          steadyData
           title={cm ? cm.title : `Tornado tracks · ${label}`}
           legend={[
             ...(bare ? cm!.efs : EF_ORDER).map((ef) => ({
