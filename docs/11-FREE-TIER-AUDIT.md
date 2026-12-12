@@ -132,3 +132,7 @@ dependency, a bundled data file, a cron, a poll or a stored file needs a line he
 ## Super Outbreak videos (2026-12-12)
 
 No new dependency, cron, poll or stored file. `/api/history/season` gained an optional two-date window (a finished year back to 1950, at most 8 days): it reads the same in-memory copy of SPC's database file as before and returns about 20 to 55 KB for a Super Outbreak, cached a week at the CDN. The three day risk by hazard makes four more small SPC GeoJSON requests (already cached 10 minutes by the outlook route).
+
+## Wave Forecast 3D (2026-12-12)
+
+No new dependency, cron, poll, stored file or server route: the video reads the same `/api/maps/waves` grid as the flat wave video and draws it with the 2D canvas (about 11,000 faces a frame at most; the render worker has no extra cost beyond the flat wave clip).

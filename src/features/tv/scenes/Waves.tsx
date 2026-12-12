@@ -15,6 +15,9 @@ import {
   useClipLoop,
   type HudCtx,
 } from "./video/clip";
+import { useDone } from "./PlaceKit";
+import { stage } from "./video/kit";
+import { makeSea } from "./video/sea3d";
 import sc from "./Scenes.module.css";
 
 /**
@@ -183,7 +186,7 @@ function lut(colors: Record<string, string>) {
   return out;
 }
 
-export default function Waves() {
+export default function Waves({ three = false }: { three?: boolean }) {
   const ctx = useScene();
   const colors = useColors();
   const sea = SEAS.find((s) => s.id === ctx.opt.sea) ?? SEAS[0];
@@ -219,6 +222,13 @@ export default function Waves() {
     [grid, ctx.tier],
   );
   const ramp = useMemo(() => lut(colors), [colors]);
+  // The 3D version: the same forecast as a mesh that rises with the wave height.
+  const ocean = useMemo(
+    () =>
+      three && built ? makeSea(built, ctx.tier === "low" ? 68 : 104) : null,
+    [three, built, ctx.tier],
+  );
+  useDone(three && !!ocean);
 
   const dc = useRef<HTMLCanvasElement | null>(null);
   const at = (sec: number) => {
@@ -249,11 +259,11 @@ export default function Waves() {
       }
     }
     c.getContext("2d")!.putImageData(img.current, 0, 0);
-  }, !!built);
+  }, !!built && !three);
 
   useMapScene(
     (kit) => {
-      if (!built) return;
+      if (!built || three) return;
       const c = document.createElement("canvas");
       c.width = built.W;
       c.height = built.H;
@@ -296,18 +306,18 @@ export default function Waves() {
         img.current = null;
       };
     },
-    [built],
+    [built, three],
   );
 
   useEffect(() => {
     ctx.title({
-      kick: "Wave forecast",
-      title: `${name.replace(/^the /, "The ")}|Wave Forecast`,
+      kick: three ? "Wave forecast in 3D" : "Wave forecast",
+      title: `${name.replace(/^the /, "The ")}|${three ? "3D Wave Forecast" : "Wave Forecast"}`,
       sub: `WaveWatch III model, the next ${built ? Math.round((built.t[built.t.length - 1] - built.t[0]) / 3_600_000) : span} hours`,
     });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, built, span]);
+  }, [name, built, span, three]);
   useEffect(() => {
     if (failed) ctx.done();
     // ctx.done is stable for this screen
@@ -340,6 +350,47 @@ export default function Waves() {
       project: (l: [number, number]) => { x: number; y: number };
     } | null;
 
+    // The 3D sea, under everything else.
+    if (three && ocean) {
+      stage(h, accent);
+      const g2 = h.g;
+      const tt = sec / WAVE_CLIP;
+      const top = Math.max(4, ...built.peaks.map((q) => q.v));
+      const pk = built.peaks[k < 0.5 ? i : j];
+      const ph0 = wide ? 0 : 480 * u;
+      const rect: [number, number, number, number] = wide
+        ? [w * 0.4, h.h * 0.16, w - 36 * u, h.h - 56 * u]
+        : [24 * u, h.h * 0.2, w - 24 * u, h.h - 40 * u - ph0 - 56 * u];
+      ocean.draw({
+        g: g2,
+        rect,
+        sec,
+        i,
+        k,
+        yaw: -0.5 + 0.85 * ease(Math.min(1, tt)),
+        pitch: 0.92 - 0.3 * ease(Math.min(1, tt)),
+        zs: 0.12 / top,
+        fade: ease(Math.min(1, sec / 1.1)),
+        u,
+        peak: pk,
+        ramp,
+        edge: alpha(accent, 0.8),
+      });
+      g2.save();
+      g2.globalAlpha = 0.6 * ease(Math.min(1, sec / 1.1));
+      g2.font = `600 ${12 * u}px ${h.font.mono}`;
+      g2.letterSpacing = `${1.2 * u}px`;
+      g2.fillStyle = alpha(h.ink, 0.75);
+      g2.textAlign = "right";
+      g2.textBaseline = "alphabetic";
+      g2.fillText(
+        "HEIGHT EXAGGERATED · SMALL RIPPLES ARE FOR LOOK ONLY",
+        rect[2],
+        rect[3] + 28 * u,
+      );
+      g2.restore();
+    }
+
     // Chip.
     const chipW = 340;
     const chipX = wide ? w - (chipW + 40) * u : w - (chipW + 32) * u;
@@ -359,7 +410,7 @@ export default function Waves() {
     // Arrows: the way the waves travel, where they are big enough to matter.
     const peakNow =
       built.peaks[i].v + (built.peaks[j].v - built.peaks[i].v) * k;
-    if (m) {
+    if (m && !three) {
       const step = Math.max(2, Math.min(6, Math.round(built.nx / 15)));
       g.save();
       g.lineCap = "round";

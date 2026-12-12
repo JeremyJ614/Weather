@@ -121,6 +121,46 @@ const OUTBREAK_OPTS: NonNullable<SceneDef["opts"]> = [
   { ...SEASON_OPTS[0], label: "Season (for the busiest day)" },
 ];
 
+/** The ocean area, hours and units the wave forecast videos share. */
+const WAVE_OPTS: NonNullable<SceneDef["opts"]> = [
+  {
+    key: "sea",
+    label: "Ocean area",
+    type: "select",
+    choices: SEA_CHOICES,
+    def: "westcoast",
+  },
+  {
+    key: "box",
+    label: "Or type a box: west,south,east,north (e.g. -150,30,-120,55)",
+    type: "text",
+    def: "",
+  },
+  {
+    key: "span",
+    label: "Hours to show",
+    type: "select",
+    choices: [
+      ["24", "24 hours"],
+      ["48", "48 hours"],
+      ["72", "3 days"],
+      ["96", "4 days"],
+      ["120", "5 days"],
+    ],
+    def: "48",
+  },
+  {
+    key: "unit",
+    label: "Wave height in",
+    type: "select",
+    choices: [
+      ["ft", "Feet"],
+      ["m", "Meters"],
+    ],
+    def: "ft",
+  },
+];
+
 /** Jay's Social Corner (Fix list #45): WPC rainfall forecasts, off the TV rotation until turned on. */
 const QPF_SCENES: SceneDef[] = (
   [
@@ -576,45 +616,24 @@ const VIDEO_SCENES: SceneDef[] = [
     map: "full",
     off: true,
     opt: { sea: "westcoast", span: "48", unit: "ft" },
-    opts: [
-      {
-        key: "sea",
-        label: "Ocean area",
-        type: "select",
-        choices: SEA_CHOICES,
-        def: "westcoast",
-      },
-      {
-        key: "box",
-        label: "Or type a box: west,south,east,north (e.g. -150,30,-120,55)",
-        type: "text",
-        def: "",
-      },
-      {
-        key: "span",
-        label: "Hours to show",
-        type: "select",
-        choices: [
-          ["24", "24 hours"],
-          ["48", "48 hours"],
-          ["72", "3 days"],
-          ["96", "4 days"],
-          ["120", "5 days"],
-        ],
-        def: "48",
-      },
-      {
-        key: "unit",
-        label: "Wave height in",
-        type: "select",
-        choices: [
-          ["ft", "Feet"],
-          ["m", "Meters"],
-        ],
-        def: "ft",
-      },
-    ],
+    opts: WAVE_OPTS,
     load: () => import("./Waves"),
+  },
+  {
+    id: "vid-waves-3d",
+    group: "Social videos",
+    name: "Wave Forecast 3D (video)",
+    kick: "Wave forecast",
+    title: "Wave Forecast 3D",
+    sub: "The WaveWatch III wave heights as a 3D sea that rises and falls with the forecast, seen from a slowly turning camera",
+    secs: 16,
+    clip: 16,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { sea: "westcoast", span: "48", unit: "ft" },
+    opts: WAVE_OPTS,
+    load: () => import("./Waves3D"),
   },
   {
     id: "vid-week-highs",
