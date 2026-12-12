@@ -9,7 +9,7 @@ import { appendFileSync } from "node:fs";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { barOf, ffmpegArgs, fileOf, KEEP_MS } from "./lib.mjs";
+import { barOf, ffmpegArgs, fileOf, KEEP_MS, shardsOf } from "./lib.mjs";
 
 const SITE = process.env.SITE ?? "https://weather.sswx.space";
 const SB =
@@ -217,6 +217,7 @@ async function make(job) {
       job.kind,
       bytes,
       `frames ${got.frames} in ${Math.round((t1 - t0) / 1000)}s,`,
+      `browsers ${shardsOf(job)},`,
       `encode ${Math.round((t2 - t1) / 1000)}s,`,
       `save ${Math.round((Date.now() - t2) / 1000)}s`,
     );
