@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanSpec, minutesLeft } from "@/lib/social/jobs";
 import { renderArgs } from "@/app/tv-render/args";
+import { GUEST_PATHS } from "@/lib/nav/guest";
 import {
   barOf,
   ffmpegArgs,
@@ -216,5 +217,14 @@ describe("worker helpers", () => {
     expect(barOf(1)).toBeLessThan(0.9);
     expect(barOf(-1)).toBe(0);
     expect(barOf(0.5)).toBeGreaterThan(0.4);
+  });
+});
+
+describe("the server render's browser is a guest", () => {
+  it("may open the render page and the TV page it frames, and nothing near them", () => {
+    expect(GUEST_PATHS.test("/tv-render")).toBe(true);
+    expect(GUEST_PATHS.test("/tv")).toBe(true);
+    expect(GUEST_PATHS.test("/tv-renders")).toBe(false);
+    expect(GUEST_PATHS.test("/admin/social")).toBe(false);
   });
 });

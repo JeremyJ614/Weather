@@ -72,10 +72,15 @@ export async function capture({
     page.on("pageerror", (e) =>
       console.log("page error:", String(e).slice(0, 200)),
     );
-    await page.goto(renderUrl(site, job), {
+    const res = await page.goto(renderUrl(site, job), {
       waitUntil: "domcontentloaded",
       timeout: 90_000,
     });
+    // A redirect to the sign-up gate or an error page means the render page is not open to us.
+    if (!res?.ok() || new URL(page.url()).pathname !== "/tv-render")
+      throw new Error(
+        `The render page could not be opened (${res?.status() ?? "no answer"}).`,
+      );
     const t0 = Date.now();
     for (;;) {
       const s = await page
@@ -85,6 +90,8 @@ export async function capture({
         return { w: s.w, h: s.h, frames: s.frames || frames, fps: s.fps, ext };
       if (s?.state === "failed")
         throw new Error(s.error || "The render failed.");
+      if (!s && Date.now() - t0 > 60_000)
+        throw new Error("The render page did not start.");
       if (Date.now() - last > stallMs)
         throw new Error("The page stopped drawing, so the clip was not made.");
       if (Date.now() - t0 > limitMs)
