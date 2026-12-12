@@ -3,7 +3,14 @@
 // frame it posts and writes it to disk (render.mjs encodes and uploads them).
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
-import { frameName, parseFrameUrl, renderUrl } from "./lib.mjs";
+import {
+  frameName,
+  framesOf,
+  parseFrameUrl,
+  rangesOf,
+  renderUrl,
+  shardsOf,
+} from "./lib.mjs";
 
 // SwiftShader: a software WebGL, so the map draws on a runner with no graphics card.
 const ARGS = [
@@ -20,15 +27,18 @@ const ARGS = [
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /**
+ * One browser drawing `part` (frames from, to) of the clip, or all of it when `part` is absent.
  * @param {{site: string, job: object, dir: string, onProgress: (p: number, note: string) => void,
- *   channel?: string, stallMs?: number, limitMs?: number}} o
+ *   part?: [number, number], gate?: {stop: boolean}, channel?: string, stallMs?: number, limitMs?: number}} o
  * @returns {Promise<{w: number, h: number, frames: number, fps: number, ext: string}>}
  */
-export async function capture({
+async function captureOne({
   site,
   job,
   dir,
   onProgress,
+  part,
+  gate = { stop: false },
   channel = "chrome",
   stallMs = 300_000,
   limitMs = 3_600_000,
@@ -72,7 +82,7 @@ export async function capture({
     page.on("pageerror", (e) =>
       console.log("page error:", String(e).slice(0, 200)),
     );
-    const res = await page.goto(renderUrl(site, job), {
+    const res = await page.goto(renderUrl(site, job, part), {
       waitUntil: "domcontentloaded",
       timeout: 90_000,
     });
@@ -90,6 +100,7 @@ export async function capture({
         return { w: s.w, h: s.h, frames: s.frames || frames, fps: s.fps, ext };
       if (s?.state === "failed")
         throw new Error(s.error || "The render failed.");
+      if (gate.stop) throw new Error("Another part of the clip failed.");
       if (!s && Date.now() - t0 > 60_000)
         throw new Error("The render page did not start.");
       if (Date.now() - last > stallMs)
@@ -101,4 +112,43 @@ export async function capture({
   } finally {
     await browser.close().catch(() => {});
   }
+}
+
+/**
+ * Draws the clip and returns the numbered frames' folder. A Social Corner video is split across
+ * a few browsers (lib.mjs `shardsOf`), each drawing its own run of frames into the same folder, so
+ * it finishes in about a third of the time; anything else is drawn by one browser as before.
+ * @param {{site: string, job: object, dir: string, onProgress: (p: number, note: string) => void,
+ *   channel?: string, stallMs?: number, limitMs?: number, shards?: number}} o
+ * @returns {Promise<{w: number, h: number, frames: number, fps: number, ext: string}>}
+ */
+export async function capture(o) {
+  const total = framesOf(o.job);
+  const k = o.shards ?? shardsOf(o.job);
+  if (k <= 1) return captureOne(o);
+  const parts = rangesOf(total, k);
+  const gate = { stop: false };
+  const done = parts.map(() => 0);
+  const report =
+    (i, [a, b]) =>
+    (p) => {
+      done[i] = Math.round(Math.min(1, Math.max(0, p)) * (b - a));
+      const sum = done.reduce((x, y) => x + y, 0);
+      o.onProgress(sum / total, `${sum} of ${total} frames`);
+    };
+  const runs = await Promise.all(
+    parts.map((part, i) =>
+      captureOne({ ...o, part, gate, onProgress: report(i, part) }).catch(
+        (e) => {
+          gate.stop = true;
+          throw e;
+        },
+      ),
+    ),
+  );
+  const frames = runs.reduce((x, r) => x + r.frames, 0);
+  if (frames !== total)
+    throw new Error(`The parts drew ${frames} of ${total} frames.`);
+  const [first] = runs;
+  return { ...first, frames };
 }

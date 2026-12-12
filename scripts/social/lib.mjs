@@ -20,8 +20,38 @@ export function parseFrameUrl(url) {
   return { n, ms: Number.isFinite(ms) ? ms : 0 };
 }
 
-/** The address the headless browser opens: the render page with the job's settings. */
-export function renderUrl(site, job) {
+/** How fast a clip plays: the same numbers as FPS_* in src/features/social/make.ts (a test checks). */
+export const FPS = { std: 24, high: 30, gif: 12.5 };
+export const fpsOf = (job) =>
+  job.kind === "gif" ? FPS.gif : job.max_quality ? FPS.high : FPS.std;
+export const framesOf = (job) => Math.max(1, Math.round(job.secs * fpsOf(job)));
+
+/**
+ * How many browsers draw a clip at once. The Social Corner videos (scene ids "vid-...") are drawn
+ * from the clip's time alone, so any frame can be drawn without the ones before it and the clip
+ * splits cleanly; every other screen keeps one browser (its page may keep state from frame to
+ * frame). Short clips are not worth the extra page loads. SOCIAL_SHARDS overrides (1 turns it off).
+ */
+export const SHARD_MIN_FRAMES = 120;
+export function shardsOf(job, max = Number(process.env.SOCIAL_SHARDS) || 3) {
+  if (!/^vid-/.test(String(job.scene ?? ""))) return 1;
+  if (framesOf(job) < SHARD_MIN_FRAMES) return 1;
+  return Math.max(1, Math.min(6, Math.floor(max)));
+}
+
+/** `frames` split into `k` runs of nearly equal length: [[0, 160], [160, 320], ...]. */
+export function rangesOf(frames, k) {
+  const out = [];
+  for (let i = 0; i < k; i++) {
+    const a = Math.floor((frames * i) / k);
+    const b = Math.floor((frames * (i + 1)) / k);
+    if (b > a) out.push([a, b]);
+  }
+  return out;
+}
+
+/** The address the headless browser opens: the render page with the job's settings (and part of the clip). */
+export function renderUrl(site, job, part) {
   const q = new URLSearchParams({
     src: job.src,
     kind: job.kind,
@@ -31,6 +61,10 @@ export function renderUrl(site, job) {
     w: String(job.fit_w),
     h: String(job.fit_h),
   });
+  if (part) {
+    q.set("from", String(part[0]));
+    q.set("to", String(part[1]));
+  }
   if (job.style) q.set("style", job.style);
   if (job.view) q.set("view", JSON.stringify(job.view));
   return `${String(site).replace(/\/$/, "")}/tv-render?${q.toString()}`;

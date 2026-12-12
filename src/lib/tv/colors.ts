@@ -254,6 +254,16 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-otd",
+    label: "TV · Social videos: on this day storm",
+    note: "The On This Day Storm video: the year on its timeline once it lands, and the dots for wind and hail reports. Tornado tracks use the Season EF colors, a hurricane's path the Tropical Outlook strength colors.",
+    entries: [
+      ["tv:vo:year", "On this day: the event's year", "#ffd166"],
+      ["tv:vo:wind", "On this day: wind report", "#7dd3fc"],
+      ["tv:vo:hail", "On this day: hail report", "#c4b5fd"],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",

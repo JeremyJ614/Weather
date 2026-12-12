@@ -45,6 +45,12 @@ export async function makeFile(
      * hands each frame to ffmpeg). Called once the file's size and rate are known.
      */
     sink?: (w: number, h: number, fps: number) => Sink;
+    /**
+     * Only frames `from` up to `to` of the clip (the server render splits a clip across several
+     * browsers, each drawing its own part). The page's clock jumps to `from` first.
+     */
+    from?: number;
+    to?: number;
   },
 ): Promise<Made> {
   if (o.kind === "image") {
@@ -98,13 +104,18 @@ export async function makeFile(
   }
   const step = 1000 / fps;
   // A fixed count of frames; where the clock could not be taken, as many as `secs` of real time allow.
-  const frames = Math.max(1, Math.round(o.secs * fps));
+  const all = Math.max(1, Math.round(o.secs * fps));
+  const every = Math.round(fps * 10);
+  const from = mo.fixed ? Math.min(all - 1, Math.max(0, o.from ?? 0)) : 0;
+  const frames =
+    mo.fixed && o.to ? Math.min(all, Math.max(from + 1, o.to)) : all;
   const total = o.secs * 1000;
   const t0 = performance.now();
   let last = t0;
   let lastRefresh = t0;
-  let n = 0;
+  let n = from;
   try {
+    if (from > 0) await mo.seek(from, every);
     while (
       (mo.fixed ? n < frames : performance.now() - t0 < total) &&
       !o.cancelled()
@@ -127,13 +138,14 @@ export async function makeFile(
           "The map did not draw on this device, so the clip would be empty. Try Standard quality, close other tabs and try again.",
         );
       o.progress(
-        Math.min(0.95, mo.fixed ? n / frames : (now - t0) / total),
+        Math.min(
+          0.95,
+          mo.fixed ? (n - from) / (frames - from) : (now - t0) / total,
+        ),
         `${n} frames`,
       );
       // The overlay's counters and clocks move: draw it again every ten seconds of the clip.
-      if (
-        mo.fixed ? n % Math.round(fps * 10) === 0 : now - lastRefresh > 10_000
-      ) {
+      if (mo.fixed ? n % every === 0 : now - lastRefresh > 10_000) {
         await mo.refresh();
         lastRefresh = performance.now();
         last = lastRefresh; // the redraw's pause is not part of the clip

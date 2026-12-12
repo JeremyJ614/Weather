@@ -161,6 +161,7 @@ async function make(job) {
   try {
     // Loaded here so `check` runs with no packages installed.
     const { capture } = await import("./capture.mjs");
+    const t0 = Date.now();
     const got = await capture({
       site: SITE,
       job,
@@ -168,6 +169,7 @@ async function make(job) {
       onProgress: report,
     });
     if (!got.frames) throw new Error("The page made no frames.");
+    const t1 = Date.now();
     await patch(job.id, { progress: 0.9, note: "Making the file" });
     const f = fileOf(job.id, job.kind);
     const out = `${dir}/out.${f.ext}`;
@@ -180,6 +182,7 @@ async function make(job) {
         out,
       }),
     );
+    const t2 = Date.now();
     const bytes = (await stat(out)).size;
     if (bytes > 150 * 1024 * 1024)
       throw new Error(
@@ -208,7 +211,15 @@ async function make(job) {
       console.log("removed while making", job.id);
       return;
     }
-    console.log("done", job.scene, job.kind, bytes);
+    console.log(
+      "done",
+      job.scene,
+      job.kind,
+      bytes,
+      `frames ${got.frames} in ${Math.round((t1 - t0) / 1000)}s,`,
+      `encode ${Math.round((t2 - t1) / 1000)}s,`,
+      `save ${Math.round((Date.now() - t2) / 1000)}s`,
+    );
     await fetch(`${SITE}/api/social/render/done`, {
       method: "POST",
       headers: {

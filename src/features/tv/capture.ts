@@ -27,6 +27,12 @@ export type TvMotion = {
   frame: () => Promise<HTMLCanvasElement>;
   /** Draw the overlay again (counters and clocks change). */
   refresh: () => Promise<void>;
+  /**
+   * Jumps the page's clock to just before frame `n` without drawing the frames in between, with
+   * the overlay as it would be after the refresh every `every` frames (a parallel render of part
+   * of a clip). Only where the clock is ours (`fixed`).
+   */
+  seek: (n: number, every: number) => Promise<void>;
   /** Frames so far where the map came out one flat color (it never drew, or the device ran out of graphics memory). */
   blank: () => { frames: number; flat: number };
   end: () => void;
@@ -387,6 +393,9 @@ export function installCapture(o: {
         if (withBrand) brand(out, scale);
         return out;
       };
+      const redraw = async () => {
+        over = await dom(scale, CLEAR, true);
+      };
       // A moved map asks for new tiles: give them a moment (the page's clock is held still) so the
       // frame is never half-drawn.
       const settle = async (c: NonNullable<typeof clock>) => {
@@ -408,11 +417,13 @@ export function installCapture(o: {
           };
           return clock ? clock.hold(draw) : draw();
         },
-        refresh: async () => {
-          const redraw = async () => {
-            over = await dom(scale, CLEAR, true);
-          };
-          return clock ? clock.hold(redraw) : redraw();
+        refresh: async () => (clock ? clock.hold(redraw) : redraw()),
+        seek: async (n, every) => {
+          if (!clock || n <= 0) return;
+          const base = Math.floor(n / every) * every;
+          clock.advance(step * base);
+          if (base > 0) await clock.hold(redraw);
+          clock.advance(step * (n - base));
         },
         blank: () => ({ frames, flat: flats }),
         end: () => {

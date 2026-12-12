@@ -20,7 +20,7 @@ declare global {
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 /** A frame sink that posts every picture to the worker (it answers `/__sswx/frame` itself). */
-function postSink(kind: "gif" | "video", seen: { n: number }): Sink {
+function postSink(kind: "gif" | "video", seen: { n: number }, first = 0): Sink {
   const png = kind === "gif";
   return {
     add: async (c, ms) => {
@@ -32,7 +32,7 @@ function postSink(kind: "gif" | "video", seen: { n: number }): Sink {
         ),
       );
       const r = await fetch(
-        `/__sswx/frame?n=${seen.n++}&ms=${Math.round(ms * 100) / 100}`,
+        `/__sswx/frame?n=${first + seen.n++}&ms=${Math.round(ms * 100) / 100}`,
         { method: "POST", body: blob },
       );
       if (!r.ok) throw new Error("The worker did not take a frame.");
@@ -77,9 +77,11 @@ export function Runner({ args }: { args: RenderArgs }) {
           ).catch(() => {});
         },
         cancelled: () => false,
+        from: args.from,
+        to: args.to || undefined,
         sink: (_w, _h, fps) => {
           seen.fps = fps;
-          return postSink(args.kind, seen);
+          return postSink(args.kind, seen, args.from);
         },
       });
       put({ state: "done", w: r.w, h: r.h, frames: seen.n, fps: seen.fps });

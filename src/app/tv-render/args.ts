@@ -49,6 +49,9 @@ export function renderArgs(search: string) {
     view,
     w: Math.round(num(q.get("w"), 200, 4000, 1080)),
     h: Math.round(num(q.get("h"), 200, 4000, 1350)),
+    // Part of the clip, in frames (a parallel render); 0 to 0 is all of it.
+    from: Math.round(num(q.get("from"), 0, 10_000, 0)),
+    to: Math.round(num(q.get("to"), 0, 10_000, 0)),
   };
 }
 

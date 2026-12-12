@@ -14,8 +14,12 @@ import {
   ffmpegArgs,
   fileOf,
   frameName,
+  FPS,
+  framesOf,
   parseFrameUrl,
+  rangesOf,
   renderUrl,
+  shardsOf,
 } from "../scripts/social/lib.mjs";
 
 const known = (s: string) => s === "spc-d1-cat" || s === "tracks-warn";
@@ -264,5 +268,66 @@ describe("kept files", () => {
     ];
     expect(mergeJobs(latest, kept).map((j) => j.id)).toEqual(["c", "b", "a"]);
     expect(mergeJobs([], [])).toEqual([]);
+  });
+});
+
+describe("parallel render of a clip", () => {
+  it("plays at the same rates as the page", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/features/social/make.ts", "utf8");
+    const num = (k: string) =>
+      Number(new RegExp(`const FPS_${k} = ([\\d.]+);`).exec(src)?.[1]);
+    expect(FPS).toEqual({
+      std: num("STD"),
+      high: num("HIGH"),
+      gif: num("GIF"),
+    });
+    expect(framesOf({ kind: "video", max_quality: false, secs: 16 })).toBe(384);
+    expect(framesOf({ kind: "gif", max_quality: true, secs: 8 })).toBe(100);
+  });
+  it("splits only the Social Corner videos, and only long clips", () => {
+    const job = { kind: "video", max_quality: false, secs: 16 };
+    expect(shardsOf({ ...job, scene: "vid-lightning-night" }, 3)).toBe(3);
+    expect(shardsOf({ ...job, scene: "tv-radar" }, 3)).toBe(1);
+    expect(shardsOf({ ...job, scene: "vid-lightning-night", secs: 4 }, 3)).toBe(
+      1,
+    );
+    expect(shardsOf({ ...job, scene: "vid-lightning-night" }, 1)).toBe(1);
+    expect(shardsOf({ ...job, scene: "vid-lightning-night" }, 99)).toBe(6);
+  });
+  it("covers every frame once, in order", () => {
+    for (const [n, k] of [
+      [384, 3],
+      [100, 3],
+      [7, 6],
+      [3, 6],
+    ] as const) {
+      const r = rangesOf(n, k);
+      expect(r[0][0]).toBe(0);
+      expect(r[r.length - 1][1]).toBe(n);
+      r.forEach((p, i) => {
+        expect(p[1]).toBeGreaterThan(p[0]);
+        if (i) expect(p[0]).toBe(r[i - 1][1]);
+      });
+    }
+  });
+  it("asks the page for its part of the clip", () => {
+    const job = {
+      src: "/tv?scene=vid-x&clean=1",
+      kind: "video",
+      max_quality: false,
+      secs: 16,
+      brand: true,
+      fit_w: 1080,
+      fit_h: 1920,
+    };
+    const u = new URL(renderUrl("https://weather.sswx.space", job, [128, 256]));
+    expect(u.searchParams.get("from")).toBe("128");
+    expect(u.searchParams.get("to")).toBe("256");
+    expect(
+      new URL(renderUrl("https://weather.sswx.space", job)).searchParams.has(
+        "from",
+      ),
+    ).toBe(false);
   });
 });

@@ -838,6 +838,21 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: {},
     load: () => import("./LightningNight"),
   },
+  {
+    id: "vid-on-this-day",
+    group: "Social videos",
+    name: "On This Day Storm (video)",
+    kick: "NOAA records",
+    title: "On This|Day",
+    sub: "The storm NOAA's records feature for today's date: the years spin back to it, then its tracks draw on and its story lands",
+    secs: 18,
+    clip: 18,
+    map: "none",
+    off: true,
+    social: true,
+    opt: {},
+    load: () => import("./OnThisDayStorm"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],
