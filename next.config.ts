@@ -12,6 +12,14 @@ const nextConfig: NextConfig = {
   // Off until measured against the performance budget (it adds shared JS).
   reactCompiler: false,
   poweredByHeader: false,
+  // Free-limit guard (docs/11-FREE-TIER-AUDIT.md): Vercel serves /_next/image itself, so no
+  // function needs sharp. Its native libraries (~45 MB) were packed into every function bundle,
+  // and each retained deployment counts its bundles against Vercel's Functions Storage
+  // (10 GB on Hobby, shared by every project). scripts/bundle-budget.mjs fails the build if
+  // they come back.
+  outputFileTracingExcludes: {
+    "/**": ["node_modules/sharp/**", "node_modules/@img/**"],
+  },
   // The Tornado Database (scripts/tornado_db.py) is read from disk by these routes.
   outputFileTracingIncludes: {
     "/severe-weather-history": ["./src/data/tornado/index.json"],

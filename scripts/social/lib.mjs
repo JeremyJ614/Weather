@@ -69,7 +69,7 @@ export function ffmpegArgs({ kind, fps, dir, ext, out }) {
     "-c:v",
     "libx264",
     "-preset",
-    "slow",
+    "medium",
     "-crf",
     "16",
     "-profile:v",

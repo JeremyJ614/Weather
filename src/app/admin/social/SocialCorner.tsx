@@ -26,6 +26,7 @@ import { saveLook } from "./actions";
 import {
   listRenders,
   queueRender,
+  keepRender,
   removeRender,
   renderUrl,
   retryRender,
@@ -227,7 +228,7 @@ export function SocialCorner({
     if (ready && style) handle()?.basemap(style);
   }, [ready, style]);
 
-  // The server's list: every few seconds while something is being made, every half minute after.
+  // The server's list: every few seconds while something is being made, every two minutes after.
   const active = jobs.some(
     (j) => j.status === "queued" || j.status === "working",
   );
@@ -239,9 +240,17 @@ export function SocialCorner({
       // the next tick tries again
     }
   };
+  // A hidden tab asks nothing (each ask is a Vercel function run on the free plan); coming back asks at once.
   useEffect(() => {
-    const t = setInterval(refresh, active ? 3000 : 30_000);
-    return () => clearInterval(t);
+    const ask = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const t = setInterval(ask, active ? 3000 : 120_000);
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", ask);
+    };
   }, [active]);
 
   useEffect(
@@ -307,7 +316,7 @@ export function SocialCorner({
       setNote(
         r.now
           ? "Sent. The server is making it now, and you can close this page."
-          : "Sent. It starts within ten minutes, and you can close this page.",
+          : "Sent. It starts within the hour, and you can close this page.",
       );
       await refresh();
     } catch {
@@ -334,6 +343,16 @@ export function SocialCorner({
   };
   const drop = async (j: RenderJob) => {
     await removeRender(j.id);
+    await refresh();
+  };
+  const keep = async (j: RenderJob) => {
+    const r = await keepRender(j.id, !j.kept);
+    setNote(
+      r.error ??
+        (j.kept
+          ? "Back on the two hour clock."
+          : "Kept. It stays here until you remove it."),
+    );
     await refresh();
   };
 
@@ -895,7 +914,10 @@ export function SocialCorner({
                     {j.status === "failed" && (
                       <p className={s.note}>{j.error}</p>
                     )}
-                    {left != null && (
+                    {j.status === "done" && j.kept && (
+                      <p className={s.hint}>Kept until you remove it.</p>
+                    )}
+                    {left != null && !j.kept && (
                       <p className={s.hint}>
                         Ready for {left} more minute{left === 1 ? "" : "s"}.
                       </p>
@@ -904,6 +926,15 @@ export function SocialCorner({
                       {j.status === "done" && (
                         <button type="button" onClick={() => fetchJob(j)}>
                           Download
+                        </button>
+                      )}
+                      {j.status === "done" && (
+                        <button
+                          type="button"
+                          aria-pressed={j.kept}
+                          onClick={() => keep(j)}
+                        >
+                          {j.kept ? "Kept" : "Keep for later"}
                         </button>
                       )}
                       {(j.status === "failed" || j.status === "expired") && (

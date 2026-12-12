@@ -4,6 +4,8 @@
     "deploymentEnabled": {
       "ccr-*": false,
       "claude/*": false,
+      "jay/*": false,
+      "agent/*": false,
       "data": false
     }
   },

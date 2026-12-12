@@ -1,13 +1,13 @@
 name: Social Corner renders
 
 # GIFs and videos queued from Admin -> Social Corner ("make it on a server"). A request starts this at
-# once when Vercel has GITHUB_DISPATCH_TOKEN; the schedule is the safety net (a quick, empty run when
-# nothing is waiting). The page is drawn in headless Chrome (scripts/social/capture.mjs), encoded with
-# ffmpeg and kept two hours in the private bucket social-renders. Set the repository variable JOBS_OFF
+# once when Vercel has GITHUB_DISPATCH_TOKEN; the hourly schedule is only the safety net (a quick, empty
+# run when nothing is waiting; each one wakes a Vercel function, so it stays rare).
+# The page is drawn in headless Chrome (scripts/social/capture.mjs), encoded with ffmpeg and kept two hours in the private bucket social-renders. Set the repository variable JOBS_OFF
 # to 1 to pause every job.
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "11 * * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [social-render]
@@ -43,8 +43,8 @@ jobs:
         working-directory: scripts/social
         run: |
           npm install --no-save --no-package-lock --silent playwright-core@1.49.1
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
+          command -v ffmpeg > /dev/null || sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null; }
       - name: Make
         if: steps.q.outputs.n != '0'
         run: node scripts/social/render.mjs run

@@ -30,6 +30,7 @@ jobs:
       - run: npm run test
       - run: npm run build
       # The gate: a route that outgrows its JavaScript budget fails the build.
+      - run: npm run bundle:budget
       - run: npm run perf:budget
       # The guest front door in a real browser: bad status, crash or blank page fails.
       - name: Smoke test

@@ -7,6 +7,11 @@ import { fitOf } from "@/lib/tv/settings";
  * Shared by the admin actions, the render page and the worker's tests.
  */
 export const KEEP_MS = 2 * 3600_000;
+/**
+ * Files the owner chose to keep for later stay until removed, up to this much in all. Supabase's
+ * free plan holds 1 GB of files; this leaves the rest to everything else the site stores there.
+ */
+export const KEPT_CAP_BYTES = 400 * 1024 * 1024;
 /** Queued plus working jobs one admin may have at a time. */
 export const MAX_ACTIVE = 6;
 /** A working job with no word for this long is marked failed. */
@@ -55,9 +60,11 @@ export type RenderJob = {
   started_at: string | null;
   done_at: string | null;
   expires_at: string | null;
+  /** Kept for later: no two-hour clock, stays until removed. */
+  kept: boolean;
 };
 export const JOB_COLUMNS =
-  "id, scene, label, kind, max_quality, secs, brand, status, progress, note, ext, bytes, w, h, error, created_at, started_at, done_at, expires_at";
+  "id, scene, label, kind, max_quality, secs, brand, status, progress, note, ext, bytes, w, h, error, created_at, started_at, done_at, expires_at, kept";
 
 const num = (v: unknown, lo: number, hi: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
@@ -138,4 +145,21 @@ export function minutesLeft(
 ) {
   if (j.status !== "done" || !j.expires_at) return null;
   return Math.max(0, Math.ceil((Date.parse(j.expires_at) - now) / 60_000));
+}
+
+/** Whether one more file fits inside the kept-files allowance. */
+export function keepRoom(
+  usedBytes: number,
+  fileBytes: number,
+  cap = KEPT_CAP_BYTES,
+) {
+  return usedBytes + Math.max(0, fileBytes) <= cap;
+}
+
+/** The newest jobs plus every kept one (which may be older than the list's window), newest first. */
+export function mergeJobs(latest: RenderJob[], kept: RenderJob[]): RenderJob[] {
+  const seen = new Set(latest.map((j) => j.id));
+  return [...latest, ...kept.filter((j) => !seen.has(j.id))].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at),
+  );
 }

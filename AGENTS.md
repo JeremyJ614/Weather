@@ -17,6 +17,7 @@ BuildPlan → build → sweep → packaging.
 10. Dark surfaces everywhere; the primary color is text, outline and glow, never a fill (`--lit`).
 11. Every map or data color goes through `pick(colors, key, default)` and is listed in `src/lib/colors/registry.ts`, so the owner can edit it in admin → Map & data colors (with a live preview source in `src/app/admin/colors/Preview.tsx` when a map draws it). `tests/color-registry.test.ts` fails when a pick is missing from the registry.
 12. Pushes ship themselves: `.github/workflows/auto-merge-prod.yml` merges every push to a `ccr-*`, `claude/*` or `agent/*` branch (and any PR into main) into `main` (Vercel production), deletes the merged branch and brings the default branch level with main. The owner never merges. Push only work that builds; if the ship job fails (merge conflict), merge `origin/main` into your branch and push again.
+13. Free limits are a build rule (owner, 2026-12-12): no step may push GitHub, Vercel or Supabase past a free limit. Vercel Hobby shares 10 GB of deployment and function storage, 4 CPU-hours, 1 M invocations and 100 deployments a day across every project; Supabase Free is 500 MB database and 1 GB files; keep the repository under 1 GB. Keep heavy native packages out of function bundles (`scripts/bundle-budget.mjs` runs in CI), no previews, and add a line to `docs/11-FREE-TIER-AUDIT.md` for any new dependency, bundled data file, cron, poll or stored file.
 
 ---
 

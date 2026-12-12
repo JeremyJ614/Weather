@@ -15,7 +15,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,css,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,css,json}\"",
     "perf:budget": "node scripts/perf-budget.mjs",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run perf:budget",
+    "bundle:budget": "node scripts/bundle-budget.mjs",
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run bundle:budget && npm run perf:budget",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {

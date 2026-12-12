@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { cleanSpec, minutesLeft } from "@/lib/social/jobs";
+import {
+  KEPT_CAP_BYTES,
+  cleanSpec,
+  keepRoom,
+  mergeJobs,
+  minutesLeft,
+  type RenderJob,
+} from "@/lib/social/jobs";
 import { renderArgs } from "@/app/tv-render/args";
 import { GUEST_PATHS } from "@/lib/nav/guest";
 import {
@@ -226,5 +233,36 @@ describe("the server render's browser is a guest", () => {
     expect(GUEST_PATHS.test("/tv")).toBe(true);
     expect(GUEST_PATHS.test("/tv-renders")).toBe(false);
     expect(GUEST_PATHS.test("/admin/social")).toBe(false);
+  });
+});
+
+describe("kept files", () => {
+  const job = (id: string, created_at: string) =>
+    ({ id, created_at, kept: true }) as RenderJob;
+  it("fit until the allowance is full", () => {
+    expect(keepRoom(0, 50 * 1024 * 1024)).toBe(true);
+    expect(keepRoom(KEPT_CAP_BYTES - 10, 10)).toBe(true);
+    expect(keepRoom(KEPT_CAP_BYTES - 10, 11)).toBe(false);
+    expect(keepRoom(KEPT_CAP_BYTES, 0)).toBe(true);
+  });
+  it("keep well under Supabase's free 1 GB of file storage", () => {
+    expect(KEPT_CAP_BYTES).toBeLessThanOrEqual(512 * 1024 * 1024);
+  });
+  it("have no clock, so nothing counts down", () => {
+    expect(
+      minutesLeft({ status: "done", expires_at: null, kept: true } as never),
+    ).toBeNull();
+  });
+  it("join the newest jobs once, newest first", () => {
+    const latest = [
+      job("c", "2026-12-12T10:00:00Z"),
+      job("b", "2026-12-12T09:00:00Z"),
+    ];
+    const kept = [
+      job("b", "2026-12-12T09:00:00Z"),
+      job("a", "2026-12-01T09:00:00Z"),
+    ];
+    expect(mergeJobs(latest, kept).map((j) => j.id)).toEqual(["c", "b", "a"]);
+    expect(mergeJobs([], [])).toEqual([]);
   });
 });

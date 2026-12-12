@@ -6,9 +6,12 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   JOB_COLUMNS,
   KEEP_MS,
+  KEPT_CAP_BYTES,
   MAX_ACTIVE,
   STALL_MS,
   cleanSpec,
+  keepRoom,
+  mergeJobs,
   type RenderJob,
 } from "@/lib/social/jobs";
 
@@ -100,28 +103,61 @@ export async function queueRender(
 
 export async function listRenders(): Promise<RenderJob[]> {
   await me();
+  const db = supabaseAdmin();
+  const read = async () => {
+    const [latest, kept] = await Promise.all([
+      db
+        .from("social_jobs")
+        .select(JOB_COLUMNS)
+        .order("created_at", { ascending: false })
+        .limit(20),
+      db
+        .from("social_jobs")
+        .select(JOB_COLUMNS)
+        .eq("kept", true)
+        .eq("status", "done")
+        .order("created_at", { ascending: false })
+        .limit(60),
+    ]);
+    return mergeJobs(
+      (latest.data ?? []) as unknown as RenderJob[],
+      (kept.data ?? []) as unknown as RenderJob[],
+    );
+  };
+  const rows = await read();
+  // The page asks every few seconds while something is being made, so the clean-up writes run only
+  // when a row on the list needs them (each call is a Vercel function run on the free plan).
+  const now = Date.now();
+  const stale = rows.some(
+    (j) =>
+      (j.status === "done" &&
+        !j.kept &&
+        j.expires_at &&
+        Date.parse(j.expires_at) < now) ||
+      (j.status === "working" &&
+        j.started_at &&
+        Date.parse(j.started_at) < now - STALL_MS),
+  );
+  if (!stale) return rows;
   await tidy();
-  const { data } = await supabaseAdmin()
-    .from("social_jobs")
-    .select(JOB_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(20);
-  return (data ?? []) as RenderJob[];
+  return read();
 }
 
-/** A link that works until the file's two hours are up. */
+/** A link that works until the file's two hours are up (two hours at a time for a kept file). */
 export async function renderUrl(
   id: string,
 ): Promise<{ url?: string; name?: string; error?: string }> {
   await me();
   const { data } = await supabaseAdmin()
     .from("social_jobs")
-    .select("path, ext, scene, fit, w, h, status, expires_at")
+    .select("path, ext, scene, fit, w, h, status, expires_at, kept")
     .eq("id", id)
     .maybeSingle();
   if (!data || data.status !== "done" || !data.path)
     return { error: "That file is no longer kept. Make it again." };
-  const left = Math.floor((Date.parse(data.expires_at) - Date.now()) / 1000);
+  const left = data.kept
+    ? KEEP_MS / 1000
+    : Math.floor((Date.parse(data.expires_at) - Date.now()) / 1000);
   if (left < 30) return { error: "That file just expired. Make it again." };
   const name = `sswx-${data.scene}-${data.fit}-${data.w}x${data.h}.${data.ext}`;
   const { data: s } = await supabaseAdmin()
@@ -151,6 +187,7 @@ export async function retryRender(
       done_at: null,
       expires_at: null,
       path: null,
+      kept: false,
     })
     .eq("id", id)
     .in("status", ["failed", "expired"]);
@@ -170,4 +207,49 @@ export async function removeRender(id: string) {
   // A job being drawn right now is left to finish; the worker writes to a row that is gone harmlessly.
   await db.from("social_jobs").delete().eq("id", id);
   return { ok: true };
+}
+
+/**
+ * Keep a finished file for later (no two-hour clock) or hand it back to the clock. Kept files are
+ * capped so Supabase's free 1 GB of file storage stays safe.
+ */
+export async function keepRender(
+  id: string,
+  keep: boolean,
+): Promise<{ error?: string }> {
+  await me();
+  const db = supabaseAdmin();
+  const { data: j } = await db
+    .from("social_jobs")
+    .select("status, bytes")
+    .eq("id", id)
+    .maybeSingle();
+  if (!j || j.status !== "done")
+    return { error: "Only a finished file can be kept. Make it again first." };
+  if (keep) {
+    const { data: rows } = await db
+      .from("social_jobs")
+      .select("bytes")
+      .eq("kept", true)
+      .eq("status", "done")
+      .neq("id", id);
+    const used = (rows ?? []).reduce((n, r) => n + Number(r.bytes ?? 0), 0);
+    if (!keepRoom(used, Number(j.bytes ?? 0)))
+      return {
+        error: `Kept files are at their ${Math.round(KEPT_CAP_BYTES / 1048576)} MB limit, which protects the free file storage. Remove one first.`,
+      };
+  }
+  const { error } = await db
+    .from("social_jobs")
+    .update(
+      keep
+        ? { kept: true, expires_at: null }
+        : {
+            kept: false,
+            expires_at: new Date(Date.now() + KEEP_MS).toISOString(),
+          },
+    )
+    .eq("id", id)
+    .eq("status", "done");
+  return error ? { error: "It couldn't be saved. Try again." } : {};
 }

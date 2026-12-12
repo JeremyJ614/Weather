@@ -92,3 +92,35 @@ viewer's device. The `data` branch never deploys on Vercel: each of its commits 
 Requests, invocations, memory time, bandwidth and images are all under a third of their
 limits for the whole account; Supabase's database is at 5% and its files at 1%; GitHub
 Actions is free and unlimited for this public repository.
+
+## Functions Storage (owner's Vercel email, 2026-12-11): what it was and what changed
+
+Vercel keeps every retained deployment's function bundles (Functions Storage) and build output
+(Deployment Storage); a Hobby team gets 10 GB of it, shared by all eight projects, and an email
+arrives at 75%. Readings (usage API, Observability and billing are Pro only, so size came from the
+build's own file traces, `.next/server/**/*.nft.json`):
+
+- Every one of 124 of 286 routes packed `sharp`'s native libraries (~45 MB: libvips for glibc and
+  musl plus the wasm build). Vercel serves `/_next/image` itself, so no function needs them, yet
+  each function group in each retained deployment carried a copy. Fixed in `next.config.ts`
+  (`outputFileTracingExcludes`) in all five repositories.
+- Branch pushes also built a preview deployment of `jay/*` (the production deployment comes from
+  `main` after auto-merge, so the preview was pure waste). Previews are now off in the Vercel
+  project settings for all eight projects and `vercel.json` skips `jay/*` and `agent/*`; seven
+  existing previews were deleted.
+- Retention was already the Hobby floor (previews 1 day, production 14 days, last 3 kept).
+- `scripts/bundle-budget.mjs` (CI, after the build) fails when a function bundle holds sharp, `@img`,
+  swc, typescript or esbuild, grows past 30 MB, or all traced files pass 70 MB.
+- The Social Corner is not part of it: its finished files live in Supabase Storage (bucket
+  `social-renders`), never in a deployment. The server render's safety-net schedule moved from every
+  10 minutes to hourly (a request still starts it at once), because each empty run woke a Vercel
+  function; ffmpeg now encodes at the `medium` preset, and the ffmpeg install skips `apt-get update`.
+
+### The rule from now on (owner, 2026-12-12)
+
+Nothing we build may push GitHub, Vercel or Supabase past a free limit. Before each push, check the
+step against these ceilings and say so in the status file: Vercel Hobby (10 GB deployment +
+functions storage, 4 CPU-hours, 1 M invocations, 360 GB-hrs memory, 100 deployments a day, 5,000
+image transformations), Supabase Free (500 MB database, 1 GB files, 5 GB egress), GitHub Free
+(public repository: Actions and Pages free; keep the repository under 1 GB). A step that adds a
+dependency, a bundled data file, a cron, a poll or a stored file needs a line here on what it costs.
