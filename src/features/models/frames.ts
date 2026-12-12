@@ -1,4 +1,10 @@
-import type { DiffJob, FrameJob, FrameOut, SeriesJob } from "./frame.worker";
+import type {
+  DiffJob,
+  FrameJob,
+  FrameOut,
+  MaxJob,
+  SeriesJob,
+} from "./frame.worker";
 
 /**
  * A couple of workers that draw model frames on the device (frame.worker.ts). A field and its
@@ -104,7 +110,11 @@ function reportWorker(why: string) {
 }
 
 function inWorker<T>(
-  job: Omit<FrameJob, "id"> | Omit<SeriesJob, "id"> | Omit<DiffJob, "id">,
+  job:
+    | Omit<FrameJob, "id">
+    | Omit<SeriesJob, "id">
+    | Omit<DiffJob, "id">
+    | Omit<MaxJob, "id">,
   /** What picks the worker: a field and its redraws share one. */
   key: string,
   limit: number,
@@ -184,4 +194,21 @@ function within<T>(p: Promise<T>, ms: number, what: string) {
       (e) => (clearTimeout(t), no(e)),
     );
   });
+}
+
+/**
+ * Each day's highest (and lowest) value over its fields, a picture per day (see `drawMaxima`), in
+ * a worker or on the page: the week's forecast highs.
+ */
+export async function drawHighs(job: Omit<MaxJob, "id">) {
+  type Out = Awaited<ReturnType<typeof import("./draw").drawMaxima>>;
+  const n = job.days.reduce((a, d) => a + d.steps.length, 0);
+  const ms = 40000 + n * 2500;
+  try {
+    return (await inWorker<{ maxima: Out }>(job, job.days[0].steps[0].url, ms))
+      .maxima;
+  } catch {
+    const { drawMaxima } = await import("./draw");
+    return await within(drawMaxima(job), ms, "finding each day's high");
+  }
 }

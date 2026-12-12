@@ -265,6 +265,12 @@ export function areaBounds(
   ];
 }
 
+/** The lower 48 and D.C., for a video over the whole country. */
+export const CONUS: string[] = Object.keys(STATE_NAME).filter(
+  (c) =>
+    STATE_FIPS[c] && !["AK", "HI", "PR", "VI", "GU", "AS", "MP"].includes(c),
+);
+
 /** The same box with `k` of its size added on each side (room for the title and cards). */
 export function padBox(
   b: [number, number, number, number],

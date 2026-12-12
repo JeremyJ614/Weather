@@ -2,9 +2,11 @@
 import {
   drawDiffs,
   drawJob,
+  drawMaxima,
   drawSeries,
   type DiffJob,
   type FrameJob,
+  type MaxJob,
   type SeriesJob,
 } from "./draw";
 
@@ -13,7 +15,7 @@ import {
  * the project for going over its free usage): the GRIB record comes straight from NOAA's open
  * data on AWS (which allows it) and is drawn with exactly the code the server used.
  */
-export type { DiffJob, FrameJob, SeriesJob };
+export type { DiffJob, FrameJob, MaxJob, SeriesJob };
 export type FrameOut =
   | {
       id: number;
@@ -34,12 +36,27 @@ export type FrameOut =
         now: (number | null)[] | null;
       }[];
     }
+  | {
+      id: number;
+      maxima: {
+        png: Blob;
+        high: (number | null)[] | null;
+        low: (number | null)[] | null;
+      }[];
+    }
   | { id: number; error: string };
 
-self.onmessage = async (e: MessageEvent<FrameJob | SeriesJob | DiffJob>) => {
+self.onmessage = async (
+  e: MessageEvent<FrameJob | SeriesJob | DiffJob | MaxJob>,
+) => {
   const { id, ...job } = e.data;
   try {
-    if ("bases" in job)
+    if ("days" in job)
+      self.postMessage({
+        id,
+        maxima: await drawMaxima(job),
+      } satisfies FrameOut);
+    else if ("bases" in job)
       self.postMessage({ id, diffs: await drawDiffs(job) } satisfies FrameOut);
     else if ("steps" in job)
       self.postMessage({ id, steps: await drawSeries(job) } satisfies FrameOut);

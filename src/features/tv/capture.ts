@@ -275,7 +275,8 @@ export function installCapture(o: {
     g.globalAlpha = 1;
     g.fillStyle = accent;
     g.fillText(t, x + 13 * k, y - 1 * k);
-    if (scale >= 1) {
+    // A screen that hides the map (the one-city line) has no map to credit.
+    if (scale >= 1 && getComputedStyle(cv).visibility !== "hidden") {
       g.font = `500 ${Math.round(9.5 * k)}px ${font}`;
       g.fillStyle = "rgba(255,255,255,0.5)";
       g.textAlign = "left";

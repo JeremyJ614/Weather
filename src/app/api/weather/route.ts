@@ -2,7 +2,11 @@ import { snap, validCoords } from "@/lib/weather/geo";
 import { UpstreamError, getWeather } from "@/lib/weather/nws";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-/** GET /api/weather?lat=..&lon=.. → WeatherBundle. Cached at the edge per grid cell. */
+/**
+ * GET /api/weather?lat=..&lon=..[&hours=48..168] → WeatherBundle. Cached at the edge per grid
+ * cell. `hours` lengthens the hourly list (the week-ahead video draws all of it); the default
+ * stays 48, so every page that doesn't ask is unchanged.
+ */
 export async function GET(request: Request) {
   const slow = limited(request, "weather", LIMITS.normal);
   if (slow) return slow;
@@ -16,8 +20,11 @@ export async function GET(request: Request) {
     );
   }
   const [sLat, sLon] = snap(lat, lon);
+  const asked = Number(q.get("hours"));
+  const hours =
+    Number.isInteger(asked) && asked > 48 ? Math.min(asked, 168) : 48;
   try {
-    const bundle = await getWeather(sLat, sLon);
+    const bundle = await getWeather(sLat, sLon, hours);
     return Response.json(bundle, {
       headers: {
         "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1800",

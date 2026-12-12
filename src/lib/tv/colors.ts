@@ -1,4 +1,5 @@
 import { pick, type Colors } from "@/lib/colors/pick";
+import { HIGH_STEPS } from "@/lib/map/highs";
 import { M_TO_FT, WAVE_RAMP } from "@/lib/map/seas";
 import { SWING_COLD, SWING_WARM } from "@/lib/map/swing";
 
@@ -209,6 +210,16 @@ export const TV_GROUPS: {
         c,
       ]),
     ],
+  },
+  {
+    id: "tv-highs",
+    label: "TV · The week's highs",
+    note: "The week's highs video: the forecast high for each day, cold to hot.",
+    entries: HIGH_STEPS.map(([f, c], i): E => [
+      `tv:highs:${i}`,
+      `Highs ${f}° and up`,
+      c,
+    ]),
   },
   {
     id: "tv-motion",

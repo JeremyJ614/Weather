@@ -264,3 +264,74 @@ export async function drawDiffs(j: Omit<DiffJob, "id">) {
   );
   return out;
 }
+
+/**
+ * The highest (and lowest) value each place reaches over a day's fields, one picture per day:
+ * the week's forecast highs. Days arrive in order; a field NOAA hasn't published ends the run
+ * there, and a day with fewer than five of its fields is left out.
+ */
+export type MaxJob = {
+  id: number;
+  days: { steps: { url: string; recipe: Recipe }[] }[];
+  recipe: Pick<Recipe, "levels" | "full" | "clearAbove">;
+  colors: string[];
+  box: number[];
+  width: number;
+  points?: [number, number][];
+};
+
+export async function drawMaxima(j: Omit<MaxJob, "id">) {
+  const flat = j.days.flatMap((d, di) => d.steps.map((s) => ({ di, s })));
+  const out: {
+    png: Blob;
+    high: (number | null)[] | null;
+    low: (number | null)[] | null;
+  }[] = [];
+  let hi: Float32Array | null = null;
+  let lo: Float32Array | null = null;
+  let grid: Field["grid"] | null = null;
+  let seen = 0;
+  let cur = -1;
+  const finish = async () => {
+    if (hi && lo && grid && seen >= 5 && cur === out.length) {
+      out.push({
+        png: await paint(
+          { grid, values: hi },
+          j.recipe,
+          j.colors,
+          j.box,
+          j.width,
+        ),
+        high: readAt({ grid, values: hi }, j.points),
+        low: readAt({ grid, values: lo }, j.points),
+      });
+    }
+    hi = lo = null;
+    seen = 0;
+  };
+  await inOrder(
+    flat.length,
+    (i) => readField(flat[i].s),
+    async (i, f) => {
+      if (flat[i].di !== cur) {
+        await finish();
+        cur = flat[i].di;
+      }
+      if (!hi || !lo) {
+        hi = new Float32Array(f.values.length).fill(-Infinity);
+        lo = new Float32Array(f.values.length).fill(Infinity);
+      }
+      grid = f.grid;
+      seen++;
+      for (let k = 0; k < hi.length; k++) {
+        const v = f.values[k];
+        if (v === v) {
+          if (v > hi[k]) hi[k] = v;
+          if (v < lo[k]) lo[k] = v;
+        }
+      }
+    },
+  );
+  await finish();
+  return out;
+}

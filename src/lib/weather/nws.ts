@@ -63,10 +63,11 @@ type PeriodsJson = {
 
 const wind = (p: RawPeriod) => `${p.windDirection} ${p.windSpeed}`.trim();
 
-/** Forecast for a place: daily periods (7 days), the next 48 hours, and where it is. */
+/** Forecast for a place: daily periods (7 days), the next 48 hours (up to the whole week when asked), and where it is. */
 export async function getWeather(
   lat: number,
   lon: number,
+  hours = 48,
 ): Promise<WeatherBundle> {
   const [sLat, sLon] = snap(lat, lon);
   // Grid points move only when NWS redraws its grid; forecasts update about hourly.
@@ -100,7 +101,7 @@ export async function getWeather(
       short: r.shortForecast,
       detail: r.detailedForecast,
     })),
-    hourly: hourly.properties.periods.slice(0, 48).map((r): Hour => ({
+    hourly: hourly.properties.periods.slice(0, hours).map((r): Hour => ({
       start: r.startTime,
       isDay: r.isDaytime,
       temp: r.temperature,
