@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap, type MapDetail } from "@/features/maps/UsMap";
+import type { GeoIn } from "@/features/maps/geoWork";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { COLOR as WARN, TAG_LABEL, type WarnTag } from "@/lib/warnings/style";
@@ -597,10 +598,46 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
     );
   }, [all]);
   // Everything below follows the filters on screen: period, states and ratings.
-  const inStates = only ? all.filter((t) => only.has(t.st)) : all;
-  const shown = inStates.filter((t) => !hide.has(t.ef));
+  const inStates = useMemo(
+    () => (only ? all.filter((t) => only.has(t.st)) : all),
+    [all, only],
+  );
+  const shown = useMemo(
+    () => inStates.filter((t) => !hide.has(t.ef)),
+    [inStates, hide],
+  );
   const c = (ef: string) => efColor(colors, ef);
   const bare = Boolean(cam && solo);
+  // The same tracks as real geometry, so a basemap draws them itself (sharp at any zoom).
+  const camTracks = cam?.tracks;
+  const camWarns = cam?.warnings;
+  const geo = useMemo<GeoIn>(
+    () => ({
+      // Weakest first so the strongest paths draw on top.
+      lines: bare
+        ? []
+        : EF_ORDER.flatMap((ef, k) =>
+            shown
+              .filter((t) => t.ef === ef)
+              .map((t) => ({
+                d: t.d,
+                c: efColor(colors, ef),
+                w: 1.6 + k * 0.35,
+              })),
+          ),
+      picked: camTracks
+        ? [
+            ...(camWarns ?? []).map((p) => ({
+              d: p.d,
+              c: warnColor(colors, p.kind),
+              fill: true,
+            })),
+            ...camTracks.map((t) => ({ d: t.d, c: efColor(colors, t.ef) })),
+          ]
+        : picked.map((t) => ({ d: t.d, c: efColor(colors, t.ef) })),
+    }),
+    [bare, shown, colors, camTracks, camWarns, picked],
+  );
   const count = (ef: string) => inStates.filter((t) => t.ef === ef).length;
   const strong = shown.filter((t) =>
     ["EF3", "EF4", "EF5"].includes(t.ef),
@@ -824,6 +861,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
           }
           maxZoom={60}
           towns
+          geo={geo}
           focus={box}
           onTap={onTap}
           details={details}

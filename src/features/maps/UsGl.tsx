@@ -5,8 +5,12 @@ import type { ImageSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { mapShot } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
+import { TERRAIN_SOURCE } from "@/features/map/styles/types";
 import { warpedUrl, type Warped } from "@/lib/map/albersWarp";
 import { MAP_H, MAP_W, project, unproject } from "@/lib/map/usAlbers";
+import { geoJson } from "./geoFeed";
+import { paintGeo } from "./geoLayers";
+import type { GeoIn, GeoOut } from "./geoWork";
 
 /** What the national map's page can ask of the real map under it. */
 export type GlHandle = {
@@ -44,7 +48,7 @@ function fitBox(m: MaplibreMap, v: Box, ms: number) {
 }
 
 /** Pan and zoom only while the viewer asked for it ("Zoom & pan"), so the page still scrolls. */
-function lock(m: MaplibreMap, on: boolean) {
+function lock(m: MaplibreMap, on: boolean, tilt = false) {
   for (const h of [
     m.dragPan,
     m.scrollZoom,
@@ -53,10 +57,21 @@ function lock(m: MaplibreMap, on: boolean) {
   ])
     if (on) h.enable();
     else h.disable();
-  m.dragRotate.disable();
-  m.touchZoomRotate.disableRotation();
-  m.touchPitch.disable();
+  // A tilted view can be turned and tipped; the flat one stays north up.
+  if (on && tilt) {
+    m.dragRotate.enable();
+    m.touchZoomRotate.enableRotation();
+    m.touchPitch.enable();
+  } else {
+    m.dragRotate.disable();
+    m.touchZoomRotate.disableRotation();
+    m.touchPitch.disable();
+  }
 }
+/** Pitch of the tilted (3D) view. */
+const TILT = 58;
+/** Below this zoom the country is too small for relief to show, so terrain stays off. */
+const RELIEF_FROM = 4.6;
 
 /**
  * The national maps (`UsMap`) on a real basemap. The page's own drawing is resampled onto the
@@ -67,6 +82,9 @@ export default function UsGl({
   style,
   label,
   picture,
+  geo,
+  relief,
+  tilt,
   live,
   maxZoom,
   view,
@@ -74,11 +92,18 @@ export default function UsGl({
   onTap,
   onView,
   onHandle,
+  onPainted,
 }: {
   style: StyleId;
   page: string;
   label: string;
   picture: Warped | null;
+  /** The page's tracks and warnings as real geometry, drawn natively instead of `picture`; `null` is nothing yet. */
+  geo?: GeoIn | null;
+  /** 3D terrain on (from zoom 4.6 in), with tracks following the ground. */
+  relief?: boolean;
+  /** The tipped, turnable 3D view. */
+  tilt?: boolean;
   live: boolean;
   maxZoom: number;
   view?: Box;
@@ -86,14 +111,84 @@ export default function UsGl({
   onTap?: (x: number, y: number, px: number) => void;
   onView?: (v: { x: number; y: number; w: number; cssW: number }) => void;
   onHandle: (h: GlHandle | null) => void;
+  onPainted?: () => void;
 }) {
   const map = useRef<MaplibreMap | null>(null);
+  const built = useRef<GeoOut | null>(null);
+  const ticket = useRef(0);
+  const terrainOn = useRef(false);
   const url = useRef<string | null>(null);
   const want = useRef(picture);
-  const cb = useRef({ onTap, onView, live, view, onHandle });
-  useEffect(() => {
-    cb.current = { onTap, onView, live, view, onHandle };
+  const cb = useRef({
+    onTap,
+    onView,
+    live,
+    view,
+    onHandle,
+    onPainted,
+    relief: !!relief,
+    tilt: !!tilt,
+    native: geo !== undefined,
   });
+  useEffect(() => {
+    cb.current = {
+      onTap,
+      onView,
+      live,
+      view,
+      onHandle,
+      onPainted,
+      relief: !!relief,
+      tilt: !!tilt,
+      native: geo !== undefined,
+    };
+  });
+
+  const paint = () => {
+    const m = map.current;
+    if (!m || !built.current) return;
+    try {
+      paintGeo(m, built.current);
+      cb.current.onPainted?.();
+    } catch {
+      /* the style is still loading: the next change paints it */
+    }
+  };
+  // Relief only where it can be seen, and only when asked for.
+  const lift = () => {
+    const m = map.current;
+    if (!m) return;
+    const want = cb.current.relief && m.getZoom() >= RELIEF_FROM;
+    if (want === terrainOn.current) return;
+    try {
+      m.setTerrain(want ? { source: TERRAIN_SOURCE, exaggeration: 1.5 } : null);
+      terrainOn.current = want;
+    } catch {
+      /* the style is still loading */
+    }
+  };
+
+  useEffect(() => {
+    if (geo === undefined) return;
+    const mine = ++ticket.current;
+    void geoJson(geo ?? {}).then((out) => {
+      if (mine !== ticket.current) return;
+      built.current = out;
+      paint();
+    });
+  }, [geo]);
+
+  useEffect(lift, [relief]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    lock(m, cb.current.live, !!tilt);
+    m.easeTo({
+      pitch: tilt ? TILT : 0,
+      ...(tilt ? {} : { bearing: 0 }),
+      duration: 700,
+    });
+  }, [tilt]);
 
   const put = async (p: Warped) => {
     const m = map.current;
@@ -130,7 +225,7 @@ export default function UsGl({
   }, [picture]);
 
   useEffect(() => {
-    if (map.current) lock(map.current, live);
+    if (map.current) lock(map.current, live, cb.current.tilt);
   }, [live]);
 
   useEffect(() => {
@@ -154,8 +249,14 @@ export default function UsGl({
       else m.fitBounds(CONUS, { duration: 0, padding: 4 });
     };
     home();
-    m.setMaxZoom(Math.min(8, 3.4 + Math.log2(Math.max(1, maxZoom))));
-    lock(m, cb.current.live);
+    // Vectors stay sharp, so a native map may go well past where a picture turns soft.
+    m.setMaxZoom(
+      cb.current.native
+        ? Math.min(11.5, 4.4 + Math.log2(Math.max(1, maxZoom)))
+        : Math.min(8, 3.4 + Math.log2(Math.max(1, maxZoom))),
+    );
+    lock(m, cb.current.live, cb.current.tilt);
+    m.on("zoomend", lift);
     m.on("click", (e) => {
       const f = cb.current.onTap;
       if (!f) return;
@@ -190,6 +291,9 @@ export default function UsGl({
       reset: home,
     });
     if (want.current) void put(want.current);
+    paint();
+    lift();
+    if (cb.current.tilt) m.jumpTo({ pitch: TILT });
   };
 
   return (

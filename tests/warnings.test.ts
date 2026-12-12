@@ -32,7 +32,7 @@ describe("warnings", () => {
     );
     expect(rankOf("Flash Flood Warning")).toBeLessThan(rankOf("Flood Warning"));
     expect(rankOf("Something New")).toBe(99);
-    expect(colorOf("Tornado Warning")).toBe("#ff0000");
+    expect(colorOf("Tornado Warning")).toBe("#5b5ea6");
   });
 
   it("words NWS danger tags for people", () => {

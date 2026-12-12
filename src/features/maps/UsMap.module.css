@@ -277,10 +277,31 @@
   font-size: 12px;
   font-weight: 700;
 }
+.looks button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+.looks button[aria-pressed="true"] {
+  border-color: var(--lit-line, var(--line));
+  background: var(--lit, var(--surface));
+  color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent);
+}
 .gl {
   position: relative;
   width: 100%;
   aspect-ratio: 975 / 610;
+}
+/* The tipped 3D view wants height: the horizon needs room above the ground. */
+.tall {
+  aspect-ratio: 1 / 1;
+  max-height: 82vh;
 }
 .gl > div {
   border: 0;

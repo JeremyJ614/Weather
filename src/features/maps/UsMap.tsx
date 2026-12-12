@@ -22,6 +22,7 @@ import {
 } from "@/features/map/styles/types";
 import { useZoom } from "./useZoom";
 import type { GlHandle } from "./UsGl";
+import type { GeoIn } from "./geoWork";
 import s from "./UsMap.module.css";
 
 // The real-map view loads only when a viewer picks a basemap for the national map.
@@ -58,6 +59,19 @@ function watchLook(f: () => void) {
     heard.delete(f);
     window.removeEventListener("storage", f);
   };
+}
+/** 3D terrain on a basemap: "auto" is on for fast phones and computers, off for slower ones. */
+type Relief = "auto" | "on" | "off";
+const RELIEF_KEY = "sswx.usmap.relief";
+let reliefNow: Relief | null = null;
+function readRelief(): Relief {
+  if (reliefNow) return reliefNow;
+  try {
+    const v = localStorage.getItem(RELIEF_KEY);
+    return v === "on" || v === "off" ? v : "auto";
+  } catch {
+    return "auto";
+  }
 }
 /** The data layer is drawn at this many pixels per canvas unit, then laid on the real map. */
 const PIC_K = 3;
@@ -137,7 +151,7 @@ async function svgImage(
   // Inline any raster so the export carries it.
   const hrefs = [
     ...new Set(
-      [...xml.matchAll(/href="((?:\/|https?:)[^"]+)"/g)].map((m) => m[1]),
+      [...xml.matchAll(/href="((?:\/|https?:|blob:)[^"]+)"/g)].map((m) => m[1]),
     ),
   ];
   for (const h of hrefs) {
@@ -260,7 +274,13 @@ export function UsMap({
   tools,
   details,
   basemaps = true,
+  geo,
 }: {
+  /**
+   * The page's data as real geometry. On a basemap it is drawn as sharp vector layers (with
+   * terrain and a tilted view) instead of a picture of the SVG; `null` means none yet.
+   */
+  geo?: GeoIn | null;
   /** Offer "Map" (the new basemaps) next to the flat map; off for editor previews. */
   basemaps?: boolean;
   /** Buttons laid over the map's top left corner (Multi Select, Clear). */
@@ -317,7 +337,24 @@ export function UsMap({
     saveLook(page, v);
   };
   const gl = look !== "flat" && basemaps;
+  const native = gl && geo !== undefined;
   const [pic, setPic] = useState<Warped | null>(null);
+  const relief = useSyncExternalStore(
+    watchLook,
+    readRelief,
+    (): Relief => "auto",
+  );
+  const [tilt, setTilt] = useState(false);
+  const pickRelief = (v: Relief) => {
+    reliefNow = v;
+    try {
+      if (v === "auto") localStorage.removeItem(RELIEF_KEY);
+      else localStorage.setItem(RELIEF_KEY, v);
+    } catch {
+      /* private mode: kept until the page closes */
+    }
+    heard.forEach((f) => f());
+  };
   const handle = useRef<GlHandle | null>(null);
   const [withDetails, setWithDetails] = useState(false);
   // The tap handler hears the current zoom, so "near" means a few screen pixels at any zoom.
@@ -415,7 +452,7 @@ export function UsMap({
   // SVG, resampled onto the map's projection and laid over it; it follows the page's changes.
   useEffect(() => {
     const el = svg.current;
-    if (!gl || !base || status !== "ready" || !el) return;
+    if (!gl || native || !base || status !== "ready" || !el) return;
     let gone = false;
     let timer = 0;
     let run = 0;
@@ -459,7 +496,7 @@ export function UsMap({
       clearTimeout(timer);
       mo.disconnect();
     };
-  }, [gl, base, status]);
+  }, [gl, native, base, status]);
 
   const save = async (share: boolean) => {
     if (!svg.current) return;
@@ -520,6 +557,34 @@ export function UsMap({
           </select>
         </label>
       )}
+      {native && (
+        <div className={s.looks}>
+          <label className={s.looks}>
+            <span>3D terrain</span>
+            <select
+              value={relief}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "on" || v === "off" || v === "auto") pickRelief(v);
+              }}
+            >
+              <option value="auto">Auto</option>
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            aria-pressed={tilt}
+            onClick={() => {
+              setTilt(!tilt);
+              if (!tilt) setLive(true);
+            }}
+          >
+            Tilt
+          </button>
+        </div>
+      )}
       <div className={s.stage}>
         {tools && <div className={s.tools}>{tools}</div>}
         <svg
@@ -568,7 +633,7 @@ export function UsMap({
                 data-layer="data"
                 key={title}
               >
-                {children}
+                {!native && children}
               </g>
               <g className={s.states}>
                 {base.states.map((st) => (
@@ -597,7 +662,7 @@ export function UsMap({
                   ))}
                 </g>
               )}
-              <g data-layer="overlay">{overlay}</g>
+              <g data-layer="overlay">{!native && overlay}</g>
             </>
           )}
           <text x="18" y={H - 16} className={s.mark}>
@@ -605,12 +670,19 @@ export function UsMap({
           </text>
         </svg>
         {gl && base && (
-          <div className={s.gl}>
+          <div className={`${s.gl} ${native && tilt ? s.tall : ""}`}>
             <UsGl
               style={look as StyleId}
               page={page}
               label={`${title} map of the United States`}
-              picture={status === "ready" ? pic : null}
+              picture={status === "ready" && !native ? pic : null}
+              geo={native ? (status === "ready" ? geo : null) : undefined}
+              relief={
+                relief === "on" ||
+                (relief === "auto" &&
+                  document.documentElement.dataset.tier !== "low")
+              }
+              tilt={tilt}
               live={live}
               maxZoom={maxZoom}
               view={view}
@@ -662,7 +734,7 @@ export function UsMap({
         )}
         {(status === "loading" ||
           !base ||
-          (gl && status === "ready" && !pic)) && (
+          (gl && !native && status === "ready" && !pic)) && (
           <div className={s.loading} aria-label="Loading map" />
         )}
         {status === "error" && (
@@ -707,13 +779,13 @@ export function UsMap({
         <div className={s.actions}>
           <Button
             onClick={() => save(false)}
-            disabled={busy || status !== "ready" || (gl && !pic)}
+            disabled={busy || status !== "ready" || (gl && !native && !pic)}
           >
             <Download className="size-4" aria-hidden /> Download PNG
           </Button>
           <Button
             onClick={() => save(true)}
-            disabled={busy || status !== "ready" || (gl && !pic)}
+            disabled={busy || status !== "ready" || (gl && !native && !pic)}
           >
             <Share2 className="size-4" aria-hidden /> Share
           </Button>

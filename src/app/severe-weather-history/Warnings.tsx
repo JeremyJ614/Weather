@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { UsMap, type MapDetail } from "@/features/maps/UsMap";
+import type { GeoIn } from "@/features/maps/geoWork";
 import { pick, type Colors } from "@/lib/colors/pick";
 import {
   TAG_COLOR,
@@ -165,15 +166,20 @@ export function Warnings({ colors }: { colors: Colors }) {
       (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
     );
   }, [loaded]);
-  const inStates = only ? loaded.filter((p) => only.has(p.st ?? "")) : loaded;
+  const inStates = useMemo(
+    () => (only ? loaded.filter((p) => only.has(p.st ?? "")) : loaded),
+    [loaded, only],
+  );
   const tagOf = (p: WarnPoly) => p.tag ?? "none";
   // Each chip counts what it would add, given the other row's choices.
   const kindCount = (k: string) =>
     inStates.filter((p) => p.kind === k && !hideTag.has(tagOf(p))).length;
   const tagCount = (t: string) =>
     inStates.filter((p) => tagOf(p) === t && !hideKind.has(p.kind)).length;
-  const polys = inStates.filter(
-    (p) => !hideKind.has(p.kind) && !hideTag.has(tagOf(p)),
+  const polys = useMemo(
+    () =>
+      inStates.filter((p) => !hideKind.has(p.kind) && !hideTag.has(tagOf(p))),
+    [inStates, hideKind, hideTag],
   );
   const flip = (set: Set<string>, key: string) => {
     const n = new Set(set);
@@ -210,6 +216,41 @@ export function Warnings({ colors }: { colors: Colors }) {
           ? "last 12 months"
           : `last ${win.days} days`;
   const raster = polys.length > RASTER_FROM;
+  // The same warnings as real geometry, so a basemap draws them itself (sharp at any zoom).
+  const camTracks = cm?.cam.tracks;
+  const camWarns = cm?.cam.warnings;
+  const geo = useMemo<GeoIn>(
+    () => ({
+      fills: bare
+        ? []
+        : polys.map((p) => {
+            const kc = warnColor(colors, p.kind);
+            return {
+              d: p.d,
+              fill: kc,
+              line: p.tag
+                ? pick(colors, `warntag:${p.tag}`, TAG_COLOR[p.tag])
+                : kc,
+              lw: p.tag ? 0.8 + p.tier * 0.9 : 0.6,
+            };
+          }),
+      picked: camTracks
+        ? [
+            ...(camWarns ?? []).map((p) => ({
+              d: p.d,
+              c: warnColor(colors, p.kind),
+              fill: true,
+            })),
+            ...camTracks.map((t) => ({ d: t.d, c: efColor(colors, t.ef) })),
+          ]
+        : picked.map((p) => ({
+            d: p.d,
+            c: warnColor(colors, p.kind),
+            fill: true,
+          })),
+    }),
+    [bare, polys, colors, camTracks, camWarns, picked],
+  );
   const choose = (p: WarnPoly) => {
     if (cm) return cm.camp.toggleWarn(p);
     const next = multi
@@ -412,6 +453,7 @@ export function Warnings({ colors }: { colors: Colors }) {
         }
         onTap={onTap}
         details={details}
+        geo={geo}
         focus={box}
         tools={
           cm

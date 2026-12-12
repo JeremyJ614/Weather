@@ -33,7 +33,7 @@ the list. Extra: all Social Corner videos (new ones included) must look amazing,
 
 ## Section A: Weather Center fixes (always built)
 - [x] A1 Social Corner Model Runs (HRRR/GFS/RRFS): allow every parameter and cycle the public Models page has
-- [ ] A2 Severe Weather History: basemap change keeps tracks/warnings sharp and visible; Winter Center and Flooding
+- [x] A2 Severe Weather History: basemap change keeps tracks/warnings sharp and visible; Winter Center and Flooding
       next-7-days playbacks keep data when basemap changes; better-looking tracks/warnings, clearer selection, softer
       glow (no white dot at low zoom); 3D terrain (auto) with tracks following elevation
 - [x] A3 Social Corner: scrolling option lists pulls the page and refreshes (fix)
@@ -115,3 +115,4 @@ dashboard | 55 share and publish a playable link (all unchecked)
 - Step 1 (additions): owner picked and answered (above). Promise made before Additions.
 - A1 done: Social Corner Model Runs show the same Field (grouped by category, every HRRR/GFS/RRFS parameter) and Run pickers as Admin TV, via shared ModelPick.
 - A3 done: pull-to-refresh ignores touches that start in any scrolling box (verified by touch emulation, old script reloaded, new does not); .groups has overscroll-behavior contain.
+- A2 done: History and Warnings draw native MapLibre vector layers (sharp, pixel widths, softer glow, white halo only on picks, zoom to 11.5), 3D terrain Auto/On/Off + Tilt (terrain from zoom 4.6, tracks follow it); Winter Center/Flooding 7-day frames survive a basemap change (blob hrefs inlined). Verified at 412, 820 and 1440 wide, zero console errors from the app. Other UsMap pages keep the picture overlay until their data is handed over as `geo`.
