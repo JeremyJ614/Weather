@@ -225,6 +225,23 @@ export const TV_GROUPS: {
     entries: [["tv:vc:water", "River crest: calm water", "#38bdf8"]],
   },
   {
+    id: "tv-video-verify",
+    label: "TV · Social videos: forecast vs reality",
+    note: "The Forecast vs Reality video: the verdict word's color (how well the outlook caught the day's severe reports) and the ring on a report that fell outside every risk area. Report dots use the Reports colors.",
+    entries: [
+      ["tv:vf:great", "Forecast vs reality: nailed it", "#3ddc84"],
+      ["tv:vf:good", "Forecast vs reality: solid call", "#a3e635"],
+      ["tv:vf:mixed", "Forecast vs reality: partly caught", "#ffd166"],
+      ["tv:vf:bad", "Forecast vs reality: mostly missed", "#ff6b4a"],
+      ["tv:vf:quiet", "Forecast vs reality: quiet, as forecast", "#7dd3fc"],
+      [
+        "tv:vf:outside",
+        "Forecast vs reality: report outside every risk area",
+        "#ffffff",
+      ],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",

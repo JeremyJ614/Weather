@@ -796,6 +796,33 @@ const VIDEO_SCENES: SceneDef[] = [
     opt: {},
     load: () => import("./RiverCrest"),
   },
+  {
+    id: "vid-forecast-reality",
+    group: "Social videos",
+    name: "Forecast vs Reality (video)",
+    kick: "Severe weather check",
+    title: "Forecast|vs Reality",
+    sub: "The Storm Prediction Center's outlook for a recent day, then the tornado, wind and hail reports that came in and how well the outlook caught them",
+    secs: 18,
+    clip: 18,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { mode: "busiest" },
+    opts: [
+      {
+        key: "mode",
+        label: "Which day",
+        type: "select",
+        choices: [
+          ["busiest", "Busiest of the last 7 finished days"],
+          ["latest", "Newest finished day"],
+        ],
+        def: "busiest",
+      },
+    ],
+    load: () => import("./ForecastReality"),
+  },
   ...(
     [
       ["tor", "TO", "Tornado Warnings", "Tornado"],
