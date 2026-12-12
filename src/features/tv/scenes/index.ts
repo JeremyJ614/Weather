@@ -85,6 +85,25 @@ const CPC_SCENES: SceneDef[] = (
   ),
 );
 
+/** The season the tornado videos show (the latest finished one unless the owner picks). */
+const SEASON_OPTS: NonNullable<SceneDef["opts"]> = [
+  {
+    key: "year",
+    label: "Season",
+    type: "select",
+    choices: [
+      ["auto", "Latest season"],
+      ["this", "This year so far"],
+      ["last", "Last year"],
+      ["y2", "Two years ago"],
+      ["y3", "Three years ago"],
+      ["y4", "Four years ago"],
+      ["y5", "Five years ago"],
+    ],
+    def: "auto",
+  },
+];
+
 /** Jay's Social Corner (Fix list #45): WPC rainfall forecasts, off the TV rotation until turned on. */
 const QPF_SCENES: SceneDef[] = (
   [
@@ -666,6 +685,38 @@ const VIDEO_SCENES: SceneDef[] = [
     social: true,
     opt: {},
     load: () => import("./ThreeDayRisk"),
+  },
+  {
+    id: "vid-tornado-race",
+    group: "Social videos",
+    name: "Tornado Season Race (video)",
+    kick: "Tornado season",
+    title: "Tornado|Season Race",
+    sub: "A year of tornadoes landing on the map while the states race for the lead, built by strength",
+    secs: 18,
+    clip: 18,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { year: "auto" },
+    opts: SEASON_OPTS,
+    load: () => import("./TornadoRace"),
+  },
+  {
+    id: "vid-season-wrapped",
+    group: "Social videos",
+    name: "Season Wrapped (video)",
+    kick: "Season wrapped",
+    title: "Tornado|Season Wrapped",
+    sub: "The year's tornadoes sweeping onto the map, then the busiest day, strongest tornado, busiest state and toll in five big numbers",
+    secs: 22,
+    clip: 22,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { year: "auto" },
+    opts: SEASON_OPTS,
+    load: () => import("./SeasonWrapped"),
   },
   ...(
     [

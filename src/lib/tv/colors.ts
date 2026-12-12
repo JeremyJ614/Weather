@@ -198,6 +198,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-season",
+    label: "TV · Social videos: tornado season",
+    note: "The tornado season videos: each track and bar by strength.",
+    entries: [
+      ["tv:vs:ef0", "Season: EF0 and unrated", "#4cc9f0"],
+      ["tv:vs:ef1", "Season: EF1", "#ffd166"],
+      ["tv:vs:ef2", "Season: EF2", "#ff9f1c"],
+      ["tv:vs:ef3", "Season: EF3", "#ff453a"],
+      ["tv:vs:ef4", "Season: EF4 and EF5", "#ff2bd6"],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",
