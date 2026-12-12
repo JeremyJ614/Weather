@@ -141,7 +141,12 @@ export function Replay({
   // Radar stays empty and silent until someone presses the button; then it follows the
   // replay's clock, reading the national mosaic or one radar's own scans (velocity,
   // storm-relative velocity, correlation).
-  const radar = useRadar({ replay: current, at: clock.at, mapRef: mapHandle });
+  const radar = useRadar({
+    replay: current,
+    at: clock.at,
+    playing: clock.playing,
+    mapRef: mapHandle,
+  });
 
   const moments = useMemo(
     () =>

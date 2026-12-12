@@ -757,7 +757,9 @@ export function MapCanvas({
         if (!from || !to) return;
         if (haversine(from[0], from[1], to[0], to[1]) > 20) {
           const want = bearingOf(from[0], from[1], to[0], to[1]);
-          const prev = Number.isFinite(heading.current) ? heading.current : want;
+          const prev = Number.isFinite(heading.current)
+            ? heading.current
+            : want;
           const d = ((want - prev + 540) % 360) - 180;
           heading.current = (prev + d * 0.12 + 360) % 360;
         }
@@ -817,7 +819,9 @@ export function MapCanvas({
         }
         // An archive day has no chaser, so follow the strongest tornado on the
         // ground instead of refusing to follow anything.
-        const live = replay.tornadoes.filter((t) => at >= t.start && at <= t.end);
+        const live = replay.tornadoes.filter(
+          (t) => at >= t.start && at <= t.end,
+        );
         if (live.length > 0) {
           const strongest = live.reduce((a, b) =>
             a.widthYd >= b.widthYd ? a : b,

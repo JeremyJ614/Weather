@@ -8,6 +8,12 @@ import {
 } from "./format";
 import { siteById } from "./sites";
 import { LowestScan, buildSweep, type Sweep } from "./sweep";
+import {
+  firstRangeFor,
+  openRanged,
+  rememberLowestScan,
+  RangeRefused,
+} from "./ranged";
 import { pickVolume, volumesAround, type VolumeRef } from "./volumes";
 
 /**
@@ -198,19 +204,42 @@ async function pump(
   volume: VolumeRef,
   scan: Sink,
   opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void },
-): Promise<{ bytes: number; lost: number }> {
+  /** Read the front of the file in byte ranges, sized to what this radar needed last time. */
+  ranged = false,
+): Promise<{ bytes: number; lost: number; needed: number | null }> {
   const stop = new AbortController();
   const outer = opts.signal;
   const onOuterAbort = () => stop.abort();
   outer?.addEventListener("abort", onOuterAbort);
 
   try {
-    const res = await fetch(volume.url, { signal: stop.signal });
-    if (!res.ok || !res.body)
-      throw new NoScan(`The archive answered ${res.status} for ${volume.key}.`);
+    let body: ReadableStream<Uint8Array>;
+    if (ranged) {
+      try {
+        body = (
+          await openRanged(volume.url, {
+            ...firstRangeFor(volume.site),
+            signal: stop.signal,
+          })
+        ).stream;
+      } catch (err) {
+        if (err instanceof RangeRefused)
+          throw new NoScan(
+            `The archive answered ${err.status} for ${volume.key}.`,
+          );
+        throw err;
+      }
+    } else {
+      const res = await fetch(volume.url, { signal: stop.signal });
+      if (!res.ok || !res.body)
+        throw new NoScan(
+          `The archive answered ${res.status} for ${volume.key}.`,
+        );
+      body = res.body;
+    }
 
     let bytes = 0;
-    const counted = res.body.pipeThrough(
+    const counted = body.pipeThrough(
       new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, ctl) {
           bytes += chunk.length;
@@ -228,7 +257,10 @@ async function pump(
       : counted;
     const reader = stream.getReader();
 
-    const queue: Promise<Radial[]>[] = [];
+    /** Records in file order, each with where in the file it ends. */
+    const queue: { p: Promise<Radial[]>; end: number }[] = [];
+    /** Where in the file the last record the scan needed ends: what a range request should reach. */
+    let needed: number | null = null;
     // One bad record (a damaged or cut short block in the archive) costs its own radials,
     // not the whole scan: it is skipped and counted, and only a scan with nothing readable
     // fails. Each job settles here, so nothing is ever left as an unhandled rejection.
@@ -248,6 +280,8 @@ async function pump(
     const produce = async () => {
       let pending: Uint8Array = new Uint8Array(0);
       let header: VolumeHeader | null = null;
+      /** The file offset of the start of `pending`. */
+      let base = 0;
       try {
         while (!scan.done) {
           const { value, done } = await reader.read();
@@ -257,6 +291,7 @@ async function pump(
             header = readVolumeHeader(pending);
             if (!header) throw new NoScan("That file is not a radar volume.");
             pending = pending.subarray(24);
+            base = 24;
           }
           if (header.bzipped) {
             let at = 0;
@@ -265,13 +300,20 @@ async function pump(
               rec;
               rec = nextRecord(pending, at)
             ) {
-              queue.push(decode(pending.subarray(rec.start, rec.end)));
+              queue.push({
+                p: decode(pending.subarray(rec.start, rec.end)),
+                end: base + rec.end,
+              });
               at = rec.end;
               arrived.fire();
             }
             pending = pending.subarray(at);
+            base += at;
             // Keep the decoders busy, but do not run a volume's length ahead of them.
-            while (queue.length > pool.size * 2 && !scan.done)
+            while (
+              queue.length > (ranged ? pool.size : pool.size * 2) &&
+              !scan.done
+            )
               await consumed.wait();
           } else {
             const at = walkMessages(pending, 0, (r) => scan.add(r));
@@ -293,8 +335,9 @@ async function pump(
       while (!scan.done) {
         const head = queue.shift();
         if (head) {
-          const radials = await head;
+          const radials = await head.p;
           for (const r of radials) scan.add(r);
+          if (scan.done && needed === null) needed = head.end;
           consumed.fire();
           report();
           continue;
@@ -307,15 +350,17 @@ async function pump(
       stop.abort();
       consumed.fire();
       await producing;
-      for (const q of queue) q.catch(() => undefined);
+      for (const q of queue) q.p.catch(() => undefined);
     }
-    if (outer?.aborted) throw new DOMException("Aborted", "AbortError");
+    // A scan that was already complete when the caller left is kept, not thrown away.
+    if (outer?.aborted && !scan.done)
+      throw new DOMException("Aborted", "AbortError");
     if (failure && !scan.radials) throw failure;
     if (!scan.radials && lost)
       throw new NoScan(
         `${volume.site}'s scan from this moment is damaged in the archive. Try a minute earlier or later, or another radar.`,
       );
-    return { bytes, lost };
+    return { bytes, lost, needed };
   } finally {
     outer?.removeEventListener("abort", onOuterAbort);
   }
@@ -333,7 +378,9 @@ export async function readLowestScan(
   opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void } = {},
 ): Promise<SiteScan> {
   const scan = new LowestScan();
-  const { bytes } = await pump(volume, scan, opts);
+  const { bytes, needed } = await pump(volume, scan, opts, true);
+  // What the scan needed, not what was fetched: asking for 15% over what was fetched would only ratchet up.
+  if (needed !== null && !volume.gz) rememberLowestScan(volume.site, needed);
   const sweeps = scan.sweeps();
   if (!sweeps.REF && !sweeps.VEL)
     throw new NoScan(
@@ -435,10 +482,109 @@ function sweepAngle(rs: readonly Radial[]) {
 const recent = new Map<string, SiteScan>();
 const KEEP = 6;
 
+/** Volumes being read right now, so a second ask for the same one joins the read instead of starting another. */
+interface Reading {
+  promise: Promise<SiteScan>;
+  ctl: AbortController;
+  users: number;
+  listeners: Set<(p: ScanProgress) => void>;
+  /** Set while nobody waits: the download stops only if nobody asks for this volume again soon. */
+  idle: ReturnType<typeof setTimeout> | null;
+}
+/** The clock moves on every half minute of a fast replay; a read nobody waits for survives this long. */
+const ORPHAN_MS = 2500;
+const reading = new Map<string, Reading>();
+
+/** Volumes found to hold nothing readable, remembered for a minute so a playing replay does not download them again each half minute. */
+const broken = new Map<string, { err: NoScan; until: number }>();
+const BROKEN_MS = 60_000;
+
+function readShared(
+  volume: VolumeRef,
+  opts: { signal?: AbortSignal; onProgress?: (p: ScanProgress) => void },
+): Promise<SiteScan> {
+  let entry = reading.get(volume.key);
+  if (!entry || entry.ctl.signal.aborted) {
+    const ctl = new AbortController();
+    const made: Reading = {
+      ctl,
+      users: 0,
+      listeners: new Set(),
+      idle: null,
+      promise: Promise.resolve(null as unknown as SiteScan),
+    };
+    made.promise = readLowestScan(volume, {
+      signal: ctl.signal,
+      onProgress: (p) => made.listeners.forEach((f) => f(p)),
+    })
+      .then((scan) => {
+        recent.set(volume.key, scan);
+        while (recent.size > KEEP) recent.delete(recent.keys().next().value!);
+        return scan;
+      })
+      .catch((err) => {
+        if (err instanceof NoScan) {
+          broken.set(volume.key, { err, until: Date.now() + BROKEN_MS });
+          while (broken.size > 24) broken.delete(broken.keys().next().value!);
+        }
+        throw err;
+      })
+      .finally(() => {
+        if (reading.get(volume.key) === made) reading.delete(volume.key);
+      });
+    reading.set(volume.key, made);
+    entry = made;
+  }
+  const mine = entry;
+  mine.users += 1;
+  if (mine.idle) {
+    clearTimeout(mine.idle);
+    mine.idle = null;
+  }
+  if (opts.onProgress) mine.listeners.add(opts.onProgress);
+  return new Promise<SiteScan>((resolve, reject) => {
+    let left = false;
+    const leave = () => {
+      if (left) return;
+      left = true;
+      mine.users -= 1;
+      if (opts.onProgress) mine.listeners.delete(opts.onProgress);
+    };
+    const onAbort = () => {
+      leave();
+      // The last one out stops the download; anyone still waiting keeps it going.
+      if (mine.users === 0 && !mine.idle) {
+        mine.idle = setTimeout(() => {
+          mine.idle = null;
+          if (mine.users > 0) return;
+          if (reading.get(volume.key) === mine) reading.delete(volume.key);
+          mine.ctl.abort();
+        }, ORPHAN_MS);
+      }
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    if (opts.signal?.aborted) return onAbort();
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
+    mine.promise.then(
+      (scan) => {
+        opts.signal?.removeEventListener("abort", onAbort);
+        leave();
+        resolve(scan);
+      },
+      (err) => {
+        opts.signal?.removeEventListener("abort", onAbort);
+        leave();
+        reject(err);
+      },
+    );
+  });
+}
+
 /**
  * The lowest scan from `site` nearest `epochSeconds`: list the day, choose the
  * volume, read it. The last few are kept, so scrubbing back and forth over the
- * same minutes does not fetch them again.
+ * same minutes does not fetch them again, and two asks for one volume share a
+ * single download.
  */
 export async function scanFor(
   site: string,
@@ -460,10 +606,16 @@ export async function scanFor(
     recent.set(volume.key, hit);
     return hit;
   }
-  const scan = await readLowestScan(volume, opts);
-  recent.set(volume.key, scan);
-  while (recent.size > KEEP) recent.delete(recent.keys().next().value!);
-  return scan;
+  const bad = broken.get(volume.key);
+  if (bad && bad.until > Date.now()) throw bad.err;
+  return readShared(volume, opts);
+}
+
+/** Test hook: forget every kept scan, running read and remembered failure. */
+export function forgetScans() {
+  recent.clear();
+  reading.clear();
+  broken.clear();
 }
 
 /** Which volume `scanFor` would read, without reading it — for deciding whether the clock has moved on. */

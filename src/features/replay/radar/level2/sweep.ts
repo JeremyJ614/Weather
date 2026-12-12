@@ -33,6 +33,12 @@ export interface Sweep {
 
 /** How far the lowest scan reaches upward before the collector counts it as finished. */
 const LOWEST_BAND = 0.35;
+/**
+ * The antenna is still climbing onto its angle for the first rays of a volume (a first ray at
+ * 0.29 degrees, the next at 0.65, then settling at 0.44), so the lowest angle is taken from the
+ * median of this many rays rather than from the first one (Z4 c02, bug 287).
+ */
+const SETTLE = 24;
 
 /**
  * Gathers the radials of a volume's lowest scan, moment by moment, and says
@@ -52,6 +58,9 @@ export class LowestScan {
   private finished = false;
   site: { lat: number; lon: number; height: number } | null = null;
 
+  /** Rays held back until the angle has settled. */
+  private head: Radial[] = [];
+
   add(r: Radial) {
     if (this.finished) return;
     if (r.site && !this.site) this.site = r.site;
@@ -60,8 +69,29 @@ export class LowestScan {
     const hasData = Object.keys(r.moments).length > 0;
     if (this.lowest === null) {
       if (!hasData) return;
-      this.lowest = r.angle;
+      this.head.push(r);
+      if (this.head.length < SETTLE) return;
+      this.settle();
+      return;
     }
+    this.take(r);
+  }
+
+  /** The lowest angle is the middle of the first rays; then they are taken in order. */
+  private settle() {
+    if (this.lowest !== null || this.head.length === 0) return;
+    const angles = this.head.map((x) => x.angle).sort((a, b) => a - b);
+    this.lowest = angles[angles.length >> 1]!;
+    const held = this.head;
+    this.head = [];
+    for (const x of held) {
+      if (this.finished) break;
+      this.take(x);
+    }
+  }
+
+  private take(r: Radial) {
+    if (this.lowest === null) return;
     if (r.angle > this.lowest + LOWEST_BAND) {
       // The antenna has moved up: the lowest scan is complete.
       if (this.cuts.size > 0) this.finished = true;
@@ -87,12 +117,14 @@ export class LowestScan {
 
   /** Radials held, for progress. */
   get radials(): number {
-    let n = 0;
+    let n = this.head.length;
     for (const l of this.cuts.values()) n += l.length;
     return n;
   }
 
   sweeps(): Partial<Record<Moment, Sweep>> {
+    // A file that ended inside the first few rays still gets what it has.
+    this.settle();
     const out: Partial<Record<Moment, Sweep>> = {};
     for (const [m, elev] of Object.entries(this.chosen) as [Moment, number][]) {
       const s = buildSweep(this.cuts.get(elev) ?? [], m);

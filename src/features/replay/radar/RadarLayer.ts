@@ -180,6 +180,8 @@ export const DEFAULT_RADAR: RadarSettings = {
  * carries everything the archive has; deeper zooms only repeat each cell.
  */
 const MAX_TILE_ZOOM = 8;
+/** While playing, a camera that left the loaded tiles waits at least this long between fetches. */
+const MOVE_RELOAD_WHILE_PLAYING_MS = 4000;
 
 export class RadarLayer implements CustomLayerInterface {
   readonly id = "radar";
@@ -197,13 +199,95 @@ export class RadarLayer implements CustomLayerInterface {
   /** The moment on the map, so a pan or zoom can fetch the same scan for the new view. */
   private lastEpoch: number | null = null;
   private moveTimer = 0;
+  /** Playing: the camera follows the storm, so a move is not a reason to fetch while tiles still cover the view. */
+  private playing = false;
+  /** The tiles the last fetch asked for, and the zoom they are at. */
+  private covered = new Set<string>();
+  private coveredZ = -1;
+  private lastLoadAt = 0;
   private onMoveEnd = () => {
     if (this.lastEpoch === null) return;
+    // Z4 c05: while playing, a camera that is only following the storm does not reload the radar.
+    // Only a view that has left what is loaded does, and then at most every few seconds.
+    if (this.playing && this.covers()) return;
+    this.scheduleMoveLoad(
+      this.playing
+        ? Math.max(
+            450,
+            MOVE_RELOAD_WHILE_PLAYING_MS -
+              (performance.now() - this.lastLoadAt),
+          )
+        : 450,
+    );
+  };
+
+  private scheduleMoveLoad(delay: number) {
     window.clearTimeout(this.moveTimer);
     this.moveTimer = window.setTimeout(() => {
       if (this.lastEpoch !== null) void this.load(this.lastEpoch);
-    }, 450);
-  };
+    }, delay);
+  }
+
+  /** Tell the layer the replay is playing, so camera moves stop costing fetches. */
+  setPlaying(on: boolean) {
+    if (this.playing === on) return;
+    this.playing = on;
+    // Back to a still map: if the camera ended up somewhere the tiles do not reach, fetch for it.
+    if (!on && this.lastEpoch !== null && !this.covers())
+      this.scheduleMoveLoad(450);
+  }
+
+  /** Whether every tile the view needs is already what the last fetch asked for. */
+  private covers(): boolean {
+    const map = this.map;
+    if (!map) return true;
+    const { z, capped } = this.viewTiles(map);
+    return (
+      z === this.coveredZ &&
+      capped.every(({ x, y }) => this.covered.has(`${z}/${x}/${y}`))
+    );
+  }
+
+  /** The tiles the view wants, middle first and bounded. */
+  private viewTiles(map: MapLibreMap): {
+    z: number;
+    capped: { z: number; x: number; y: number }[];
+  } {
+    // As sharp as the view, up to the archive's own pixels (Fix It List #35, 1).
+    const z =
+      this.settings.zoom ||
+      Math.max(3, Math.min(MAX_TILE_ZOOM, Math.floor(map.getZoom())));
+    const b = map.getBounds();
+    const n = 2 ** z;
+    const xOf = (lon: number) => Math.floor(((lon + 180) / 360) * n);
+    const yOf = (lat: number) => {
+      const r = (lat * Math.PI) / 180;
+      return Math.floor(
+        ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n,
+      );
+    };
+
+    const x0 = Math.max(0, xOf(b.getWest()));
+    const x1 = Math.min(n - 1, xOf(b.getEast()));
+    const y0 = Math.max(0, yOf(b.getNorth()));
+    const y1 = Math.min(n - 1, yOf(b.getSouth()));
+    const c = map.getCenter();
+    const cx = xOf(c.lng) + 0.5;
+    const cy = yOf(c.lat) + 0.5;
+
+    const wanted: { z: number; x: number; y: number }[] = [];
+    for (let x = x0; x <= x1; x += 1) {
+      for (let y = y0; y <= y1; y += 1) wanted.push({ z, x, y });
+    }
+    // A wide view is many tiles off somebody else's server: bounded, and the
+    // middle of the view first so what is cut is the edge, never the storm.
+    wanted.sort(
+      (p, q) =>
+        Math.hypot(p.x + 0.5 - cx, p.y + 0.5 - cy) -
+        Math.hypot(q.x + 0.5 - cx, q.y + 0.5 - cy),
+    );
+    return { z, capped: wanted.slice(0, 48) };
+  }
 
   /** What the interface shows while a fetch is in flight. */
   onProgress: ((loaded: number, total: number) => void) | null = null;
@@ -296,6 +380,8 @@ export class RadarLayer implements CustomLayerInterface {
       if (t.texture && gl) gl.deleteTexture(t.texture);
     }
     this.tiles.clear();
+    this.covered = new Set();
+    this.coveredZ = -1;
     this.stats.decoded = [];
     this.generation += 1;
     this.lastEpoch = null;
@@ -322,40 +408,10 @@ export class RadarLayer implements CustomLayerInterface {
       snapToScan(this.lastEpoch) === snapToScan(epochSeconds);
     this.lastEpoch = epochSeconds;
 
-    // As sharp as the view, up to the archive's own pixels (Fix It List #35, 1).
-    const z =
-      this.settings.zoom ||
-      Math.max(3, Math.min(MAX_TILE_ZOOM, Math.floor(map.getZoom())));
-    const b = map.getBounds();
-    const n = 2 ** z;
-    const xOf = (lon: number) => Math.floor(((lon + 180) / 360) * n);
-    const yOf = (lat: number) => {
-      const r = (lat * Math.PI) / 180;
-      return Math.floor(
-        ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n,
-      );
-    };
-
-    const x0 = Math.max(0, xOf(b.getWest()));
-    const x1 = Math.min(n - 1, xOf(b.getEast()));
-    const y0 = Math.max(0, yOf(b.getNorth()));
-    const y1 = Math.min(n - 1, yOf(b.getSouth()));
-    const c = map.getCenter();
-    const cx = xOf(c.lng) + 0.5;
-    const cy = yOf(c.lat) + 0.5;
-
-    const wanted: { z: number; x: number; y: number }[] = [];
-    for (let x = x0; x <= x1; x += 1) {
-      for (let y = y0; y <= y1; y += 1) wanted.push({ z, x, y });
-    }
-    // A wide view is many tiles off somebody else's server: bounded, and the
-    // middle of the view first so what is cut is the edge, never the storm.
-    wanted.sort(
-      (p, q) =>
-        Math.hypot(p.x + 0.5 - cx, p.y + 0.5 - cy) -
-        Math.hypot(q.x + 0.5 - cx, q.y + 0.5 - cy),
-    );
-    const capped = wanted.slice(0, 48);
+    const { z, capped } = this.viewTiles(map);
+    this.covered = new Set(capped.map(({ x, y }) => `${z}/${x}/${y}`));
+    this.coveredZ = z;
+    this.lastLoadAt = performance.now();
 
     /*
      * The scan on screen stays there until the next one is ready, so following

@@ -47,11 +47,14 @@ const MISSING: Record<SiteProduct, string> = {
 export function useRadar({
   replay,
   at,
+  playing = false,
   mapRef,
 }: {
   replay: { T0: number; tornadoes: PreparedTornado[] } | null;
   /** Seconds from the replay's T0. */
   at: number;
+  /** The clock is running: camera moves that only follow the storm do not refetch tiles (Z4 c05). */
+  playing?: boolean;
   mapRef: RefObject<MapLibreMap | null>;
 }) {
   const mosaic = useRef<RadarLayer | null>(null);
@@ -61,6 +64,11 @@ export function useRadar({
   const [state, setState] = useState<RadarState>(INITIAL_RADAR);
   const stateRef = useRef(state);
   stateRef.current = state;
+  const playingRef = useRef(playing);
+  useEffect(() => {
+    playingRef.current = playing;
+    mosaic.current?.setPlaying(playing);
+  }, [playing]);
   const epoch = replay ? replay.T0 + at : null;
   const epochRef = useRef(epoch);
   epochRef.current = epoch;
@@ -370,6 +378,7 @@ export function useRadar({
   const attach = useCallback((m: RadarLayer, s: SiteRadarLayer) => {
     mosaic.current = m;
     site.current = s;
+    m.setPlaying(playingRef.current);
     const st = stateRef.current;
     m.setSettings({ opacity: st.opacity, smooth: st.smooth });
     s.setOpacity(Math.min(1, st.opacity * 1.15));
