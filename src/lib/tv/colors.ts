@@ -225,6 +225,15 @@ export const TV_GROUPS: {
     entries: [["tv:vc:water", "River crest: calm water", "#38bdf8"]],
   },
   {
+    id: "tv-video-cone",
+    label: "TV · Social videos: hurricane track and cone",
+    note: "The Hurricane Track and Cone video: the check mark colors for a forecast point that landed inside or outside the cone. The storm and cone colors are the Tropical ones.",
+    entries: [
+      ["tv:hc:in", "Hurricane cone: forecast point inside", "#3ddc84"],
+      ["tv:hc:out", "Hurricane cone: forecast point outside", "#ff6b4a"],
+    ],
+  },
+  {
     id: "tv-video-verify",
     label: "TV · Social videos: forecast vs reality",
     note: "The Forecast vs Reality video: the verdict word's color (how well the outlook caught the day's severe reports) and the ring on a report that fell outside every risk area. Report dots use the Reports colors.",

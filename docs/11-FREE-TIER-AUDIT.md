@@ -139,3 +139,7 @@ No new dependency, cron, poll, stored file or server route: the video reads the 
 
 ## Data audit fixes (2026-12-12)
 No new dependency, cron or poll. Rebuilt data files only: `src/lib/climo/{hurricane,tornado}.json` (same size) and `src/data/tornado/` (same 12 MB, multi-state tornadoes no longer counted twice). Warning month files move from `warnings/v2/` to `warnings/v3/` in the private `history` bucket (about 1 percent more polygons, each a dot or a few points); old v2 objects are unused and can be deleted. The JTWC and NHC fetches keep their caches; a warning older than 12 hours is dropped after the read.
+
+## Hurricane Track and Cone video (Z2 14)
+One new static file, `public/maps/basin-land.json` (77 KB of simplified Natural Earth 50m land for the Atlantic and East Pacific; served from the CDN, not read by any function). One new function route, `/api/tropical/clip` (reads NHC's public a-deck and b-deck files through the existing `decks.ts`; cached 30 minutes for a live storm and a day for a finished one; no new dependency, cron or poll; the scene asks for it once and again every 30 minutes only while it is on screen). Functions Storage budget unchanged in the CI check.
+
