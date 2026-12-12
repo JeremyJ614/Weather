@@ -469,7 +469,14 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   }, [pos, list, visible, transitionFor]);
 
   // The map pane changes size between screens; tell the map.
-  const rect = params.obs ? "none" : (cur?.def.map ?? "full");
+  // A page opened on one screen that shows no map (a Social Corner video) hides the map pane from
+  // the first frame, not only once the screen has loaded: a slow feed used to leave the map behind
+  // an empty picture.
+  const asked =
+    params.only?.length === 1
+      ? SCENE_BY_ID.get(params.only[0])?.map
+      : undefined;
+  const rect = params.obs ? "none" : (cur?.def.map ?? asked ?? "full");
   useEffect(() => {
     if (!map) return;
     const r = requestAnimationFrame(() => {

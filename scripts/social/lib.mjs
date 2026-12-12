@@ -30,10 +30,13 @@ export const framesOf = (job) => Math.max(1, Math.round(job.secs * fpsOf(job)));
  * How many browsers draw a clip at once. The Social Corner videos (scene ids "vid-...") are drawn
  * from the clip's time alone, so any frame can be drawn without the ones before it and the clip
  * splits cleanly; every other screen keeps one browser (its page may keep state from frame to
- * frame). Short clips are not worth the extra page loads. SOCIAL_SHARDS overrides (1 turns it off).
+ * frame). Short clips are not worth the extra page loads. Timed on the runner (4 cores, a 432 frame
+ * 1080x1350 video, 2026-12-12): one browser 477 s, two browsers 806 s, three 589 s. The software
+ * renderer already uses every core, so the default is one browser; SOCIAL_SHARDS (or the workflow's
+ * `shards` input) turns the split on for a bigger machine.
  */
 export const SHARD_MIN_FRAMES = 120;
-export function shardsOf(job, max = Number(process.env.SOCIAL_SHARDS) || 3) {
+export function shardsOf(job, max = Number(process.env.SOCIAL_SHARDS) || 1) {
   if (!/^vid-/.test(String(job.scene ?? ""))) return 1;
   if (framesOf(job) < SHARD_MIN_FRAMES) return 1;
   return Math.max(1, Math.min(6, Math.floor(max)));

@@ -458,6 +458,10 @@ export default function WarnCount() {
       tag: "ARCHIVE",
     });
 
+    const px = wide ? 40 * u : 28 * u;
+    const pw = wide ? 700 * u : w - 56 * u;
+    const ph = wide ? Math.min(h.h * 0.66, 700 * u) : 420 * u;
+    const py = wide ? h.h * 0.27 : h.h - 40 * u - ph;
     // Where each warning was issued: dots (bright while it is in effect), pulses as they appear.
     if (m) {
       // Dots: bright for the warnings of the last couple of seconds, softer after.
@@ -535,33 +539,98 @@ export default function WarnCount() {
       g.lineWidth = 2 * u;
       g.strokeStyle = "#fff";
       g.stroke();
-      // At most three labels, none on top of another.
+      // At most three labels. Each takes the free spot nearest its warning (clear of the dots,
+      // the counter and the clock) and a thin line leads back to it, so a label never hides the
+      // dots it is about. The spot depends only on the whole window's dots, so it stays put.
+      const cell = 36 * u;
+      const grid = new Map<number, number>();
+      const key = (cx: number, cy: number) => cx * 4096 + cy;
+      for (let i = 0; i < events.length; i++) {
+        const s = m.project([events[i].x, events[i].y]);
+        const k = key(Math.floor(s.x / cell), Math.floor(s.y / cell));
+        grid.set(k, (grid.get(k) ?? 0) + 1);
+      }
+      const dotsIn = (b: [number, number, number, number]) => {
+        let c = 0;
+        for (
+          let cx = Math.floor(b[0] / cell);
+          cx <= Math.floor(b[2] / cell);
+          cx++
+        )
+          for (
+            let cy = Math.floor(b[1] / cell);
+            cy <= Math.floor(b[3] / cell);
+            cy++
+          )
+            c += grid.get(key(cx, cy)) ?? 0;
+        return c;
+      };
+      const hits = (
+        a: [number, number, number, number],
+        b: [number, number, number, number],
+      ) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+      const keepOut: [number, number, number, number][] = [
+        [
+          chipX - 10 * u,
+          chipY - 10 * u,
+          chipX + chipW * u + 10 * u,
+          chipY + 150 * u,
+        ],
+        [px - 10 * u, py - 10 * u, px + pw + 10 * u, py + ph + 10 * u],
+      ];
       const placed: [number, number, number, number][] = [];
       for (const t of tags.slice(-6).reverse()) {
         if (placed.length >= 3) break;
         g.save();
         g.font = `800 ${26 * u}px ${h.font.display}`;
         const bw = g.measureText(t.txt).width + 36 * u;
-        const bx = Math.min(Math.max(t.x - bw / 2, 10 * u), w - bw - 10 * u);
-        const by = t.y > h.h * 0.3 ? t.y - 78 * u : t.y + 30 * u;
-        const box: [number, number, number, number] = [
-          bx,
-          by,
-          bx + bw,
-          by + 48 * u,
-        ];
-        if (
-          placed.some(
-            (q) =>
-              box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1],
-          )
-        ) {
+        const bh = 48 * u;
+        let best: {
+          box: [number, number, number, number];
+          cost: number;
+        } | null = null;
+        for (const [ri, r] of [78, 130, 190, 260].entries()) {
+          for (let a = 0; a < 12; a++) {
+            const ang = ((a * 30 - 90) * Math.PI) / 180;
+            const cx = t.x + Math.cos(ang) * r * u;
+            const cy = t.y + Math.sin(ang) * r * u;
+            const bx = Math.min(Math.max(cx - bw / 2, 10 * u), w - bw - 10 * u);
+            const by = Math.min(
+              Math.max(cy - bh / 2, 10 * u),
+              h.h - bh - 10 * u,
+            );
+            const box: [number, number, number, number] = [
+              bx,
+              by,
+              bx + bw,
+              by + bh,
+            ];
+            const cost =
+              dotsIn(box) * 4 +
+              (placed.some((q) => hits(box, q)) ? 5000 : 0) +
+              (keepOut.some((q) => hits(box, q)) ? 5000 : 0) +
+              ri * 6 +
+              (a === 0 ? 0 : 1);
+            if (!best || cost < best.cost) best = { box, cost };
+          }
+        }
+        if (!best || best.cost >= 5000) {
           g.restore();
           continue;
         }
+        const box = (best as { box: [number, number, number, number] }).box;
         placed.push(box);
         g.globalAlpha = t.a;
-        rr(g, bx, by, bw, 48 * u, 24 * u);
+        // The leader: from the warning to the nearest point of the label.
+        const lx = Math.min(Math.max(t.x, box[0] + 24 * u), box[2] - 24 * u);
+        const ly = t.y < box[1] ? box[1] : t.y > box[3] ? box[3] : t.y;
+        g.beginPath();
+        g.moveTo(t.x, t.y);
+        g.lineTo(lx, ly);
+        g.lineWidth = 2.5 * u;
+        g.strokeStyle = alpha(hot, 0.85);
+        g.stroke();
+        rr(g, box[0], box[1], bw, bh, 24 * u);
         g.fillStyle = alpha(panel, 0.92);
         g.fill();
         g.lineWidth = 2.5 * u;
@@ -570,16 +639,12 @@ export default function WarnCount() {
         g.fillStyle = "#fff";
         g.textAlign = "center";
         g.textBaseline = "middle";
-        g.fillText(t.txt, bx + bw / 2, by + 25 * u);
+        g.fillText(t.txt, box[0] + bw / 2, box[1] + 25 * u);
         g.restore();
       }
     }
 
     // The counter panel: the running number, the strong ones, and the bars.
-    const px = wide ? 40 * u : 28 * u;
-    const pw = wide ? 700 * u : w - 56 * u;
-    const ph = wide ? Math.min(h.h * 0.66, 700 * u) : 420 * u;
-    const py = wide ? h.h * 0.27 : h.h - 40 * u - ph;
     g.save();
     g.globalAlpha = ease(Math.min(1, sec / 0.7));
     rr(g, px, py, pw, ph, 28 * u);
