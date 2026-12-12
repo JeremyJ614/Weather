@@ -185,6 +185,19 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-video-reports",
+    label: "TV · Social videos: storm reports",
+    note: "The Yesterday video: a dot for each report, by kind.",
+    entries: [
+      ["tv:vr:tornado", "Reports: tornado", "#ff3b30"],
+      ["tv:vr:hail", "Reports: hail", "#3ddc84"],
+      ["tv:vr:wind", "Reports: damaging wind", "#4cc9f0"],
+      ["tv:vr:flood", "Reports: flooding", "#2dd4bf"],
+      ["tv:vr:snow", "Reports: snow and ice", "#cfe6ff"],
+      ["tv:vr:other", "Reports: other", "#a3a9b8"],
+    ],
+  },
+  {
     id: "tv-waves",
     label: "TV · Wave height",
     note: "The wave forecast video: significant wave height, low to high.",

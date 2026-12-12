@@ -1,13 +1,45 @@
-import { stormReports } from "@/lib/warnings/feed";
+import { stormReports, stormReportsBetween } from "@/lib/warnings/feed";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 const HOURS = new Set([6, 12, 24, 48]);
 
-/** GET /api/reports?hours=24 → IEM Local Storm Reports, newest first. */
+/**
+ * GET /api/reports?hours=24 → IEM Local Storm Reports, newest first. Or a past stretch of up to
+ * 49 hours with `from` and `to` (ISO times), which the Yesterday video reads.
+ */
 export async function GET(request: Request) {
   const slow = limited(request, "reports", LIMITS.normal);
   if (slow) return slow;
-  const h = Number(new URL(request.url).searchParams.get("hours") ?? 24);
+  const q = new URL(request.url).searchParams;
+  const from = Date.parse(q.get("from") ?? "");
+  const to = Date.parse(q.get("to") ?? "");
+  if (Number.isFinite(from) && Number.isFinite(to)) {
+    if (to <= from || to - from > 49 * 3_600_000 || to > Date.now() + 3_600_000)
+      return Response.json({ error: "Pick up to 49 hours." }, { status: 400 });
+    try {
+      return Response.json(
+        {
+          from,
+          to,
+          reports: await stormReportsBetween(new Date(from), new Date(to), {
+            revalidate: to < Date.now() ? 3600 : 300,
+          }),
+        },
+        {
+          headers: {
+            "Cache-Control":
+              "public, s-maxage=600, stale-while-revalidate=1800",
+          },
+        },
+      );
+    } catch {
+      return Response.json(
+        { error: "The storm report feed isn't answering right now." },
+        { status: 502 },
+      );
+    }
+  }
+  const h = Number(q.get("hours") ?? 24);
   if (!HOURS.has(h))
     return Response.json(
       { error: "hours must be 6, 12, 24 or 48" },

@@ -85,6 +85,7 @@ export function playlist(
     const def = SCENE_BY_ID.get(id);
     if (!def) continue;
     const cfg = set.get(id);
+    if (def.social && !only) continue;
     if (only ? !only.includes(id) : cfg ? !cfg.on : !!def.off) continue;
     if (def.heavy && tier === "low" && !only) continue;
     out.push({

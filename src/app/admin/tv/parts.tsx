@@ -11,11 +11,13 @@ export const input =
 
 /** The full ordered screen list: the saved order first, new screens after with their defaults. */
 export function rowsOf(cfg: TvSettings): SceneSetting[] {
-  const saved = cfg.scenes.filter((x) => SCENE_BY_ID.has(x.id));
+  const tv = (id: string) =>
+    SCENE_BY_ID.has(id) && !SCENE_BY_ID.get(id)?.social;
+  const saved = cfg.scenes.filter((x) => tv(x.id));
   const have = new Set(saved.map((x) => x.id));
   return [
     ...saved,
-    ...SCENES.filter((d) => !have.has(d.id)).map((d) => ({
+    ...SCENES.filter((d) => !d.social && !have.has(d.id)).map((d) => ({
       id: d.id,
       on: !d.off,
       secs: d.secs,

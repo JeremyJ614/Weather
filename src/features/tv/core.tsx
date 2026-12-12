@@ -108,6 +108,8 @@ export type SceneDef = {
   heavy?: boolean;
   /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */
   off?: boolean;
+  /** Made for Jay's Social Corner only: never in the Weather Center TV rotation or its admin list; the Social Corner and `?scene=` still play it. */
+  social?: boolean;
   /** A screen that plays one story start to finish (a build-up, a count): its length in seconds, or a function of the options when the owner can change the pace. The Social Corner makes a clip exactly that long; the TV plays it round and round. */
   clip?: number | ((opt: Record<string, string | number | boolean>) => number);
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
