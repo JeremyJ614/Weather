@@ -6,7 +6,9 @@ import "server-only";
  * the Weather repo); without it the jobs workflow's schedule starts them within minutes.
  * GitHub wants a JSON content type and a User-Agent, or it turns the call down.
  */
-export async function dispatch(event: "stormscope" | "hq-share") {
+export async function dispatch(
+  event: "stormscope" | "hq-share" | "social-render",
+) {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) return false;
   try {

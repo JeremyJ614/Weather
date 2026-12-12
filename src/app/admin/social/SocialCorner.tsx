@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
 import { clipSecs } from "@/features/tv/core";
 import type { TvHandle } from "@/features/tv/capture";
@@ -15,7 +22,15 @@ import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
 import { PlaceSearch } from "@/features/location/PlaceSearch";
 import ModelPick from "../tv/ModelPick";
+import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
 import { saveLook } from "./actions";
+import {
+  listRenders,
+  queueRender,
+  removeRender,
+  renderUrl,
+  retryRender,
+} from "./jobs";
 import s from "./Social.module.css";
 
 /** Where the map starts for a share (the page's own view when none is picked). */
@@ -49,6 +64,31 @@ const KINDS: [Kind, string, string][] = [
   ["video", "Video", "MP4 for Reels, Stories, Shorts"],
 ];
 
+/** Where a GIF or video is made: a server by default (it finishes with the app closed), or this device. */
+const SERVER_KEY = "sswx.social.server";
+const heard = new Set<() => void>();
+const onServerNow = () => localStorage.getItem(SERVER_KEY) !== "0";
+const hearServer = (f: () => void) => {
+  heard.add(f);
+  addEventListener("storage", f);
+  return () => {
+    heard.delete(f);
+    removeEventListener("storage", f);
+  };
+};
+const setOnServer = (on: boolean) => {
+  localStorage.setItem(SERVER_KEY, on ? "1" : "0");
+  heard.forEach((f) => f());
+};
+
+const STATUS: Record<RenderJob["status"], string> = {
+  queued: "Waiting",
+  working: "Making it",
+  done: "Ready",
+  failed: "Didn't finish",
+  expired: "Expired",
+};
+
 type Made = {
   url: string;
   kind: Kind;
@@ -64,8 +104,10 @@ type Made = {
  */
 export function SocialCorner({
   looks: saved,
+  jobs: firstJobs,
 }: {
   looks: Record<string, string>;
+  jobs: RenderJob[];
 }) {
   const [id, setId] = useState("spc-d1-cat");
   const [fit, setFit] = useState<FitId>("facebook");
@@ -90,6 +132,9 @@ export function SocialCorner({
   const [note, setNote] = useState("");
   const [nonce, setNonce] = useState(0);
   const [saving, start] = useTransition();
+  const onServer = useSyncExternalStore(hearServer, onServerNow, () => true);
+  const [jobs, setJobs] = useState(firstJobs);
+  const [clock, setClock] = useState(() => Date.now());
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const cancel = useRef(false);
@@ -177,6 +222,23 @@ export function SocialCorner({
     if (ready && style) handle()?.basemap(style);
   }, [ready, style]);
 
+  // The server's list: every few seconds while something is being made, every half minute after.
+  const active = jobs.some(
+    (j) => j.status === "queued" || j.status === "working",
+  );
+  const refresh = async () => {
+    try {
+      setJobs(await listRenders());
+      setClock(Date.now());
+    } catch {
+      // the next tick tries again
+    }
+  };
+  useEffect(() => {
+    const t = setInterval(refresh, active ? 3000 : 30_000);
+    return () => clearInterval(t);
+  }, [active]);
+
   useEffect(
     () => () => {
       if (made) URL.revokeObjectURL(made.url);
@@ -216,7 +278,62 @@ export function SocialCorner({
     });
   };
 
+  /** Sends the clip to the server: the same page, size, basemap and map view, drawn there. */
+  const queue = async () => {
+    const h = handle();
+    if (!h) return setNote("The page is still loading. Try again in a moment.");
+    setNote("");
+    setMade(null);
+    setBusy({ p: 0.3, note: "Sending it to the server" });
+    try {
+      const r = await queueRender({
+        scene: id,
+        src,
+        fit,
+        kind,
+        max,
+        secs: clip ?? secs,
+        brand,
+        style,
+        view: h.hasMap() ? h.view() : null,
+        label: `${def?.name ?? "Page"} · ${shape.label}`,
+      });
+      if (r.error) return setNote(r.error);
+      setNote(
+        r.now
+          ? "Sent. The server is making it now, and you can close this page."
+          : "Sent. It starts within ten minutes, and you can close this page.",
+      );
+      await refresh();
+    } catch {
+      setNote("It couldn't be sent. Check the connection and try again.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const fetchJob = async (j: RenderJob) => {
+    const r = await renderUrl(j.id);
+    if (!r.url) {
+      setNote(r.error ?? "That file couldn't be opened. Try again.");
+      return refresh();
+    }
+    const a = document.createElement("a");
+    a.href = r.url;
+    a.download = r.name ?? "";
+    a.click();
+  };
+  const again = async (j: RenderJob) => {
+    const r = await retryRender(j.id);
+    if (r.error) setNote(r.error);
+    await refresh();
+  };
+  const drop = async (j: RenderJob) => {
+    await removeRender(j.id);
+    await refresh();
+  };
+
   const go = async () => {
+    if (kind !== "image" && onServer) return queue();
     const h = handle();
     if (!h) return setNote("The page is still loading. Try again in a moment.");
     cancel.current = false;
@@ -662,10 +779,33 @@ export function SocialCorner({
             </label>
           </div>
           {kind !== "image" && (
+            <div className={s.where} role="group" aria-label="Where it is made">
+              <button
+                type="button"
+                aria-pressed={onServer}
+                onClick={() => setOnServer(true)}
+              >
+                <b>On a server</b>
+                <small>
+                  Finishes even if you close the app. Kept two hours to
+                  download.
+                </small>
+              </button>
+              <button
+                type="button"
+                aria-pressed={!onServer}
+                onClick={() => setOnServer(false)}
+              >
+                <b>On this device</b>
+                <small>Stay on this page; it plays as it records.</small>
+              </button>
+            </div>
+          )}
+          {kind !== "image" && (
             <p className={s.hint}>
-              Clips record what the page does while you wait, so they take about
-              as long as they play. Standard is sized so a phone keeps up and
-              the motion stays smooth; Highest is bigger and can look choppier.
+              {onServer
+                ? "The server draws every frame at the exact size and basemap you see here, so it comes out smooth at Highest too. A short clip takes a few minutes; you can leave and come back to the list below."
+                : "Clips record what the page does while you wait, so they take about as long as they play. Standard is sized so a phone keeps up and the motion stays smooth; Highest is bigger and can look choppier."}
             </p>
           )}
 
@@ -677,10 +817,14 @@ export function SocialCorner({
               onClick={go}
             >
               {busy
-                ? "Making…"
-                : `Make the ${kind === "image" ? "picture" : kind === "gif" ? "GIF" : "video"}`}
+                ? kind !== "image" && onServer
+                  ? "Sending…"
+                  : "Making…"
+                : kind !== "image" && onServer
+                  ? `Make the ${kind === "gif" ? "GIF" : "video"} on a server`
+                  : `Make the ${kind === "image" ? "picture" : kind === "gif" ? "GIF" : "video"}`}
             </button>
-            {busy && (
+            {busy && !(kind !== "image" && onServer) && (
               <button type="button" onClick={() => (cancel.current = true)}>
                 Cancel
               </button>
@@ -704,6 +848,74 @@ export function SocialCorner({
             </p>
           )}
         </div>
+
+        {jobs.length > 0 && (
+          <div className={`panel ${s.jobs}`}>
+            <h3>On the server</h3>
+            <ul>
+              {jobs.map((j) => {
+                const left = minutesLeft(j, clock);
+                return (
+                  <li key={j.id} data-status={j.status}>
+                    <div className={s.jobHead}>
+                      <span>
+                        <b>{j.label || SCENE_BY_ID.get(j.scene)?.name}</b>
+                        <small>
+                          {j.kind === "gif" ? "GIF" : "Video"} · {j.secs} s
+                          {j.w && j.h ? ` · ${j.w}×${j.h}` : ""}
+                          {j.bytes
+                            ? ` · ${(j.bytes / 1048576).toFixed(1)} MB`
+                            : ""}
+                        </small>
+                      </span>
+                      <em className={s.chip}>{STATUS[j.status]}</em>
+                    </div>
+                    {(j.status === "queued" || j.status === "working") && (
+                      <div
+                        className={s.bar}
+                        role="progressbar"
+                        aria-label={`${j.label} progress`}
+                        aria-valuenow={Math.round(j.progress * 100)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <i style={{ transform: `scaleX(${j.progress})` }} />
+                        <span>
+                          {j.status === "queued"
+                            ? "Waiting for the server"
+                            : j.note || "Making it"}
+                        </span>
+                      </div>
+                    )}
+                    {j.status === "failed" && (
+                      <p className={s.note}>{j.error}</p>
+                    )}
+                    {left != null && (
+                      <p className={s.hint}>
+                        Ready for {left} more minute{left === 1 ? "" : "s"}.
+                      </p>
+                    )}
+                    <div className={s.pills}>
+                      {j.status === "done" && (
+                        <button type="button" onClick={() => fetchJob(j)}>
+                          Download
+                        </button>
+                      )}
+                      {(j.status === "failed" || j.status === "expired") && (
+                        <button type="button" onClick={() => again(j)}>
+                          Make it again
+                        </button>
+                      )}
+                      <button type="button" onClick={() => drop(j)}>
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         {made && (
           <div className={`panel ${s.result}`}>

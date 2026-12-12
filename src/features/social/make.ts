@@ -5,6 +5,7 @@ import {
   type Sink,
 } from "@/features/share/motion";
 import type { TvHandle } from "@/features/tv/capture";
+import { gifWorkerSink } from "./gifWorker";
 import { fileScale, type Kind } from "./size";
 
 export type { Kind };
@@ -39,6 +40,11 @@ export async function makeFile(
     brand: boolean;
     progress: (p: number, note: string) => void;
     cancelled: () => boolean;
+    /**
+     * Where the frames go instead of this browser's own encoders (the server render, which
+     * hands each frame to ffmpeg). Called once the file's size and rate are known.
+     */
+    sink?: (w: number, h: number, fps: number) => Sink;
   },
 ): Promise<Made> {
   if (o.kind === "image") {
@@ -60,9 +66,13 @@ export async function makeFile(
   let sink: Sink | null;
   let ow = w;
   let oh = ht;
-  let ext = "gif";
-  if (o.kind === "gif") sink = await gifSink(w, ht, w * ht <= 700_000);
-  else {
+  let ext = o.kind === "gif" ? "gif" : "mp4";
+  if (o.sink) sink = o.sink(w, ht, fps);
+  else if (o.kind === "gif") {
+    // Colored in a worker where there is one, so the page keeps drawing the next frame meanwhile.
+    const fine = w * ht <= 700_000;
+    sink = gifWorkerSink(w, ht, fine) ?? (await gifSink(w, ht, fine));
+  } else {
     ext = "mp4";
     sink = await mp4Sink(even(w), even(ht), fps);
     if (!sink) {
@@ -135,5 +145,6 @@ export async function makeFile(
     return { blob, w: ow, h: oh, ext: ext === "webm" ? "webm" : ext };
   } finally {
     mo.end();
+    (sink as { abort?: () => void }).abort?.(); // a cancelled or failed GIF frees its worker
   }
 }

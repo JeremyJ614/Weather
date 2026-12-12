@@ -339,6 +339,111 @@
   border-radius: 14px;
   box-shadow: 0 0 0 1px var(--line);
 }
+.where {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.where button {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 14px;
+  text-align: left;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.where button:hover {
+  border-color: var(--lit-line);
+}
+.where button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  box-shadow: 0 0 16px -5px var(--accent);
+}
+.where b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.where button[aria-pressed="true"] b {
+  color: var(--accent);
+}
+.where small {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .where {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.jobs {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.jobs h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+.jobs ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jobs li {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+.jobs li[data-status="done"] {
+  border-color: var(--lit-line);
+}
+.jobHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.jobHead span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.jobHead b {
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.jobHead small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.chip {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.jobs li[data-status="done"] .chip,
+.jobs li[data-status="working"] .chip {
+  color: var(--accent);
+  border-color: var(--lit-line);
+}
 @media (prefers-reduced-motion: reduce) {
   .bar i {
     transition: none;

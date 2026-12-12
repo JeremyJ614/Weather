@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
         "/closed",
         "/welcome",
         "/offline",
+        "/tv-render",
         "/*?join=",
       ],
     },
