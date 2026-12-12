@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -18,6 +19,7 @@ import {
   type WarningSpan,
 } from "./snap";
 import { elapsed } from "./Clock";
+import { useNow, type ClockNow } from "@/features/replay/map/useClock";
 import { clockLabel, clockTicks, ScrubDrag } from "./drag";
 
 export interface TimelineTornado {
@@ -200,6 +202,19 @@ export function ScrubBar(props: ScrubBarProps) {
   );
 }
 
+/**
+ * The scrub bar reading the replay's exact time itself, so playing re-renders this and its
+ * playhead, not the page around it. The strips and markers below are memoized apart from the
+ * playhead for the same reason (Z4 c01).
+ */
+export function LiveScrubBar({
+  now,
+  ...rest
+}: Omit<ScrubBarProps, "at"> & { now: ClockNow }) {
+  const at = useNow(now);
+  return <ScrubBar {...rest} at={at} />;
+}
+
 // ---------------------------------------------------------------------------
 // the drag, shared by both views
 // ---------------------------------------------------------------------------
@@ -358,12 +373,6 @@ function CompactBar({
   const [hover, setHover] = useState<number | null>(null);
   const [from, to] = win;
   const span = Math.max(1, to - from);
-  const bands = useMemo(
-    () => stripChart(win, tornadoes, 160),
-    [win, tornadoes],
-  );
-  const lanes = useMemo(() => layoutWarnings(warnings), [warnings]);
-  const laneCount = lanes.reduce((n, w) => Math.max(n, w.row + 1), 0);
   const pct = (seconds: number) => ((seconds - from) / span) * 100;
   const { state, handlers } = useScrubDrag(
     ref,
@@ -383,26 +392,7 @@ function CompactBar({
 
   return (
     <div className="scrub-compact">
-      {laneCount > 0 && !expanded ? (
-        <div
-          className="scrub-lanes"
-          style={{ height: laneCount * LANE_HEIGHT }}
-        >
-          {lanes.map((w) => (
-            <span
-              key={`${w.kind}-${w.from}-${w.label}`}
-              className="scrub-warning"
-              data-kind={w.kind}
-              title={`${w.label} · ${elapsed(w.from)} to ${elapsed(w.to)}`}
-              style={{
-                left: `${pct(w.from)}%`,
-                width: `${Math.max(0.4, pct(w.to) - pct(w.from))}%`,
-                top: w.row * LANE_HEIGHT,
-              }}
-            />
-          ))}
-        </div>
-      ) : null}
+      {!expanded && <CompactLanes win={win} warnings={warnings} />}
 
       <div
         className="scrub-track"
@@ -422,55 +412,12 @@ function CompactBar({
         }}
         onPointerLeave={() => setHover(null)}
       >
-        {/* The shape of the day. Height carries intensity; the bars are the
-            same hue throughout because this is one measure, not categories. */}
-        <svg
-          className="scrub-strip"
-          viewBox={`0 0 ${bands.length} 100`}
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {bands.map((b, i) =>
-            b.intensity > 0 ? (
-              <rect
-                key={i}
-                x={i}
-                y={100 - b.intensity * 100}
-                width={1}
-                height={b.intensity * 100}
-                className="scrub-band"
-              />
-            ) : null,
-          )}
-        </svg>
-
-        {/* Detents, so the moments worth catching are visible before you catch them. */}
-        <div className="scrub-moments" aria-hidden="true">
-          {moments.map((m) => (
-            <span
-              key={`${m.kind}-${m.at}-${m.label}`}
-              className="scrub-moment"
-              data-kind={m.kind}
-              style={{
-                left: `${pct(m.at)}%`,
-                background: m.ef ? PAL.ef[m.ef] : undefined,
-              }}
-              title={m.label}
-            />
-          ))}
-        </div>
-
-        {/* When the tall timeline is zoomed, what part of the day it is showing. */}
-        {view && (view[0] > from || view[1] < to) && (
-          <span
-            className="scrub-view"
-            style={{
-              left: `${pct(view[0])}%`,
-              width: `${pct(view[1]) - pct(view[0])}%`,
-            }}
-            aria-hidden="true"
-          />
-        )}
+        <CompactBackdrop
+          win={win}
+          tornadoes={tornadoes}
+          moments={moments}
+          view={view}
+        />
 
         {hover !== null && !state.active ? (
           <span
@@ -492,6 +439,113 @@ function CompactBar({
     </div>
   );
 }
+
+/** The warning lane above the compact bar. Pure of the playhead, so playing never re-draws it. */
+const CompactLanes = memo(function CompactLanes({
+  win,
+  warnings,
+}: {
+  win: [number, number];
+  warnings: readonly WarningSpan[];
+}) {
+  const [from, to] = win;
+  const span = Math.max(1, to - from);
+  const lanes = useMemo(() => layoutWarnings(warnings), [warnings]);
+  const laneCount = lanes.reduce((n, w) => Math.max(n, w.row + 1), 0);
+  const pct = (seconds: number) => ((seconds - from) / span) * 100;
+  if (laneCount === 0) return null;
+  return (
+    <div className="scrub-lanes" style={{ height: laneCount * LANE_HEIGHT }}>
+      {lanes.map((w) => (
+        <span
+          key={`${w.kind}-${w.from}-${w.label}`}
+          className="scrub-warning"
+          data-kind={w.kind}
+          title={`${w.label} · ${elapsed(w.from)} to ${elapsed(w.to)}`}
+          style={{
+            left: `${pct(w.from)}%`,
+            width: `${Math.max(0.4, pct(w.to) - pct(w.from))}%`,
+            top: w.row * LANE_HEIGHT,
+          }}
+        />
+      ))}
+    </div>
+  );
+});
+
+/** The strip chart, the detents and the zoomed-view marker: everything in the track but the thumb. */
+const CompactBackdrop = memo(function CompactBackdrop({
+  win,
+  tornadoes,
+  moments,
+  view,
+}: {
+  win: [number, number];
+  tornadoes: readonly TornadoSpan[];
+  moments: readonly Moment[];
+  view: [number, number] | null;
+}) {
+  const [from, to] = win;
+  const span = Math.max(1, to - from);
+  const bands = useMemo(
+    () => stripChart(win, tornadoes, 160),
+    [win, tornadoes],
+  );
+  const pct = (seconds: number) => ((seconds - from) / span) * 100;
+  return (
+    <>
+      {/* The shape of the day. Height carries intensity; the bars are the
+          same hue throughout because this is one measure, not categories. */}
+      <svg
+        className="scrub-strip"
+        viewBox={`0 0 ${bands.length} 100`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {bands.map((b, i) =>
+          b.intensity > 0 ? (
+            <rect
+              key={i}
+              x={i}
+              y={100 - b.intensity * 100}
+              width={1}
+              height={b.intensity * 100}
+              className="scrub-band"
+            />
+          ) : null,
+        )}
+      </svg>
+
+      {/* Detents, so the moments worth catching are visible before you catch them. */}
+      <div className="scrub-moments" aria-hidden="true">
+        {moments.map((m) => (
+          <span
+            key={`${m.kind}-${m.at}-${m.label}`}
+            className="scrub-moment"
+            data-kind={m.kind}
+            style={{
+              left: `${pct(m.at)}%`,
+              background: m.ef ? PAL.ef[m.ef] : undefined,
+            }}
+            title={m.label}
+          />
+        ))}
+      </div>
+
+      {/* When the tall timeline is zoomed, what part of the day it is showing. */}
+      {view && (view[0] > from || view[1] < to) && (
+        <span
+          className="scrub-view"
+          style={{
+            left: `${pct(view[0])}%`,
+            width: `${pct(view[1]) - pct(view[0])}%`,
+          }}
+          aria-hidden="true"
+        />
+      )}
+    </>
+  );
+});
 
 // ---------------------------------------------------------------------------
 // the tall timeline

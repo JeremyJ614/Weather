@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { readingAt } from "@/features/replay/core/timezone";
 import { dateFormat } from "@/features/replay/core/intl";
+import { useNow, type ClockNow } from "@/features/replay/map/useClock";
 
 interface ClockProps {
   /** Epoch seconds of the chase start. */
@@ -140,4 +141,13 @@ export function elapsed(seconds: number): string {
 function shortZone(zone: string): string {
   const tail = zone.split("/").pop() ?? zone;
   return tail.replace(/_/g, " ");
+}
+
+/** The clock reading the replay's exact time itself, so only these digits re-render each frame. */
+export function LiveClock({
+  now,
+  ...rest
+}: Omit<ClockProps, "at"> & { now: ClockNow }) {
+  const at = useNow(now);
+  return <Clock {...rest} at={at} />;
 }

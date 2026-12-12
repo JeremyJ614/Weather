@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 /**
  * The replay clock (Z2 #08).
@@ -35,8 +43,29 @@ export const SPEEDS = [1, 10, 60, 150, 300, 500, 750] as const;
 /** Where the clock starts. Fast enough that something is happening. */
 export const DEFAULT_SPEED: (typeof SPEEDS)[number] = 10;
 
+/**
+ * How often the page itself (React state) hears the time while playing. Everything that
+ * must move every frame (the map, the playhead, the digits) reads `now` instead, so
+ * sixty re-renders of the whole replay page a second become five (Z4 c01).
+ */
+const COARSE_MS = 200;
+
+/** The clock's exact time: read it with `get`, hear every frame with `subscribe`. No React state. */
+export interface ClockNow {
+  get: () => number;
+  subscribe: (fn: () => void) => () => void;
+}
+
+/** The exact time, re-rendering only the component that asks for it. */
+export function useNow(now: ClockNow): number {
+  return useSyncExternalStore(now.subscribe, now.get, now.get);
+}
+
 export interface ReplayClock {
+  /** Seconds from T0. Updated about five times a second while playing, at once on a seek or a pause. */
   at: number;
+  /** The same time, exact and per frame, outside React state. */
+  now: ClockNow;
   playing: boolean;
   speed: number;
   seek: (to: number) => void;
@@ -59,6 +88,23 @@ export function useClock(
   const raf = useRef<number | null>(null);
   const last = useRef(0);
   const debt = useRef(0);
+  const store = useRef({ t: from, subs: new Set<() => void>() });
+  const now = useMemo<ClockNow>(
+    () => ({
+      get: () => store.current.t,
+      subscribe: (fn) => {
+        store.current.subs.add(fn);
+        return () => {
+          store.current.subs.delete(fn);
+        };
+      },
+    }),
+    [],
+  );
+  const emit = useCallback((t: number) => {
+    store.current.t = t;
+    for (const fn of [...store.current.subs]) fn();
+  }, []);
 
   // A new day starts at its own beginning, not at the last one's offset.
   // A new window (another event) starts over, paused.
@@ -68,15 +114,19 @@ export function useClock(
     setAt(from);
     setPlaying(false);
   }
+  useLayoutEffect(() => {
+    emit(from);
+  }, [from, to, emit]);
 
   useEffect(() => {
     if (!playing) return undefined;
     last.current = performance.now();
     debt.current = 0;
+    let coarse = last.current;
 
-    const tick = (now: number) => {
-      const elapsed = Math.min(MAX_CATCHUP, (now - last.current) / 1000);
-      last.current = now;
+    const tick = (ts: number) => {
+      const elapsed = Math.min(MAX_CATCHUP, (ts - last.current) / 1000);
+      last.current = ts;
       debt.current += elapsed;
 
       let advance = 0;
@@ -86,33 +136,43 @@ export function useClock(
       }
 
       if (advance > 0) {
-        setAt((prev) => {
-          const next = prev + advance;
-          if (next >= to) {
-            setPlaying(false);
-            return to;
-          }
-          return next;
-        });
+        const next = store.current.t + advance;
+        if (next >= to) {
+          emit(to);
+          setAt(to);
+          setPlaying(false);
+          return;
+        }
+        emit(next);
+        if (ts - coarse >= COARSE_MS) {
+          coarse = ts;
+          setAt(next);
+        }
       }
       raf.current = requestAnimationFrame(tick);
     };
 
     raf.current = requestAnimationFrame(tick);
+    const live = store.current;
     return () => {
       if (raf.current !== null) cancelAnimationFrame(raf.current);
+      // Paused or re-timed: the page hears the exact time, not the last coarse one.
+      setAt(live.t);
     };
-  }, [playing, speed, to]);
+  }, [playing, speed, to, emit]);
 
   const seek = useCallback(
     (next: number) => {
-      setAt(Math.min(to, Math.max(from, next)));
+      const t = Math.min(to, Math.max(from, next));
+      emit(t);
+      setAt(t);
     },
-    [from, to],
+    [from, to, emit],
   );
 
   return {
     at,
+    now,
     playing,
     speed,
     seek,
@@ -120,9 +180,10 @@ export function useClock(
     play: useCallback(() => setPlaying(true), []),
     pause: useCallback(() => setPlaying(false), []),
     restart: useCallback(() => {
+      emit(from);
       setAt(from);
       setPlaying(true);
-    }, [from]),
+    }, [from, emit]),
     setSpeed,
   };
 }

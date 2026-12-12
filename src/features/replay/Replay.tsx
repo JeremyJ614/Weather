@@ -13,8 +13,8 @@ import { STYLE_LABELS, type BaseStyleId } from "@/features/replay/map/styles";
 import { Switcher } from "@/features/replay/map/Switcher";
 import { activeAt, type Replayable } from "@/features/replay/map/replayable";
 import { insideSpans } from "@/features/replay/map/warnings";
-import { Clock } from "@/features/replay/timeline/Clock";
-import { ScrubBar } from "@/features/replay/timeline/ScrubBar";
+import { LiveClock } from "@/features/replay/timeline/Clock";
+import { LiveScrubBar } from "@/features/replay/timeline/ScrubBar";
 import { momentsOf, spansOf } from "@/features/replay/timeline/moments";
 import type { Moment } from "@/features/replay/timeline/snap";
 import { SPEEDS, useClock } from "@/features/replay/map/useClock";
@@ -218,7 +218,7 @@ export function Replay({
     >
       <MapCanvas
         replay={current}
-        at={clock.at}
+        now={clock.now}
         baseStyle={base}
         camera={camera}
         onTakeover={() => setCamera("free")}
@@ -521,9 +521,9 @@ export function Replay({
       {current && (
         <div className="map-hud" ref={hudRef}>
           <div className="map-hud-top">
-            <Clock
+            <LiveClock
               T0={current.T0}
-              at={clock.at}
+              now={clock.now}
               since={current.window[0]}
               lat={here.lat}
               lon={here.lon}
@@ -541,9 +541,9 @@ export function Replay({
             </div>
           </div>
 
-          <ScrubBar
+          <LiveScrubBar
             window={current.window}
-            at={clock.at}
+            now={clock.now}
             onScrub={clock.seek}
             tornadoes={spans}
             moments={moments}

@@ -27,6 +27,7 @@ import { boundsOf, type Replayable } from "./replayable";
 import { mapLayersFor, type LayerId } from "./layerToggles";
 import { skyAt, solarPosition, type SkyGrade } from "./sky";
 import { pick as pickMark, TAPPABLE } from "./popups";
+import type { ClockNow } from "./useClock";
 
 setWorkerUrl(`/vendor/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
 
@@ -39,7 +40,8 @@ export type CameraMode = "free" | "follow" | "fit" | "storm" | "chase";
 
 interface MapCanvasProps {
   replay: Replayable | null;
-  at: number;
+  /** The replay clock's exact time, heard every frame without re-rendering the page (Z4 c01). */
+  now: ClockNow;
   baseStyle: BaseStyleId;
   camera: CameraMode;
   /** Set by the 3D controls. */
@@ -139,7 +141,7 @@ export const HORIZON_PITCH = 72;
 
 export function MapCanvas({
   replay,
-  at,
+  now,
   baseStyle,
   camera,
   pitch = 0,
@@ -650,46 +652,51 @@ export function MapCanvas({
       loadedFor.current = replay.id;
       framed.current = false;
     }
-    l.frame(at, photoPins);
-    // `at` and the pins are deliberately absent: they are per-frame and are
+    l.frame(now.get(), photoPins);
+    // The time and the pins are deliberately absent: they are per-frame and are
     // handled below. This effect is the expensive one and runs rarely.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, replay, styleEpoch]);
 
   // --- data: per frame ----------------------------------------------------
   useEffect(() => {
-    const m = map.current;
-    const l = layers.current;
-    if (!m || !l || !ready || !replay) return;
+    const run = () => {
+      const at = now.get();
+      const m = map.current;
+      const l = layers.current;
+      if (!m || !l || !ready || !replay) return;
 
-    // Self-heal. If the sources have gone — a style swap that did not
-    // announce itself — put the replay back rather than drawing into nothing.
-    if (!l.present()) {
-      try {
-        l.attach(replay, photoPins);
-        placeCustomLayers(m);
-      } catch {
-        return;
+      // Self-heal. If the sources have gone — a style swap that did not
+      // announce itself — put the replay back rather than drawing into nothing.
+      if (!l.present()) {
+        try {
+          l.attach(replay, photoPins);
+          placeCustomLayers(m);
+        } catch {
+          return;
+        }
       }
-    }
-    l.frame(at, photoPins);
+      l.frame(at, photoPins);
 
-    /*
-     * A hidden funnel layer is disabled, not merely invisible.
-     *
-     * `visibility: none` on a custom layer does not stop MapLibre calling its
-     * render method — the draw call still happens and the instance buffer is
-     * still built. For a raymarched volume that is the most expensive thing on
-     * the map, so turning it off has to actually turn it off.
-     */
-    const funnelsOn = visible?.funnels !== false;
-    funnelLayer.current?.setFrame(
-      replay.tornadoes,
-      at,
-      funnelsOn ? funnels : { ...funnels, enabled: false },
-    );
-    iconLayer.current?.setFrame(replay.tornadoes, at, funnelsOn);
-  }, [ready, replay, at, funnels, visible, photoPins]);
+      /*
+       * A hidden funnel layer is disabled, not merely invisible.
+       *
+       * `visibility: none` on a custom layer does not stop MapLibre calling its
+       * render method — the draw call still happens and the instance buffer is
+       * still built. For a raymarched volume that is the most expensive thing on
+       * the map, so turning it off has to actually turn it off.
+       */
+      const funnelsOn = visible?.funnels !== false;
+      funnelLayer.current?.setFrame(
+        replay.tornadoes,
+        at,
+        funnelsOn ? funnels : { ...funnels, enabled: false },
+      );
+      iconLayer.current?.setFrame(replay.tornadoes, at, funnelsOn);
+    };
+    run();
+    return now.subscribe(run);
+  }, [now, ready, replay, funnels, visible, photoPins]);
 
   /**
    * Apply the reader's layer choices.
@@ -717,112 +724,117 @@ export function MapCanvas({
 
   // --- camera -------------------------------------------------------------
   useEffect(() => {
-    const m = map.current;
-    if (!m || !ready || !replay) return;
+    const run = () => {
+      const at = now.get();
+      const m = map.current;
+      if (!m || !ready || !replay) return;
 
-    if (camera === "chase") {
-      // Entering the chase cam frames close in once, even straight from Follow.
-      if (chaseFrom.current !== replay.id) {
-        chaseFrom.current = replay.id;
-        framed.current = false;
-      }
-      // The 3D chase camera: low behind the chaser (or the strongest tornado on an archive
-      // day), looking the way it is travelling, turning smoothly with the road.
-      let from: [number, number] | null = null;
-      let to: [number, number] | null = null;
-      const here = replay.track?.positionAt(at);
-      const next = replay.track?.positionAt(at + 45);
-      if (here && next) {
-        from = [here.lat, here.lon];
-        to = [next.lat, next.lon];
-      } else {
-        const live = replay.tornadoes.filter(
-          (t) => at >= t.start && at <= t.end,
-        );
-        if (live.length) {
-          const t = live.reduce((a, b) => (a.widthYd >= b.widthYd ? a : b));
-          from = tornadoPositionAt(t, at);
-          to = tornadoPositionAt(t, Math.min(t.end, at + 90));
+      if (camera === "chase") {
+        // Entering the chase cam frames close in once, even straight from Follow.
+        if (chaseFrom.current !== replay.id) {
+          chaseFrom.current = replay.id;
+          framed.current = false;
         }
-      }
-      if (!from || !to) return;
-      if (haversine(from[0], from[1], to[0], to[1]) > 20) {
-        const want = bearingOf(from[0], from[1], to[0], to[1]);
-        const prev = Number.isFinite(heading.current) ? heading.current : want;
-        const d = ((want - prev + 540) % 360) - 180;
-        heading.current = (prev + d * 0.12 + 360) % 360;
-      }
-      if (!framed.current) zoomTo.current = Math.max(m.getZoom(), 12);
-      framed.current = true;
-      const zoom = zoomTarget(m);
-      m.easeTo({
-        center: [from[1], from[0]],
-        bearing: Number.isFinite(heading.current)
-          ? heading.current
-          : m.getBearing(),
-        pitch: 72,
-        ...(zoom === undefined ? {} : { zoom }),
-        duration: 140,
-        essential: true,
-      });
-      return;
-    }
-
-    if (camera === "follow") {
-      /**
-       * Follow centres every frame but must only zoom once.
-       *
-       * Setting zoom on every tick fights the reader's own pinch and scroll;
-       * never setting it leaves the camera at whatever the last fit chose,
-       * which after a whole-chase fit is far too wide to see anything. So the
-       * first frame of a follow frames the subject, and after that the reader
-       * owns the zoom.
-       */
-      const FOLLOW_ZOOM = 10.5;
-      const zoomNow = m.getZoom();
-      if (!framed.current) zoomTo.current = Math.max(zoomNow, FOLLOW_ZOOM);
-      framed.current = true;
-      // The framing zoom rides along on every frame until it lands, since each frame's
-      // ease replaces the last one and would otherwise cut the zoom short while playing.
-      const zoom = zoomTarget(m);
-
-      /**
-       * Follow moves the centre and nothing else.
-       *
-       * It used to set pitch and bearing every frame too, which made free
-       * flight a lie: tilt the map while following and the next tick of the
-       * clock snapped it back. Following is about where the camera is
-       * pointed, not how — so the reader keeps the tilt and the rotation they
-       * chose, and follow only keeps the chaser in the middle of it.
-       */
-      const here = replay.track?.positionAt(at);
-      if (here) {
+        // The 3D chase camera: low behind the chaser (or the strongest tornado on an archive
+        // day), looking the way it is travelling, turning smoothly with the road.
+        let from: [number, number] | null = null;
+        let to: [number, number] | null = null;
+        const here = replay.track?.positionAt(at);
+        const next = replay.track?.positionAt(at + 45);
+        if (here && next) {
+          from = [here.lat, here.lon];
+          to = [next.lat, next.lon];
+        } else {
+          const live = replay.tornadoes.filter(
+            (t) => at >= t.start && at <= t.end,
+          );
+          if (live.length) {
+            const t = live.reduce((a, b) => (a.widthYd >= b.widthYd ? a : b));
+            from = tornadoPositionAt(t, at);
+            to = tornadoPositionAt(t, Math.min(t.end, at + 90));
+          }
+        }
+        if (!from || !to) return;
+        if (haversine(from[0], from[1], to[0], to[1]) > 20) {
+          const want = bearingOf(from[0], from[1], to[0], to[1]);
+          const prev = Number.isFinite(heading.current) ? heading.current : want;
+          const d = ((want - prev + 540) % 360) - 180;
+          heading.current = (prev + d * 0.12 + 360) % 360;
+        }
+        if (!framed.current) zoomTo.current = Math.max(m.getZoom(), 12);
+        framed.current = true;
+        const zoom = zoomTarget(m);
         m.easeTo({
-          center: [here.lon, here.lat],
+          center: [from[1], from[0]],
+          bearing: Number.isFinite(heading.current)
+            ? heading.current
+            : m.getBearing(),
+          pitch: 72,
           ...(zoom === undefined ? {} : { zoom }),
-          // Short, because this runs every frame the clock moves.
-          duration: 120,
+          duration: 140,
           essential: true,
         });
         return;
       }
-      // An archive day has no chaser, so follow the strongest tornado on the
-      // ground instead of refusing to follow anything.
-      const live = replay.tornadoes.filter((t) => at >= t.start && at <= t.end);
-      if (live.length > 0) {
-        const strongest = live.reduce((a, b) =>
-          a.widthYd >= b.widthYd ? a : b,
-        );
-        const [lat, lon] = tornadoPositionAt(strongest, at);
-        m.easeTo({
-          center: [lon, lat],
-          ...(zoom === undefined ? {} : { zoom }),
-          duration: 120,
-          essential: true,
-        });
+
+      if (camera === "follow") {
+        /**
+         * Follow centres every frame but must only zoom once.
+         *
+         * Setting zoom on every tick fights the reader's own pinch and scroll;
+         * never setting it leaves the camera at whatever the last fit chose,
+         * which after a whole-chase fit is far too wide to see anything. So the
+         * first frame of a follow frames the subject, and after that the reader
+         * owns the zoom.
+         */
+        const FOLLOW_ZOOM = 10.5;
+        const zoomNow = m.getZoom();
+        if (!framed.current) zoomTo.current = Math.max(zoomNow, FOLLOW_ZOOM);
+        framed.current = true;
+        // The framing zoom rides along on every frame until it lands, since each frame's
+        // ease replaces the last one and would otherwise cut the zoom short while playing.
+        const zoom = zoomTarget(m);
+
+        /**
+         * Follow moves the centre and nothing else.
+         *
+         * It used to set pitch and bearing every frame too, which made free
+         * flight a lie: tilt the map while following and the next tick of the
+         * clock snapped it back. Following is about where the camera is
+         * pointed, not how — so the reader keeps the tilt and the rotation they
+         * chose, and follow only keeps the chaser in the middle of it.
+         */
+        const here = replay.track?.positionAt(at);
+        if (here) {
+          m.easeTo({
+            center: [here.lon, here.lat],
+            ...(zoom === undefined ? {} : { zoom }),
+            // Short, because this runs every frame the clock moves.
+            duration: 120,
+            essential: true,
+          });
+          return;
+        }
+        // An archive day has no chaser, so follow the strongest tornado on the
+        // ground instead of refusing to follow anything.
+        const live = replay.tornadoes.filter((t) => at >= t.start && at <= t.end);
+        if (live.length > 0) {
+          const strongest = live.reduce((a, b) =>
+            a.widthYd >= b.widthYd ? a : b,
+          );
+          const [lat, lon] = tornadoPositionAt(strongest, at);
+          m.easeTo({
+            center: [lon, lat],
+            ...(zoom === undefined ? {} : { zoom }),
+            duration: 120,
+            essential: true,
+          });
+        }
       }
-    }
-  }, [camera, at, ready, replay]);
+    };
+    run();
+    return now.subscribe(run);
+  }, [now, camera, ready, replay]);
 
   // --- the storm camera (#4) ------------------------------------------------
   /*
@@ -832,55 +844,60 @@ export function MapCanvas({
    * With nothing to frame the old target stands, so the camera holds.
    */
   useEffect(() => {
-    const m = map.current;
-    if (!m || !ready || !replay || camera !== "storm") {
-      stormTarget.current = null;
-      return;
-    }
-    const b = stormBounds(replay.tornadoes, at);
-    if (!b) return;
-    const W = m.getCanvas().clientWidth || 1;
-    const H = m.getCanvas().clientHeight || 1;
-    const pad = insets ?? { top: 80, right: 40, bottom: 200, left: 40 };
-    // cameraForBounds gives up on padding larger than the canvas; keep it sane.
-    // Never more than leaves a usable window: at least a fifth of the height
-    // and a third of the width stay for the frame, however crowded the screen.
-    const vert =
-      Math.min(pad.top + pad.bottom + 48, H * 0.8) /
-      Math.max(1, pad.top + pad.bottom + 48);
-    const horiz =
-      Math.min(pad.left + pad.right + 48, W * 0.66) /
-      Math.max(1, pad.left + pad.right + 48);
-    const padding = {
-      top: (pad.top + 24) * vert,
-      bottom: (pad.bottom + 24) * vert,
-      left: (pad.left + 24) * horiz,
-      right: (pad.right + 24) * horiz,
+    const run = () => {
+      const at = now.get();
+      const m = map.current;
+      if (!m || !ready || !replay || camera !== "storm") {
+        stormTarget.current = null;
+        return;
+      }
+      const b = stormBounds(replay.tornadoes, at);
+      if (!b) return;
+      const W = m.getCanvas().clientWidth || 1;
+      const H = m.getCanvas().clientHeight || 1;
+      const pad = insets ?? { top: 80, right: 40, bottom: 200, left: 40 };
+      // cameraForBounds gives up on padding larger than the canvas; keep it sane.
+      // Never more than leaves a usable window: at least a fifth of the height
+      // and a third of the width stay for the frame, however crowded the screen.
+      const vert =
+        Math.min(pad.top + pad.bottom + 48, H * 0.8) /
+        Math.max(1, pad.top + pad.bottom + 48);
+      const horiz =
+        Math.min(pad.left + pad.right + 48, W * 0.66) /
+        Math.max(1, pad.left + pad.right + 48);
+      const padding = {
+        top: (pad.top + 24) * vert,
+        bottom: (pad.bottom + 24) * vert,
+        left: (pad.left + 24) * horiz,
+        right: (pad.right + 24) * horiz,
+      };
+      const ceiling = Math.max(
+        STORM_MIN_ZOOM,
+        Math.min(STORM_MAX_ZOOM, radarZoom ?? STORM_MAX_ZOOM),
+      );
+      let cam;
+      try {
+        cam = m.cameraForBounds(b, {
+          padding,
+          maxZoom: ceiling,
+          bearing: m.getBearing(),
+        });
+      } catch {
+        cam = undefined;
+      }
+      if (!cam?.center) return;
+      const c = LngLat.convert(cam.center);
+      stormTarget.current = {
+        center: [c.lng, c.lat],
+        zoom: Math.min(
+          ceiling,
+          Math.max(STORM_MIN_ZOOM, cam.zoom ?? m.getZoom()),
+        ),
+      };
     };
-    const ceiling = Math.max(
-      STORM_MIN_ZOOM,
-      Math.min(STORM_MAX_ZOOM, radarZoom ?? STORM_MAX_ZOOM),
-    );
-    let cam;
-    try {
-      cam = m.cameraForBounds(b, {
-        padding,
-        maxZoom: ceiling,
-        bearing: m.getBearing(),
-      });
-    } catch {
-      cam = undefined;
-    }
-    if (!cam?.center) return;
-    const c = LngLat.convert(cam.center);
-    stormTarget.current = {
-      center: [c.lng, c.lat],
-      zoom: Math.min(
-        ceiling,
-        Math.max(STORM_MIN_ZOOM, cam.zoom ?? m.getZoom()),
-      ),
-    };
-  }, [camera, at, ready, replay, insets, radarZoom]);
+    run();
+    return now.subscribe(run);
+  }, [now, camera, ready, replay, insets, radarZoom]);
 
   // Radar switched on while the map is closer than radar reads: pull back once, whatever
   // the camera, so the storm is drawn as a storm. A reader can still zoom in after.
@@ -992,43 +1009,48 @@ export function MapCanvas({
    * A style swap throws the sky away, so `baseStyle` is a dependency too.
    */
   useEffect(() => {
-    const m = map.current;
-    if (!m || !ready || !replay) return;
+    const run = () => {
+      const at = now.get();
+      const m = map.current;
+      if (!m || !ready || !replay) return;
 
-    const bucket = Math.floor(at / 60) + styleEpoch * 1e6;
-    if (bucket === skyBucket.current) return;
-    skyBucket.current = bucket;
+      const bucket = Math.floor(at / 60) + styleEpoch * 1e6;
+      if (bucket === skyBucket.current) return;
+      skyBucket.current = bucket;
 
-    const here = replay.track?.positionAt(at);
-    const centre = m.getCenter();
-    const lat = here?.lat ?? centre.lat;
-    const lon = here?.lon ?? centre.lng;
+      const here = replay.track?.positionAt(at);
+      const centre = m.getCenter();
+      const lat = here?.lat ?? centre.lat;
+      const lon = here?.lon ?? centre.lng;
 
-    const grade = skyAt(replay.T0 + at, lat, lon);
-    try {
-      m.setSky({
-        "sky-color": grade["sky-color"],
-        "horizon-color": grade["horizon-color"],
-        "fog-color": grade["fog-color"],
-        "sky-horizon-blend": grade["sky-horizon-blend"],
-        "horizon-fog-blend": grade["horizon-fog-blend"],
-        "fog-ground-blend": grade["fog-ground-blend"],
-        "atmosphere-blend": grade["atmosphere-blend"],
-      });
-    } catch {
-      /* a style mid-swap; the next bucket sets it */
-    }
+      const grade = skyAt(replay.T0 + at, lat, lon);
+      try {
+        m.setSky({
+          "sky-color": grade["sky-color"],
+          "horizon-color": grade["horizon-color"],
+          "fog-color": grade["fog-color"],
+          "sky-horizon-blend": grade["sky-horizon-blend"],
+          "horizon-fog-blend": grade["horizon-fog-blend"],
+          "fog-ground-blend": grade["fog-ground-blend"],
+          "atmosphere-blend": grade["atmosphere-blend"],
+        });
+      } catch {
+        /* a style mid-swap; the next bucket sets it */
+      }
 
-    // The funnels are lit by the same sky they hang from — the cloud base they
-    // are made of, and the sun that is actually on them.
-    funnelLayer.current?.setCloud(grade.cloud);
-    const sun = solarPosition(replay.T0 + at, lat, lon);
-    funnelLayer.current?.setSun(sun.azimuth, sun.altitude);
-    onSky?.(grade);
-    // `onSky` is a callback the caller may redefine each render; depending on
-    // it would recompute the sky every frame for no change.
+      // The funnels are lit by the same sky they hang from — the cloud base they
+      // are made of, and the sun that is actually on them.
+      funnelLayer.current?.setCloud(grade.cloud);
+      const sun = solarPosition(replay.T0 + at, lat, lon);
+      funnelLayer.current?.setSun(sun.azimuth, sun.altitude);
+      onSky?.(grade);
+      // `onSky` is a callback the caller may redefine each render; depending on
+      // it would recompute the sky every frame for no change.
+    };
+    run();
+    return now.subscribe(run);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, replay, at, styleEpoch]);
+  }, [now, ready, replay, styleEpoch]);
 
   return <div className="map-gl" ref={host} />;
 }
