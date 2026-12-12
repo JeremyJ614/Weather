@@ -376,6 +376,7 @@ function radar(kind: "REF" | "VEL" | "RHO"): W {
 /** The page previews, by color group. */
 export const WIDGETS: Record<string, W> = {
   "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
+  "map-slate": basemap("golden-slate", [-104.8, 39.2], 4.6),
   "map-sat": basemap("satellite-night", [-97.5, 37.5], 3.4),
   "map-dots": basemap("dot-matrix", [-97.5, 38.5], 3.4),
   "map-lights": basemap("night-lights", [-88, 37.5], 4.2),

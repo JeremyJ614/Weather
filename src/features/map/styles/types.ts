@@ -1,6 +1,7 @@
 /** The basemaps a map can use (Fix list #43; docs/13-FIX-LIST-43-SPEC.md §2). */
 export const STYLE_IDS = [
   "vip-gold",
+  "golden-slate",
   "satellite-3d",
   "satellite-night",
   "dot-matrix",
@@ -21,6 +22,11 @@ export const STYLE_META: Record<
   "vip-gold": {
     label: "VIP Gold",
     desc: "Elevation tint, mountain light and a gold coast glow",
+    terrain: false,
+  },
+  "golden-slate": {
+    label: "Golden Slate",
+    desc: "Warm dark slate, strongly sculpted relief, black water and a gold coast glow",
     terrain: false,
   },
   "satellite-3d": {

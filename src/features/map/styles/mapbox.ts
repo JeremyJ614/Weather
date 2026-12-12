@@ -210,9 +210,18 @@ function topLayers(L: Layer[], k: Look, o: StyleOpts) {
     });
 }
 
+type Light = {
+  /** Terrain strength flat on the map and in 3D (Mapbox rejects values above 1). */
+  flat?: number;
+  tilted?: number;
+  /** The shaded side's tint, and the soft light from the south. */
+  accent?: string;
+  fill?: string;
+};
+
 /** Mountain light from three directions, plus a wide soft relief at national zoom. */
-function relief(L: Layer[], highlight: string, o: StyleOpts) {
-  const ex = o.terrain ? 0.55 : 0.75;
+function relief(L: Layer[], highlight: string, o: StyleOpts, k: Light = {}) {
+  const ex = o.terrain ? (k.tilted ?? 0.55) : (k.flat ?? 0.75);
   if (!o.terrain)
     L.push({
       id: "relief-wide",
@@ -229,8 +238,14 @@ function relief(L: Layer[], highlight: string, o: StyleOpts) {
       },
     });
   const lights: [number, string, string, string, number][] = [
-    [315, "rgba(0,0,0,0.80)", highlight, "#121732", ex],
-    [200, "rgba(0,0,0,0.30)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", ex * 0.6],
+    [315, "rgba(0,0,0,0.80)", highlight, k.accent ?? "#121732", ex],
+    [
+      200,
+      "rgba(0,0,0,0.30)",
+      k.fill ?? "rgba(0,0,0,0)",
+      "rgba(0,0,0,0)",
+      ex * 0.6,
+    ],
     [
       60,
       "rgba(0,0,0,0.18)",
@@ -350,6 +365,63 @@ export function mapboxStyle(
       },
       o,
     );
+  } else if (id === "golden-slate") {
+    // Land is one warm slate; all the character is sculpted light (Mapbox's 512 px terrain, to
+    // zoom 14) on black water, so the relief, not a tint, reads as the ground.
+    sources.dem = { ...dem3d };
+    bg(c("map:slate:land"));
+    relief(L, rgba(c("map:slate:highlight"), 0.5), o, {
+      flat: 1,
+      tilted: 0.8,
+      accent: c("map:slate:shade"),
+      fill: rgba(c("map:slate:glow"), 0.1),
+    });
+    L.push({
+      id: "water",
+      type: "fill",
+      source: "mb",
+      "source-layer": "water",
+      paint: { "fill-color": c("map:slate:water") },
+    });
+    L.push({
+      id: "mask",
+      type: "fill",
+      source: "mb",
+      "source-layer": "country_boundaries",
+      filter: NOT_US,
+      paint: { "fill-color": c("map:slate:mask"), "fill-opacity": 0.5 },
+    });
+    if (o.terrain)
+      L.push({
+        id: "rivers3d",
+        type: "line",
+        source: "mb",
+        "source-layer": "waterway",
+        paint: {
+          "line-color": c("map:slate:water"),
+          "line-width": zoom(8, 1, 13, 3),
+        },
+      });
+    topLayers(
+      L,
+      {
+        accent: c("map:slate:accent"),
+        state: c("map:slate:state"),
+        stateAlpha: 0.7,
+        nation: c("map:slate:nation"),
+        glowAlpha: 0.6,
+        label: c("map:slate:label"),
+        halo: c("map:slate:halo"),
+      },
+      o,
+    );
+    fog = {
+      color: c("map:slate:fog"),
+      "high-color": c("map:slate:fog-high"),
+      "space-color": c("map:slate:space"),
+      "horizon-blend": o.terrain ? 0.1 : 0.06,
+      "star-intensity": 0.3,
+    };
   } else if (id === "satellite-3d" || id === "satellite-night") {
     sources.sat = {
       type: "raster",

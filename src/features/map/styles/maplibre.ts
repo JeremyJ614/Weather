@@ -231,6 +231,44 @@ export function maplibreStyle(
       },
       o,
     );
+  } else if (id === "golden-slate") {
+    sources.dem = { ...dem };
+    bg(c("map:slate:land"));
+    L.push({
+      id: "relief",
+      type: "hillshade",
+      source: "dem",
+      paint: {
+        "hillshade-method": "multidirectional",
+        "hillshade-illumination-direction": [315, 200, 60],
+        "hillshade-illumination-altitude": [45, 45, 45],
+        "hillshade-shadow-color": [
+          "rgba(0,0,0,0.92)",
+          "rgba(0,0,0,0.4)",
+          "rgba(0,0,0,0.22)",
+        ],
+        "hillshade-highlight-color": [
+          rgba(c("map:slate:highlight"), 0.52),
+          rgba(c("map:slate:glow"), 0.12),
+          "rgba(255,255,255,0.08)",
+        ],
+        "hillshade-accent-color": c("map:slate:shade"),
+        "hillshade-exaggeration": o.terrain ? 0.8 : 1,
+      },
+    });
+    water(c("map:slate:water"));
+    topLayers(
+      L,
+      {
+        accent: c("map:slate:accent"),
+        state: c("map:slate:state"),
+        stateAlpha: 0.7,
+        glowAlpha: 0.6,
+        label: c("map:slate:label"),
+        halo: c("map:slate:halo"),
+      },
+      o,
+    );
   } else if (id === "satellite-3d" || id === "satellite-night") {
     sources.sat = {
       type: "raster",
@@ -358,6 +396,7 @@ export function maplibreStyle(
       o,
     );
   }
+  const slate = id === "golden-slate";
   return {
     version: 8,
     name: `sswx-${id}`,
@@ -365,9 +404,9 @@ export function maplibreStyle(
     sources,
     layers: L,
     sky: {
-      "sky-color": c("map:vip:fog-high"),
-      "horizon-color": c("map:vip:fog"),
-      "fog-color": c("map:vip:fog"),
+      "sky-color": c(`map:${slate ? "slate" : "vip"}:fog-high`),
+      "horizon-color": c(`map:${slate ? "slate" : "vip"}:fog`),
+      "fog-color": c(`map:${slate ? "slate" : "vip"}:fog`),
       "sky-horizon-blend": 0.5,
       "atmosphere-blend": [
         "interpolate",

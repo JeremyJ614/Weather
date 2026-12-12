@@ -21,6 +21,7 @@ const select =
   "min-h-10 w-full rounded-xl border border-line bg-bg px-3 text-sm text-text";
 const COLOR_GROUP: Partial<Record<StyleId, string>> = {
   "vip-gold": "Map · VIP Gold",
+  "golden-slate": "Map · Golden Slate",
   "satellite-3d": "Map · Satellite",
   "satellite-night": "Map · Satellite",
   "dot-matrix": "Map · Dot Matrix",

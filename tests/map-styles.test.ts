@@ -4,7 +4,9 @@ import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import {
   buildStyle,
   DATA_ANCHOR,
+  DEFAULT_STYLE,
   STYLE_IDS,
+  TERRAIN_SOURCE,
   type Spec,
 } from "@/features/map/styles";
 import { MAP_GROUPS } from "@/features/map/styles/palette";
@@ -82,5 +84,67 @@ describe("map settings", () => {
     expect(styleFor(s, "fire-weather")).toBe("satellite-3d");
     expect(styleFor(s, "fire-weather:map")).toBe("satellite-3d");
     expect(styleFor(s, "aurora-center")).toBe("night-lights");
+  });
+});
+
+describe("Golden Slate (upgrade list B2)", () => {
+  it("is selectable and leaves today's default alone", () => {
+    expect(STYLE_IDS).toContain("golden-slate");
+    expect(DEFAULT_STYLE).toBe("vip-gold");
+    expect(
+      cleanMapSettings({ default: "golden-slate", pages: {}, accent: {} })
+        .default,
+    ).toBe("golden-slate");
+  });
+  it("is one warm slate under sculpted light, with black water and the gold coast", () => {
+    const s = buildStyle("mapbox", "golden-slate", {}, {}) as Spec;
+    expect(s.layers.some((l) => l.id === "hypso")).toBe(false);
+    expect(s.layers.find((l) => l.id === "bg")!.paint).toEqual({
+      "background-color": "#201e1b",
+    });
+    expect(
+      (
+        s.layers.find((l) => l.id === "water")!.paint as Record<string, unknown>
+      )["fill-color"],
+    ).toBe("#020203");
+    expect(
+      (
+        s.layers.find((l) => l.id === "coast")!.paint as Record<string, unknown>
+      )["line-color"],
+    ).toBe("#daa520");
+    // Three lights, each from its own side, on the full-resolution terrain source.
+    const lights = s.layers.filter((l) => /^relief-\d$/.test(l.id));
+    expect(lights).toHaveLength(3);
+    expect(lights.every((l) => l.source === "dem")).toBe(true);
+    expect((s.sources.dem as Record<string, unknown>).tileSize).toBe(512);
+  });
+  it("keeps 3D terrain, with a horizon in its own colors", () => {
+    const s = buildStyle(
+      "mapbox",
+      "golden-slate",
+      {},
+      { terrain: true },
+    ) as Spec;
+    expect(s.sources[TERRAIN_SOURCE]).toBeTruthy();
+    expect(s.fog?.color).toBe("#0d0b09");
+    expect(s.layers.some((l) => l.id === "rivers3d")).toBe(true);
+    const ml = buildStyle(
+      "maplibre",
+      "golden-slate",
+      {},
+      { terrain: true },
+    ) as Spec;
+    expect(ml.sky?.["sky-color"]).toBe("#1d1a14");
+  });
+  it("an admin color override reaches the style", () => {
+    const s = buildStyle(
+      "mapbox",
+      "golden-slate",
+      { "map:slate:land": "#112233" },
+      {},
+    ) as Spec;
+    expect(s.layers.find((l) => l.id === "bg")!.paint).toEqual({
+      "background-color": "#112233",
+    });
   });
 });
