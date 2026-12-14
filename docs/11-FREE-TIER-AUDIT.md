@@ -155,6 +155,10 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 - New route `/api/sky/sats`: three small CelesTrak text files (stations, Hubble, brightest satellites), cached at the edge 6 hours with 2 days stale while revalidate, rate limited. About 4 function runs a day per region; no cron, nothing stored.
 - Passes, the live globe and the sky dome are worked out in the browser. Clouds reuse the cached `/api/sky/here` route.
 
+## Farm & Garden Weather page (Upgrade A4)
+
+- No dependency, route, cron or stored data. The page calls Open-Meteo (one forecast with soil fields) and ACIS GridData (the season's highs and lows) straight from the browser, so the calls count against each visitor's address, not the server. Crop and planting date stay in the browser (localStorage).
+
 ## Data Glass base map (Upgrade A12)
 
 - No new tiles or services: the same vector and elevation sources the other styles use (Mapbox, or OpenFreeMap and AWS Terrarium on MapLibre).

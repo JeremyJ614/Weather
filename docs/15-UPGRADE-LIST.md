@@ -10,7 +10,12 @@ advertising (Z11) and the RPG (Z9) for now. Owner's order: A1, A2, A5, A12, A13,
 A11, B1, B3, C1 to C3, then stop.
 - A1 Jet Stream Ribbon + Gulf Moisture Return videos: [x] (2026-12-14)
 - A2 Wildfire Smoke Drift video: [x] (2026-12-14)
-- A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [x]
+- A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [skipped by the owner] [x] [x]
+  - A4 (`/farm-garden`, Daily life menu, Basic plan, module `farm`): growing degree days for six crops from the planting
+    date (ACIS records plus the forecast) with crop stages and the next stage's date; spray now and 3 day hour strip
+    with windows (wind, gusts, rain, inversion from 80 m over 2 m, heat, dry air); frost and freeze nights; soil
+    temperature and moisture at four depths with planting temperatures; field workability by day; rain against plant
+    water use. Colors `farm:*`. Open-Meteo and ACIS are called from the browser, so it costs the server nothing.
 - A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
 - A12 Data Glass base map in every map's admin list: [x] (2026-12-14)
@@ -29,7 +34,7 @@ A11, B1, B3, C1 to C3, then stop.
   - Start: GitHub's hourly schedule ran only two or three times a day, so a lost start left a job waiting up to 13 hours (12-12). A job still queued a minute after it was sent is now sent again, at most every 90 seconds (`kicked_at`, claimed in one write so two open pages never double up). The dispatch itself was checked end to end (a run starts in about 20 seconds).
   - Speed: the frame loop keeps each map picture as the map draws it, so a still map is no longer repainted every frame in software and a moving one draws once a frame instead of twice; frames are encoded and posted while the next one draws (up to three at a time).
   - Free limits (2026-12-14): see docs/11-FREE-TIER-AUDIT.md, "Free limit check".
-- Jay: B1 receipt and document scanner | B2 Projects rebuild (bento, custom fields, progress modes) | B3 Asset Stats: [ ] [ ] [ ]
+- Jay: B1 receipt and document scanner | B2 Projects rebuild (bento, custom fields, progress modes) | B3 Asset Stats: [ ] [x] [ ]
 - VD: C1 click to edit, client simulator, live theme designer | C2 email templates, save and finish later, drag and
   bulk actions | C3 speed dashboard, deposit in form, self hosted fonts, image optimizing, static public pages: [ ] [ ] [ ]
 

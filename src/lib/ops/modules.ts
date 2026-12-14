@@ -7,6 +7,7 @@ export const MODULES = [
   { id: "air", label: "AQI & Pollen" },
   { id: "mosquito", label: "Mosquito Index" },
   { id: "daylight", label: "Daylight Tracker" },
+  { id: "farm", label: "Farm & Garden Weather" },
   { id: "game", label: "Forecast Game" },
   { id: "trivia", label: "Daily Trivia" },
   { id: "weatherdle", label: "Weatherdle" },

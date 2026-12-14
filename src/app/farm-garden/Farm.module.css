@@ -1,0 +1,509 @@
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  font-size: 13px;
+  font-weight: 600;
+}
+.place svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.place svg:last-child {
+  width: 13px;
+  color: var(--muted);
+}
+.note {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.note svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.skeleton {
+  height: 360px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
+/* Right now: four glowing tiles, each lit in its own rating color. */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  .bento {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.tile {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px 13px 13px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  background:
+    radial-gradient(
+      90% 70% at 100% 0%,
+      color-mix(in srgb, var(--c) 18%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--c) 30%, transparent),
+    0 22px 40px -34px var(--c);
+  animation: rise 520ms var(--ease) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+.tileK {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tileK svg {
+  width: 13px;
+  height: 13px;
+  color: var(--c);
+}
+.tile b {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--c);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.tile em {
+  font-style: normal;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--text) 75%, var(--muted));
+}
+
+.card {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  animation: rise 600ms var(--ease) both;
+}
+.h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.h3 svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.h4 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.caption {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.caption b {
+  color: var(--text);
+}
+
+/* Growing degree days */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  transition:
+    color 160ms,
+    border-color 160ms;
+}
+.chip[aria-checked="true"] {
+  color: var(--accent);
+  border-color: var(--lit-line);
+  background: var(--lit);
+  box-shadow: 0 0 16px -6px var(--accent);
+}
+.date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.date input {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+  color-scheme: dark;
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+}
+.gddHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gddHead b {
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--c);
+  text-shadow: 0 0 26px color-mix(in srgb, var(--c) 50%, transparent);
+}
+.gddHead span {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.curve {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+.dash {
+  stroke-dasharray: 5 5;
+}
+.stageLine {
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.35;
+}
+.stageText {
+  font-size: 8.5px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.nowDot {
+  animation: pulse 2.4s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+/* Spray strip: one row per day, one cell per hour at its place on the clock. */
+.strip {
+  display: grid;
+  gap: 5px;
+}
+.stripRow,
+.stripAxis {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.stripRow > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cells {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: 2px;
+}
+.cell {
+  height: 22px;
+  border-radius: 4px;
+  opacity: 0.85;
+  transform-origin: bottom;
+  animation: grow 500ms var(--ease) both;
+}
+.cellOn {
+  opacity: 1;
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+.stripAxis div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  font-size: 9.5px;
+  color: var(--muted);
+}
+.stripAxis i {
+  font-style: normal;
+}
+.why {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+.why b {
+  color: var(--text);
+}
+.windows {
+  display: grid;
+  gap: 6px;
+}
+.windows li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+.windows b {
+  color: var(--c);
+}
+.windows span {
+  color: var(--muted);
+}
+
+/* Frost nights and field days */
+.nights,
+.days {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(64px, 1fr);
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.night,
+.day {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  text-align: center;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 12%, transparent),
+    transparent
+  );
+}
+.night span,
+.day span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.night b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--c);
+}
+.night em,
+.day em {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.day i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+.day b {
+  font-size: 11.5px;
+  color: var(--c);
+}
+
+/* Soil depths: temperature and water side by side. */
+.soil {
+  display: grid;
+  gap: 8px;
+}
+.depth {
+  display: grid;
+  grid-template-columns: 52px 1fr 48px 1fr max-content;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.depth span {
+  color: var(--muted);
+  font-weight: 600;
+}
+.depth i,
+.bal i {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+  position: relative;
+  overflow: hidden;
+}
+.depth i::after,
+.bal i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+  transform-origin: left;
+  transform: scaleX(var(--w));
+  animation: wipe 900ms var(--ease) both;
+}
+.depth b {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.depth em {
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+}
+.plant {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px 12px;
+}
+.plant li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.plant li i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+.plant li span {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Water balance */
+.bal {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+}
+.bal > span {
+  font-weight: 700;
+  color: var(--muted);
+}
+.bal div {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  align-items: center;
+  gap: 6px 10px;
+}
+.bal em {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+  color: var(--muted);
+}
+.bal em svg {
+  width: 13px;
+  height: 13px;
+}
+.verdict {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+}
+@media (max-width: 420px) {
+  .depth {
+    grid-template-columns: 44px 1fr 42px 1fr max-content;
+    gap: 6px;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+@keyframes wipe {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.35);
+  }
+}

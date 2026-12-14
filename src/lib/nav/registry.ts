@@ -55,6 +55,7 @@ export const MAIN_NAV: NavGroup[] = [
       p("aqi-pollen", "AQI & Pollen", "Flower2", "23"),
       p("mosquito-index", "Mosquito Index", "Bug", "24"),
       p("daylight-tracker", "Daylight Tracker", "Sunrise", "25"),
+      p("farm-garden", "Farm & Garden Weather", "Sprout", "Upgrade Z1"),
     ],
   },
   {

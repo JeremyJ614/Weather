@@ -29,6 +29,7 @@ import { SCALES } from "@/lib/models/params";
 import { PAT_COLORS } from "@/lib/patterns/style";
 import { ASTRO_LINES } from "@/lib/sky/style";
 import { SAT_COLORS } from "@/lib/sky/satStyle";
+import { FARM_COLORS } from "@/lib/farm/style";
 import { AURORA_LINES, AURORA_RAMP, KP_SCALE } from "@/lib/aurora/style";
 import { LT_BANDS } from "@/lib/lightning/style";
 import { CLIMO_LIGHT, CLIMO_LINES, CLIMO_RAMP } from "@/lib/climo/style";
@@ -789,6 +790,16 @@ export const GROUPS: Group[] = [
       key: `astro:${l.key}`,
       label: l.label,
       def: l.color,
+    })),
+  },
+  {
+    id: "farm",
+    label: "Farm & Garden Weather",
+    note: "Growing degree day curve and crop stages, spray window and field ratings, frost nights, soil temperature and moisture, and the water balance.",
+    entries: FARM_COLORS.map((c) => ({
+      key: `farm:${c.key}`,
+      label: c.label,
+      def: c.color,
     })),
   },
   {

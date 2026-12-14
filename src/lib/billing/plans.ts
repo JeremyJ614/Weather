@@ -59,6 +59,7 @@ const BASIC = [
   "aqi-pollen",
   "mosquito-index",
   "daylight-tracker",
+  "farm-garden",
   "mesoscale-discussions",
   "storm-timing-index",
   "hazards-droughts",
