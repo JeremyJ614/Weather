@@ -22,7 +22,9 @@ const json = async (u) => (await fetch(u, { headers: UA })).json();
 
 /* ── Radars ─────────────────────────────────────────────────────────────── */
 const nws = async (type, kind, maxKm, tower) =>
-  (await json(`https://api.weather.gov/radar/stations?stationType=${type}`)).features
+  (
+    await json(`https://api.weather.gov/radar/stations?stationType=${type}`)
+  ).features
     .filter((f) => f.geometry)
     .map((f) => ({
       id: f.properties.id,
@@ -34,23 +36,47 @@ const nws = async (type, kind, maxKm, tower) =>
     }));
 // ECCC, "Every radar has a story" (site list, 2026); the CARE test radar is left out.
 const CANADA = [
-  ["CASRA", 52.52048, -107.44269, 532], ["CASBV", 45.70628, -73.85892, 71],
-  ["CASFW", 50.548748, -101.08563, 553], ["CASRF", 49.28126, -81.79385, 245],
-  ["CASSR", 55.694942, -119.230432, 1016], ["CASET", 43.372425, -81.380698, 304],
-  ["CASBE", 50.571232, -105.182848, 587], ["CASMB", 45.949718, -60.205246, 103],
-  ["CASCM", 46.222378, -65.699294, 101], ["CASLA", 48.551355, -77.808086, 394],
-  ["CASMR", 47.247807, -84.596686, 527], ["CASSM", 51.20613, -113.399366, 970],
-  ["CASSU", 50.312503, -110.195362, 864], ["CASDR", 49.858047, -92.797566, 411],
-  ["CASHR", 47.326604, -53.12667, 293], ["CASSF", 46.449476, -71.913832, 106],
-  ["CASWL", 50.153001, -97.780482, 274], ["CASVD", 48.480468, -67.601036, 714],
-  ["CASKR", 43.96366, -79.572884, 359], ["CASFT", 45.041147, -76.116384, 146],
-  ["CASGO", 45.098183, -63.704942, 214], ["CASBI", 45.793091, -80.534137, 190],
-  ["CASAG", 49.016441, -122.487357, 93], ["CASCL", 54.378884, -110.061378, 634],
-  ["CASCV", 53.560612, -114.144469, 783], ["CASMM", 48.930228, -57.834579, 542],
-  ["CASSS", 50.369109, -119.064196, 1885], ["CASMA", 47.977908, -71.430833, 887],
-  ["CASFM", 56.375628, -111.21515, 756], ["CASPG", 53.61539, -122.95469, 1114],
-  ["CASSN", 48.596001, -89.100038, 506], ["CASHP", 49.527035, -123.853712, 572],
-].map(([id, lat, lon, elev]) => ({ id, kind: "CA", lat, lon, elev, maxKm: 460, low: 0.4 }));
+  ["CASRA", 52.52048, -107.44269, 532],
+  ["CASBV", 45.70628, -73.85892, 71],
+  ["CASFW", 50.548748, -101.08563, 553],
+  ["CASRF", 49.28126, -81.79385, 245],
+  ["CASSR", 55.694942, -119.230432, 1016],
+  ["CASET", 43.372425, -81.380698, 304],
+  ["CASBE", 50.571232, -105.182848, 587],
+  ["CASMB", 45.949718, -60.205246, 103],
+  ["CASCM", 46.222378, -65.699294, 101],
+  ["CASLA", 48.551355, -77.808086, 394],
+  ["CASMR", 47.247807, -84.596686, 527],
+  ["CASSM", 51.20613, -113.399366, 970],
+  ["CASSU", 50.312503, -110.195362, 864],
+  ["CASDR", 49.858047, -92.797566, 411],
+  ["CASHR", 47.326604, -53.12667, 293],
+  ["CASSF", 46.449476, -71.913832, 106],
+  ["CASWL", 50.153001, -97.780482, 274],
+  ["CASVD", 48.480468, -67.601036, 714],
+  ["CASKR", 43.96366, -79.572884, 359],
+  ["CASFT", 45.041147, -76.116384, 146],
+  ["CASGO", 45.098183, -63.704942, 214],
+  ["CASBI", 45.793091, -80.534137, 190],
+  ["CASAG", 49.016441, -122.487357, 93],
+  ["CASCL", 54.378884, -110.061378, 634],
+  ["CASCV", 53.560612, -114.144469, 783],
+  ["CASMM", 48.930228, -57.834579, 542],
+  ["CASSS", 50.369109, -119.064196, 1885],
+  ["CASMA", 47.977908, -71.430833, 887],
+  ["CASFM", 56.375628, -111.21515, 756],
+  ["CASPG", 53.61539, -122.95469, 1114],
+  ["CASSN", 48.596001, -89.100038, 506],
+  ["CASHP", 49.527035, -123.853712, 572],
+].map(([id, lat, lon, elev]) => ({
+  id,
+  kind: "CA",
+  lat,
+  lon,
+  elev,
+  maxKm: 460,
+  low: 0.4,
+}));
 
 const radars = [
   ...(await nws("WSR-88D", "NEXRAD", 460, 20)),
@@ -66,13 +92,17 @@ async function lowestTilt(r) {
     const d = new Date(Date.now() - back * 3600_000);
     const p = `${site}_${prod}_${d.toISOString().slice(0, 13).replace(/[-T]/g, "_")}`;
     const list = await (
-      await fetch(`https://unidata-nexrad-level3.s3.amazonaws.com/?list-type=2&prefix=${p}`)
+      await fetch(
+        `https://unidata-nexrad-level3.s3.amazonaws.com/?list-type=2&prefix=${p}`,
+      )
     ).text();
     const keys = [...list.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]);
     if (!keys.length) continue;
     const buf = Buffer.from(
       await (
-        await fetch(`https://unidata-nexrad-level3.s3.amazonaws.com/${keys.at(-1)}`)
+        await fetch(
+          `https://unidata-nexrad-level3.s3.amazonaws.com/${keys.at(-1)}`,
+        )
       ).arrayBuffer(),
     );
     // The message starts after the WMO heading and the AWIPS ID line (two CR CR LF).
@@ -97,16 +127,26 @@ const Z = 6;
 const tiles = new Map();
 const tx = (lon) => ((lon + 180) / 360) * 2 ** Z;
 const ty = (lat) =>
-  ((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) *
+  ((1 -
+    Math.log(
+      Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180),
+    ) /
+      Math.PI) /
+    2) *
   2 ** Z;
 for (let x = Math.floor(tx(-131)); x <= Math.floor(tx(-59)); x++)
   for (let y = Math.floor(ty(58)); y <= Math.floor(ty(19)); y++) {
     const png = Buffer.from(
       await (
-        await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`)
+        await fetch(
+          `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`,
+        )
       ).arrayBuffer(),
     );
-    tiles.set(`${x},${y}`, (await sharp(png).raw().toBuffer({ resolveWithObject: true })).data);
+    tiles.set(
+      `${x},${y}`,
+      (await sharp(png).raw().toBuffer({ resolveWithObject: true })).data,
+    );
   }
 /** Ground height (m above sea level; water reads as 0). */
 function ground(lat, lon) {
@@ -127,7 +167,11 @@ const rad = (d) => (d * Math.PI) / 180;
 /** Beam-centre height above sea level at range r (m) for tilt t (degrees). */
 const beamMsl = (r, t, h0) =>
   Math.sqrt(r * r + Re * Re + 2 * r * Re * Math.sin(rad(t))) - Re + h0;
-const TILTS = { NEXRAD: [0.9, 1.3, 1.8, 2.4, 3.1, 4.0], TDWR: [1.0, 1.6, 2.5, 3.5], CA: [0.8, 1.5, 2.4, 3.5] };
+const TILTS = {
+  NEXRAD: [0.9, 1.3, 1.8, 2.4, 3.1, 4.0],
+  TDWR: [1.0, 1.6, 2.5, 3.5],
+  CA: [0.8, 1.5, 2.4, 3.5],
+};
 const AZ = 1440;
 const STEP = 1000;
 
@@ -157,17 +201,24 @@ function rays(r) {
 }
 
 /* ── Grid (Web Mercator rows, so it lays flat on the map) ──────────────── */
-const W = -125, E = -66, S = 24, N = 50;
+const W = -125,
+  E = -66,
+  S = 24,
+  N = 50;
 const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
 const unmerc = (y) => (360 / Math.PI) * Math.atan(Math.exp(y)) - 90;
 const width = 1180;
-const yTop = merc(N), yBot = merc(S);
-const height = Math.round((width * (yTop - yBot)) / (((E - W) * Math.PI) / 180));
+const yTop = merc(N),
+  yBot = merc(S);
+const height = Math.round(
+  (width * (yTop - yBot)) / (((E - W) * Math.PI) / 180),
+);
 const latOf = (j) => unmerc(yTop - ((j + 0.5) / height) * (yTop - yBot));
 const lonOf = (i) => W + ((i + 0.5) / width) * (E - W);
 const gnd = new Float32Array(width * height);
 for (let j = 0; j < height; j++)
-  for (let i = 0; i < width; i++) gnd[j * width + i] = ground(latOf(j), lonOf(i));
+  for (let i = 0; i < width; i++)
+    gnd[j * width + i] = ground(latOf(j), lonOf(i));
 
 const NONE = 255;
 const h1 = new Float32Array(width * height).fill(Infinity);
@@ -187,7 +238,10 @@ radars.forEach((r, ri) => {
       const dxM = (lon - r.lon) * 111320 * cl;
       const d = Math.hypot(dxM, dyM);
       if (d > r.maxKm * 1000 || d < STEP) continue;
-      const a = Math.round(((Math.atan2(dxM, dyM) * 180) / Math.PI + 360) % 360 * (AZ / 360)) % AZ;
+      const a =
+        Math.round(
+          (((Math.atan2(dxM, dyM) * 180) / Math.PI + 360) % 360) * (AZ / 360),
+        ) % AZ;
       const t = out[a * n + Math.min(n, Math.round(d / STEP)) - 1];
       if (t === 255) continue;
       const k = j * width + i;
@@ -230,9 +284,19 @@ writeFileSync(
     stepFt: 250,
     bandsFt: [2000, 4000, 6000, 10000],
     radars: radars.map(({ id, kind, lat, lon, elev, low, maxKm }) => ({
-      id, kind, lat, lon, elev, low, maxKm,
+      id,
+      kind,
+      lat,
+      lon,
+      elev,
+      low,
+      maxKm,
     })),
   }) + "\n",
 );
-const lows = radars.filter((r) => r.kind !== "CA" && r.low < 0.5).map((r) => `${r.id} ${r.low}°`);
-console.log(`${radars.length} radars (${lows.length} below 0.5°: ${lows.join(", ")}), ${width}×${height}, ${body.length} bytes`);
+const lows = radars
+  .filter((r) => r.kind !== "CA" && r.low < 0.5)
+  .map((r) => `${r.id} ${r.low}°`);
+console.log(
+  `${radars.length} radars (${lows.length} below 0.5°: ${lows.join(", ")}), ${width}×${height}, ${body.length} bytes`,
+);
