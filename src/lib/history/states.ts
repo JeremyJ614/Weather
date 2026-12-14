@@ -84,3 +84,28 @@ export function stateAt(x: number, y: number): string {
 export function stateBoxes(): Record<string, number[]> {
   return Object.fromEntries(load().map((s) => [s.abbr, s.box]));
 }
+
+/** A state's bounding box on the national canvas ([x0, y0, x1, y1]), or null for an unknown code. */
+export function stateBox(abbr: string): number[] | null {
+  return load().find((s) => s.abbr === abbr)?.box ?? null;
+}
+
+/** The two letter codes of every shipped outline, sorted. */
+export const stateCodes = () =>
+  load()
+    .map((s) => s.abbr)
+    .sort();
+
+/** The state's full name from its two letter code ("" when unknown). */
+export const stateName = (abbr: string) =>
+  Object.entries(STATE_ABBR).find(([, a]) => a === abbr)?.[0] ?? "";
+
+let outlines: string | null = null;
+/** Every state outline as one compact SVG path, rounded to whole canvas units for small embeds. */
+export function stateOutlines(): string {
+  return (outlines ??= (
+    states as { states: { name: string; d: string }[] }
+  ).states
+    .map((st) => st.d.replace(/-?\d+\.\d+/g, (m) => String(Math.round(+m))))
+    .join(""));
+}

@@ -40,7 +40,14 @@ A11, B1, B3, C1 to C3, then stop.
     (`lib/engines/hodo.ts`) reading this evening's HRRR at 10 m, 80 m, 925, 850, 700 and 500 mb wherever MUCAPE is
     250+, majority filtered for the map, places listed by low level helicity where the tornado shape shows.
     `/extras` is now 169.4 of 170 kB (explainer text); the next Extras addition must trim first.
-- A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
+- A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 (owner: only two of its four): [x] [x] (2026-12-14)
+  - Embeds and public data endpoints: `/embed/history?year=&state=&theme=` (tornado track map widget, national or one
+    state, EF colors through `ef:*`, backlink to Severe Weather History) in the Widgets maker; `/api/public/tornadoes`
+    (`?year=&state=&min=&format=csv|json`, CORS open, rate limited, attribution, Link header and a source column) with
+    the docs and link builder page `/open-data` (Google Sheets formula, columns, credit); linked from Press and Widgets.
+  - Chase stats and season summary: Season Wrapped on the Chase Log (`chasing-log/SeasonWrapped.tsx`, math in
+    `chasing-log/stats.ts`): miles driven, storms intercepted, tornadoes seen, chase days, ratings seen, best chase,
+    closest approach, longest day, busiest month, and a 1080×1350 share card (Web Share or download).
 - A12 Data Glass base map in every map's admin list: [x] (2026-12-14)
 - A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [x] [x] (2026-12-14)
   - z12 01: the scan reads NOAA's HRRR and RRFS (3 km) directly through Open-Meteo's per model fields, averages the two,

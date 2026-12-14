@@ -68,3 +68,81 @@
   color: var(--accent);
   font-weight: 700;
 }
+.field {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.field select,
+.field input {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+}
+.note a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.grid2 .row button {
+  flex: 1;
+  min-height: 40px;
+}
+.h {
+  margin-top: 8px;
+  font-size: 17px;
+  font-weight: 800;
+}
+.cols {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--line);
+}
+.cols div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface);
+  font-size: 13px;
+}
+.cols dt {
+  font: 600 12px/1.4 var(--font-mono, ui-monospace, monospace);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.cols dd {
+  color: var(--muted);
+}
+.list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  list-style: disc;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.list b {
+  color: var(--text);
+}
+.wrap .note a,
+.wrap p a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+a.copy {
+  display: inline-block;
+}

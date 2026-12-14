@@ -17,6 +17,11 @@ const ChaseImport = dynamic(
   () => import("./ChaseImport").then((m) => m.ChaseImport),
   { ssr: false, loading },
 );
+// Season stats read each chase's track once; only the signed in log needs them.
+const SeasonWrapped = dynamic(
+  () => import("./SeasonWrapped").then((m) => m.SeasonWrapped),
+  { ssr: false },
+);
 const ChaseReplay = dynamic(
   () => import("@/features/replay/hosts/ChaseReplay"),
   {
@@ -98,6 +103,9 @@ export function ChaseLogView({
 
   return (
     <div className={s.wrap}>
+      {chases.length > 0 && !adding && (
+        <SeasonWrapped chases={chases} ef={ef} />
+      )}
       {adding ? (
         <ChaseImport
           ef={ef}

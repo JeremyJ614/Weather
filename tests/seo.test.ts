@@ -60,7 +60,9 @@ describe("search and sharing", () => {
       "/feed.xml",
       "/news-sitemap.xml",
       "/widgets",
+      "/open-data",
       "/embed/sswxcon",
+      "/embed/history",
     ])
       expect(GUEST_PATHS.test(p), p).toBe(true);
   });

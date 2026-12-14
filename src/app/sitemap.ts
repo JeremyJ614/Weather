@@ -42,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/join", "monthly", 0.8),
     page("/faq", "monthly", 0.6),
     page("/widgets", "monthly", 0.6),
+    page("/open-data", "monthly", 0.6),
     page("/web-stories", "daily", 0.7),
     page("/press", "monthly", 0.5),
     page("/reports", "monthly", 0.7),

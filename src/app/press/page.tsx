@@ -67,8 +67,17 @@ export default function Press() {
               <Link href="/widgets">Embeddable widgets</Link>
             </b>
             <span>
-              The live SSWXCon Score, today&apos;s SPC risk, radar and local
-              conditions for any website.
+              The live SSWXCon Score, today&apos;s SPC risk, radar, local
+              conditions and a tornado track map for any website.
+            </span>
+          </li>
+          <li>
+            <b>
+              <Link href="/open-data">Open tornado data</Link>
+            </b>
+            <span>
+              Free CSV and JSON of every NWS surveyed tornado track by year and
+              state, no key needed.
             </span>
           </li>
           <li>

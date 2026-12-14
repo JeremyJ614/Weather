@@ -1,7 +1,18 @@
 import { nationalScore } from "@/lib/sswxcon/live";
 import { esc, htmlHeaders, shell, themeOf } from "@/lib/embed/page";
+import { getColors } from "@/lib/colors/server";
+import { tornadoTracks } from "@/lib/history/data";
+import {
+  HISTORY_CSS,
+  historySvg,
+  legend,
+  readQuery,
+  summarize,
+} from "@/lib/history/embed";
+import { stateName } from "@/lib/history/states";
+import { LIMITS, limited } from "@/lib/ratelimit";
 
-/** The embeddable widgets (B7): /embed/sswxcon, /embed/outlook, /embed/radar, /embed/local. */
+/** The embeddable widgets (B7, A11): /embed/sswxcon, /embed/outlook, /embed/radar, /embed/local, /embed/history. */
 export const revalidate = 600;
 
 const RISK: Record<string, [string, string]> = {
@@ -108,6 +119,49 @@ f.forEach(function(x){var e=x.properties.event,li=document.createElement("li"),c
         script,
       }),
       { headers: htmlHeaders(86400) },
+    );
+  }
+
+  if (widget === "history") {
+    // A year of surveyed tornado tracks on a map (Document 4 A11): national or one state.
+    const slow = limited(req, "embed/history", LIMITS.heavy);
+    if (slow) return slow;
+    const { year, state } = readQuery(q);
+    const done = year < new Date().getUTCFullYear();
+    const ttl = done ? 7 * 86400 : 3600;
+    const [all, colors] = await Promise.all([
+      tornadoTracks(`${year}-01-01`, `${year + 1}-01-01`, ttl).catch(
+        () => null,
+      ),
+      getColors(),
+    ]);
+    if (!all)
+      return new Response(
+        shell({
+          title: "Tornado tracks",
+          theme,
+          body: `<span class="eb">Tornado tracks · ${year}</span><span class="muted">The NWS damage survey service isn't answering right now. Tap for the full history.</span>`,
+          href: "/severe-weather-history",
+        }),
+        { headers: htmlHeaders(300) },
+      );
+    const tracks = state ? all.filter((t) => t.st === state) : all;
+    const sum = summarize(tracks);
+    const place = state ? stateName(state) : "United States";
+    const body = `<span class="top"><span class="eb">Tornado tracks · ${year} · ${esc(place)}</span><span class="pill" style="color:var(--gold)">${sum.count.toLocaleString("en-US")}</span></span>
+${historySvg(tracks, state, colors)}
+<span class="stats"><span><b>${sum.count.toLocaleString("en-US")}</b><small>Surveyed</small></span><span><b>${sum.sig.toLocaleString("en-US")}</b><small>EF2 or stronger</small></span><span><b>${sum.strongest || "None"}</b><small>Strongest</small></span><span><b>${Math.round(sum.longest)} mi</b><small>Longest</small></span></span>
+<span class="lgs">${legend(tracks, colors)}</span>`;
+    return new Response(
+      shell({
+        title: `${place} tornado tracks, ${year}`,
+        theme,
+        body,
+        css: HISTORY_CSS,
+        foot: `NWS damage surveys${done ? "" : " · updates hourly"}`,
+        href: `/severe-weather-history`,
+      }),
+      { headers: htmlHeaders(ttl) },
     );
   }
 
