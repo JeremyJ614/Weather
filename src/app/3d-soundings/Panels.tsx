@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { Analysis } from "@/lib/soundings/thermo";
 import { SND_BANDS } from "@/lib/soundings/style";
+import { HODO_TEXT, hodoShape } from "@/lib/soundings/hodoShape";
 import { ExpectCard } from "./ExpectCard";
 import s from "./Soundings.module.css";
 
@@ -113,6 +114,7 @@ export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
       <Legend
         items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
       />
+      <ShapeRead a={a} />
       {a.rm && (
         <p className={s.muted}>
           Right-moving supercells would travel from {dir(a.rm)}° at{" "}
@@ -124,6 +126,29 @@ export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
           kt.
         </p>
       )}
+    </div>
+  );
+}
+
+/** The hodograph's shape and what it favors (Upgrade A8). */
+function ShapeRead({ a }: { a: Analysis }) {
+  const h = hodoShape(a.wind, { srh1: a.srh1, mean: a.mean });
+  if (!h) return null;
+  const t = HODO_TEXT[h.kind];
+  const turn = Math.round(Math.abs(h.turn6) / 5) * 5;
+  return (
+    <div className={s.shape}>
+      <p className={s.shapeK}>Hodograph shape</p>
+      <p className={s.shapeT}>
+        <b>{t.title}</b>
+        <span>
+          {Math.round(h.shear6)} kt of shear
+          {h.kind !== "short" && turn >= 15
+            ? ` · turns ${turn}° ${h.turn6 >= 0 ? "clockwise" : "counterclockwise"}`
+            : ""}
+        </span>
+      </p>
+      <p className={s.read}>{t.favors}</p>
     </div>
   );
 }

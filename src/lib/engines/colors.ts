@@ -59,6 +59,7 @@ export type FieldId =
   | "blizz"
   | "ice"
   | "mode"
+  | "hodo"
   | "lake"
   | "first"
   | "sunset"
@@ -136,6 +137,27 @@ export const FIELD_BANDS: Record<
       "Discrete supercells",
     ],
     colors: ["#5eead4", "#facc15", "#fb923c", "#f43f5e"],
+  },
+  hodo: {
+    levels: [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5],
+    labels: [
+      "Short (weak shear)",
+      "Looped",
+      "Straight: lines",
+      "Straight: splitting supercells",
+      "Curved: left movers",
+      "Curved: right movers",
+      "Curved low down: tornadoes",
+    ],
+    colors: [
+      "#94a3b8",
+      "#a78bfa",
+      "#fb923c",
+      "#facc15",
+      "#22d3ee",
+      "#f472b6",
+      "#ef4444",
+    ],
   },
   ice: {
     levels: [20, 40, 60, 80],

@@ -23,6 +23,7 @@ const IDS: FieldId[] = [
   "ice",
   "lake",
   "mode",
+  "hodo",
   "first",
   "sunset",
   "bound",

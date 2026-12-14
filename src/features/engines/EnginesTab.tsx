@@ -28,6 +28,7 @@ import {
   Snowflake,
   CarFront,
   Shapes,
+  Spline,
   CloudSnow,
   Sprout,
   Sunset,
@@ -116,6 +117,7 @@ const FIELDS: FieldId[] = [
   "ice",
   "lake",
   "mode",
+  "hodo",
   "first",
   "sunset",
   "bound",
@@ -242,7 +244,18 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   { name: "Storms now", ids: ["tor", "surge", "bound", "first"] },
   {
     name: "Forecast",
-    ids: ["stp", "scp", "mode", "rwrap", "dcp", "ltg", "llj", "nst", "pyro"],
+    ids: [
+      "stp",
+      "scp",
+      "mode",
+      "hodo",
+      "rwrap",
+      "dcp",
+      "ltg",
+      "llj",
+      "nst",
+      "pyro",
+    ],
   },
   { name: "Winter", ids: ["blizz", "ice", "lake"] },
   { name: "Tropical", ids: ["coast", "tctor"] },
@@ -327,6 +340,12 @@ const ENGINES: {
     name: "Storm Mode Forecast",
     sub: "Supercells, lines or pulses",
     icon: <Shapes aria-hidden />,
+  },
+  {
+    id: "hodo",
+    name: "Hodograph Shapes",
+    sub: "Straight, curved or looped",
+    icon: <Spline aria-hidden />,
   },
   {
     id: "rwrap",
@@ -543,6 +562,14 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "How storms organize decides what they do: discrete supercells bring the strong tornadoes and the biggest hail, squall lines (QLCS) bring long swaths of damaging wind and quick spin-up tornadoes, multicell clusters bring hail and bursts of wind, and pulse storms rise and collapse in an hour with brief downbursts and small hail.",
       "For this evening (about 4, 7 and 10 p.m. Central) this reads the newest HRRR run and weighs, at every 3 km point where storms can form, the ingredients forecasters use. Deep shear (0 to 6 km): weak shear gives pulse storms, moderate gives multicells, strong shear organizes supercells and lines. Its angle to the boundary: storms start along fronts, drylines and outflow (found here in the sharp edges of the surface dew point), and shear crossing the boundary lets each storm stand alone, while shear running along it lines them up. Instability (CAPE), low level spin (0 to 1 km helicity) and rotating updrafts in the model itself favor supercells; strong downdrafts (DCAPE, estimated here from how dry the air is a few miles up and how fast it cools with height) and storms filling a wide area favor cold pools that grow into lines.",
       "The first map shows the most likely mode and the second the chance of supercells if storms form. Each listed place gives all four odds and the ingredients behind them. Storms that merge or ride an outflow can change mode within an hour, so compare with radar as the evening goes.",
+    ],
+  },
+  hodo: {
+    lead: "New engine: the shape is read from six heights, so it is coarser than a full sounding.",
+    body: [
+      "A hodograph traces the tip of the wind arrow as you go up through the air. Its shape says how storms will behave: a short one means weak shear (pulse storms); a long straight one means storms split into right and left moving supercells, with large hail more likely than tornadoes, or line up when they move along it; one that curves clockwise favors right moving supercells, and strong clockwise curving in the lowest few kilometers with plenty of low level spin (0 to 1 km helicity of 150 m²/s² or more) is the classic tornado hodograph; curving counterclockwise favors left movers; and one that loops back over itself means slow, erratic storms.",
+      "For this evening (about 7 p.m. Central) the newest HRRR's winds at 10 m, 80 m and the 925, 850, 700 and 500 mb levels, placed at their heights above the ground, are read at every point with enough storm fuel (most unstable CAPE of 250 J/kg or more). Levels below the ground in the mountains are skipped. The shape: how far the path bows away from a straight line, how much it turns and which way, and whether it crosses itself.",
+      "The same classifier reads the full sounding on the 3D Soundings page (Hodograph view), where every 250 m of wind is used. Places in the list are where the tornado hodograph shows up, ranked by low level spin.",
     ],
   },
   ice: {

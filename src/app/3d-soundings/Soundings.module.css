@@ -292,3 +292,35 @@
     animation: none;
   }
 }
+
+/* Hodograph shape (Upgrade A8) */
+.shape {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--lit-line);
+  background: var(--lit);
+  box-shadow: 0 0 24px -14px var(--accent);
+}
+.shapeK {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.shapeT {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.shapeT b {
+  font-size: 17px;
+  font-weight: 800;
+}
+.shapeT span {
+  font-size: 12px;
+  color: var(--muted);
+}

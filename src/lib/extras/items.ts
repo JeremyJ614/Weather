@@ -113,6 +113,13 @@ export const EXTRAS_ITEMS = [
     "Whether this evening's storms will be supercells, a squall line, multicells or pulse storms.",
   ),
   e(
+    "hodo",
+    "Hodograph Shape Classifier",
+    "hodograph-shapes",
+    "Orbit",
+    "This evening's hodographs read as straight, curved or looped, and what each favors.",
+  ),
+  e(
     "ice",
     "Black Ice Risk",
     "black-ice-risk",

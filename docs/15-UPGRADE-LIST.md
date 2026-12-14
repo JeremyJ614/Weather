@@ -16,7 +16,7 @@ A11, B1, B3, C1 to C3, then stop.
     with windows (wind, gusts, rain, inversion from 80 m over 2 m, heat, dry air); frost and freeze nights; soil
     temperature and moisture at four depths with planting temperatures; field workability by day; rain against plant
     water use. Colors `farm:*`. Open-Meteo and ACIS are called from the browser, so it costs the server nothing.
-- A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [x] [x] [ ]
+- A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [x] [x] [x]
   - A6 (`lib/engines/winter.ts`, Extras → Weather Engines, new Winter section with Blizzard): Black Ice Risk reads the
     HRRR every 2 hours to 17 hours plus the last 6 hours of analyses: freezing rain, wet roads or snowmelt refreezing
     within 6 hours (drying lowers it), freezing fog and frost on road surfaces (skin temperature; bridges 1.5 °C
@@ -32,6 +32,14 @@ A11, B1, B3, C1 to C3, then stop.
     the area the model fills with storms; high shear low CAPE favors lines; odds flattened toward real skill. Two
     views (most likely mode, supercell chance), places listed by supercell chance with all four odds. Colors
     `engine:mode:*`, unit tests `tests/storm-mode.test.ts`.
+  - A8 Hodograph Shape Classifier (`lib/soundings/hodoShape.ts`, tests `tests/hodo-shape.test.ts`): short, looped,
+    straight (splitting supercells, or lines when storms move along it), curved counterclockwise (left movers),
+    curved clockwise (right movers) and curved low down with 0 to 1 km helicity 150+ (tornadoes), from how far the
+    path bows off the surface to 6 km line, its turning and whether it crosses itself (dense balloon data averaged to
+    500 m first). On the 3D Soundings Hodograph view as a "Hodograph shape" card, and as an Extras engine
+    (`lib/engines/hodo.ts`) reading this evening's HRRR at 10 m, 80 m, 925, 850, 700 and 500 mb wherever MUCAPE is
+    250+, majority filtered for the map, places listed by low level helicity where the tornado shape shows.
+    `/extras` is now 169.4 of 170 kB (explainer text); the next Extras addition must trim first.
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
 - A12 Data Glass base map in every map's admin list: [x] (2026-12-14)
 - A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [x] [x] (2026-12-14)

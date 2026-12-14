@@ -537,6 +537,7 @@ export const GROUPS: Group[] = [
       ["blizz", "Blizzard Composite (hours of whiteout)"],
       ["ice", "Black Ice Risk"],
       ["mode", "Storm Mode Forecast (most likely mode)"],
+      ["hodo", "Hodograph Shape Classifier"],
       ["lake", "Lake Effect Snow Bands (inches)"],
       ["first", "First Storms (chance)"],
       ["sunset", "Sunset & Sunrise Quality"],

@@ -32,6 +32,7 @@ import { logFlags, type Flag } from "./verify";
 import { bound } from "./boundary";
 import { ice, lake } from "./winter";
 import { mode } from "./mode";
+import { hodo } from "./hodo";
 import {
   glowFactors,
   glowScore,
@@ -137,6 +138,8 @@ export type Computed = {
   nearMiles?: number;
   /** The line under each spot listed for the second map (only maps that list spots). */
   altDetail?: (lat: number, lon: number) => string | undefined;
+  /** List places by this field instead of the map's (a map of categories). */
+  listBy?: { field: Field; min: number };
   /** A second map of the same engine, with its own bands (First Storms' timing). */
   alt?: { field: Field; levels: number[] };
 };
@@ -2809,6 +2812,7 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   ice,
   lake,
   mode,
+  hodo,
   first,
   sunset,
   bound,
@@ -3048,12 +3052,19 @@ export async function fieldEngine(id: FieldId) {
   const top =
     id === "pyro" || id === "bound"
       ? []
-      : id === "mode" && c.alt
-        ? spots(
-            { ...c, field: c.alt.field, detail: c.altDetail, when: c.altWhen },
-            c.alt.levels[0],
-          )
-        : spots(c, bands.levels[0]);
+      : c.listBy
+        ? spots({ ...c, field: c.listBy.field }, c.listBy.min)
+        : id === "mode" && c.alt
+          ? spots(
+              {
+                ...c,
+                field: c.alt.field,
+                detail: c.altDetail,
+                when: c.altWhen,
+              },
+              c.alt.levels[0],
+            )
+          : spots(c, bands.levels[0]);
   const flags: Flag[] = c.flags
     ? c.flags(top)
     : eveningFlags(

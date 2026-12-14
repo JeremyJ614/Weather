@@ -136,6 +136,7 @@ export function previewSource(
     case "engine-blizz":
     case "engine-ice":
     case "engine-mode":
+    case "engine-hodo":
     case "engine-lake":
     case "engine-first":
     case "engine-sunset":

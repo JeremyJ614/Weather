@@ -167,6 +167,10 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 
 - No dependency or new route: one more id on `/api/engines/field`. A run reads 39 HRRR byte ranges (three evening hours, one at a time to keep memory near 120 MB) and takes about 3 seconds; refreshed only when someone opens it, like the other evening engines.
 
+## Hodograph Shape Classifier (Upgrade A8)
+
+- No dependency or new route: one more id on `/api/engines/field` (19 HRRR byte ranges, about 3 seconds, only when opened); the Soundings card is worked out in the browser from the sounding already loaded.
+
 ## Data Glass base map (Upgrade A12)
 
 - No new tiles or services: the same vector and elevation sources the other styles use (Mapbox, or OpenFreeMap and AWS Terrarium on MapLibre).
