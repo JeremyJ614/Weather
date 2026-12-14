@@ -106,6 +106,12 @@ export const MAIN_NAV: NavGroup[] = [
     icon: "Telescope",
     pages: [
       p("star-gazing", "Star Gazing Forecast", "Star", "49"),
+      p(
+        "satellite-passes",
+        "Space Station & Satellite Passes",
+        "Orbit",
+        "Upgrade Z1",
+      ),
       p("astronomy", "Astronomy", "Moon", "50"),
       p("aurora-center", "Aurora Center", "Sparkles", "51"),
       p("lightning-monitoring", "Lightning Monitoring", "Zap", "52"),

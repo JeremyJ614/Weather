@@ -148,3 +148,9 @@ No new dependency, cron, poll, stored file or server route. Both read NOAA's pub
 
 ## Wildfire Smoke Drift video (Z2 15)
 No new dependency, cron, poll, stored file or server route. HRRR smoke is read from NOAA on the device through the frame worker; fires come from the existing cached `/api/fire/map`.
+
+## Space Station & Satellite Passes page (Upgrade A5)
+
+- New dependency `satellite.js` 7 (SGP4 orbits, about 60 KB, loaded only on `/satellite-passes`).
+- New route `/api/sky/sats`: three small CelesTrak text files (stations, Hubble, brightest satellites), cached at the edge 6 hours with 2 days stale while revalidate, rate limited. About 4 function runs a day per region; no cron, nothing stored.
+- Passes, the live globe and the sky dome are worked out in the browser. Clouds reuse the cached `/api/sky/here` route.

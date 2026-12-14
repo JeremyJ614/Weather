@@ -117,6 +117,7 @@ export const DEFAULT_TIERS: Tier[] = [
       "severe-weather-history",
       "river-flood-gauges",
       "star-gazing",
+      "satellite-passes",
       "astronomy",
       "climatology",
       "extras",

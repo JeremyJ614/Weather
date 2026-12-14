@@ -1,0 +1,235 @@
+.hero,
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  min-width: 0;
+}
+.hero {
+  border-color: var(--lit-line);
+  box-shadow: 0 0 32px -12px var(--lit-line);
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.place b {
+  color: var(--accent);
+}
+.locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  background: var(--lit);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.locate:disabled {
+  opacity: 0.6;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.count {
+  font-family: var(--font-mono);
+  font-size: clamp(34px, 9vw, 52px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent);
+  text-shadow: 0 0 24px var(--lit-line);
+  font-variant-numeric: tabular-nums;
+}
+.lead {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.note {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.tiles div {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.tiles span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.tiles b {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cardHead h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+}
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.toggle input {
+  accent-color: var(--accent);
+}
+.globe,
+.globeWait {
+  position: relative;
+  aspect-ratio: 1;
+  width: min(100%, 440px);
+  margin: 0 auto;
+}
+.globeWait {
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.key i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+.key i.ring {
+  width: 10px;
+  height: 10px;
+  border: 1.5px dashed;
+  border-radius: 50%;
+  background: none;
+}
+.dome {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.dome svg {
+  width: min(100%, 380px);
+  height: auto;
+}
+.dome figcaption {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.compass {
+  font-size: 13px;
+  font-weight: 800;
+  fill: var(--accent);
+}
+.ring {
+  font-size: 9px;
+  fill: var(--muted);
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--accent);
+}
+.list {
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.row[data-on] {
+  border-color: var(--lit-line);
+  box-shadow: 0 0 18px -8px var(--lit-line);
+}
+.when,
+.what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.when b,
+.what b {
+  font-size: 13px;
+  font-weight: 800;
+}
+.when span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+.what span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.badge {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.muted {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}

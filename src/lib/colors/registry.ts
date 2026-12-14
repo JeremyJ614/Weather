@@ -28,6 +28,7 @@ import { SKY_BANDS, SKY_APERTURE } from "@/lib/sky/score";
 import { SCALES } from "@/lib/models/params";
 import { PAT_COLORS } from "@/lib/patterns/style";
 import { ASTRO_LINES } from "@/lib/sky/style";
+import { SAT_COLORS } from "@/lib/sky/satStyle";
 import { AURORA_LINES, AURORA_RAMP, KP_SCALE } from "@/lib/aurora/style";
 import { LT_BANDS } from "@/lib/lightning/style";
 import { CLIMO_LIGHT, CLIMO_LINES, CLIMO_RAMP } from "@/lib/climo/style";
@@ -788,6 +789,16 @@ export const GROUPS: Group[] = [
       key: `astro:${l.key}`,
       label: l.label,
       def: l.color,
+    })),
+  },
+  {
+    id: "sat",
+    label: "Space Station & Satellite Passes",
+    note: "The live globe (land, night side, ground track, the circle it can be seen from), the sky dome of a pass and the pass scores.",
+    entries: SAT_COLORS.map((c) => ({
+      key: `sat:${c.key}`,
+      label: c.label,
+      def: c.color,
     })),
   },
   {

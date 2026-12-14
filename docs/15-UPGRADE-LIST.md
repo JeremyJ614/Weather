@@ -10,7 +10,7 @@ advertising (Z11) and the RPG (Z9) for now. Owner's order: A1, A2, A5, A12, A13,
 A11, B1, B3, C1 to C3, then stop.
 - A1 Jet Stream Ribbon + Gulf Moisture Return videos: [x] (2026-12-14)
 - A2 Wildfire Smoke Drift video: [x] (2026-12-14)
-- A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [ ]
+- A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [x]
 - A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
 - A12 Data Glass base map in every map's admin list: [ ]
