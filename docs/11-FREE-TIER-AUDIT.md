@@ -143,3 +143,5 @@ No new dependency, cron or poll. Rebuilt data files only: `src/lib/climo/{hurric
 ## Hurricane Track and Cone video (Z2 14)
 One new static file, `public/maps/basin-land.json` (77 KB of simplified Natural Earth 50m land for the Atlantic and East Pacific; served from the CDN, not read by any function). One new function route, `/api/tropical/clip` (reads NHC's public a-deck and b-deck files through the existing `decks.ts`; cached 30 minutes for a live storm and a day for a finished one; no new dependency, cron or poll; the scene asks for it once and again every 30 minutes only while it is on screen). Functions Storage budget unchanged in the CI check.
 
+## Jet Stream Ribbon and Gulf Moisture Return videos (Z2 09, 10)
+No new dependency, cron, poll, stored file or server route. Both read NOAA's public GFS (half degree) or HRRR files on the device through the existing frame worker and the existing `/api/models/run` and `/api/tv/spc` routes (already cached).

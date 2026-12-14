@@ -3,6 +3,23 @@
 Master tracker for the owner's "Multi App Upgrade & Fix List". Covers Weather, Jay, VD (SSWX Studio) and Spectra (RPG).
 Read this first in any session that continues the list. Update it every time work is pushed.
 
+## Fix it Upgrade Document 4 (owner, 2026-12-14): the list now in force
+Session branch `claude/pensive-edison-9lxnqk` (every repo; ship workflows take `claude/*`). Dropped by the owner:
+Tornado Debris Signature Detector, Body Weather page, Storm Day Replay Theater, Jay goals with progress rings,
+advertising (Z11) and the RPG (Z9) for now. Owner's order: A1, A2, A5, A12, A13, A14, A15, B2, then A3, A4, A6 to
+A11, B1, B3, C1 to C3, then stop.
+- A1 Jet Stream Ribbon + Gulf Moisture Return videos: [x] (2026-12-14)
+- A2 Wildfire Smoke Drift video: [ ]
+- A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [ ]
+- A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
+- A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
+- A12 Data Glass base map in every map's admin list: [ ]
+- A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [ ] [ ]
+- A15 Social Corner server render starts at once and runs faster, then a free limit audit (GitHub, Vercel, Supabase): [ ]
+- Jay: B1 receipt and document scanner | B2 Projects rebuild (bento, custom fields, progress modes) | B3 Asset Stats: [ ] [ ] [ ]
+- VD: C1 click to edit, client simulator, live theme designer | C2 email templates, save and finish later, drag and
+  bulk actions | C3 speed dashboard, deposit in form, self hosted fonts, image optimizing, static public pages: [ ] [ ] [ ]
+
 ## Owner's Build Rules (apply to every session on this list)
 1. Push after every completed step, then continue without stopping until the whole list is done.
 2. Never prompt the owner for permission (SQL, deploys, anything). Use the tokens in the owner's Account Details
@@ -51,7 +68,7 @@ Z12 outlook: [ ] 01 HRRR/RRFS fields directly | [ ] 02 finer adaptive grid | [ ]
 mode | [x] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/surveys | [x] 16 incomplete feed guard |
 [x] 19 region labels
 Z2 videos (all must be world-class): [x] 01 Tornado Season Race | [x] 03 Yesterday in 15 Seconds | [x] 04 Outbreak Track
-Draw-On | [x] 05 On This Day Storm | [ ] 09 Jet Stream Ribbon | [ ] 10 Gulf Moisture Return | [x] 11 Three Day Severe
+Draw-On | [x] 05 On This Day Storm | [x] 09 Jet Stream Ribbon | [x] 10 Gulf Moisture Return | [x] 11 Three Day Severe
 Risk | [x] 12 Lightning Night | [x] 14 Hurricane Track and Cone | [ ] 15 Wildfire Smoke Drift | [x] 16 River Crest Wave |
 [x] 17 Tonight's Sunset Score | [x] 18 Stargazing Tonight | [x] 19 Week Ahead in 20 Seconds | [x] 21 Breaking Warning
 Card | [x] 23 Forecast vs Reality | [x] 25 Season Wrapped
