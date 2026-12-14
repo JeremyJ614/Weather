@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aqiBand,
+  pm25Aqi,
   dispersalBand,
   dispersalScore,
   inSeason,
@@ -32,5 +33,16 @@ describe("air", () => {
     expect(windMph("S 10 to 15 mph")).toBe(15);
     expect(windMph("")).toBe(0);
     expect(inSeason(9).map((s) => s.label)).toContain("Weed");
+  });
+});
+
+describe("pm25Aqi", () => {
+  it("follows EPA's 2024 breakpoints", () => {
+    expect(pm25Aqi(0)).toBe(0);
+    expect(pm25Aqi(9)).toBe(50);
+    expect(pm25Aqi(35.4)).toBe(100);
+    expect(pm25Aqi(35.5)).toBe(101);
+    expect(pm25Aqi(55.5)).toBe(151);
+    expect(pm25Aqi(1000)).toBe(500);
   });
 });

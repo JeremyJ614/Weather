@@ -126,3 +126,23 @@ export const POLLEN_SEASONS = [
 ] as const;
 export const inSeason = (month: number) =>
   POLLEN_SEASONS.filter((s) => (s.months as readonly number[]).includes(month));
+
+/** EPA's PM2.5 breakpoints (24-hour, 2024 revision): [low µg/m³, high µg/m³, low AQI, high AQI]. */
+const PM25: [number, number, number, number][] = [
+  [0, 9, 0, 50],
+  [9.1, 35.4, 51, 100],
+  [35.5, 55.4, 101, 150],
+  [55.5, 125.4, 151, 200],
+  [125.5, 225.4, 201, 300],
+  [225.5, 325.4, 301, 500],
+];
+
+/** The AQI for a fine particle (PM2.5) concentration in µg/m³, EPA's formula; 500 at the top. */
+export function pm25Aqi(c: number) {
+  if (!(c > 0)) return 0;
+  const x = Math.floor(c * 10) / 10;
+  for (const [cl, ch, il, ih] of PM25)
+    if (x <= ch)
+      return Math.round(((ih - il) / (ch - cl)) * (Math.max(x, cl) - cl) + il);
+  return 500;
+}
