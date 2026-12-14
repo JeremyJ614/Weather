@@ -190,14 +190,20 @@ export function Replay({
       : { lat: 38.5, lon: -97.5 };
   }, [current, clock.at]);
 
-  const zoneNow = current
-    ? readingAt(
-        here.lat,
-        here.lon,
-        current.tz,
-        new Date((current.T0 + clock.at) * 1000),
-      ).zone
-    : "UTC";
+  // Read once a minute of replay time: offsets only change on the hour.
+  const zoneMinute = current ? Math.floor((current.T0 + clock.at) / 60) : 0;
+  const zoneNow = useMemo(
+    () =>
+      current
+        ? readingAt(
+            here.lat,
+            here.lon,
+            current.tz,
+            new Date(zoneMinute * 60_000),
+          ).zone
+        : "UTC",
+    [current, here.lat, here.lon, zoneMinute],
+  );
 
   const live = useMemo(
     () => (current ? activeAt(current, clock.at) : []),

@@ -9,14 +9,16 @@
 const SHELL = "sswx-shell-v2";
 const STATIC = "sswx-static-v1";
 const LAST = "sswx-last-v2";
-const KEEP = [SHELL, STATIC, LAST];
+/** Archived radar tiles for the replays (Z4 c13): a past scan never changes. */
+const RADAR = "sswx-radar-v1";
+const KEEP = [SHELL, STATIC, LAST, RADAR];
 const SHELL_FILES = [
   "/offline",
   "/icons/icon-192.png",
   "/brand/logo-primary.webp",
 ];
 /** Caps (entries): code ~300 files, last-visit copies ~120 (about 15 MB at most). */
-const MAX = { [STATIC]: 300, [LAST]: 120 };
+const MAX = { [STATIC]: 300, [LAST]: 120, [RADAR]: 400 };
 /** Always live: warnings, alerts, lightning, storm reports, the account, billing, admin. */
 const LIVE =
   /^\/api\/(warnings|notify|lightning|reports|me|auth|stripe|admin|cron|push|human|contact)(\/|$)|^\/(admin|auth|login|signup|welcome|version\.json)(\/|$)/;
@@ -39,7 +41,7 @@ self.addEventListener("activate", (e) => {
           keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)),
         ),
       )
-      .then(() => Promise.all([trim(STATIC), trim(LAST)]))
+      .then(() => Promise.all([trim(STATIC), trim(LAST), trim(RADAR)]))
       .then(() => self.clients.claim()),
   );
 });
@@ -58,6 +60,40 @@ async function keep(name, req, res) {
   await c.delete(req);
   await c.put(req, res);
   await trim(name);
+}
+
+/** IEM's archived national composite tiles, keyed on a scan time (YYYYMMDDHHMM, UTC). */
+const ARCHIVED_RADAR =
+  /^https:\/\/mesonet\.agron\.iastate\.edu\/c\/tile\.py\/1\.0\.0\/ridge::USCOMP-N0Q-(\d{12})\//;
+
+/** Only scans more than two hours old are final; a newer one may still be filling in. */
+function settled(href) {
+  const m = ARCHIVED_RADAR.exec(href);
+  if (!m) return false;
+  const s = m[1];
+  const t = Date.UTC(
+    +s.slice(0, 4),
+    +s.slice(4, 6) - 1,
+    +s.slice(6, 8),
+    +s.slice(8, 10),
+    +s.slice(10, 12),
+  );
+  return Date.now() - t > 2 * 3600 * 1000;
+}
+
+/** Saved copy first; otherwise fetched, and a good answer saved (capped, oldest out). */
+function radarTile(e, req) {
+  return caches.open(RADAR).then((c) =>
+    c.match(req).then(
+      (hit) =>
+        hit ||
+        fetch(req).then((res) => {
+          if (res.ok && (res.type === "cors" || res.type === "basic"))
+            e.waitUntil(keep(RADAR, req, res.clone()).catch(() => undefined));
+          return res;
+        }),
+    ),
+  );
 }
 
 /** Tells a page its data came from the last visit because the network was gone. */
@@ -116,16 +152,18 @@ function liveOrLast(e, clientId) {
           noteOffline(clientId, at);
           if (req.mode !== "navigate") return hit;
           // The page learns it came from a saved copy from a tag in its head.
-          return hit.text().then(
-            (html) =>
-              new Response(
-                html.replace(
-                  "<head>",
-                  `<head><meta name="sswx-saved" content="${at}">`,
+          return hit
+            .text()
+            .then(
+              (html) =>
+                new Response(
+                  html.replace(
+                    "<head>",
+                    `<head><meta name="sswx-saved" content="${at}">`,
+                  ),
+                  { status: hit.status, headers: hit.headers },
                 ),
-                { status: hit.status, headers: hit.headers },
-              ),
-          );
+            );
         }),
     );
 }
@@ -133,6 +171,14 @@ function liveOrLast(e, clientId) {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
+  if (
+    req.method === "GET" &&
+    ARCHIVED_RADAR.test(url.href) &&
+    settled(url.href)
+  ) {
+    e.respondWith(radarTile(e, req));
+    return;
+  }
   if (url.origin !== location.origin) return;
   // Signing out forgets the saved pages and data along with the account.
   if (req.method === "POST" && url.pathname === "/auth/signout") {

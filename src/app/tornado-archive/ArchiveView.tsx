@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { Activity, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { History, Radar, SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -69,6 +69,8 @@ export function ArchiveView({
     null,
   );
   const [asking, setAsking] = useState(false);
+  // Z4 a05: the hidden list stops its effects until it shows again.
+  const [tab, setTab] = useState("famous");
   useEffect(() => {
     let live = true;
     loadSurveyed().then(
@@ -130,19 +132,28 @@ export function ArchiveView({
       )}
       <HomeTabs
         label="Tornado Archive"
+        onChange={setTab}
         variant="segment"
         tabs={[
           {
             id: "famous",
             label: "Historic events",
             icon: <History className="size-4" aria-hidden />,
-            panel: <Famous list={famous} ef={ef} onOpen={go} />,
+            panel: (
+              <Activity mode={tab === "famous" ? "visible" : "hidden"}>
+                <Famous list={famous} ef={ef} onOpen={go} />
+              </Activity>
+            ),
           },
           {
             id: "auto",
             label: "NWS surveyed",
             icon: <Radar className="size-4" aria-hidden />,
-            panel: <Surveyed list={surveyed} ef={ef} onOpen={go} />,
+            panel: (
+              <Activity mode={tab === "auto" ? "visible" : "hidden"}>
+                <Surveyed list={surveyed} ef={ef} onOpen={go} />
+              </Activity>
+            ),
           },
         ]}
       />

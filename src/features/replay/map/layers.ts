@@ -1267,6 +1267,9 @@ export const DAMAGE_FADE = 60;
 /** Seconds a hail report takes to fade up. */
 export const HAIL_FADE = 45;
 
+/** Milliseconds between writes of the clock-driven geometry (see `geometry`). */
+const GEO_MS = 33;
+
 const setSource = (map: MapLibreMap, id: string, data: FeatureCollection) => {
   (map.getSource(id) as GeoJSONSource | undefined)?.setData(data);
 };
@@ -1291,6 +1294,11 @@ export class ReplayLayers {
   private fieldWritten: Int16Array = new Int16Array(0);
   private lastAt = Number.NaN;
   private lastZoom = Number.NaN;
+  /** Sources last given an empty collection: giving them another is skipped. */
+  private empty = new Set<string>();
+  private geoTime = -Infinity;
+  private geoTimer: ReturnType<typeof setTimeout> | null = null;
+  private geoPending: { at: number; zoom: number } | null = null;
 
   constructor(private readonly map: MapLibreMap) {}
 
@@ -1349,6 +1357,8 @@ export class ReplayLayers {
     // Everything per-frame has to be redone against the new data.
     this.lastAt = Number.NaN;
     this.lastZoom = Number.NaN;
+    this.empty.clear();
+    this.geoTime = -Infinity;
   }
 
   private setPhotos(pins: readonly PhotoPin[]): void {
@@ -1381,18 +1391,9 @@ export class ReplayLayers {
 
     // The full route only changes with the level of detail.
     if (zoomed) setSource(m, SRC.track, trackFullGeoJson(r, zoomBucket));
-    setSource(m, SRC.trackDone, trackDoneGeoJson(r, at, zoomBucket));
+    this.geometry(r, at, zoomBucket);
 
     if (moved) {
-      setSource(m, SRC.chaser, chaserGeoJson(r, at));
-      setSource(m, SRC.live, liveGeoJson(r, at));
-      setSource(
-        m,
-        SRC.proximity,
-        proximityGeoJson(r, at, performance.now() / 1000),
-      );
-      setSource(m, SRC.trail, trailGeoJson(r, at));
-
       const write = (source: string) => (id: number, age: number) => {
         m.setFeatureState({ source, id }, { age });
       };
@@ -1405,6 +1406,48 @@ export class ReplayLayers {
 
     this.lastAt = at;
     this.lastZoom = zoomBucket;
+  }
+
+  /**
+   * The lines and points that move with the clock, at most every GEO_MS of wall time.
+   *
+   * Each `setData` is a trip to MapLibre's worker and a re-tile; five of them sixty times a
+   * second kept a phone's worker permanently behind (Upgrade A7: archive lag). Thirty a
+   * second is as smooth to the eye, the funnels and the camera still move every frame, and
+   * the last moment always lands. A source that was empty and is still empty (no chaser on
+   * an archive day) is not sent at all.
+   */
+  private geometry(r: Replayable, at: number, zoom: number): void {
+    const wait = GEO_MS - (performance.now() - this.geoTime);
+    if (wait > 0) {
+      this.geoPending = { at, zoom };
+      this.geoTimer ??= setTimeout(() => {
+        this.geoTimer = null;
+        const p = this.geoPending;
+        this.geoPending = null;
+        try {
+          if (p && this.replay === r) this.geometry(r, p.at, p.zoom);
+        } catch {
+          /* the map went away or is mid-swap; `attach` writes everything again */
+        }
+      }, wait);
+      return;
+    }
+    this.geoTime = performance.now();
+    this.geoPending = null;
+    this.put(SRC.trackDone, trackDoneGeoJson(r, at, zoom));
+    this.put(SRC.chaser, chaserGeoJson(r, at));
+    this.put(SRC.live, liveGeoJson(r, at));
+    this.put(SRC.proximity, proximityGeoJson(r, at, performance.now() / 1000));
+    this.put(SRC.trail, trailGeoJson(r, at));
+  }
+
+  private put(id: string, fc: FeatureCollection): void {
+    const none = fc.features.length === 0;
+    if (none && this.empty.has(id)) return;
+    if (none) this.empty.add(id);
+    else this.empty.delete(id);
+    setSource(this.map, id, fc);
   }
 
   /** Show each wind field only while its tornado was at the measured strength. */

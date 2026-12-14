@@ -14,6 +14,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { ReplayLayers, fitTo } from "./layers";
 import { glide, stormBounds } from "./stormCamera";
 import { mercatorX, mercatorY } from "./funnels/mercator";
+import { ResolutionGovernor, setDensity, type Tier } from "./resolution";
+import { reportError } from "@/features/replay/report";
 import {
   DEFAULT_FUNNEL_SETTINGS,
   FunnelLayer,
@@ -219,6 +221,8 @@ export function MapCanvas({
   const epochRef = useRef(0);
   /** The replay's layers on this map: data once, frames cheaply. */
   const layers = useRef<ReplayLayers | null>(null);
+  /** Drawing density, stepped by how fast the clock's frames come (Upgrade A7: archive lag). */
+  const densityRef = useRef<ResolutionGovernor | null>(null);
   /**
    * Set when the chosen basemap could not be fetched, so the map falls back to
    * the style that needs no network. Without this the whole map is hostage to
@@ -232,8 +236,21 @@ export function MapCanvas({
   useEffect(() => {
     if (!host.current || map.current) return undefined;
 
+    // Drawing density follows the frame rate on phones (Upgrade A7: archive lag).
+    const density = new ResolutionGovernor(
+      window.devicePixelRatio || 1,
+      (document.documentElement.dataset.tier as Tier | undefined) ?? "high",
+      (fps) =>
+        reportError(
+          new Error(
+            `slow device: ${fps} fps at the lowest drawing density (${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}x)`,
+          ),
+          { source: "replay performance" },
+        ),
+    );
     const m = new MapLibreMap({
       container: host.current,
+      pixelRatio: density.ceiling,
       // Always the offline style first. A remote style that cannot be
       // fetched never fires `load`, which means the data layers are never
       // added and the whole map is hostage to a tile server — on a chase,
@@ -446,7 +463,10 @@ export function MapCanvas({
     };
     m.on("click", onTap);
 
+    densityRef.current = density;
+
     return () => {
+      densityRef.current = null;
       document.removeEventListener("visibilitychange", onVisible);
       m.remove();
       map.current = null;
@@ -839,6 +859,34 @@ export function MapCanvas({
     run();
     return now.subscribe(run);
   }, [now, camera, ready, replay]);
+
+  /*
+   * Density follows the clock, not the map's own renders: the clock ticks once
+   * per displayed frame while playing or scrubbing, so the gap between ticks is
+   * the frame rate the reader is getting. The map's renders would mislead, since
+   * a paused map still redraws thirty times a second to turn its funnels. A
+   * quiet clock means a still picture, and a still picture is drawn sharp.
+   */
+  useEffect(() => {
+    const m = map.current;
+    const d = densityRef.current;
+    if (!m || !d || !ready) return undefined;
+    let settle: ReturnType<typeof setTimeout> | null = null;
+    const off = now.subscribe(() => {
+      const v = d.frame(performance.now());
+      if (v !== null) setDensity(m, v);
+      if (settle) clearTimeout(settle);
+      settle = setTimeout(() => {
+        settle = null;
+        const s = d.settle();
+        if (s !== null) setDensity(m, s);
+      }, 1200);
+    });
+    return () => {
+      off();
+      if (settle) clearTimeout(settle);
+    };
+  }, [now, ready]);
 
   // --- the storm camera (#4) ------------------------------------------------
   /*

@@ -19,7 +19,7 @@ import {
   type WarningSpan,
 } from "./snap";
 import { elapsed } from "./Clock";
-import { useNow, type ClockNow } from "@/features/replay/map/useClock";
+import { useNowEvery, type ClockNow } from "@/features/replay/map/useClock";
 import { clockLabel, clockTicks, ScrubDrag } from "./drag";
 
 export interface TimelineTornado {
@@ -211,7 +211,8 @@ export function LiveScrubBar({
   now,
   ...rest
 }: Omit<ScrubBarProps, "at"> & { now: ClockNow }) {
-  const at = useNow(now);
+  // Thirty playhead moves a second: smooth to the eye, half the layout work of every frame.
+  const at = useNowEvery(now, 33);
   return <ScrubBar {...rest} at={at} />;
 }
 
@@ -456,9 +457,9 @@ const CompactLanes = memo(function CompactLanes({
   if (laneCount === 0) return null;
   return (
     <div className="scrub-lanes" style={{ height: laneCount * LANE_HEIGHT }}>
-      {lanes.map((w) => (
+      {lanes.map((w, i) => (
         <span
-          key={`${w.kind}-${w.from}-${w.label}`}
+          key={`${w.kind}-${w.from}-${w.label}-${i}`}
           className="scrub-warning"
           data-kind={w.kind}
           title={`${w.label} · ${elapsed(w.from)} to ${elapsed(w.to)}`}
@@ -518,9 +519,9 @@ const CompactBackdrop = memo(function CompactBackdrop({
 
       {/* Detents, so the moments worth catching are visible before you catch them. */}
       <div className="scrub-moments" aria-hidden="true">
-        {moments.map((m) => (
+        {moments.map((m, i) => (
           <span
-            key={`${m.kind}-${m.at}-${m.label}`}
+            key={`${m.kind}-${m.at}-${m.label}-${i}`}
             className="scrub-moment"
             data-kind={m.kind}
             style={{
@@ -755,11 +756,11 @@ function TimelineExpanded({
           >
             <span className="tl-lane-name">Tornadoes</span>
             {packedT.map(
-              ({ item: t, row }) =>
+              ({ item: t, row }, i) =>
                 visible(t.start, t.end) && (
                   <button
                     type="button"
-                    key={`${t.name}-${t.start}`}
+                    key={`${t.name}-${t.start}-${i}`}
                     className="tl-bar"
                     tabIndex={-1}
                     onPointerDown={(e) => e.stopPropagation()}
@@ -785,10 +786,10 @@ function TimelineExpanded({
           <div className="tl-lane" style={{ height: wRows * 10 + 4 }}>
             <span className="tl-lane-name">Warnings</span>
             {packedW.map(
-              (w) =>
+              (w, i) =>
                 visible(w.from, w.to) && (
                   <span
-                    key={`${w.kind}-${w.from}-${w.label}`}
+                    key={`${w.kind}-${w.from}-${w.label}-${i}`}
                     className="tl-warn"
                     data-kind={w.kind}
                     title={`${w.label} · ${label(w.from)}–${label(w.to)}`}
@@ -825,9 +826,9 @@ function TimelineExpanded({
               (m) =>
                 m.kind !== "start" && m.kind !== "end" && visible(m.at, m.at),
             )
-            .map((m) => (
+            .map((m, i) => (
               <span
-                key={`${m.kind}-${m.at}-${m.label}`}
+                key={`${m.kind}-${m.at}-${m.label}-${i}`}
                 className="tl-moment"
                 data-kind={m.kind}
                 style={{

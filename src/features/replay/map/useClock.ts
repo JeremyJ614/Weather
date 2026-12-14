@@ -61,6 +61,44 @@ export function useNow(now: ClockNow): number {
   return useSyncExternalStore(now.subscribe, now.get, now.get);
 }
 
+/**
+ * The exact time, at most every `ms` of wall time (the last move always lands).
+ *
+ * Digits and a playhead redrawn sixty times a second cost a phone layout and
+ * Intl work on every frame for changes nobody can read that fast; the map
+ * still moves every frame (Upgrade A7: archive lag).
+ */
+export function useNowEvery(now: ClockNow, ms: number): number {
+  const shown = useRef(now.get());
+  const subscribe = useCallback(
+    (cb: () => void) => {
+      let last = 0;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const fire = () => {
+        timer = null;
+        last = performance.now();
+        shown.current = now.get();
+        cb();
+      };
+      shown.current = now.get();
+      const off = now.subscribe(() => {
+        const since = performance.now() - last;
+        if (since >= ms) {
+          if (timer) clearTimeout(timer);
+          fire();
+        } else if (!timer) timer = setTimeout(fire, ms - since);
+      });
+      return () => {
+        off();
+        if (timer) clearTimeout(timer);
+      };
+    },
+    [now, ms],
+  );
+  const get = () => shown.current;
+  return useSyncExternalStore(subscribe, get, get);
+}
+
 export interface ReplayClock {
   /** Seconds from T0. Updated about five times a second while playing, at once on a seek or a pause. */
   at: number;

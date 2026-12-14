@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { readingAt } from "@/features/replay/core/timezone";
 import { dateFormat } from "@/features/replay/core/intl";
-import { useNow, type ClockNow } from "@/features/replay/map/useClock";
+import { useNowEvery, type ClockNow } from "@/features/replay/map/useClock";
 
 interface ClockProps {
   /** Epoch seconds of the chase start. */
@@ -53,9 +53,11 @@ export function Clock({
   paused,
 }: ClockProps) {
   const instant = useMemo(() => new Date((T0 + at) * 1000), [T0, at]);
+  // The zone is read once a minute of replay time (offsets change on the hour), not per reading.
+  const minute = Math.floor((T0 + at) / 60);
   const zone = useMemo(
-    () => readingAt(lat, lon, declaredZone, instant),
-    [lat, lon, declaredZone, instant],
+    () => readingAt(lat, lon, declaredZone, new Date(minute * 60_000)),
+    [lat, lon, declaredZone, minute],
   );
 
   const parts = useMemo(() => {
@@ -148,6 +150,7 @@ export function LiveClock({
   now,
   ...rest
 }: Omit<ClockProps, "at"> & { now: ClockNow }) {
-  const at = useNow(now);
+  // Eight readings a second: the seconds still tick at 1x, and faster than that is a blur anyway.
+  const at = useNowEvery(now, 125);
   return <Clock {...rest} at={at} />;
 }

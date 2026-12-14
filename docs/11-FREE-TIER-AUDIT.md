@@ -191,3 +191,6 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 - Vercel (Hobby): 5 deployments in the last 24 hours (limit 100 a day); the billing API reports no charges for the last 30 days. Function and CPU totals are not readable through the API on Hobby; check Usage in the Vercel dashboard for those.
 - Supabase (Free, two projects, the most the free plan allows): Weather database 31 MB of 500 MB and files 16 MB of 1 GB; Jay database 30 MB and files 148 MB.
 
+
+## Replay lag (Document 4 A9/A10, 2026-12-14)
+- No new dependency, server call, cron or stored file. Archived radar tiles are kept on the phone by the service worker (`sswx-radar-v1`, 400 entries, a few MB) and decoded tiles in memory (96); the next scan is prefetched from IEM only while playing, one scan ahead.

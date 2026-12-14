@@ -68,7 +68,40 @@ function start(): Worker | null {
   return worker;
 }
 
+/**
+ * Decoded tiles, newest last (Z4 c04). A replay walks forward one scan at a time, so the
+ * next scan is fetched while this one is on screen and swapping to it costs nothing. Archived
+ * scans never change, so a hit is always good. 96 tiles of 64 KB is about 6 MB at most.
+ */
+const CACHE_MAX = 96;
+const cache = new Map<string, Promise<TileResult>>();
+
+function remember(url: string, p: Promise<TileResult>): Promise<TileResult> {
+  cache.set(url, p);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+  // A failure is not kept: the next ask tries again.
+  void p.then((r) => {
+    if ("error" in r && cache.get(url) === p) cache.delete(url);
+  });
+  return p;
+}
+
 export function loadTile(url: string): Promise<TileResult> {
+  const hit = cache.get(url);
+  if (hit) {
+    cache.delete(url);
+    cache.set(url, hit);
+    return hit;
+  }
+  return remember(url, decode(url));
+}
+
+/** Fetch and decode ahead, quietly; `loadTile` for the same URL then answers at once. */
+export function prefetchTile(url: string): void {
+  if (!cache.has(url)) remember(url, decode(url));
+}
+
+function decode(url: string): Promise<TileResult> {
   const w = start();
   if (!w) return inline(url);
   const id = (seq += 1);

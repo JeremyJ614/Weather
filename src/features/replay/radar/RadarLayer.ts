@@ -17,9 +17,10 @@ import type {
   Map as MapLibreMap,
 } from "maplibre-gl";
 import { chaserStops } from "./decode";
-import { loadTile } from "./tiles";
-import { snapToScan, tileUrl } from "./source";
+import { loadTile, prefetchTile } from "./tiles";
+import { CADENCE_SECONDS, snapToScan, tileUrl } from "./source";
 import { reportError } from "@/features/replay/report";
+import { changingDensity } from "@/features/replay/map/resolution";
 
 const VERT = `#version 300 es
 precision highp float;
@@ -207,6 +208,8 @@ export class RadarLayer implements CustomLayerInterface {
   private lastLoadAt = 0;
   private onMoveEnd = () => {
     if (this.lastEpoch === null) return;
+    // A change of drawing density, not of view: nothing new to fetch.
+    if (this.map && changingDensity(this.map)) return;
     // Z4 c05: while playing, a camera that is only following the storm does not reload the radar.
     // Only a view that has left what is loaded does, and then at most every few seconds.
     if (this.playing && this.covers()) return;
@@ -462,6 +465,12 @@ export class RadarLayer implements CustomLayerInterface {
     if (this.stats.decoded.length > 120)
       this.stats.decoded = this.stats.decoded.slice(-120);
     this.map?.triggerRepaint();
+    // Playing: the next scan's tiles for this view, fetched while this one shows (Z4 c04).
+    if (this.playing && withData > 0) {
+      const next = snapToScan(epochSeconds) + CADENCE_SECONDS;
+      if (next < Date.now() / 1000)
+        for (const { x, y } of capped) prefetchTile(tileUrl(next, z, x, y));
+    }
     return { tiles: capped.length, withData };
   }
 

@@ -102,9 +102,17 @@ the list. Extra: all Social Corner videos (new ones included) must look amazing,
 
 ## Section W: Weather Center picks
 Z10: [ ] z10-glass Data Glass base map (added to the list, default unchanged)
-Z4 performance: [x] a01 memoize warning polygons | [x] a02 publish monthly warnings once per batch | [ ] a05 pause hidden
-tab panels | [x] a09 non scaling strokes | [x] c01 playback clock out of React state | [x] c02 range fetch only needed
-radar sweeps | [ ] c03 pre render radar into images | [x] c05 no radar reload on map move while playing
+Z4 performance: [x] a01 memoize warning polygons | [x] a02 publish monthly warnings once per batch | [x] a05 pause hidden
+tab panels (React Activity on Severe Weather History and the Official Tornado Archive) | [x] a09 non scaling strokes |
+[x] c01 playback clock out of React state | [x] c02 range fetch only needed radar sweeps | [~] c03 pre render radar into
+images: replaced by c04 + c13 below (the mosaic is already server-made images, Level II decodes in a worker, and stored
+frames for every chase would eat the 1 GB Supabase storage) | [x] c04 decoded tile cache + next scan prefetch | [x] c05 no
+radar reload on map move while playing | [x] c13 service worker keeps archived radar tiles (400, on the phone) | [x] c14
+playhead and clock read the clock at 30 and 8 Hz, not every frame | [x] c15 frame budget governor: drawing density
+follows the frame rate (2x cap on phones, steps to 1x while playing slow, sharp again on pause), slow devices logged to
+the Error inbox. Also: clock driven lines written at 30 Hz with empty sources skipped, timezone read once a minute,
+duplicate timeline keys fixed (Super Outbreak). Measured on a 2.75x phone profile: 3.3 fps before, about 10 fps after
+(software GPU in the container; a real phone GPU does better).
 Z12 outlook: [ ] 01 HRRR/RRFS fields directly | [ ] 02 finer adaptive grid | [ ] 04 convective initiation | [ ] 05 storm
 mode | [x] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/surveys | [x] 16 incomplete feed guard |
 [x] 19 region labels

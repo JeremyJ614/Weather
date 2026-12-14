@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import {
+  Activity,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import {
   CalendarRange,
@@ -477,6 +484,12 @@ export function HistoryView({
   /** The Tornado Database tab's data; null when the owner has it switched off. */
   db: TornadoHomeData | null;
 }) {
+  // Z4 a05: a tab that was opened and is hidden again keeps its state but stops its map,
+  // observers and timers until it shows again.
+  const [tab, setTab] = useState("h-tor");
+  const live = (id: string, node: ReactNode) => (
+    <Activity mode={tab === id ? "visible" : "hidden"}>{node}</Activity>
+  );
   // An address ending #tornado-database (or #h-warn) opens that tab: a link, a refresh or the old
   // Tornado Database address redirecting here. Choosing a tab keeps the address in step.
   useEffect(() => {
@@ -506,18 +519,19 @@ export function HistoryView({
         <CampaignBar />
         <HomeTabs
           label="History"
+          onChange={setTab}
           tabs={[
             {
               id: "h-tor",
               label: "Tornado Tracks",
               icon: <Tornado aria-hidden />,
-              panel: <Tornadoes colors={colors} year={year} />,
+              panel: live("h-tor", <Tornadoes colors={colors} year={year} />),
             },
             {
               id: "h-warn",
               label: "Warnings",
               icon: <Siren aria-hidden />,
-              panel: <Warnings colors={colors} />,
+              panel: live("h-warn", <Warnings colors={colors} />),
             },
             ...(db
               ? [
@@ -525,13 +539,14 @@ export function HistoryView({
                     id: "tornado-database",
                     label: "Tornado Database",
                     icon: <Database aria-hidden />,
-                    panel: (
+                    panel: live(
+                      "tornado-database",
                       <TornadoHome
                         colors={colors}
                         views={db.views}
                         famous={db.famous}
                         year={year}
-                      />
+                      />,
                     ),
                   },
                 ]
