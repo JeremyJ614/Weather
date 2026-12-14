@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { GripVertical, LayoutGrid, Move, X } from "lucide-react";
 import type { SceneSetting, TvSettings } from "@/lib/tv/settings";
 import { SCENE_BY_ID } from "@/features/tv/scenes";
-import { Switch, input, rowsOf } from "./parts";
+import { Switch, input } from "./parts";
+import { rowsOf } from "./rows";
 import s from "./TvAdmin.module.css";
 
 const ModelPick = dynamic(() => import("./ModelPick"));

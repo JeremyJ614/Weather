@@ -4,6 +4,15 @@ import { askFrom } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { stormReportsBetween } from "@/lib/warnings/feed";
 import { feedComplete, spcReportCount } from "./feedCheck";
+import { nearestSites } from "@/features/replay/radar/level2/sites";
+import { DAT_TORNADOES } from "@/lib/dat/tornado";
+import {
+  evidenceAt,
+  type Cell,
+  type Evidence,
+  type Track,
+  type Warning,
+} from "./evidence";
 import { chaseDay, type ChaseDay } from "./engine";
 import {
   chaseWindow,
@@ -54,7 +63,8 @@ export async function gradeOne(day: string): Promise<DayGrade> {
         `The storm report feed looks incomplete for ${day} (${check.iem} convective reports against SPC's ${check.spc}); not graded`,
       );
   }
-  const g = gradeDay(cd, reports, final);
+  const evidence = await evidenceFor(cd, start, end, final);
+  const g = gradeDay(cd, reports, final, evidence);
   const keep = (old?.data as DayGrade | undefined)?.debrief;
   if (keep) g.debrief = keep;
   const { error: e2 } = await sb.from("chase_grades").upsert({
@@ -333,4 +343,175 @@ export async function writeNotes() {
       out.push(`season note: ${e instanceof Error ? e.message : "?"}`);
     }
   return out;
+}
+
+/* ─────────────── evidence beyond reports (Upgrade A14, z12 15) ─────────────── */
+
+const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
+const iso = (d: Date) => d.toISOString().slice(0, 19) + "Z";
+
+/** Tornado and severe thunderstorm warnings issued in the window (IEM's VTEC archive). */
+async function warningsBetween(start: Date, end: Date, keep: number) {
+  const q = new URLSearchParams({
+    begints: iso(start),
+    endts: iso(end),
+    only_new: "true",
+  });
+  q.append("ph", "TO");
+  q.append("ph", "SV");
+  const r = await fetch(
+    `https://mesonet.agron.iastate.edu/api/1/vtec/sbw_interval.geojson?${q}`,
+    {
+      headers: UA,
+      next: { revalidate: keep },
+      signal: AbortSignal.timeout(25000),
+    },
+  );
+  if (!r.ok) throw new Error(`warnings ${r.status}`);
+  const j = (await r.json()) as {
+    features?: {
+      properties: { phenomena?: string };
+      geometry: { type: string; coordinates: unknown };
+    }[];
+  };
+  return (j.features ?? []).flatMap((f): Warning[] => {
+    const ph = f.properties.phenomena === "TO" ? "TO" : "SV";
+    const g = f.geometry;
+    const rings =
+      g?.type === "Polygon"
+        ? [(g.coordinates as [number, number][][])[0]]
+        : g?.type === "MultiPolygon"
+          ? (g.coordinates as [number, number][][][]).map((p) => p[0])
+          : [];
+    return rings.filter(Boolean).map((ring) => ({ ph, ring }));
+  });
+}
+
+/**
+ * Storm cells from the two radars nearest each target (IEM's NEXRAD storm attribute archive):
+ * mesocyclone strength, tornado vortex signatures and the hail estimate.
+ */
+async function cellsNear(
+  points: { lat: number; lon: number }[],
+  start: Date,
+  end: Date,
+  keep: number,
+) {
+  const radars = [
+    ...new Set(
+      points.flatMap((p) =>
+        nearestSites(p.lat, p.lon, 2).map((s) => s.id.replace(/^K/, "")),
+      ),
+    ),
+  ];
+  const q = new URLSearchParams({ fmt: "csv", sts: iso(start), ets: iso(end) });
+  for (const r of radars) q.append("radar", r);
+  const r = await fetch(
+    `https://mesonet.agron.iastate.edu/cgi-bin/request/gis/nexrad_storm_attrs.py?${q}`,
+    {
+      headers: UA,
+      next: { revalidate: keep },
+      signal: AbortSignal.timeout(40000),
+    },
+  );
+  if (!r.ok) throw new Error(`radar cells ${r.status}`);
+  const lines = (await r.text()).split(/\r?\n/);
+  const head = (lines.shift() ?? "").split(",");
+  const col = (k: string) => head.indexOf(k);
+  const [ID, RAD, TVS, MESO, SIZE, LAT, LON] = [
+    "STORM_ID",
+    "NEXRAD",
+    "TVS",
+    "MESO",
+    "MAX_SIZE",
+    "LAT",
+    "LON",
+  ].map(col);
+  if (LAT < 0 || LON < 0) throw new Error("radar cells: unexpected columns");
+  return lines.flatMap((l): Cell[] => {
+    const v = l.split(",");
+    const lat = Number(v[LAT]);
+    const lon = Number(v[LON]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+    return [
+      {
+        id: v[ID],
+        radar: v[RAD],
+        lat,
+        lon,
+        tvs: /TVS/i.test(v[TVS] ?? ""),
+        meso: Number(v[MESO]) || 0,
+        hail: Number(v[SIZE]) || 0,
+      },
+    ];
+  });
+}
+
+/** Tornado damage tracks the NWS surveyed that started in the window (Damage Assessment Toolkit). */
+async function tracksBetween(start: Date, end: Date) {
+  const stamp = (ms: number) =>
+    `timestamp '${new Date(ms).toISOString().slice(0, 19).replace("T", " ")}'`;
+  const q = new URLSearchParams({
+    where: `stormdate >= ${stamp(start.getTime() - 86400_000)} AND stormdate < ${stamp(end.getTime() + 86400_000)} AND ${DAT_TORNADOES}`,
+    outFields: "efscale,starttime",
+    returnGeometry: "true",
+    geometryPrecision: "3",
+    outSR: "4326",
+    resultRecordCount: "2000",
+    f: "json",
+  });
+  const r = await fetch(
+    `https://services.dat.noaa.gov/arcgis/rest/services/nws_damageassessmenttoolkit/DamageViewer/FeatureServer/1/query?${q}`,
+    {
+      headers: UA,
+      next: { revalidate: 21600 },
+      signal: AbortSignal.timeout(25000),
+    },
+  );
+  if (!r.ok) throw new Error(`surveys ${r.status}`);
+  const j = (await r.json()) as {
+    error?: unknown;
+    features?: {
+      attributes: { efscale?: string; starttime?: number };
+      geometry?: { paths?: number[][][] };
+    }[];
+  };
+  if (j.error) throw new Error("surveys refused the query");
+  return (j.features ?? []).flatMap((f): Track[] => {
+    const t = Number(f.attributes.starttime);
+    if (!Number.isFinite(t) || t < start.getTime() || t >= end.getTime())
+      return [];
+    const ef = String(f.attributes.efscale ?? "EFU")
+      .toUpperCase()
+      .replace(/^F/, "EF");
+    const pts = (f.geometry?.paths ?? [])
+      .flat()
+      .map(([lon, lat]) => ({ lat, lon, ef }));
+    return pts.length ? [pts] : [];
+  });
+}
+
+/**
+ * Each target's evidence beyond the reports. Every source is optional: one that fails is left
+ * out (and named as missing on the grade), and the reports still stand on their own.
+ */
+export async function evidenceFor(
+  cd: ChaseDay,
+  start: Date,
+  end: Date,
+  final: boolean,
+): Promise<Record<number, Evidence>> {
+  const keep = final ? 86400 : 600;
+  const targets = cd.targets.slice(0, 2);
+  const [warnings, cells, tracks] = await Promise.all([
+    warningsBetween(start, end, keep).catch(() => null),
+    cellsNear(targets, start, end, keep).catch(() => null),
+    tracksBetween(start, end).catch(() => null),
+  ]);
+  return Object.fromEntries(
+    targets.map((t) => [
+      t.rank,
+      evidenceAt(t.lat, t.lon, { warnings, cells, tracks }),
+    ]),
+  );
 }

@@ -13,9 +13,22 @@ A11, B1, B3, C1 to C3, then stop.
 - A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [x]
 - A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
-- A12 Data Glass base map in every map's admin list: [ ]
-- A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [ ] [ ]
-- A15 Social Corner server render starts at once and runs faster, then a free limit audit (GitHub, Vercel, Supabase): [ ]
+- A12 Data Glass base map in every map's admin list: [x] (2026-12-14)
+- A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [x] [x] (2026-12-14)
+  - z12 01: the scan reads NOAA's HRRR and RRFS (3 km) directly through Open-Meteo's per model fields, averages the two,
+    falls back to the blend where neither reaches, and keeps their agreement. The two models are the ensemble; a time
+    lagged HRRR set would need GRIB decoding on the server, left out to stay inside the free function limits.
+  - z12 02: a quarter degree block (8 points) around each of the five best coarse areas, 40 more points a day.
+  - z12 04: initiation chance per hour, a neighborhood probability (both models, points within 25 miles, the hour
+    either side) blended with the cap, lifted index and 700 mb lift; it moves the score by up to 12 points.
+  - z12 05: storm mode reads the deep shear against the boundary found in the dew point pattern of the finer block,
+    and how much of the area the models fill with storms; lines cost points and shrink the hail call.
+  - z12 15: grades also count NWS warnings, radar mesocyclones, tornado vortex signatures and radar hail (IEM) and
+    surveyed tornado tracks (NWS Damage Assessment Toolkit) within 50 miles.
+- A15 Social Corner server render starts at once and runs faster, then a free limit audit (GitHub, Vercel, Supabase): [x]
+  - Start: GitHub's hourly schedule ran only two or three times a day, so a lost start left a job waiting up to 13 hours (12-12). A job still queued a minute after it was sent is now sent again, at most every 90 seconds (`kicked_at`, claimed in one write so two open pages never double up). The dispatch itself was checked end to end (a run starts in about 20 seconds).
+  - Speed: the frame loop keeps each map picture as the map draws it, so a still map is no longer repainted every frame in software and a moving one draws once a frame instead of twice; frames are encoded and posted while the next one draws (up to three at a time).
+  - Free limits (2026-12-14): see docs/11-FREE-TIER-AUDIT.md, "Free limit check".
 - Jay: B1 receipt and document scanner | B2 Projects rebuild (bento, custom fields, progress modes) | B3 Asset Stats: [ ] [ ] [ ]
 - VD: C1 click to edit, client simulator, live theme designer | C2 email templates, save and finish later, drag and
   bulk actions | C3 speed dashboard, deposit in form, self hosted fonts, image optimizing, static public pages: [ ] [ ] [ ]

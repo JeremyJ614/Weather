@@ -1,4 +1,5 @@
 import { milesBetween, type Report } from "@/lib/warnings/reports";
+import { evidenceNote, withEvidence, type Evidence } from "./evidence";
 import type { ChaseDay, Target } from "./engine";
 import { CAT_NAMES } from "./score";
 
@@ -265,16 +266,27 @@ export type TargetResult = {
   toBestMi: number | null;
   modeHit: boolean | null;
   hailErr: number | null;
-  /** Bust here means no severe report within 50 miles. */
+  /** Bust here means no severe report within 50 miles (or warned, rotating storm, A14). */
   bust: boolean;
+  /** Warnings, radar rotation and damage surveys within 50 miles (A14); absent on older grades. */
+  evidence?: Evidence;
+  /** What the evidence added beyond the reports, in words. */
+  seen?: string | null;
 };
 
 export const T_BINS = Array.from({ length: 16 }, (_, i) => i - 6);
 
-function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
+function gradeTarget(
+  t: Target,
+  reps: Scored[],
+  nation: Nation,
+  ev?: Evidence,
+): TargetResult {
   const at = (r: number) =>
     tally(reps.filter((x) => milesBetween(t.lat, t.lon, x.lat, x.lon) <= r));
-  const [r25, r50, r100] = [at(25), at(50), at(100)];
+  const [r25, rep50, r100] = [at(25), at(50), at(100)];
+  // Reports plus what warnings, radar and surveys saw (A14), for the outcome and the bust call.
+  const r50 = withEvidence(rep50, ev);
   const withMi = reps.map((x) => ({
     x,
     mi: milesBetween(t.lat, t.lon, x.lat, x.lon),
@@ -305,7 +317,7 @@ function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
   // or fewer severe reports, nothing significant); a weaker call holds when nothing was severe.
   const modeHit = mode.includes("upercell")
     ? r50.tor > 0 || r50.maxHail >= 1.75 || r50.maxWind >= 65
-    : mode.includes("Multicell")
+    : /Multicell|Lines|Clusters/.test(mode)
       ? r50.severe >= 2
       : mode.includes("Pulse")
         ? r50.tor === 0 &&
@@ -332,7 +344,7 @@ function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
     hailIn: t.mode.hailIn,
     peak: t.peak,
     r25,
-    r50,
+    r50: rep50,
     r100,
     outcome,
     nearSevereMi: sev[0] ? Math.round(sev[0].mi) : null,
@@ -355,6 +367,7 @@ function gradeTarget(t: Target, reps: Scored[], nation: Nation): TargetResult {
     modeHit,
     hailErr,
     bust: r50.severe === 0,
+    ...(ev ? { evidence: ev, seen: evidenceNote(ev, rep50.tor) } : {}),
   };
 }
 
@@ -436,6 +449,7 @@ export function gradeDay(
   cd: ChaseDay,
   reports: Report[],
   final: boolean,
+  evidence?: Partial<Record<number, Evidence>>,
 ): DayGrade {
   const reps = scored(reports);
   const natC = tally(reps);
@@ -449,7 +463,9 @@ export function gradeDay(
   };
   // Rank against every cluster, not only the six that are kept.
   const all = { ...nation, hotspots: spots };
-  const targets = cd.targets.slice(0, 2).map((t) => gradeTarget(t, reps, all));
+  const targets = cd.targets
+    .slice(0, 2)
+    .map((t) => gradeTarget(t, reps, all, evidence?.[t.rank]));
   const [a, b] = targets;
   const best = spots[0];
 

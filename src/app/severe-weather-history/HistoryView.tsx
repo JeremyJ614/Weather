@@ -16,7 +16,11 @@ import { UsMap, type MapDetail } from "@/features/maps/UsMap";
 import type { GeoIn } from "@/features/maps/geoWork";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
-import { COLOR as WARN, TAG_LABEL, type WarnTag } from "@/lib/warnings/style";
+import {
+  STORM_COLOR as WARN,
+  TAG_LABEL,
+  type WarnTag,
+} from "@/lib/warnings/storm";
 import type { Track, WarnPoly } from "@/lib/history/data";
 import type { TornadoHomeData } from "@/lib/tornado/home";
 import {

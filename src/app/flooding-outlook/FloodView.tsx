@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
 import { Activity } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
-import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
 import { Polys } from "@/features/maps/useLayer";
 import { usePlaces } from "@/features/location/usePlaces";
@@ -16,6 +15,11 @@ import { ERO_LEVELS as LEVELS } from "@/lib/flood/levels";
 import s from "./Flood.module.css";
 
 // The river outlook (search, NWS gauge, GloFAS chart) loads with its tab.
+// The place map only shows once a place is picked.
+const GeoMap = dynamic(
+  () => import("@/features/hazards/GeoMap").then((m) => m.GeoMap),
+  { ssr: false },
+);
 const RiverOutlook = dynamic(
   () => import("@/features/flood/RiverOutlook").then((m) => m.RiverOutlook),
   { ssr: false },

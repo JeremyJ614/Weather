@@ -154,3 +154,24 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 - New dependency `satellite.js` 7 (SGP4 orbits, about 60 KB, loaded only on `/satellite-passes`).
 - New route `/api/sky/sats`: three small CelesTrak text files (stations, Hubble, brightest satellites), cached at the edge 6 hours with 2 days stale while revalidate, rate limited. About 4 function runs a day per region; no cron, nothing stored.
 - Passes, the live globe and the sky dome are worked out in the browser. Clouds reuse the cached `/api/sky/here` route.
+
+## Data Glass base map (Upgrade A12)
+
+- No new tiles or services: the same vector and elevation sources the other styles use (Mapbox, or OpenFreeMap and AWS Terrarium on MapLibre).
+
+## Storm Chasing Outlook models and grading evidence (Upgrades A13 and A14)
+
+- The daily scan asks Open-Meteo for three models at once (HRRR, RRFS and the blend) and makes one more request for the finer block (about 40 points). About 1,300 of Open-Meteo's 10,000 free daily call units, once a day; no new cron.
+- Grading reads three more free sources once per graded day: IEM's warning archive, IEM's NEXRAD storm attributes for the two radars nearest each target (under 1 MB), and the NWS Damage Assessment Toolkit. Cached a day once final; nothing stored beyond the grade row.
+
+## Social Corner start and speed (Upgrade A15)
+
+- A queued render still waiting after a minute is sent to GitHub again, at most every 90 seconds, only while the owner has Admin, Social Corner open (it rides on the list refresh that already runs). New column `social_jobs.kicked_at`; no new cron or poll.
+- `satellite.js` is pinned to 6.0.2: version 7 stalls Turbopack's production build (Vercel build hung 24 minutes, 2026-12-14).
+
+## Free limit check (2026-12-14)
+
+- GitHub: Weather is public (Actions minutes free), 156 MB of the 1 GB repository guide. Private repositories this month: Spectra 181 runs (about 180 minutes on the first 100), VD 26, Jay 13, Academy 1, together well under the 2,000 free minutes. Sizes: Academy 48 MB, Spectra 12 MB, Jay 9 MB, VD 1 MB.
+- Vercel (Hobby): 5 deployments in the last 24 hours (limit 100 a day); the billing API reports no charges for the last 30 days. Function and CPU totals are not readable through the API on Hobby; check Usage in the Vercel dashboard for those.
+- Supabase (Free, two projects, the most the free plan allows): Weather database 31 MB of 500 MB and files 16 MB of 1 GB; Jay database 30 MB and files 148 MB.
+

@@ -31,7 +31,8 @@ import { WIDGETS } from "@/features/tv/widgets";
 import type { LayoutReport } from "@/features/tv/Tv";
 import { nearest } from "@/features/tv/layout";
 import { TvPreview, SizeTabs, type PreviewEvent } from "./Preview";
-import { Switch, rowsOf } from "./parts";
+import { Switch } from "./parts";
+import { rowsOf } from "./rows";
 import s from "./TvAdmin.module.css";
 
 export type StudioMode = "widgets" | "view";

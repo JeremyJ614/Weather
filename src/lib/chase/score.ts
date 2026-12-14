@@ -40,6 +40,18 @@ export type Hour = {
   /** Lowest-layer shear (kt) and helicity (m²/s²). */
   shear01?: number;
   srh01?: number;
+  /**
+   * Convective initiation (Upgrade A13): the chance (0 to 100) storms form within about 25 miles
+   * in this hour, from the HRRR and RRFS rain cells around the point and the cap and lift.
+   */
+  ci?: number;
+  /** How much of the area around the point the models fill with storms (0 to 1). */
+  cover?: number;
+  /** The high resolution models that answered for this hour, and how well they agree (0 to 100). */
+  models?: string[];
+  agree?: number;
+  /** Angle between the deep shear and the nearest boundary (0 along it, 90 across it). */
+  boundary?: number;
 };
 export type Spc = { cat: number; torn: number; hail: number; wind: number };
 
@@ -83,9 +95,40 @@ export function chaseScore(h: Hour, spc: Spc, hoursToSunset: number): number {
     0,
     Math.min(
       100,
-      Math.round(ingredients + odds + daylight + structure - penalty),
+      Math.round(
+        ingredients + odds + daylight + structure - penalty + initiation(h),
+      ),
     ),
   );
+}
+
+/**
+ * Storms have to form, and stay apart, for a chase (Upgrade A13): no storms in the high
+ * resolution models costs up to 12 points; a few isolated storms in strong shear earns up to
+ * 5; storms filling the whole area in strong shear (they crowd into lines) costs 6, and shear
+ * along a front or dry line costs 5 more.
+ */
+export function initiation(h: Hour): number {
+  // Shear along a boundary lines storms up (fewer tornadoes, harder to chase); across it they
+  // stay apart.
+  const lines =
+    h.boundary == null || h.shear < 30
+      ? 0
+      : h.boundary < 30
+        ? -5
+        : h.boundary >= 50 && h.shear >= 35
+          ? 2
+          : 0;
+  if (h.ci == null) return lines;
+  const form = h.ci < 15 ? -12 : h.ci < 30 ? -7 : h.ci < 45 ? -3 : 2;
+  const cover = h.cover ?? 0;
+  const apart =
+    h.ci >= 45 && cover > 0 && cover < 0.45 && h.shear >= 35
+      ? 3
+      : cover >= 0.65 && h.shear >= 30
+        ? -6
+        : 0;
+  return form + apart + lines;
 }
 
 export type Mode = {
@@ -99,12 +142,45 @@ export type Mode = {
 export function stormMode(h: Hour): Mode {
   const notes: string[] = [];
   let mode = "Showers, little organization";
-  if (h.cape >= 500 && h.shear >= 40) mode = "Discrete supercells";
+  const cover = h.cover ?? 0;
+  // Shear running along a front or dry line lines storms up (z12 05).
+  const along = h.boundary != null && h.boundary < 30;
+  if (along && h.cape >= 500 && h.shear >= 30)
+    mode =
+      h.shear >= 40
+        ? "Lines along the boundary with embedded supercells"
+        : "Lines and clusters along the boundary";
+  else if (h.cape >= 500 && h.shear >= 40)
+    mode =
+      cover >= 0.65 ? "Supercells growing into lines" : "Discrete supercells";
   else if (h.cape >= 500 && h.shear >= 30)
-    mode = "Supercells mixed with clusters";
+    mode =
+      cover >= 0.65
+        ? "Clusters and lines with embedded supercells"
+        : "Supercells mixed with clusters";
   else if (h.cape >= 500 && h.shear >= 20)
     mode = "Multicell clusters and lines";
   else if (h.cape >= 250) mode = "Pulse storms";
+  if (h.boundary != null && h.cape >= 500 && h.shear >= 30)
+    notes.push(
+      h.boundary < 30
+        ? `Shear runs along the boundary (${h.boundary}°): storms tend to merge into a line.`
+        : h.boundary >= 50
+          ? `Shear crosses the boundary (${h.boundary}°): storms can stay discrete.`
+          : `Shear sits at ${h.boundary}° to the boundary: a mix of lines and lone storms.`,
+    );
+  if (h.ci != null && h.cover != null && h.cape >= 250)
+    notes.push(
+      h.ci < 30
+        ? "The high resolution models barely form storms here: a cap or no lift."
+        : cover >= 0.65
+          ? "Storms fill the area in the models: expect them to merge."
+          : cover === 0
+            ? "No storms show up in the model runs right here yet: watch for the cap to break."
+            : cover < 0.3
+              ? "Only a few isolated storms in the models: easy to pick one."
+              : "Scattered storms in the models.",
+    );
   const flavor: Mode["flavor"] = !mode.includes("upercell")
     ? "n/a"
     : h.dew >= 66 && h.pop >= 50
@@ -114,15 +190,17 @@ export function stormMode(h: Hour): Mode {
         : "Classic";
   // A rough hail size: instability and shear grow stones; a high freezing level melts them.
   const melt = h.freezingFt > 14000 ? 0.75 : 1;
-  const hailIn =
-    mode.includes("upercell") || mode.includes("Multicell")
-      ? Math.round(
-          Math.min(
-            4,
-            (0.4 + (h.cape / 2500) * (Math.min(h.shear, 60) / 40)) * melt,
-          ) * 4,
-        ) / 4
-      : 0;
+  const hailIn = /upercell|Multicell|Lines|Clusters/.test(mode)
+    ? Math.round(
+        Math.min(
+          4,
+          (0.4 + (h.cape / 2500) * (Math.min(h.shear, 60) / 40)) * melt,
+        ) * 4,
+      ) / 4
+    : 0;
+  // Hail in lines and merging clusters stays smaller than in lone supercells.
+  const merged = /^Lines|into lines|Clusters and lines/.test(mode);
+  const hail = merged ? Math.round(hailIn * 0.8 * 4) / 4 : hailIn;
   if (h.motionMph >= 40)
     notes.push(`Fast storms (${h.motionMph} mph): hard to keep up with.`);
   if (h.srh >= 250 && h.shear >= 35)
@@ -131,7 +209,7 @@ export function stormMode(h: Hour): Mode {
     notes.push("High-precipitation storms: tornadoes can hide in rain.");
   if (flavor === "LP")
     notes.push("Drier storms: great structure, fewer tornadoes.");
-  return { mode, flavor, hailIn, notes };
+  return { mode, flavor, hailIn: hail, notes };
 }
 
 export type Bust = { pct: number; reasons: string[] };
@@ -159,6 +237,16 @@ export function bust(h: Hour, spc: Spc): Bust {
     ],
     [h.lowCloud > 80, 6, "Thick low clouds may keep the ground from heating."],
     [h.dew < 55, 8, "Dry air near the ground limits the fuel."],
+    [
+      h.ci != null && h.ci < 25,
+      15,
+      "The HRRR and RRFS barely form storms here.",
+    ],
+    [
+      h.agree != null && h.agree < 40,
+      6,
+      "The high resolution models disagree on the setup.",
+    ],
   ];
   const hit = checks.filter((c) => c[0]);
   const p =
@@ -210,6 +298,8 @@ export function hailName(inches: number) {
 
 /** What each storm mode and flavor looks like from the road. */
 export function modeBlurb(m: Mode) {
+  if (/^Lines/.test(m.mode))
+    return "Storms lining up along a front or dry line: hail and wind more than tornadoes, though a supercell can hold at the south end of the line.";
   if (m.flavor === "Classic")
     return "Classic supercell. The rain-free base and the wall cloud sit out in the open, which is the structure everybody drives for.";
   if (m.flavor === "HP")

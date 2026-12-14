@@ -1,5 +1,6 @@
 "use client";
 
+import { STYLE_META } from "@/features/map/styles/meta";
 import { useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
@@ -10,7 +11,6 @@ import {
   type MapSettings,
   type MapView,
 } from "@/lib/map/settings";
-import { STYLE_META } from "@/features/map/styles/types";
 import { savePageView } from "./actions";
 
 const WeatherMap = dynamic(

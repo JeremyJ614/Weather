@@ -13,10 +13,10 @@ import { usePathname } from "next/navigation";
 import { Check, Download, Hand, Minus, Plus, Scan, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { pickCities, type City } from "@/lib/map/cityLabels";
-import { warpAlbers, type Warped } from "@/lib/map/albersWarp";
+import type { Warped } from "@/lib/map/albersWarp";
 import {
   STYLE_IDS,
-  STYLE_META,
+  STYLE_LABEL,
   isStyleId,
   type StyleId,
 } from "@/features/map/styles/types";
@@ -489,6 +489,9 @@ export function UsMap({
           });
         });
         if (gone || mine !== run) return;
+        // The warp only runs under a basemap, so it loads then.
+        const { warpAlbers } = await import("@/lib/map/albersWarp");
+        if (gone || mine !== run) return;
         const low = document.documentElement.dataset.tier === "low";
         const w = warpAlbers(
           img,
@@ -574,7 +577,7 @@ export function UsMap({
             <option value="flat">Flat US map</option>
             {STYLE_IDS.map((id) => (
               <option key={id} value={id}>
-                {STYLE_META[id].label}
+                {STYLE_LABEL[id]}
               </option>
             ))}
           </select>

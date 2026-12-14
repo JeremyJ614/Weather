@@ -422,6 +422,118 @@ export function mapboxStyle(
       "horizon-blend": o.terrain ? 0.1 : 0.06,
       "star-intensity": 0.3,
     };
+  } else if (id === "data-glass") {
+    // Near black glass: a whisper of terrain light, hairline state lines with a soft halo, roads
+    // only once zoomed in and quiet labels, so the data on top is the brightest thing.
+    sources.dem = { ...dem3d };
+    bg(c("map:glass:land"));
+    L.push({
+      id: "relief",
+      type: "hillshade",
+      source: "dem",
+      paint: {
+        "hillshade-exaggeration": o.terrain ? 0.35 : 0.5,
+        "hillshade-illumination-direction": 315,
+        "hillshade-shadow-color": "rgba(0,0,0,0.6)",
+        "hillshade-highlight-color": rgba(c("map:glass:relief"), 0.16),
+        "hillshade-accent-color": "rgba(0,0,0,0)",
+      },
+    });
+    L.push({
+      id: "water",
+      type: "fill",
+      source: "mb",
+      "source-layer": "water",
+      paint: { "fill-color": c("map:glass:water") },
+    });
+    L.push({
+      id: "mask",
+      type: "fill",
+      source: "mb",
+      "source-layer": "country_boundaries",
+      filter: NOT_US,
+      paint: { "fill-color": c("map:glass:mask"), "fill-opacity": 0.55 },
+    });
+    L.push({
+      id: "roads",
+      type: "line",
+      source: "mb",
+      "source-layer": "road",
+      minzoom: 6.5,
+      filter: [
+        "match",
+        ["get", "class"],
+        ["motorway", "trunk", "primary"],
+        true,
+        false,
+      ],
+      paint: {
+        "line-color": c("map:glass:road"),
+        "line-width": zoom(6.5, 0.4, 10, 1.1, 14, 2.4),
+        "line-opacity": zoom(6.5, 0, 7.5, 0.7),
+      },
+    });
+    L.push({
+      id: "state-halo",
+      type: "line",
+      source: "mb",
+      "source-layer": "admin",
+      filter: usAdmin(1),
+      paint: {
+        "line-color": c("map:glass:state"),
+        "line-opacity": 0.22,
+        "line-width": zoom(3, 3, 8, 6),
+        "line-blur": zoom(3, 2.5, 8, 5),
+      },
+    });
+    topLayers(
+      L,
+      {
+        accent: c("map:glass:accent"),
+        state: c("map:glass:state"),
+        stateAlpha: 0.75,
+        nation: c("map:glass:nation"),
+        glowAlpha: 0.28,
+        label: c("map:glass:label"),
+        halo: c("map:glass:halo"),
+      },
+      o,
+    );
+    L.push({
+      id: "region",
+      type: "symbol",
+      source: "mb",
+      "source-layer": "place_label",
+      maxzoom: 7,
+      filter: [
+        "all",
+        ["==", ["get", "class"], "state"],
+        ["==", ["get", "iso_3166_1"], "US"],
+      ],
+      layout: {
+        "text-field": [
+          "upcase",
+          ["coalesce", ["get", "name_en"], ["get", "name"]],
+        ],
+        "text-font": ["DIN Pro Medium", "Arial Unicode MS Regular"],
+        "text-size": zoom(3, 9, 6, 12),
+        "text-letter-spacing": 0.25,
+        "text-max-width": 6,
+        "text-padding": 8,
+      },
+      paint: {
+        "text-color": c("map:glass:region"),
+        "text-halo-color": rgba(c("map:glass:halo"), 0.8),
+        "text-halo-width": 1,
+      },
+    });
+    fog = {
+      color: c("map:glass:fog"),
+      "high-color": c("map:glass:fog-high"),
+      "space-color": c("map:glass:space"),
+      "horizon-blend": o.terrain ? 0.1 : 0.05,
+      "star-intensity": 0.2,
+    };
   } else if (id === "satellite-3d" || id === "satellite-night") {
     sources.sat = {
       type: "raster",

@@ -355,10 +355,82 @@ export function installCapture(o: {
       const bg = getComputedStyle(o.root).backgroundColor || "#04060c";
       let frames = 0;
       let flats = 0;
-      const paint = async () => {
+      // With the page's clock held, every map render is kept as it draws (a WebGL picture only
+      // lasts until the next one), so a frame reads the last picture instead of forcing a fresh
+      // software repaint: a still map costs nothing and a moving one draws once a frame, not twice.
+      const ev = m as unknown as {
+        on: (e: string, f: (x?: { dataType?: string }) => void) => void;
+        off: (e: string, f: (x?: { dataType?: string }) => void) => void;
+        _frame?: unknown;
+        _frameRequest?: unknown;
+      };
+      const keep = clock ? document.createElement("canvas") : null;
+      const kg = keep?.getContext("2d");
+      let kept = 0;
+      let news = false; // tiles came in after the last kept picture
+      let flatAt = -1;
+      let wasFlat = false;
+      const onRender = () => {
+        if (!keep || !kg) return;
+        const src = m.getCanvas();
+        if (keep.width !== src.width || keep.height !== src.height) {
+          keep.width = src.width;
+          keep.height = src.height;
+        }
+        kg.drawImage(src, 0, 0);
+        kept++;
+        news = false;
+      };
+      const onData = (x?: { dataType?: string }) => {
+        if (x?.dataType === "source") news = true;
+      };
+      if (keep) {
+        ev.on("render", onRender);
+        ev.on("data", onData);
+      }
+      const queued = () => !!(ev._frame || ev._frameRequest);
+      /** Waits for the map's next render (asking for one), false when none comes in `ms`. */
+      const nextRender = (ms: number) =>
+        new Promise<boolean>((ok) => {
+          const on = () => {
+            clearTimeout(t);
+            ev.off("render", on);
+            ok(true);
+          };
+          const t = setTimeout(() => {
+            ev.off("render", on);
+            ok(false);
+          }, ms);
+          ev.on("render", on);
+          m.triggerRepaint();
+        });
+      const paint = async (seen = kept) => {
         g.fillStyle = bg;
         g.fillRect(0, 0, w, h);
-        if (hasMap()) {
+        if (hasMap() && keep) {
+          const a = cv.getBoundingClientRect();
+          const b = el.getBoundingClientRect();
+          frames++;
+          // A render still owed (nothing drawn since the clock moved, or tiles that came in after
+          // the last picture) is waited for; otherwise the last picture is the map as it stands.
+          let drew = kept > 0;
+          if (!drew || (queued() && (kept === seen || news)))
+            drew = (await nextRender(4000)) || kept > 0;
+          if (drew) {
+            if (flatAt !== kept) {
+              flatAt = kept;
+              wasFlat = flat(keep);
+            }
+            if (wasFlat) flats++;
+            g.drawImage(
+              keep,
+              (a.left - b.left) * scale,
+              (a.top - b.top) * scale,
+              a.width * scale,
+              a.height * scale,
+            );
+          } else flats++;
+        } else if (hasMap()) {
           const a = cv.getBoundingClientRect();
           const b = el.getBoundingClientRect();
           frames++;
@@ -411,9 +483,10 @@ export function installCapture(o: {
         fixed: !!clock,
         frame: async () => {
           clock?.advance(step);
+          const seen = kept;
           const draw = async () => {
             if (clock && hasMap()) await settle(clock);
-            return paint();
+            return paint(seen);
           };
           return clock ? clock.hold(draw) : draw();
         },
@@ -427,6 +500,11 @@ export function installCapture(o: {
         },
         blank: () => ({ frames, flat: flats }),
         end: () => {
+          if (keep) {
+            ev.off("render", onRender);
+            ev.off("data", onData);
+            keep.width = keep.height = 0;
+          }
           clock?.stop();
           undo();
           void holder;

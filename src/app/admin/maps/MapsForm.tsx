@@ -1,15 +1,12 @@
 "use client";
 
+import { STYLE_META } from "@/features/map/styles/meta";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
 import { MAP_PAGES, type MapSettings } from "@/lib/map/settings";
-import {
-  STYLE_IDS,
-  STYLE_META,
-  type StyleId,
-} from "@/features/map/styles/types";
+import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
 import { saveMaps } from "./actions";
 
 const WeatherMap = dynamic(
@@ -22,6 +19,7 @@ const select =
 const COLOR_GROUP: Partial<Record<StyleId, string>> = {
   "vip-gold": "Map · VIP Gold",
   "golden-slate": "Map · Golden Slate",
+  "data-glass": "Map · Data Glass",
   "satellite-3d": "Map · Satellite",
   "satellite-night": "Map · Satellite",
   "dot-matrix": "Map · Dot Matrix",

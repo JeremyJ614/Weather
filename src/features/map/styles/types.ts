@@ -2,6 +2,7 @@
 export const STYLE_IDS = [
   "vip-gold",
   "golden-slate",
+  "data-glass",
   "satellite-3d",
   "satellite-night",
   "dot-matrix",
@@ -15,50 +16,17 @@ export const DEFAULT_STYLE: StyleId = "vip-gold";
 export const isStyleId = (v: unknown): v is StyleId =>
   typeof v === "string" && (STYLE_IDS as readonly string[]).includes(v);
 
-export const STYLE_META: Record<
-  StyleId,
-  { label: string; desc: string; terrain: boolean }
-> = {
-  "vip-gold": {
-    label: "VIP Gold",
-    desc: "Elevation tint, mountain light and a gold coast glow",
-    terrain: false,
-  },
-  "golden-slate": {
-    label: "Golden Slate",
-    desc: "Warm dark slate, strongly sculpted relief, black water and a gold coast glow",
-    terrain: false,
-  },
-  "satellite-3d": {
-    label: "Satellite 3D",
-    desc: "Aerial imagery draped on 3D terrain",
-    terrain: true,
-  },
-  "satellite-night": {
-    label: "Satellite (night tint)",
-    desc: "Satellite imagery dimmed to sit under weather data",
-    terrain: false,
-  },
-  "dot-matrix": {
-    label: "Dot Matrix",
-    desc: "An even grid of dots colored by elevation",
-    terrain: false,
-  },
-  "night-lights": {
-    label: "Night Lights",
-    desc: "NASA city lights glowing over a dark land",
-    terrain: false,
-  },
-  goes: {
-    label: "GOES-19 satellite",
-    desc: "Live clouds from GOES-East, updated every 10 minutes",
-    terrain: false,
-  },
-  classic: {
-    label: "Classic dark",
-    desc: "The plain dark map",
-    terrain: false,
-  },
+/** The name each basemap goes by in pickers (the descriptions live in ./meta). */
+export const STYLE_LABEL: Record<StyleId, string> = {
+  "vip-gold": "VIP Gold",
+  "golden-slate": "Golden Slate",
+  "data-glass": "Data Glass",
+  "satellite-3d": "Satellite 3D",
+  "satellite-night": "Satellite (night tint)",
+  "dot-matrix": "Dot Matrix",
+  "night-lights": "Night Lights",
+  goes: "GOES-19 satellite",
+  classic: "Classic dark",
 };
 
 /** A style document either map library accepts (cast at the call site). */

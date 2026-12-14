@@ -269,6 +269,91 @@ export function maplibreStyle(
       },
       o,
     );
+  } else if (id === "data-glass") {
+    sources.dem = { ...dem };
+    bg(c("map:glass:land"));
+    L.push({
+      id: "relief",
+      type: "hillshade",
+      source: "dem",
+      paint: {
+        "hillshade-exaggeration": o.terrain ? 0.35 : 0.5,
+        "hillshade-illumination-direction": 315,
+        "hillshade-shadow-color": "rgba(0,0,0,0.6)",
+        "hillshade-highlight-color": rgba(c("map:glass:relief"), 0.16),
+        "hillshade-accent-color": "rgba(0,0,0,0)",
+      },
+    });
+    water(c("map:glass:water"));
+    L.push({
+      id: "roads",
+      type: "line",
+      source: "omt",
+      "source-layer": "transportation",
+      minzoom: 6.5,
+      filter: [
+        "match",
+        ["get", "class"],
+        ["motorway", "trunk", "primary"],
+        true,
+        false,
+      ],
+      paint: {
+        "line-color": c("map:glass:road"),
+        "line-width": zoom(6.5, 0.4, 10, 1.1, 14, 2.4),
+        "line-opacity": zoom(6.5, 0, 7.5, 0.7),
+      },
+    });
+    L.push({
+      id: "state-halo",
+      type: "line",
+      source: "omt",
+      "source-layer": "boundary",
+      filter: [
+        "all",
+        ["==", ["get", "admin_level"], 4],
+        ["!=", ["get", "maritime"], 1],
+      ],
+      paint: {
+        "line-color": c("map:glass:state"),
+        "line-opacity": 0.22,
+        "line-width": zoom(3, 3, 8, 6),
+        "line-blur": zoom(3, 2.5, 8, 5),
+      },
+    });
+    topLayers(
+      L,
+      {
+        accent: c("map:glass:accent"),
+        state: c("map:glass:state"),
+        stateAlpha: 0.75,
+        glowAlpha: 0.28,
+        label: c("map:glass:label"),
+        halo: c("map:glass:halo"),
+      },
+      o,
+    );
+    L.push({
+      id: "region",
+      type: "symbol",
+      source: "omt",
+      "source-layer": "place",
+      maxzoom: 7,
+      filter: ["==", ["get", "class"], "state"],
+      layout: {
+        "text-field": ["upcase", NAME],
+        "text-font": ["Noto Sans Regular"],
+        "text-size": zoom(3, 9, 6, 12),
+        "text-letter-spacing": 0.25,
+        "text-max-width": 6,
+        "text-padding": 8,
+      },
+      paint: {
+        "text-color": c("map:glass:region"),
+        "text-halo-color": rgba(c("map:glass:halo"), 0.8),
+        "text-halo-width": 1,
+      },
+    });
   } else if (id === "satellite-3d" || id === "satellite-night") {
     sources.sat = {
       type: "raster",
@@ -396,7 +481,8 @@ export function maplibreStyle(
       o,
     );
   }
-  const slate = id === "golden-slate";
+  const fogKey =
+    id === "golden-slate" ? "slate" : id === "data-glass" ? "glass" : "vip";
   return {
     version: 8,
     name: `sswx-${id}`,
@@ -404,9 +490,9 @@ export function maplibreStyle(
     sources,
     layers: L,
     sky: {
-      "sky-color": c(`map:${slate ? "slate" : "vip"}:fog-high`),
-      "horizon-color": c(`map:${slate ? "slate" : "vip"}:fog`),
-      "fog-color": c(`map:${slate ? "slate" : "vip"}:fog`),
+      "sky-color": c(`map:${fogKey}:fog-high`),
+      "horizon-color": c(`map:${fogKey}:fog`),
+      "fog-color": c(`map:${fogKey}:fog`),
       "sky-horizon-blend": 0.5,
       "atmosphere-blend": [
         "interpolate",

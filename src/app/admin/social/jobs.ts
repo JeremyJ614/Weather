@@ -16,6 +16,8 @@ import {
 } from "@/lib/social/jobs";
 
 const BUCKET = "social-renders";
+const KICK_AFTER_MS = 60_000;
+const KICK_EVERY_MS = 90_000;
 
 /**
  * Social Corner server renders (A5). The admin queues a GIF or video; GitHub Actions draws it
@@ -101,6 +103,32 @@ export async function queueRender(
   return { id: data.id, now };
 }
 
+/**
+ * A job still waiting a minute after it was queued means the start was lost (GitHub turned the
+ * call down or timed out): ask again, at most every 90 seconds. The row's kicked_at is claimed in
+ * the same write, so two open pages never ask twice. The hourly schedule is no safety net: GitHub
+ * runs it only a few times a day.
+ */
+async function kick(rows: RenderJob[]) {
+  const now = Date.now();
+  const late = rows.find(
+    (j) =>
+      j.status === "queued" &&
+      Date.parse(j.created_at) < now - KICK_AFTER_MS &&
+      Date.parse(j.created_at) > now - 6 * 3_600_000,
+  );
+  if (!late) return;
+  const since = new Date(now - KICK_EVERY_MS).toISOString();
+  const { data } = await supabaseAdmin()
+    .from("social_jobs")
+    .update({ kicked_at: new Date(now).toISOString() })
+    .eq("id", late.id)
+    .eq("status", "queued")
+    .or(`kicked_at.is.null,kicked_at.lt.${since}`)
+    .select("id");
+  if (data?.length) await dispatch("social-render");
+}
+
 export async function listRenders(): Promise<RenderJob[]> {
   await me();
   const db = supabaseAdmin();
@@ -125,6 +153,7 @@ export async function listRenders(): Promise<RenderJob[]> {
     );
   };
   const rows = await read();
+  await kick(rows);
   // The page asks every few seconds while something is being made, so the clean-up writes run only
   // when a row on the list needs them (each call is a Vercel function run on the free plan).
   const now = Date.now();

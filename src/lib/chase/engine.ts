@@ -13,6 +13,16 @@ import {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { deskNotes, type Desk } from "./desk";
 import {
+  BLEND,
+  HIRES,
+  MODEL_NAMES,
+  initiationAt,
+  mergeModels,
+  refine,
+  shearToBoundary,
+  type Merged,
+} from "./hires";
+import {
   CAT_CODES,
   CAT_NAMES,
   bust,
@@ -93,6 +103,8 @@ export type ChaseDay = {
   desk?: Desk;
   /** Rebuilt later from SPC's archived outlook and archived model runs. */
   backfill?: boolean;
+  /** Points in the finer quarter degree scan around the best areas (Upgrade A13). */
+  fine?: number;
 };
 
 const km = (
@@ -154,6 +166,10 @@ function why(t: Omit<Target, "why" | "place" | "rank">): string[] {
     `${h.cape.toLocaleString("en-US")} J/kg of instability with ${h.shear} kt of deep shear${h.srh >= 150 ? ` and ${h.srh} m²/s² of helicity` : ""}.`,
   );
   if (h.stp >= 0.5) out.push(`Significant tornado parameter near ${h.stp}.`);
+  if (h.ci != null)
+    out.push(
+      `${h.models?.length ? h.models.join(" and ") : "The models"} give storms a ${h.ci}% chance to form nearby${h.cover != null ? `, ${h.cover >= 0.65 ? "filling the area" : h.cover >= 0.3 ? "scattered" : h.cover > 0 ? "isolated" : "though none show up in their runs yet"}` : ""}.`,
+    );
   out.push(
     `Best around ${new Date(t.peak).toLocaleTimeString("en-US", { hour: "numeric", timeZone: "America/Chicago" })} CT, ${t.hoursToSunset >= 1 ? `${Math.round(t.hoursToSunset)} hours before sunset` : "close to sunset"}.`,
   );
@@ -284,128 +300,218 @@ export async function runChase(
         ]),
   ];
   const today = past ?? chaseDay(now);
-  const r = await fetch(
-    `https://${past ? "historical-forecast-api" : "api"}.open-meteo.com/v1/forecast?latitude=${points.map((p) => p.lat).join(",")}&longitude=${points.map((p) => p.lon).join(",")}&hourly=${vars.join(",")}&daily=sunset&wind_speed_unit=ms&${past ? `start_date=${past}&end_date=${past}` : "forecast_days=2"}&timezone=auto`,
-    { signal: AbortSignal.timeout(30000), cache: "no-store" },
-  );
-  if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
-  const raw = (await r.json()) as unknown;
-  const list = (Array.isArray(raw) ? raw : [raw]) as {
+  if (!past) vars.push("precipitation");
+  type Reply = {
     hourly: Record<string, (number | null)[]> & { time: string[] };
     daily: { time: string[]; sunset: string[] };
     utc_offset_seconds: number;
     elevation?: number;
-  }[];
+  };
+  type Got = {
+    lat: number;
+    lon: number;
+    spc: Spc;
+    o: Reply;
+    m: Merged | null;
+  };
+  // Live days read the HRRR and RRFS directly (with the blend behind them); archived days the
+  // blend alone (the archive's daily allowance).
+  const fetchAll = async (pts: typeof points): Promise<Got[]> => {
+    if (!pts.length) return [];
+    const r = await fetch(
+      `https://${past ? "historical-forecast-api" : "api"}.open-meteo.com/v1/forecast?latitude=${pts.map((p) => p.lat).join(",")}&longitude=${pts.map((p) => p.lon).join(",")}&hourly=${vars.join(",")}&daily=sunset&wind_speed_unit=ms&${past ? `start_date=${past}&end_date=${past}` : `forecast_days=2&models=${[...HIRES, BLEND].join(",")}`}&timezone=auto`,
+      { signal: AbortSignal.timeout(30000), cache: "no-store" },
+    );
+    if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
+    const raw = (await r.json()) as unknown;
+    const list = (Array.isArray(raw) ? raw : [raw]) as Reply[];
+    return pts.flatMap((p, i) => {
+      const o = list[i];
+      if (!o?.hourly) return [];
+      // With several models every daily field is per model too (`sunset_best_match`).
+      const d = o.daily as Record<string, string[]> & { time: string[] };
+      o.daily = {
+        time: d.time,
+        sunset:
+          d.sunset ?? d[`sunset_${BLEND}`] ?? d[`sunset_${HIRES[0]}`] ?? [],
+      };
+      return [{ ...p, o, m: past ? null : mergeModels(o.hourly, vars) }];
+    });
+  };
+  /** Points within about 25 miles, for the initiation neighborhood (the point itself first). */
+  const nearOf = (g: Got, all: Got[]) =>
+    all
+      .filter((x) => x === g || km(x, g) <= 40)
+      .filter((x) => x.m)
+      .map((x) => ({
+        m: x.m!,
+        lat: x.lat,
+        lon: x.lon,
+        shift: Math.round(
+          (x.o.utc_offset_seconds - g.o.utc_offset_seconds) / 3600,
+        ),
+      }));
+  const scoreAll = (got: Got[], all: Got[]) =>
+    got.flatMap((g) => {
+      const { o } = g;
+      const p = { lat: g.lat, lon: g.lon, spc: g.spc };
+      const h = g.m?.hourly ?? o.hourly;
+      const near = g.m ? nearOf(g, all) : [];
+      const v = (k: string, j: number) => Number(h[k]?.[j] ?? 0) || 0;
+      /** A field this run may not carry: undefined rather than a made-up 0. */
+      const opt = (k: string, j: number, f = (x: number) => Math.round(x)) =>
+        h[k]?.[j] == null ? undefined : f(Number(h[k][j]));
+      const elev = o.elevation ?? 0;
+      const day = o.daily.time.find((d) => d === today) ?? o.daily.time[0];
+      const sunsetLocal = o.daily.sunset[o.daily.time.indexOf(day)];
+      const toUtc = (local: string) =>
+        new Date(
+          Date.parse(`${local}:00Z`) - o.utc_offset_seconds * 1000,
+        ).toISOString();
+      const best = h.time
+        .map((t, j) => ({ t, j, hr: Number(t.slice(11, 13)) }))
+        .filter((x) => x.t.startsWith(day) && x.hr >= 13 && x.hr <= 21)
+        .map(({ t, j }) => {
+          const w = (l: string): [number, number] => [
+            v(`wind_speed_${l}`, j),
+            v(`wind_direction_${l}`, j),
+          ];
+          const prof: Profile = {
+            w10: w("10m"),
+            w925: w("925hPa"),
+            w850: w("850hPa"),
+            w700: w("700hPa"),
+            w500: w("500hPa"),
+          };
+          const cape = v("cape", j);
+          const li = v("lifted_index", j);
+          const dewC = v("dew_point_2m", j);
+          const s = srh(prof);
+          const sh = shear06(prof);
+          const low = lowLayer(prof, elev > 600);
+          const [mu, mv] = stormMotion([
+            uv(...prof.w500),
+            uv(...prof.w850),
+            uv(...prof.w925),
+          ]);
+          const hour: Hour = {
+            time: toUtc(t),
+            cape: Math.round(cape),
+            cin: -Math.round(v("convective_inhibition", j)) || 0,
+            li: Math.round(li * 10) / 10,
+            temp: Math.round(v("temperature_2m", j) * 1.8 + 32),
+            dew: Math.round(dewC * 1.8 + 32),
+            shear: Math.round(sh),
+            srh: Math.round(s),
+            stp: stp(cape, s, sh, li),
+            swti: swti({ cape, srh: s, shear: sh, li, dew: dewC }).score,
+            pop: v("precipitation_probability", j),
+            lowCloud: v("cloud_cover_low", j),
+            motionMph: Math.round(Math.hypot(mu, mv) * 1.15078),
+            motionTo: Math.round(
+              ((Math.atan2(mu, mv) * 180) / Math.PI + 360) % 360,
+            ),
+            freezingFt: Math.round(v("freezing_level_height", j) * 3.281),
+            rh700: opt("relative_humidity_700hPa", j),
+            w700: opt(
+              "vertical_velocity_700hPa",
+              j,
+              (x) => Math.round(x * 1000) / 1000,
+            ),
+            ...(past
+              ? {}
+              : {
+                  t850: opt(
+                    "temperature_850hPa",
+                    j,
+                    (x) => Math.round(x * 10) / 10,
+                  ),
+                  t700: opt(
+                    "temperature_700hPa",
+                    j,
+                    (x) => Math.round(x * 10) / 10,
+                  ),
+                  t500: opt(
+                    "temperature_500hPa",
+                    j,
+                    (x) => Math.round(x * 10) / 10,
+                  ),
+                  z850: opt("geopotential_height_850hPa", j),
+                  z700: opt("geopotential_height_700hPa", j),
+                  z500: opt("geopotential_height_500hPa", j),
+                  rh850: opt("relative_humidity_850hPa", j),
+                  rh500: opt("relative_humidity_500hPa", j),
+                  pres: opt("surface_pressure", j),
+                  pbl: opt("boundary_layer_height", j),
+                  elev: Math.round(elev),
+                  shear01: Math.round(low.shear),
+                  srh01: Math.round(low.srh),
+                }),
+          };
+          if (g.m) {
+            const ci = initiationAt(near, j, hour);
+            if (ci) Object.assign(hour, ci);
+            // Shear against the boundary, where the finer scan gives neighbors to read it from.
+            const dews = near.flatMap((q) => {
+              const d = q.m.hourly.dew_point_2m?.[j + q.shift];
+              return d == null
+                ? []
+                : [
+                    {
+                      x:
+                        (q.lon - g.lon) *
+                        111.32 *
+                        Math.cos((g.lat * Math.PI) / 180),
+                      y: (q.lat - g.lat) * 110.57,
+                      dew: d,
+                    },
+                  ];
+            });
+            const s6 = uv(...prof.w500);
+            const s0 = uv(...prof.w10);
+            const ang = shearToBoundary(dews, [s6[0] - s0[0], s6[1] - s0[1]]);
+            if (ang != null) hour.boundary = ang;
+            const used = g.m.used[j];
+            if (used.length) hour.models = used.map((m) => MODEL_NAMES[m] ?? m);
+            const ag = g.m.agree[j];
+            if (ag != null) hour.agree = ag;
+          }
+          const hoursToSunset = sunsetLocal
+            ? (Date.parse(`${sunsetLocal}:00Z`) - Date.parse(`${t}:00Z`)) /
+              3600000
+            : 0;
+          return {
+            hour,
+            hoursToSunset,
+            score: chaseScore(hour, p.spc, hoursToSunset),
+            sunset: sunsetLocal ? toUtc(sunsetLocal) : null,
+          };
+        })
+        .sort((a, b) => b.score - a.score)[0];
+      return best ? [{ ...p, ...best }] : [];
+    });
 
-  const scored = points.flatMap((p, i) => {
-    const o = list[i];
-    if (!o?.hourly) return [];
-    const h = o.hourly;
-    const v = (k: string, j: number) => Number(h[k]?.[j] ?? 0) || 0;
-    /** A field this run may not carry: undefined rather than a made-up 0. */
-    const opt = (k: string, j: number, f = (x: number) => Math.round(x)) =>
-      h[k]?.[j] == null ? undefined : f(Number(h[k][j]));
-    const elev = o.elevation ?? 0;
-    const day = o.daily.time.find((d) => d === today) ?? o.daily.time[0];
-    const sunsetLocal = o.daily.sunset[o.daily.time.indexOf(day)];
-    const toUtc = (local: string) =>
-      new Date(
-        Date.parse(`${local}:00Z`) - o.utc_offset_seconds * 1000,
-      ).toISOString();
-    const best = h.time
-      .map((t, j) => ({ t, j, hr: Number(t.slice(11, 13)) }))
-      .filter((x) => x.t.startsWith(day) && x.hr >= 13 && x.hr <= 21)
-      .map(({ t, j }) => {
-        const w = (l: string): [number, number] => [
-          v(`wind_speed_${l}`, j),
-          v(`wind_direction_${l}`, j),
-        ];
-        const prof: Profile = {
-          w10: w("10m"),
-          w925: w("925hPa"),
-          w850: w("850hPa"),
-          w700: w("700hPa"),
-          w500: w("500hPa"),
-        };
-        const cape = v("cape", j);
-        const li = v("lifted_index", j);
-        const dewC = v("dew_point_2m", j);
-        const s = srh(prof);
-        const sh = shear06(prof);
-        const low = lowLayer(prof, elev > 600);
-        const [mu, mv] = stormMotion([
-          uv(...prof.w500),
-          uv(...prof.w850),
-          uv(...prof.w925),
-        ]);
-        const hour: Hour = {
-          time: toUtc(t),
-          cape: Math.round(cape),
-          cin: -Math.round(v("convective_inhibition", j)) || 0,
-          li: Math.round(li * 10) / 10,
-          temp: Math.round(v("temperature_2m", j) * 1.8 + 32),
-          dew: Math.round(dewC * 1.8 + 32),
-          shear: Math.round(sh),
-          srh: Math.round(s),
-          stp: stp(cape, s, sh, li),
-          swti: swti({ cape, srh: s, shear: sh, li, dew: dewC }).score,
-          pop: v("precipitation_probability", j),
-          lowCloud: v("cloud_cover_low", j),
-          motionMph: Math.round(Math.hypot(mu, mv) * 1.15078),
-          motionTo: Math.round(
-            ((Math.atan2(mu, mv) * 180) / Math.PI + 360) % 360,
-          ),
-          freezingFt: Math.round(v("freezing_level_height", j) * 3.281),
-          rh700: opt("relative_humidity_700hPa", j),
-          w700: opt(
-            "vertical_velocity_700hPa",
-            j,
-            (x) => Math.round(x * 1000) / 1000,
-          ),
-          ...(past
-            ? {}
-            : {
-                t850: opt(
-                  "temperature_850hPa",
-                  j,
-                  (x) => Math.round(x * 10) / 10,
-                ),
-                t700: opt(
-                  "temperature_700hPa",
-                  j,
-                  (x) => Math.round(x * 10) / 10,
-                ),
-                t500: opt(
-                  "temperature_500hPa",
-                  j,
-                  (x) => Math.round(x * 10) / 10,
-                ),
-                z850: opt("geopotential_height_850hPa", j),
-                z700: opt("geopotential_height_700hPa", j),
-                z500: opt("geopotential_height_500hPa", j),
-                rh850: opt("relative_humidity_850hPa", j),
-                rh500: opt("relative_humidity_500hPa", j),
-                pres: opt("surface_pressure", j),
-                pbl: opt("boundary_layer_height", j),
-                elev: Math.round(elev),
-                shear01: Math.round(low.shear),
-                srh01: Math.round(low.srh),
-              }),
-        };
-        const hoursToSunset = sunsetLocal
-          ? (Date.parse(`${sunsetLocal}:00Z`) - Date.parse(`${t}:00Z`)) /
-            3600000
-          : 0;
-        return {
-          hour,
-          hoursToSunset,
-          score: chaseScore(hour, p.spc, hoursToSunset),
-          sunset: sunsetLocal ? toUtc(sunsetLocal) : null,
-        };
-      })
-      .sort((a, b) => b.score - a.score)[0];
-    return best ? [{ ...p, ...best }] : [];
-  });
+  let got = await fetchAll(points);
+  let scored = scoreAll(got, got);
+  let fine = 0;
+  if (!past && scored.length) {
+    // The finer scan (Upgrade A13): a quarter degree block around the five best coarse points
+    // (each its own area), scored with the coarse ones and the storms in between.
+    scored.sort((a, b) => b.score - a.score);
+    const best: typeof scored = [];
+    for (const x of scored)
+      if (best.length < 5 && best.every((b) => km(b, x) >= 60)) best.push(x);
+    const extra = refine(best, points).map((q) => ({
+      ...q,
+      spc: spcAt(q.lat, q.lon),
+    }));
+    const more = await fetchAll(extra).catch(() => [] as Got[]);
+    if (more.length) {
+      fine = more.length;
+      got = [...got, ...more];
+      scored = scoreAll(got, got);
+    }
+  }
   scored.sort((a, b) => b.score - a.score);
   const picks = pickTwo(scored);
 
@@ -438,6 +544,7 @@ export async function runChase(
     quiet,
     spcTop: Math.max(0, ...points.map((p) => p.spc.cat)),
     candidates: scored.length,
+    ...(fine ? { fine } : {}),
     targets,
   };
 }

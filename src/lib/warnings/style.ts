@@ -1,3 +1,7 @@
+import { STORM_COLOR, TAG_LABEL, WARN_TAGS, type WarnTag } from "./storm";
+
+export { STORM_COLOR, TAG_LABEL, WARN_TAGS, type WarnTag };
+
 /** How warnings are ranked, colored and tagged (VIP's priority order, NWS's map colors). */
 
 export const PRIORITY: Record<string, number> = {
@@ -30,9 +34,7 @@ export const PRIORITY: Record<string, number> = {
 
 /** The warning-map colors: NWS's own, except the owner's purple tornado and green flash flood warnings (2026-12-08). */
 export const COLOR: Record<string, string> = {
-  "Tornado Warning": "#5b5ea6",
-  "Severe Thunderstorm Warning": "#ffa500",
-  "Flash Flood Warning": "#00a860",
+  ...STORM_COLOR,
   "Flood Warning": "#00ff00",
   "Flood Advisory": "#00ff7f",
   "Flood Watch": "#2e8b57",
@@ -157,21 +159,6 @@ export const isAlertId = (id: string) => /^urn:oid:[0-9a-f.]+$/i.test(id);
  * The outlines on Severe Weather History's warnings (Fix list 2026-10-30 #7): the strongest
  * wording NWS put on each warning, strongest first. Editable in admin → Map & data colors.
  */
-export const WARN_TAGS = [
-  "emergency",
-  "pds",
-  "destructive",
-  "considerable",
-  "observed",
-] as const;
-export type WarnTag = (typeof WARN_TAGS)[number];
-export const TAG_LABEL: Record<WarnTag, string> = {
-  emergency: "Tornado / flash flood emergency",
-  pds: "PDS (particularly dangerous)",
-  destructive: "Destructive / catastrophic",
-  considerable: "Considerable",
-  observed: "Tornado observed",
-};
 export const TAG_COLOR: Record<WarnTag, string> = {
   emergency: "#ff2bd6",
   pds: "#ff3b30",

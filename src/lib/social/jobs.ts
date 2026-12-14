@@ -1,5 +1,5 @@
 import { isStyleId } from "@/features/map/styles/types";
-import { fitOf } from "@/lib/tv/settings";
+import { fitOf } from "@/lib/tv/fits";
 
 /**
  * Jay's Social Corner, "make it on a server" (upgrade list A5). A GIF or video is queued as a

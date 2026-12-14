@@ -1,6 +1,7 @@
+import { STYLE_META } from "./styles/meta";
 import { styleFor, type MapSettings } from "@/lib/map/settings";
 export { viewFor } from "@/lib/map/settings";
-import { STYLE_META, type StyleId } from "./styles/types";
+import type { StyleId } from "./styles/types";
 
 /** Basemap code loaded only once a map starts (keeps it out of every page's first bundle). */
 export { buildStyle } from "./styles";

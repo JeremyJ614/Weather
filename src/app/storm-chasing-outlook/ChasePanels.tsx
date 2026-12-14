@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowUp, Clock, CloudHail, Tornado, Trophy, Wind } from "lucide-react";
+import {
+  ArrowUp,
+  Clock,
+  CloudHail,
+  Tornado,
+  Trophy,
+  Wind,
+  CloudLightning,
+} from "lucide-react";
 import type { Target } from "@/lib/chase/engine";
 import {
   BUST_STEPS,
@@ -189,7 +197,34 @@ export function ModePanel({
                     : "after dark"}
                 </span>
               </div>
+              {h.ci != null && (
+                <div>
+                  <CloudLightning aria-hidden />
+                  <small>Storms form</small>
+                  <b>{h.ci}%</b>
+                  <span>
+                    {h.cover == null
+                      ? "nearby"
+                      : h.cover >= 0.65
+                        ? "widespread"
+                        : h.cover >= 0.3
+                          ? "scattered"
+                          : h.cover > 0
+                            ? "isolated"
+                            : "none modeled"}
+                  </span>
+                </div>
+              )}
             </div>
+            {h.models?.length ? (
+              <p className={s.small}>
+                Read from the {h.models.join(" and ")}
+                {h.agree != null
+                  ? `, which ${h.agree >= 70 ? "agree well" : h.agree >= 40 ? "partly agree" : "disagree"} on the setup (${h.agree}%)`
+                  : ""}
+                .
+              </p>
+            ) : null}
             <Desk text={notes[i].desk} />
             {(
               [

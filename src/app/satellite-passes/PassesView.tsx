@@ -3,24 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LocateFixed, Orbit, Sparkles } from "lucide-react";
-import { propagate } from "satellite.js";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { compassPoint } from "@/lib/sky/astro";
 import { hourAt } from "@/lib/sky/hours";
-import {
-  brightWord,
-  passes,
-  passScore,
-  satrec,
-  under,
-  type Pass,
-  type Tle,
-} from "@/lib/sky/passes";
+import { brightWord, passScore } from "@/lib/sky/passInfo";
+import type { Pass, Tle } from "@/lib/sky/passes";
 import { SAT_COLORS } from "@/lib/sky/satStyle";
 import { SkyDome } from "./SkyDome";
 import s from "./Passes.module.css";
+
+type Orbits = typeof import("@/lib/sky/passes");
 
 const DotGlobe = dynamic(() => import("./DotGlobe").then((m) => m.DotGlobe), {
   ssr: false,
@@ -142,16 +136,26 @@ export function PassesView({ colors }: { colors: Colors }) {
   // Passes are worked out again when the place changes or every ten minutes.
   const epoch = Math.floor(now / 600_000);
 
+  // The orbit math (satellite.js) loads after the page has drawn.
+  const [orb, setOrb] = useState<Orbits | null>(null);
+  useEffect(() => {
+    let on = true;
+    void import("@/lib/sky/passes").then((m) => on && setOrb(m));
+    return () => {
+      on = false;
+    };
+  }, []);
+
   const station = useMemo(() => {
-    if (!Array.isArray(tles)) return null;
+    if (!orb || !Array.isArray(tles)) return null;
     const from = epoch * 600_000 - 15 * 60_000;
     return STATIONS.flatMap((id) => {
       const t = tles.find((x) => x.id === id);
       return t
-        ? passes(t, place, from, from + DAYS * 86_400_000, { min: 10 })
+        ? orb.passes(t, place, from, from + DAYS * 86_400_000, { min: 10 })
         : [];
     }).sort((a, b) => a.rise.t - b.rise.t);
-  }, [tles, place.lat, place.lon, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- the point is the input
+  }, [orb, tles, place.lat, place.lon, epoch]); // eslint-disable-line react-hooks/exhaustive-deps -- the point is the input
 
   // The bright satellites tonight: worked out a few at a time so the page stays smooth.
   const [bright, setBright] = useState<{ key: string; list: Pass[] } | null>(
@@ -159,7 +163,7 @@ export function PassesView({ colors }: { colors: Colors }) {
   );
   const brightKey = `${place.lat.toFixed(2)},${place.lon.toFixed(2)},${Math.floor(epoch / 3)}`;
   useEffect(() => {
-    if (!Array.isArray(tles)) return;
+    if (!orb || !Array.isArray(tles)) return;
     const list = tles.filter((t) => !STATIONS.includes(t.id));
     const from = Date.now();
     const to = from + 18 * 3_600_000;
@@ -169,7 +173,7 @@ export function PassesView({ colors }: { colors: Colors }) {
     const run = () => {
       const end = Math.min(list.length, i + 12);
       for (; i < end; i++) {
-        for (const p of passes(list[i], place, from, to, {
+        for (const p of orb.passes(list[i], place, from, to, {
           min: 25,
           step: 60_000,
           detail: 15_000,
@@ -187,7 +191,7 @@ export function PassesView({ colors }: { colors: Colors }) {
     };
     timer = window.setTimeout(run, 50);
     return () => clearTimeout(timer);
-  }, [tles, brightKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the key holds the place
+  }, [orb, tles, brightKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the key holds the place
 
   const [daylight, setDaylight] = useState(false);
   const [follow, setFollow] = useState(true);
@@ -206,13 +210,9 @@ export function PassesView({ colors }: { colors: Colors }) {
   const iss = Array.isArray(tles)
     ? tles.find((t) => t.id === 25544)
     : undefined;
-  const rec = useMemo(() => (iss ? satrec(iss) : null), [iss]);
-  const live = rec ? under(rec, now) : null;
-  const speed = useMemo(() => {
-    if (!rec) return null;
-    const v = propagate(rec, new Date(now))?.velocity;
-    return v && typeof v !== "boolean" ? Math.hypot(v.x, v.y, v.z) : null;
-  }, [rec, now]);
+  const rec = useMemo(() => (orb && iss ? orb.satrec(iss) : null), [orb, iss]);
+  const live = orb && rec ? orb.under(rec, now) : null;
+  const speed = orb && rec ? orb.speedOf(rec, now) : null;
 
   const locate = () => {
     if (!navigator.geolocation) return;

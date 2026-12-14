@@ -8,15 +8,11 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { SCENES, SCENE_BY_ID } from "@/features/tv/scenes";
-import { clipSecs } from "@/features/tv/core";
+import { clipSecs, type SceneDef } from "@/features/tv/core";
 import type { TvHandle } from "@/features/tv/capture";
-import { FITS, type FitId } from "@/lib/tv/settings";
-import {
-  STYLE_IDS,
-  STYLE_META,
-  type StyleId,
-} from "@/features/map/styles/types";
+import { FITS, type FitId } from "@/lib/tv/fits";
+import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
+import { STYLE_META } from "@/features/map/styles/meta";
 import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
@@ -108,6 +104,22 @@ type Made = {
  * Admin → Jay's Social Corner. Every Weather Center TV page is shown live in a frame the shape
  * of the post, then made into a picture, GIF or video on this device (features/social/make.ts).
  */
+type Registry = typeof import("@/features/tv/scenes");
+const NO_SCENES = new Map<string, SceneDef>();
+
+/** The screen catalogue (every TV page, about 9 kB) loads right after the studio draws. */
+function useScenes() {
+  const [reg, setReg] = useState<Registry | null>(null);
+  useEffect(() => {
+    let on = true;
+    void import("@/features/tv/scenes").then((m) => on && setReg(m));
+    return () => {
+      on = false;
+    };
+  }, []);
+  return reg;
+}
+
 export function SocialCorner({
   looks: saved,
   jobs: firstJobs,
@@ -146,6 +158,9 @@ export function SocialCorner({
   const cancel = useRef(false);
   const [k, setK] = useState(0.4);
 
+  const reg = useScenes();
+  const SCENES = reg?.SCENES ?? [];
+  const SCENE_BY_ID = reg?.SCENE_BY_ID ?? NO_SCENES;
   const def = SCENE_BY_ID.get(id);
   const shape = FITS.find((x) => x.id === fit)!;
   const look = LOOKS[id]
@@ -190,7 +205,7 @@ export function SocialCorner({
       q.set("o.warn", "1");
     }
     return `/tv?${q.toString()}`;
-  }, [id, fit, look, days, state, place, optVals]);
+  }, [reg, id, fit, look, days, state, place, optVals]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
   // The frame keeps the post's shape; scale it to the room there is.
   useEffect(() => {
@@ -271,7 +286,7 @@ export function SocialCorner({
       out.set(d.group, [...(out.get(d.group) ?? []), d]);
     }
     return [...out.entries()];
-  }, [find]);
+  }, [reg, find]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
   const pick = (x: string) => {
     setId(x);
@@ -410,7 +425,11 @@ export function SocialCorner({
       <aside className={`panel ${s.side}`}>
         <input
           className={s.input}
-          placeholder={`Find a page (${SCENES.length})`}
+          placeholder={
+            SCENES.length
+              ? `Find a page (${SCENES.length})`
+              : "Loading the pages"
+          }
           value={find}
           onChange={(e) => setFind(e.target.value)}
           aria-label="Find a page"

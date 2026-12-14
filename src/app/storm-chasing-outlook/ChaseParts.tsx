@@ -130,6 +130,11 @@ export function OverviewPanel({ day, tone }: { day: ChaseDay; tone: Tone }) {
               <span>
                 Tornado <b>{t.spc.torn}%</b>
               </span>
+              {t.hour.ci != null && (
+                <span>
+                  Storms form <b>{t.hour.ci}%</b>
+                </span>
+              )}
             </div>
             <a
               className={s.go}

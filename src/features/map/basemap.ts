@@ -1,8 +1,8 @@
+import { STYLE_META } from "./styles/meta";
 import type { Colors } from "@/lib/colors/pick";
 import type { MapProvider } from "./provider";
 import {
   DATA_ANCHOR,
-  STYLE_META,
   TERRAIN_SOURCE,
   attachStyle,
   buildStyle,

@@ -19,25 +19,44 @@ declare global {
 
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
-/** A frame sink that posts every picture to the worker (it answers `/__sswx/frame` itself). */
+/**
+ * A frame sink that posts every picture to the worker (it answers `/__sswx/frame` itself).
+ * The browser copies the canvas the moment `toBlob` is called, so encoding and posting run
+ * alongside the next frame's drawing (a few at a time) instead of holding it up.
+ */
 function postSink(kind: "gif" | "video", seen: { n: number }, first = 0): Sink {
   const png = kind === "gif";
+  const busy: Promise<void>[] = [];
+  let fail: unknown = null;
+  const one = async (c: HTMLCanvasElement, n: number, ms: number) => {
+    const blob = await new Promise<Blob>((ok, no) =>
+      c.toBlob(
+        (b) => (b ? ok(b) : no(new Error("A frame came out empty."))),
+        png ? "image/png" : "image/jpeg",
+        0.95,
+      ),
+    );
+    const r = await fetch(
+      `/__sswx/frame?n=${n}&ms=${Math.round(ms * 100) / 100}`,
+      { method: "POST", body: blob },
+    );
+    if (!r.ok) throw new Error("The worker did not take a frame.");
+  };
   return {
     add: async (c, ms) => {
-      const blob = await new Promise<Blob>((ok, no) =>
-        c.toBlob(
-          (b) => (b ? ok(b) : no(new Error("A frame came out empty."))),
-          png ? "image/png" : "image/jpeg",
-          0.95,
-        ),
-      );
-      const r = await fetch(
-        `/__sswx/frame?n=${first + seen.n++}&ms=${Math.round(ms * 100) / 100}`,
-        { method: "POST", body: blob },
-      );
-      if (!r.ok) throw new Error("The worker did not take a frame.");
+      if (fail) throw fail;
+      const p = one(c, first + seen.n++, ms).catch((e) => {
+        fail ??= e;
+      });
+      busy.push(p);
+      if (busy.length >= 3) await busy.shift();
+      if (fail) throw fail;
     },
-    done: async () => new Blob(),
+    done: async () => {
+      await Promise.all(busy.splice(0));
+      if (fail) throw fail;
+      return new Blob();
+    },
   };
 }
 

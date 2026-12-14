@@ -237,6 +237,15 @@ export default async function ChaseGradesPage({
                       ? `${t.toBestMi} mi from the biggest cluster.`
                       : ""}
                   </small>
+                  {t.evidence && (
+                    <small>
+                      {t.seen ??
+                        "No warnings, radar rotation or surveyed tornadoes within 50 miles."}
+                      {t.evidence.sources.length < 3
+                        ? ` (Not read this time: ${["warnings", "radar", "surveys"].filter((x) => !t.evidence!.sources.includes(x)).join(", ")}.)`
+                        : ""}
+                    </small>
+                  )}
                 </div>
               ))}
             </div>
