@@ -163,6 +163,10 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 
 - No dependency or new route: two more ids on `/api/engines/field` (same 5 minute edge cache and stored maps). Each run reads about 110 small HRRR byte ranges from NOAA's public AWS bucket and takes 5 to 8 seconds. Refreshed after each HRRR run from October to April by the existing GitHub Actions engines job (Weather is public, so minutes are free), otherwise only when someone opens them.
 
+## Storm Mode Forecast engine (Upgrade A7)
+
+- No dependency or new route: one more id on `/api/engines/field`. A run reads 39 HRRR byte ranges (three evening hours, one at a time to keep memory near 120 MB) and takes about 3 seconds; refreshed only when someone opens it, like the other evening engines.
+
 ## Data Glass base map (Upgrade A12)
 
 - No new tiles or services: the same vector and elevation sources the other styles use (Mapbox, or OpenFreeMap and AWS Terrarium on MapLibre).

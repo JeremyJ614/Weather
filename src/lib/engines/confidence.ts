@@ -40,6 +40,7 @@ export const DEFAULT_LEVELS: Record<string, number> = {
   rwrap: 1,
   blizz: 1,
   ice: 0,
+  mode: 0,
   lake: 0,
   sunset: 2,
   rainbow: 2,

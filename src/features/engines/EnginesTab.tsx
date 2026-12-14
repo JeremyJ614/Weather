@@ -27,6 +27,7 @@ import {
   Rainbow,
   Snowflake,
   CarFront,
+  Shapes,
   CloudSnow,
   Sprout,
   Sunset,
@@ -114,6 +115,7 @@ const FIELDS: FieldId[] = [
   "blizz",
   "ice",
   "lake",
+  "mode",
   "first",
   "sunset",
   "bound",
@@ -126,6 +128,7 @@ const bandsOf = (e: FieldId | OutdoorId) =>
 /** The map's second and third views, by engine. */
 const VIEWS: Partial<Record<Engine, string[]>> = {
   first: ["Chance", "Timing"],
+  mode: ["Most likely", "Supercell chance"],
   stp: ["Evening peak", "Chance of 1+"],
   scp: ["Evening peak", "Chance of 1+"],
   sunset: ["Sunset", "Sunrise"],
@@ -239,7 +242,7 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   { name: "Storms now", ids: ["tor", "surge", "bound", "first"] },
   {
     name: "Forecast",
-    ids: ["stp", "scp", "rwrap", "dcp", "ltg", "llj", "nst", "pyro"],
+    ids: ["stp", "scp", "mode", "rwrap", "dcp", "ltg", "llj", "nst", "pyro"],
   },
   { name: "Winter", ids: ["blizz", "ice", "lake"] },
   { name: "Tropical", ids: ["coast", "tctor"] },
@@ -318,6 +321,12 @@ const ENGINES: {
     name: "Wildfire & PyroCb",
     sub: "Blowups and fire storms",
     icon: <Flame aria-hidden />,
+  },
+  {
+    id: "mode",
+    name: "Storm Mode Forecast",
+    sub: "Supercells, lines or pulses",
+    icon: <Shapes aria-hidden />,
   },
   {
     id: "rwrap",
@@ -526,6 +535,14 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "Snow on the ground starts from NOAA NOHRSC's National Snow Analysis (observed depth from stations, aircraft and satellite) instead of the model's guess, plus whatever the model snows after it. Whether it blows follows Li and Pomeroy's research: dry snow starts drifting at a 10 m wind of about 19 mph at −5 °C and less in deeper cold; snow that fell in the last day blows at that, older snow needs about 4 mph more, and snow that has thawed above freezing since it fell is crusted and doesn't blow at all. Visibility drops to a quarter mile at about one and a half times the wind that starts it moving.",
       "The model's visibility in falling snow is its weakest part, so marginal places can still get false alarms. Interstates are drawn bright so you can see which ones cross the whiteout areas.",
       "Only places where the test holds for three hours in a row are flagged, and only where NOAA's National Blend of Models (bias corrected gusts and visibility) also brings 30 mph gusts with a mile or less at some point in the window. Each is checked while it happens against airport reports (near blizzard: half a mile or less with 30 kt winds) and afterwards against Weather Service blizzard reports, allowing 48 hours for late ones.",
+    ],
+  },
+  mode: {
+    lead: "New engine: storm mode is hard to forecast, so read it as odds, not a promise.",
+    body: [
+      "How storms organize decides what they do: discrete supercells bring the strong tornadoes and the biggest hail, squall lines (QLCS) bring long swaths of damaging wind and quick spin-up tornadoes, multicell clusters bring hail and bursts of wind, and pulse storms rise and collapse in an hour with brief downbursts and small hail.",
+      "For this evening (about 4, 7 and 10 p.m. Central) this reads the newest HRRR run and weighs, at every 3 km point where storms can form, the ingredients forecasters use. Deep shear (0 to 6 km): weak shear gives pulse storms, moderate gives multicells, strong shear organizes supercells and lines. Its angle to the boundary: storms start along fronts, drylines and outflow (found here in the sharp edges of the surface dew point), and shear crossing the boundary lets each storm stand alone, while shear running along it lines them up. Instability (CAPE), low level spin (0 to 1 km helicity) and rotating updrafts in the model itself favor supercells; strong downdrafts (DCAPE, estimated here from how dry the air is a few miles up and how fast it cools with height) and storms filling a wide area favor cold pools that grow into lines.",
+      "The first map shows the most likely mode and the second the chance of supercells if storms form. Each listed place gives all four odds and the ingredients behind them. Storms that merge or ride an outflow can change mode within an hour, so compare with radar as the evening goes.",
     ],
   },
   ice: {
@@ -1421,7 +1438,8 @@ export function EnginesTab({
     if (f && f !== "error" && isField(engine)) {
       const alt = view === 1 && f.alt;
       const timeBands = engine === "first" && alt;
-      const probBands = (engine === "stp" || engine === "scp") && alt;
+      const probBands =
+        (engine === "stp" || engine === "scp" || engine === "mode") && alt;
       (map.getSource("fieldA") as GeoJSONSource | undefined)?.setData(
         alt ? f.alt! : f.areas,
       );
@@ -1493,7 +1511,8 @@ export function EnginesTab({
         ? SURGE_BANDS.map((b, i) => [b.label, surgeColor(i)])
         : engine === "first" && timing
           ? FIRST_TIME_BANDS.map((b, i) => [b.label, timeColor(i)])
-          : (engine === "stp" || engine === "scp") && view === 1
+          : (engine === "stp" || engine === "scp" || engine === "mode") &&
+              view === 1
             ? PROB_BANDS.labels.map((l, i) => [l, probColor(i)])
             : engine === "blind"
               ? [

@@ -22,6 +22,7 @@ const IDS: FieldId[] = [
   "blizz",
   "ice",
   "lake",
+  "mode",
   "first",
   "sunset",
   "bound",

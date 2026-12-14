@@ -106,6 +106,13 @@ export const EXTRAS_ITEMS = [
     "Hours of blizzard whiteout over the next two days.",
   ),
   e(
+    "mode",
+    "Storm Mode Forecast",
+    "storm-mode-forecast",
+    "Shapes",
+    "Whether this evening's storms will be supercells, a squall line, multicells or pulse storms.",
+  ),
+  e(
     "ice",
     "Black Ice Risk",
     "black-ice-risk",

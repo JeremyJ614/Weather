@@ -58,6 +58,7 @@ export type FieldId =
   | "rwrap"
   | "blizz"
   | "ice"
+  | "mode"
   | "lake"
   | "first"
   | "sunset"
@@ -124,6 +125,16 @@ export const FIELD_BANDS: Record<
   first: {
     levels: [15, 35, 55, 75],
     labels: ["Low", "Medium", "High", "Very high"],
+    colors: ["#5eead4", "#facc15", "#fb923c", "#f43f5e"],
+  },
+  mode: {
+    levels: [0.5, 1.5, 2.5, 3.5],
+    labels: [
+      "Pulse storms",
+      "Multicells",
+      "Squall line",
+      "Discrete supercells",
+    ],
     colors: ["#5eead4", "#facc15", "#fb923c", "#f43f5e"],
   },
   ice: {

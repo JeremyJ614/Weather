@@ -31,6 +31,7 @@ import { readJson, writeJson } from "@/lib/ops/store";
 import { logFlags, type Flag } from "./verify";
 import { bound } from "./boundary";
 import { ice, lake } from "./winter";
+import { mode } from "./mode";
 import {
   glowFactors,
   glowScore,
@@ -61,7 +62,7 @@ export const hourFor = (cycle: string, at: number) =>
   clamp(Math.round((at - cycleTime(cycle)) / 3600_000), 0, 18);
 
 /** The next time it is `hour`:00 UTC, at least `ahead` hours from now. */
-function nextUtc(hour: number, ahead = 0) {
+export function nextUtc(hour: number, ahead = 0) {
   const t = new Date(Date.now() + ahead * 3600_000);
   t.setUTCMinutes(0, 0, 0);
   while (t.getUTCHours() !== hour) t.setTime(t.getTime() + 3600_000);
@@ -924,7 +925,7 @@ const RD = 287.05;
 const bulk = (u: number, v: number) => Math.hypot(u, v);
 
 /** The coming evening's valid times (21Z, 00Z, 03Z) that `cycle` reaches. */
-function eveningTimes(cycle: string) {
+export function eveningTimes(cycle: string) {
   const t0 = cycleTime(cycle);
   const mid = nextUtc(0, 1);
   return [mid - 3 * 3600_000, mid, mid + 3 * 3600_000].filter((t) => {
@@ -932,7 +933,7 @@ function eveningTimes(cycle: string) {
     return h >= 0 && h <= 18;
   });
 }
-const fhAt = (cycle: string, t: number) =>
+export const fhAt = (cycle: string, t: number) =>
   Math.round((t - cycleTime(cycle)) / 3600_000);
 /** `cycle` and the runs just before it that also reach `t` (a time-lagged ensemble). */
 function laggedRuns(cycle: string, t: number, n: number) {
@@ -2807,6 +2808,7 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   blizz,
   ice,
   lake,
+  mode,
   first,
   sunset,
   bound,
@@ -3042,7 +3044,16 @@ export async function fieldEngine(id: FieldId) {
   if (!cycle) throw new Error("No HRRR run is available");
   const c = await COMPUTE[id](cycle);
   const bands = FIELD_BANDS[id];
-  const top = id === "pyro" || id === "bound" ? [] : spots(c, bands.levels[0]);
+  // Storm Mode lists its places by supercell chance (its map is a category, not a number).
+  const top =
+    id === "pyro" || id === "bound"
+      ? []
+      : id === "mode" && c.alt
+        ? spots(
+            { ...c, field: c.alt.field, detail: c.altDetail, when: c.altWhen },
+            c.alt.levels[0],
+          )
+        : spots(c, bands.levels[0]);
   const flags: Flag[] = c.flags
     ? c.flags(top)
     : eveningFlags(
