@@ -388,9 +388,7 @@ export default function SmokeDrift() {
       g.letterSpacing = `${1.6 * u}px`;
       g.fillStyle = alpha(h.ink, 0.78);
       g.fillText(
-        band
-          ? `${c.n.toUpperCase()} · ${band.label.toUpperCase()}`
-          : c.n.toUpperCase(),
+        band ? `${c.n.toUpperCase()} · ${SHORT[bi]}` : c.n.toUpperCase(),
         x0 + 12 * u,
         y0 + 26 * u,
       );
@@ -484,6 +482,16 @@ export default function SmokeDrift() {
     </>
   );
 }
+
+/** The categories in a word or two, to fit a city's pill. */
+const SHORT = [
+  "GOOD",
+  "MODERATE",
+  "SENSITIVE GROUPS",
+  "UNHEALTHY",
+  "VERY UNHEALTHY",
+  "HAZARDOUS",
+];
 
 /** Which of the six AQI categories (0 Good to 5 Hazardous). */
 const bandIndex = (aqi: number) =>

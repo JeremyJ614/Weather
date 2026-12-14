@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-**Now (2026-12-14): owner's Fix it Upgrade Document 4, tracked in `docs/15-UPGRADE-LIST.md` (order A1, A2, A5, A12, A13, A14, A15, then Jay B2, then the rest).** A1 done: Jet Stream Ribbon (`scenes/JetRibbon.tsx`) and Gulf Moisture Return (`scenes/GulfMoisture.tsx`) videos on the shared grid reader `scenes/video/grid.ts` and SPC day reader `scenes/video/risk.ts`.
+**Now (2026-12-14): owner's Fix it Upgrade Document 4, tracked in `docs/15-UPGRADE-LIST.md` (order A1, A2, A5, A12, A13, A14, A15, then Jay B2, then the rest).** A1 done: Jet Stream Ribbon (`scenes/JetRibbon.tsx`) and Gulf Moisture Return (`scenes/GulfMoisture.tsx`) videos on the shared grid reader `scenes/video/grid.ts` and SPC day reader `scenes/video/risk.ts`. A2 done: Wildfire Smoke Drift video (`scenes/SmokeDrift.tsx`, HRRR 48 hour runs, `pm25Aqi` in `lib/air/scales.ts`). CI format check ignores the generated climatology JSON bundles.
 
 **Objective:** StormSync Weather (Weather.SSWX.Space): one mobile-first PWA + Android .apk merging the team's weather apps. Free to run until revenue.
 

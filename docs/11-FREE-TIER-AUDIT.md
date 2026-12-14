@@ -145,3 +145,6 @@ One new static file, `public/maps/basin-land.json` (77 KB of simplified Natural 
 
 ## Jet Stream Ribbon and Gulf Moisture Return videos (Z2 09, 10)
 No new dependency, cron, poll, stored file or server route. Both read NOAA's public GFS (half degree) or HRRR files on the device through the existing frame worker and the existing `/api/models/run` and `/api/tv/spc` routes (already cached).
+
+## Wildfire Smoke Drift video (Z2 15)
+No new dependency, cron, poll, stored file or server route. HRRR smoke is read from NOAA on the device through the frame worker; fires come from the existing cached `/api/fire/map`.

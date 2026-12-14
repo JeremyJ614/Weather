@@ -9,7 +9,7 @@ Tornado Debris Signature Detector, Body Weather page, Storm Day Replay Theater, 
 advertising (Z11) and the RPG (Z9) for now. Owner's order: A1, A2, A5, A12, A13, A14, A15, B2, then A3, A4, A6 to
 A11, B1, B3, C1 to C3, then stop.
 - A1 Jet Stream Ribbon + Gulf Moisture Return videos: [x] (2026-12-14)
-- A2 Wildfire Smoke Drift video: [ ]
+- A2 Wildfire Smoke Drift video: [x] (2026-12-14)
 - A3 Best Time Finder page | A4 Farm & Garden Weather | A5 Space Station & Satellite Passes: [ ] [ ] [ ]
 - A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
@@ -69,7 +69,7 @@ mode | [x] 10 stop silent SPC failures | [ ] 15 verify with warnings/rotation/su
 [x] 19 region labels
 Z2 videos (all must be world-class): [x] 01 Tornado Season Race | [x] 03 Yesterday in 15 Seconds | [x] 04 Outbreak Track
 Draw-On | [x] 05 On This Day Storm | [x] 09 Jet Stream Ribbon | [x] 10 Gulf Moisture Return | [x] 11 Three Day Severe
-Risk | [x] 12 Lightning Night | [x] 14 Hurricane Track and Cone | [ ] 15 Wildfire Smoke Drift | [x] 16 River Crest Wave |
+Risk | [x] 12 Lightning Night | [x] 14 Hurricane Track and Cone | [x] 15 Wildfire Smoke Drift | [x] 16 River Crest Wave |
 [x] 17 Tonight's Sunset Score | [x] 18 Stargazing Tonight | [x] 19 Week Ahead in 20 Seconds | [x] 21 Breaking Warning
 Card | [x] 23 Forecast vs Reality | [x] 25 Season Wrapped
 Z1 pages: [ ] 01 Storm Day Replay Theater | [ ] 22 Best Time Finder | [ ] 26 Body Weather | [ ] 27 Farm and Garden
