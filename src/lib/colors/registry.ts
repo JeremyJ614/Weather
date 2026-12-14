@@ -535,6 +535,8 @@ export const GROUPS: Group[] = [
       ["ltg", "Lightning Threat"],
       ["rwrap", "Rain-Wrap Index"],
       ["blizz", "Blizzard Composite (hours of whiteout)"],
+      ["ice", "Black Ice Risk"],
+      ["lake", "Lake Effect Snow Bands (inches)"],
       ["first", "First Storms (chance)"],
       ["sunset", "Sunset & Sunrise Quality"],
       ["bound", "Boundary Collision Analyzer (boundaries)"],

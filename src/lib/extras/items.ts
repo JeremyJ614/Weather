@@ -106,6 +106,20 @@ export const EXTRAS_ITEMS = [
     "Hours of blizzard whiteout over the next two days.",
   ),
   e(
+    "ice",
+    "Black Ice Risk",
+    "black-ice-risk",
+    "Car",
+    "Where roads can glaze over with black ice in the next 17 hours, and why.",
+  ),
+  e(
+    "lake",
+    "Lake Effect Snow Bands",
+    "lake-effect-snow",
+    "Snowflake",
+    "Inches of lake effect snow off the Great Lakes and others in the next 17 hours.",
+  ),
+  e(
     "sunset",
     "Sunset & Sunrise",
     "sunset-sunrise",

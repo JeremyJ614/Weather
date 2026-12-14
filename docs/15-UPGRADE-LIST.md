@@ -16,7 +16,15 @@ A11, B1, B3, C1 to C3, then stop.
     with windows (wind, gusts, rain, inversion from 80 m over 2 m, heat, dry air); frost and freeze nights; soil
     temperature and moisture at four depths with planting temperatures; field workability by day; rain against plant
     water use. Colors `farm:*`. Open-Meteo and ACIS are called from the browser, so it costs the server nothing.
-- A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [ ] [ ] [ ]
+- A6 Black Ice Risk + Lake Effect Snow Bands | A7 Storm Mode Forecast | A8 Hodograph Shape Classifier: [x] [ ] [ ]
+  - A6 (`lib/engines/winter.ts`, Extras → Weather Engines, new Winter section with Blizzard): Black Ice Risk reads the
+    HRRR every 2 hours to 17 hours plus the last 6 hours of analyses: freezing rain, wet roads or snowmelt refreezing
+    within 6 hours (drying lowers it), freezing fog and frost on road surfaces (skin temperature; bridges 1.5 °C
+    colder, scored half), interstates brightened. Lake Effect Snow Bands follows the 850 mb wind upwind from every
+    shore cell across open water (fetch 40 km or more, starting within 90 km), lake at least 13 °C warmer than 850 mb,
+    and adds the HRRR's own snowfall at 10 to 20:1; spots name the lake, peak rate and contrast. Both run in about
+    5 to 8 seconds, refreshed from October to April by the engines job like Blizzard. Colors `engine:ice:*`,
+    `engine:lake:*`; confidence starts at New Engine.
 - A9/A10 history and chase log performance (z04 a05 and c03 remain; the rest were done) | A11 four features: [ ] [ ]
 - A12 Data Glass base map in every map's admin list: [x] (2026-12-14)
 - A13/A14 Storm Chasing Outlook z12 01, 02, 04, 05, 15 (10, 16, 19 done): [x] [x] (2026-12-14)

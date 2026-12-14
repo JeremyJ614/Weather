@@ -26,6 +26,8 @@ import {
   Radar,
   Rainbow,
   Snowflake,
+  CarFront,
+  CloudSnow,
   Sprout,
   Sunset,
   Tornado,
@@ -110,6 +112,8 @@ const FIELDS: FieldId[] = [
   "ltg",
   "rwrap",
   "blizz",
+  "ice",
+  "lake",
   "first",
   "sunset",
   "bound",
@@ -235,8 +239,9 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   { name: "Storms now", ids: ["tor", "surge", "bound", "first"] },
   {
     name: "Forecast",
-    ids: ["stp", "scp", "rwrap", "dcp", "ltg", "llj", "nst", "blizz", "pyro"],
+    ids: ["stp", "scp", "rwrap", "dcp", "ltg", "llj", "nst", "pyro"],
   },
+  { name: "Winter", ids: ["blizz", "ice", "lake"] },
   { name: "Tropical", ids: ["coast", "tctor"] },
   { name: "Outdoors", ids: ["sunset", "rainbow", "deer", "fish"] },
   { name: "Tools", ids: ["blind"] },
@@ -325,6 +330,18 @@ const ENGINES: {
     name: "Blizzard Composite",
     sub: "Hours of whiteout, 2 days",
     icon: <Snowflake aria-hidden />,
+  },
+  {
+    id: "ice",
+    name: "Black Ice Risk",
+    sub: "Roads that can glaze, 17 h",
+    icon: <CarFront aria-hidden />,
+  },
+  {
+    id: "lake",
+    name: "Lake Effect Snow Bands",
+    sub: "Inches off the lakes, 17 h",
+    icon: <CloudSnow aria-hidden />,
   },
   {
     id: "sunset",
@@ -509,6 +526,23 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "Snow on the ground starts from NOAA NOHRSC's National Snow Analysis (observed depth from stations, aircraft and satellite) instead of the model's guess, plus whatever the model snows after it. Whether it blows follows Li and Pomeroy's research: dry snow starts drifting at a 10 m wind of about 19 mph at −5 °C and less in deeper cold; snow that fell in the last day blows at that, older snow needs about 4 mph more, and snow that has thawed above freezing since it fell is crusted and doesn't blow at all. Visibility drops to a quarter mile at about one and a half times the wind that starts it moving.",
       "The model's visibility in falling snow is its weakest part, so marginal places can still get false alarms. Interstates are drawn bright so you can see which ones cross the whiteout areas.",
       "Only places where the test holds for three hours in a row are flagged, and only where NOAA's National Blend of Models (bias corrected gusts and visibility) also brings 30 mph gusts with a mile or less at some point in the window. Each is checked while it happens against airport reports (near blizzard: half a mile or less with 30 kt winds) and afterwards against Weather Service blizzard reports, allowing 48 hours for late ones.",
+    ],
+  },
+  ice: {
+    lead: "New engine: road surface temperature is the model's weakest part, so read it as a heads up.",
+    body: [
+      "Black ice is a thin, clear glaze that looks like wet pavement. It forms when water meets a road surface at or below freezing, so this follows both: the HRRR's ground surface temperature (roads track it closely, and bridges and overpasses run a degree or two colder because they lose heat from below too) and every way water gets onto the road.",
+      "From worst to mildest: freezing rain falling on a frozen road; rain, or snow melting on a road above freezing, that is still on the road when the surface drops below 32 °F within the next six hours (dry air and wind dry it first and lower the risk); freezing fog leaving a glaze; and frost where the dew point reaches the road surface on a calm, clear night.",
+      "It reads the newest HRRR run every two hours out to 17 hours, plus the last six hours of analyses for roads already wet when the run starts, and keeps each place's worst hour with its cause. Where only bridges and overpasses get cold enough, the score is halved and the list says so. Snow falling at the time is left out: that is a snow covered road, not black ice.",
+      "Treated roads, traffic and sun on pavement all change what actually happens, so slow down on bridges, ramps and shaded stretches whenever the map shows color near you.",
+    ],
+  },
+  lake: {
+    lead: "New engine: the bands are the HRRR's own, so they can be a county off.",
+    body: [
+      "When cold air crosses a much warmer lake, the lake heats and moistens it from below and it rises into narrow bands of heavy snow that come ashore on the downwind side: Buffalo off Lake Erie, Tug Hill off Lake Ontario, western Michigan off Lake Michigan, the Upper Peninsula off Lake Superior, and also off the Great Salt Lake and Lake Champlain.",
+      "For every shore point within reach, this follows the wind about a mile up (850 mb) backward across the water. Lake effect is on where that path crosses at least 25 miles of open, ice free water (the fetch) and the lake is at least 13 °C warmer than the air a mile up, the classic threshold. There the HRRR's own snowfall, which draws the bands, is added up over the next 17 hours at 10 to 20 inches of snow per inch of water, fluffier in colder air.",
+      "Each top spot says which lake feeds it, its heaviest hour and how strong the lake to air contrast is. A small shift in the wind moves a band a whole county, so check again before you travel.",
     ],
   },
   sunset: {
@@ -1264,7 +1298,7 @@ export function EnginesTab({
     vis("blind", e === "blind");
     vis("radars", e === "blind");
     vis("fires", e === "pyro");
-    vis("roads-hi", e === "blizz");
+    vis("roads-hi", e === "blizz" || e === "ice");
   };
 
   // Radar Blind Spot: the grid (about 0.5 MB) and the radars down now load on first open.

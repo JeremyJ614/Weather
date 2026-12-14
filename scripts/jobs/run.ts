@@ -14,13 +14,13 @@ const arg = process.argv[3] || undefined;
 async function main() {
   switch (job) {
     case "engines":
-      // No 60-second request limit here: a longer budget, and Blizzard refreshed after every
-      // HRRR run from October to April whether or not anyone opened it.
+      // No 60-second request limit here: a longer budget, and the winter engines (Blizzard,
+      // Black Ice, Lake Effect) refreshed after every HRRR run from October to April.
       return (await import("../../src/lib/engines/stored")).refreshWanted(
         3,
         600_000,
         [9, 10, 11, 0, 1, 2, 3].includes(new Date().getUTCMonth())
-          ? ["blizz"]
+          ? ["blizz", "ice", "lake"]
           : [],
       );
     case "outdoor":

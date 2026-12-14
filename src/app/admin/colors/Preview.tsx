@@ -134,6 +134,8 @@ export function previewSource(
     case "engine-ltg":
     case "engine-rwrap":
     case "engine-blizz":
+    case "engine-ice":
+    case "engine-lake":
     case "engine-first":
     case "engine-sunset":
     case "engine-bound":

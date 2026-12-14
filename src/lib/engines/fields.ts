@@ -30,6 +30,7 @@ import { decodePng } from "@/lib/lightning/png";
 import { readJson, writeJson } from "@/lib/ops/store";
 import { logFlags, type Flag } from "./verify";
 import { bound } from "./boundary";
+import { ice, lake } from "./winter";
 import {
   glowFactors,
   glowScore,
@@ -2804,6 +2805,8 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   ltg,
   rwrap,
   blizz,
+  ice,
+  lake,
   first,
   sunset,
   bound,

@@ -57,6 +57,8 @@ export type FieldId =
   | "ltg"
   | "rwrap"
   | "blizz"
+  | "ice"
+  | "lake"
   | "first"
   | "sunset"
   | "bound";
@@ -123,6 +125,16 @@ export const FIELD_BANDS: Record<
     levels: [15, 35, 55, 75],
     labels: ["Low", "Medium", "High", "Very high"],
     colors: ["#5eead4", "#facc15", "#fb923c", "#f43f5e"],
+  },
+  ice: {
+    levels: [20, 40, 60, 80],
+    labels: ["Bridges, patchy", "Some roads", "Many roads", "Glaze likely"],
+    colors: ["#a5f3fc", "#38bdf8", "#818cf8", "#f472b6"],
+  },
+  lake: {
+    levels: [1, 3, 6, 12, 18],
+    labels: ["1 in", "3 in", "6 in", "12 in", "18 in+"],
+    colors: ["#cffafe", "#22d3ee", "#3b82f6", "#a855f7", "#f0abfc"],
   },
   blizz: {
     levels: [1, 3, 6, 12, 24],

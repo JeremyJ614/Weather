@@ -159,6 +159,10 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 
 - No dependency, route, cron or stored data. The page calls Open-Meteo (one forecast with soil fields) and ACIS GridData (the season's highs and lows) straight from the browser, so the calls count against each visitor's address, not the server. Crop and planting date stay in the browser (localStorage).
 
+## Black Ice Risk and Lake Effect Snow Bands engines (Upgrade A6)
+
+- No dependency or new route: two more ids on `/api/engines/field` (same 5 minute edge cache and stored maps). Each run reads about 110 small HRRR byte ranges from NOAA's public AWS bucket and takes 5 to 8 seconds. Refreshed after each HRRR run from October to April by the existing GitHub Actions engines job (Weather is public, so minutes are free), otherwise only when someone opens them.
+
 ## Data Glass base map (Upgrade A12)
 
 - No new tiles or services: the same vector and elevation sources the other styles use (Mapbox, or OpenFreeMap and AWS Terrarium on MapLibre).
