@@ -19,7 +19,7 @@ type Vol = {
 
 export async function GET() {
   try {
-    const r = await fetch(`${RAW}/index.json`, { next: { revalidate: 60 } });
+    const r = await fetch(`${RAW}/index.json`, { cache: "no-store" });
     const d = r.ok ? ((await r.json()) as { volumes?: Vol[] }) : {};
     const volumes = (d.volumes ?? []).map((v) => ({
       ...v,

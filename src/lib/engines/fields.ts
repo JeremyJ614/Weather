@@ -2178,7 +2178,7 @@ async function irFrame(time: string) {
 async function irTimes() {
   const caps = await fetch(
     "https://nowcoast.noaa.gov/geoserver/satellite/ows?service=WMS&version=1.3.0&request=GetCapabilities",
-    { signal: AbortSignal.timeout(20000), next: { revalidate: 300 } },
+    { signal: AbortSignal.timeout(20000), cache: "no-store" },
   ).then((r) => (r.ok ? r.text() : ""));
   const i = caps.indexOf("<Name>goes_longwave_imagery</Name>");
   const dim =

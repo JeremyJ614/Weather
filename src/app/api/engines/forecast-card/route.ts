@@ -70,7 +70,7 @@ export async function GET() {
   try {
     const r = await fetch(
       `${url}/rest/v1/forecast_scores?select=day,town,engine,hi_err,lo_err,rain_hit,wind_err&day=gte.${since}&limit=10000`,
-      { headers: { apikey: key }, next: { revalidate: 3600 } },
+      { headers: { apikey: key }, cache: "no-store" },
     );
     const rows = r.ok ? ((await r.json()) as Row[]) : [];
     const days = new Set(rows.map((x) => x.day)).size;

@@ -34,7 +34,7 @@ async function text(url: string): Promise<string | null> {
   try {
     const r = await fetch(url, {
       headers: UA,
-      next: { revalidate: 3600 },
+      cache: "no-store",
       signal: AbortSignal.timeout(15000),
     } as RequestInit);
     return r.ok ? await r.text() : null;

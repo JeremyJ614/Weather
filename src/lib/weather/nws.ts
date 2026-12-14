@@ -1,6 +1,7 @@
 import "server-only";
 import { cToF, snap } from "./geo";
 import type { Hour, Period, PlaceInfo, WeatherBundle } from "./types";
+import { placeCache } from "@/lib/net/cache";
 
 // NWS asks every app to identify itself.
 const HEADERS = {
@@ -18,7 +19,7 @@ export class UpstreamError extends Error {
 }
 
 async function nws<T>(url: string, revalidate: number): Promise<T> {
-  const res = await fetch(url, { headers: HEADERS, next: { revalidate } });
+  const res = await fetch(url, { headers: HEADERS, ...placeCache(revalidate) });
   if (res.status === 404) {
     throw new UpstreamError(
       "The National Weather Service has no forecast for this place",

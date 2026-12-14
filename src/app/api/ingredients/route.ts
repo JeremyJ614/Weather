@@ -22,7 +22,7 @@ async function getJson(
   for (let i = 0; ; i++) {
     try {
       const r = await meteoFetch(url, {
-        next: { revalidate: 1800 },
+        cache: "no-store",
         signal: AbortSignal.timeout(15000),
       });
       if (!r.ok) throw new Error(String(r.status));

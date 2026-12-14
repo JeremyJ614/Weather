@@ -22,6 +22,7 @@ import { pressureFactor, rutFor } from "./rut";
 import { stateAt } from "@/lib/history/states";
 import { project } from "@/lib/map/usAlbers";
 import { meteoFetch } from "@/lib/meteo/fetch";
+import { placeCache } from "@/lib/net/cache";
 
 /** The state a place is in, and its own rut (the owner's state from admin). */
 function rutAt(lat: number, lon: number, cfg: DeerConfig) {
@@ -51,7 +52,11 @@ type Hourly = Record<(typeof VARS)[number], (number | null)[]> & {
 async function hourly(lats: number[], lons: number[], revalidate: number) {
   const r = await meteoFetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${lats.map((x) => x.toFixed(2)).join(",")}&longitude=${lons.map((x) => x.toFixed(2)).join(",")}&hourly=${VARS.join(",")}&past_days=7&forecast_days=3&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=GMT`,
-    { headers: UA, next: { revalidate }, signal: AbortSignal.timeout(30000) },
+    {
+      headers: UA,
+      ...placeCache(revalidate),
+      signal: AbortSignal.timeout(30000),
+    },
   );
   if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
   const raw = (await r.json()) as unknown;
@@ -200,7 +205,7 @@ async function gaugeWater(lat: number, lon: number) {
     `https://waterservices.usgs.gov/nwis/iv/?format=json&parameterCd=00010&siteStatus=active&bBox=${(lon - 0.45).toFixed(2)},${(lat - 0.4).toFixed(2)},${(lon + 0.45).toFixed(2)},${(lat + 0.4).toFixed(2)}`,
     {
       headers: UA,
-      next: { revalidate: 3600 },
+      ...placeCache(3600),
       signal: AbortSignal.timeout(15000),
     },
   ).catch(() => null);

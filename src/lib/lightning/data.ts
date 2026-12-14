@@ -20,7 +20,7 @@ export async function frameTimes(): Promise<string[]> {
     "https://nowcoast.noaa.gov/geoserver/lightning_detection/ldn_lightning_strike_density/ows?service=WMS&version=1.3.0&request=GetCapabilities",
     {
       headers: UA,
-      next: { revalidate: 300 },
+      cache: "no-store",
       signal: AbortSignal.timeout(20000),
     },
   );
@@ -56,7 +56,7 @@ export async function frame(time: string, box: Box, w: number, h: number) {
   });
   const r = await fetch(`${WMS}?${q}`, {
     headers: UA,
-    next: { revalidate: 900 },
+    cache: "no-store",
     signal: AbortSignal.timeout(20000),
   });
   if (!r.ok || !r.headers.get("content-type")?.includes("png"))

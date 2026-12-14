@@ -31,7 +31,7 @@ export async function GET(req: Request) {
   try {
     const r = await fetch(
       `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation&models=gfs025,ecmwf_ifs025&forecast_days=10&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`,
-      { next: { revalidate: 3600 }, signal: AbortSignal.timeout(20000) },
+      { cache: "no-store", signal: AbortSignal.timeout(20000) },
     );
     if (!r.ok) throw new Error(String(r.status));
     const d = (await r.json()) as {

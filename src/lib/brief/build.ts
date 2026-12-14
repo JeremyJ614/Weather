@@ -7,6 +7,7 @@ import { moonPhase, sunTimes } from "@/lib/weather/astro";
 import { windMph } from "@/lib/air/scales";
 import { dayParts, rainTiming, type Brief } from "./compose";
 import { dayParts24 } from "./parts";
+import { placeCache } from "@/lib/net/cache";
 
 type AlertJson = {
   features: {
@@ -30,7 +31,7 @@ export async function buildBrief(lat: number, lon: number): Promise<Brief> {
         "User-Agent": "StormSync Weather (https://weather.sswx.space)",
         Accept: "application/geo+json",
       },
-      next: { revalidate: 300 },
+      ...placeCache(300),
       signal: AbortSignal.timeout(8000),
     })
       .then((r) => (r.ok ? (r.json() as Promise<AlertJson>) : { features: [] }))

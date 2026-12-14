@@ -41,7 +41,7 @@ export async function GET(request: Request) {
     return Response.json({ error: "Unknown gauge" }, { status: 400 });
   try {
     const r = await fetch(`https://api.water.noaa.gov/nwps/v1/gauges/${lid}`, {
-      next: { revalidate: 900 },
+      cache: "no-store",
       signal: AbortSignal.timeout(10000),
     });
     if (!r.ok) throw new Error(String(r.status));

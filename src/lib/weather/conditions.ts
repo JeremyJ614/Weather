@@ -1,6 +1,7 @@
 import "server-only";
 import { snap } from "./geo";
 import { pressureTrend, spcAt, uvNow, type Trend } from "./conditions-math";
+import { placeCache } from "@/lib/net/cache";
 
 const HEADERS = {
   "User-Agent": "StormSync Weather (https://weather.sswx.space)",
@@ -14,7 +15,7 @@ const get = async <T>(
   try {
     const r = await fetch(url, {
       headers,
-      next: { revalidate },
+      ...placeCache(revalidate),
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? ((await r.json()) as T) : null;

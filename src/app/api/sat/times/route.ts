@@ -34,7 +34,7 @@ export async function GET(req: Request) {
   try {
     const r = await fetch(
       `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/${layer.id}/default/GoogleMapsCompatible_Level${layer.level}/all/${iso(from)}--${iso(to)}.xml`,
-      { next: { revalidate: 300 }, signal: AbortSignal.timeout(10000) },
+      { cache: "no-store", signal: AbortSignal.timeout(10000) },
     );
     if (!r.ok) throw new Error(String(r.status));
     const domain = /<Domain>([^<]*)<\/Domain>/.exec(await r.text())?.[1] ?? "";

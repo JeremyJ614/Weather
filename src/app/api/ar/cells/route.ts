@@ -57,7 +57,7 @@ export async function GET(req: Request) {
   try {
     const [attr, warns] = await Promise.all([
       fetch(IEM, {
-        next: { revalidate: 120 },
+        cache: "no-store",
         signal: AbortSignal.timeout(15000),
       }).then((r) => (r.ok ? r.json() : { features: [] })),
       serviceLayer<{ prod_type?: string }>(

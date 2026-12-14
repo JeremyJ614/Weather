@@ -1,5 +1,6 @@
 import "server-only";
 import type { Geometry } from "@/lib/map/geo";
+import { placeCache } from "@/lib/net/cache";
 
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
 
@@ -63,7 +64,7 @@ export async function alertsAt(lat: number, lon: number): Promise<string[]> {
     `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`,
     {
       headers: { ...UA, Accept: "application/geo+json" },
-      next: { revalidate: 60 },
+      ...placeCache(60),
       signal: AbortSignal.timeout(12000),
     },
   );

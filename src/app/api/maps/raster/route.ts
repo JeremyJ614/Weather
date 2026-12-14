@@ -24,7 +24,7 @@ export async function GET(req: Request) {
     "&f=image";
   try {
     const res = await fetch(url, {
-      next: { revalidate: 3600 },
+      cache: "no-store",
       signal: AbortSignal.timeout(25000),
     });
     const type = res.headers.get("content-type") ?? "";

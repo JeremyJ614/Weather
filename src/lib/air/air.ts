@@ -3,6 +3,7 @@ import { getWeather } from "@/lib/weather/nws";
 import { snap } from "@/lib/weather/geo";
 import { dispersalBand, dispersalScore, windMph } from "./scales";
 import { meteoFetch } from "@/lib/meteo/fetch";
+import { placeCache } from "@/lib/net/cache";
 
 export type Pollutant = {
   id: string;
@@ -64,7 +65,7 @@ export type AirReport = {
 const get = async <T>(url: string, revalidate: number): Promise<T | null> => {
   try {
     const r = await meteoFetch(url, {
-      next: { revalidate },
+      ...placeCache(revalidate),
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? ((await r.json()) as T) : null;

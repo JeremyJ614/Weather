@@ -21,9 +21,8 @@ export async function GET(request: Request) {
         {
           from,
           to,
-          reports: await stormReportsBetween(new Date(from), new Date(to), {
-            revalidate: to < Date.now() ? 3600 : 300,
-          }),
+          // The CDN keeps this answer (below); any range is its own key, so no runtime cache.
+          reports: await stormReportsBetween(new Date(from), new Date(to)),
         },
         {
           headers: {

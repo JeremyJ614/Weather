@@ -38,11 +38,11 @@ export async function GET(req: Request) {
   try {
     const [r, st, colors] = await Promise.all([
       fetch(`${ODIN}/map?scale=${scale}`, {
-        next: { revalidate: 600 },
+        cache: "no-store",
         signal: AbortSignal.timeout(20000),
       }),
       fetch(`${ODIN}/status`, {
-        next: { revalidate: 600 },
+        cache: "no-store",
         signal: AbortSignal.timeout(15000),
       }).catch(() => null),
       getColors(),

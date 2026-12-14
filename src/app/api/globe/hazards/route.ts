@@ -17,7 +17,7 @@ const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
 const j = (u: string) =>
   fetch(u, {
     headers: UA,
-    next: { revalidate: 600 },
+    cache: "no-store",
     signal: AbortSignal.timeout(15000),
   }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 const r2 = (x: number) => Math.round(x * 100) / 100;

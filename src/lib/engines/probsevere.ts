@@ -64,7 +64,7 @@ export async function file(name: string): Promise<Raw> {
   const r = await fetch(BASE + name, {
     headers: UA,
     signal: AbortSignal.timeout(15000),
-    next: { revalidate: 3600 },
+    cache: "no-store",
   });
   if (!r.ok) throw new Error(`ProbSevere ${r.status}`);
   return r.json();
@@ -97,7 +97,7 @@ export async function fileNames() {
   const list = await fetch(BASE, {
     headers: UA,
     signal: AbortSignal.timeout(10000),
-    next: { revalidate: 60 },
+    cache: "no-store",
   }).then((r) => (r.ok ? r.text() : ""));
   return [...list.matchAll(/MRMS_PROBSEVERE_\d{8}_\d{6}\.json/g)]
     .map((m) => m[0])

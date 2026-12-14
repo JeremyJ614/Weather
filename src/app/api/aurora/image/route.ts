@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const r = await fetch(
     `https://services.swpc.noaa.gov/images/animations/ovation/${pole}/latest.jpg`,
     {
-      next: { revalidate: 300 },
+      cache: "no-store",
       signal: AbortSignal.timeout(20000),
     },
   ).catch(() => null);

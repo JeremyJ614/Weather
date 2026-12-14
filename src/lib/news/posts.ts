@@ -14,8 +14,10 @@ const cfg = () => ({
   url: process.env.NEXT_PUBLIC_SUPABASE_URL,
   key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 });
-// Scheduled posts appear within 5 minutes of their time; saving in the editor refreshes at once.
-const cache = { next: { revalidate: 300, tags: ["news"] } };
+// Saving in the editor refreshes at once (updateTag); scheduled posts are refreshed by the
+// 10 minute notify job (scheduledPostsDue). The long window keeps the home page from being
+// rebuilt on Vercel every few minutes (free tier CPU and Runtime Cache writes).
+const cache = { next: { revalidate: 3600, tags: ["news"] } };
 
 export const coverUrl = (path: string | null) =>
   path
@@ -34,6 +36,22 @@ export async function getPublishedPosts(limit = 30): Promise<PostCard[]> {
     return res.ok ? res.json() : [];
   } catch {
     return [];
+  }
+}
+
+/** True when a scheduled post went live in the last `minutes` (the notify job then refreshes "news"). */
+export async function scheduledPostsDue(minutes = 11): Promise<boolean> {
+  const { url, key } = cfg();
+  if (!url || !key) return false;
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  try {
+    const res = await fetch(
+      `${url}/rest/v1/news_posts?select=id&publish_at=gt.${encodeURIComponent(since)}&limit=1`,
+      { headers: { apikey: key }, cache: "no-store" },
+    );
+    return res.ok && ((await res.json()) as unknown[]).length > 0;
+  } catch {
+    return false;
   }
 }
 

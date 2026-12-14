@@ -62,7 +62,7 @@ export async function warningText(id: string) {
       "User-Agent": "StormSync Weather (https://weather.sswx.space)",
       Accept: "application/geo+json",
     },
-    next: { revalidate: 300 },
+    cache: "no-store",
     signal: AbortSignal.timeout(12000),
   });
   if (!r.ok) throw new Error(`NWS alert ${r.status}`);
@@ -93,7 +93,12 @@ export async function stormReportsBetween(
   const r = await fetch(
     `https://mesonet.agron.iastate.edu/geojson/lsr.php?sts=${stamp(start)}&ets=${stamp(end)}&fmt=geojson`,
     {
-      next: { revalidate: opts.revalidate ?? 300 },
+      // A window that ends now has the minute in its URL, so a cached copy is never asked for
+      // again: kept out of the runtime cache (every call was a cache write, 2026-12-14). Past
+      // windows are read again and stay cached.
+      ...(opts.revalidate
+        ? { next: { revalidate: opts.revalidate } }
+        : { cache: "no-store" as const }),
       signal: AbortSignal.timeout(opts.wait ?? 15000),
     },
   );

@@ -7,6 +7,7 @@ import {
   skyUrl,
   type Hourly,
 } from "./gridCore";
+import { placeCache } from "@/lib/net/cache";
 
 export { LATS, LONS, nights, scoreHours, type Hourly } from "./gridCore";
 
@@ -28,7 +29,7 @@ export async function skyHourly(
     if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
     return hourlies(await r.json());
   };
-  const first = await get({ next: { revalidate } }).catch(() => null);
+  const first = await get(placeCache(revalidate)).catch(() => null);
   if (first?.length && first.every((h) => fresh(h))) return first;
   const again = await get({ cache: "no-store" });
   if (!again.length || !again.every((h) => fresh(h)))

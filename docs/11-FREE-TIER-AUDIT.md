@@ -194,3 +194,9 @@ No new dependency, cron, poll, stored file or server route. HRRR smoke is read f
 
 ## Replay lag (Document 4 A9/A10, 2026-12-14)
 - No new dependency, server call, cron or stored file. Archived radar tiles are kept on the phone by the service worker (`sswx-radar-v1`, 400 entries, a few MB) and decoded tiles in memory (96); the next scan is prefetched from IEM only while playing, one scan ahead.
+
+## Vercel limits fix (2026-12-14, owner's 75% Runtime Cache Writes email)
+Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the cap), Fast Origin Transfer 2.67 of 10 GB, invocations 122k of 1M, edge requests 171k of 1M, Runtime Cache writes 75% of 200k.
+- Runtime Cache writes: every `fetch` with `next.revalidate` stores its answer on each miss. Per place fetches (NWS points, Open-Meteo, air, places, water, sky grid, point alerts) now go through `placeCache` (`src/lib/net/cache.ts`): under six hours they are not stored. API routes that already set `s-maxage` (the CDN cache, which costs no writes) fetch with `no-store`. Short lived feeds (storm reports, ProbSevere, lightning, tropical satellite, IR times, warning text) are `no-store`; `stormReportsBetween` built a new URL every minute, so each call was a write.
+- Active CPU: the home page rebuilt every 5 minutes (a regular visitor every 10 minutes meant a ~0.5 s rebuild each time). News posts, app updates and Weather News now refresh hourly and on change by tag (editor saves, the collector, admin), and the 10 minute notify job refreshes `news` when a scheduled post goes live (`scheduledPostsDue`). Home page ISR is now 1 h.
+- Pages that stay ISR keep their fetch caches (no-store would make them dynamic, which costs more CPU).

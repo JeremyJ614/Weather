@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   )
     return Response.json({ error: "Pick a product." }, { status: 400 });
   try {
-    const res = await fetch(url, { next: { revalidate: 600 } });
+    const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) throw new Error(String(res.status));
     const html = await res.text();
     const pre = /<pre[^>]*>([\s\S]*?)<\/pre>/i.exec(html)?.[1] ?? "";

@@ -66,7 +66,7 @@ export async function satFrames(
     : big
       ? "1000x1000"
       : "500x500";
-  const r = await fetch(`${CDN}/${path}/`, { next: { revalidate: 300 } });
+  const r = await fetch(`${CDN}/${path}/`, { cache: "no-store" });
   if (!r.ok) return null;
   const frames = framesFrom(
     await r.text(),

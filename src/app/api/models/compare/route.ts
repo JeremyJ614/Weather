@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   try {
     const r = await meteoFetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&hourly=temperature_2m,precipitation&models=${COMPARE.map((m) => m.id).join(",")}&forecast_hours=48&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=auto`,
-      { next: { revalidate: 1800 }, signal: AbortSignal.timeout(15000) },
+      { cache: "no-store", signal: AbortSignal.timeout(15000) },
     );
     if (!r.ok) throw new Error(String(r.status));
     const j = (await r.json()) as {

@@ -1,4 +1,5 @@
 import "server-only";
+import { placeCache } from "@/lib/net/cache";
 
 /**
  * Measured water for the Fishing Bite and Waterspout engines (post-launch A6): USGS stream and
@@ -179,7 +180,7 @@ export async function riverFlow(
     `https://waterservices.usgs.gov/nwis/iv/?format=json&parameterCd=00060&siteStatus=active&period=PT4H&siteType=ST&bBox=${(lon - 0.2).toFixed(3)},${(lat - 0.15).toFixed(3)},${(lon + 0.2).toFixed(3)},${(lat + 0.15).toFixed(3)}`,
     {
       headers: UA,
-      next: { revalidate: 1800 },
+      ...placeCache(1800),
       signal: AbortSignal.timeout(15000),
     },
   ).catch(() => null);
