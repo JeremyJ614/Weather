@@ -11,6 +11,7 @@ import {
 } from "@/lib/extras/items";
 import { SITE_DEFAULTS_TAG } from "@/lib/settings";
 import { cleanConfidence, type Confidence } from "@/lib/engines/confidence";
+import { cleanLightning, type LightningBackdrop } from "@/lib/lightning";
 import { cleanBilling } from "@/lib/billing/plans";
 import { BILLING_TAG, SELLABLE_SLUGS } from "@/lib/billing/server";
 
@@ -59,6 +60,8 @@ export async function setExtrasItem(
   // The engines' confidence settings live in the same row; keep them.
   const conf = (data?.value as { _confidence?: unknown } | null)?._confidence;
   if (conf) next._confidence = conf;
+  const lit = (data?.value as { _lightning?: unknown } | null)?._lightning;
+  if (lit) next._lightning = lit;
   const was = next[id] ?? defaultState(id);
   if (state === defaultState(id)) delete next[id];
   else next[id] = state;
@@ -165,6 +168,39 @@ export async function saveConfidence(
   await supabase.rpc("log_admin", {
     p_action: "engine_confidence",
     p_target: "engines",
+    p_detail: clean,
+  });
+  updateTag(SITE_DEFAULTS_TAG);
+  revalidatePath("/extras");
+  return {};
+}
+
+/**
+ * Saves where the Lightning Storm shows behind a page's top banner, and how it looks there. Kept
+ * with the Extras switches, like the confidence settings.
+ */
+export async function saveLightning(
+  l: LightningBackdrop,
+): Promise<{ error?: string }> {
+  const { supabase } = await requireAdmin("extras");
+  const clean = cleanLightning(l);
+  const { data } = await supabase
+    .from("app_config")
+    .select("value")
+    .eq("key", "extras_items")
+    .maybeSingle();
+  const value = {
+    ...((data?.value as Record<string, unknown> | null) ?? {}),
+    _lightning: clean,
+  };
+  const { error } = await supabase
+    .from("app_config")
+    .update({ value, updated_at: new Date().toISOString() })
+    .eq("key", "extras_items");
+  if (error) return { error: "Couldn't save. Try again." };
+  await supabase.rpc("log_admin", {
+    p_action: "lightning_backdrop",
+    p_target: "extras",
     p_detail: clean,
   });
   updateTag(SITE_DEFAULTS_TAG);

@@ -161,6 +161,12 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     BAR,
     lazy(() => import("./TabSheet").then((m) => m.TabSheet)),
   ),
+  living: S(
+    "living",
+    "Living Icons",
+    BAR,
+    lazy(() => import("./LivingTabs").then((m) => m.LivingTabs)),
+  ),
   scrolltabs: S(
     "scrolltabs",
     "Swipe Tabs",
@@ -178,6 +184,12 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     "Speed Dial",
     FLOAT_RIGHT,
     lazy(() => import("./SpeedDial").then((m) => m.SpeedDial)),
+  ),
+  flick: S(
+    "flick",
+    "Flick Menu",
+    FLOAT_RIGHT,
+    lazy(() => import("./Flick").then((m) => m.Flick)),
   ),
   capsule: S(
     "capsule",

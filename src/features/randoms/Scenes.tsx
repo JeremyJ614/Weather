@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoOfTheDay } from "./PhotoDay";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Stage } from "./Stage";
@@ -14,6 +15,7 @@ import type { Ink } from "./engines/ink";
 import type { Material, Sand } from "./engines/sand";
 import type { Galaxy } from "./engines/galaxy";
 import type { Ocean } from "./engines/ocean";
+import { LIGHTNING_DEFAULTS, type Lightning } from "./engines/lightning";
 import type {
   Spacetime,
   SpacetimeScene,
@@ -229,6 +231,7 @@ export function SliderScene() {
           </a>
         </p>
       </section>
+      <PhotoOfTheDay />
     </>
   );
 }
@@ -884,6 +887,80 @@ export function AuroraScene() {
         violet tops ripple and fold like real aurora arcs, then slowly fade.
         Leave it alone and a new arc drifts in by itself.
       </p>
+    </>
+  );
+}
+
+export function LightningScene() {
+  const [scene, setScene] = useState<Lightning | null>(null);
+  const [v, setV] = useState({ ...LIGHTNING_DEFAULTS });
+  const [auto, setAuto] = useState(true);
+  const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => {
+    setV((o) => ({ ...o, [k]: x }));
+    scene?.set(k, x);
+  };
+  return (
+    <>
+      <Stage
+        shape="tall"
+        label="Lightning Storm: bolts strike out of dark clouds. Tap the sky to strike."
+        load={async (el, ctx) => {
+          if (ctx.reduced) setAuto(false);
+          return (await import("./engines/lightning")).mount(el, ctx, {
+            ...LIGHTNING_DEFAULTS,
+            auto: !ctx.reduced,
+          });
+        }}
+        onReady={(sc) => setScene(sc)}
+      />
+      <section className={s.panel}>
+        <Toggles
+          items={[
+            {
+              label: "Strike on its own",
+              on: auto,
+              set: (on) => {
+                setAuto(on);
+                scene?.set("auto", on);
+              },
+            },
+            { label: "Strike now", on: false, set: () => scene?.strike() },
+          ]}
+        />
+        <Range
+          label="Hue"
+          min={0}
+          max={360}
+          step={1}
+          value={v.hue}
+          onChange={(x) => set("hue", x)}
+        />
+        <Range
+          label="Intensity"
+          min={0.2}
+          max={2}
+          step={0.05}
+          value={v.intensity}
+          onChange={(x) => set("intensity", x)}
+        />
+        <Range
+          label="Speed"
+          min={0.2}
+          max={3}
+          step={0.05}
+          value={v.speed}
+          onChange={(x) => set("speed", x)}
+        />
+        <Range
+          label="Jagged"
+          min={0.5}
+          max={3}
+          step={0.05}
+          value={v.size}
+          onChange={(x) => set("size", x)}
+        />
+        <p className={s.hint}>Tap the sky to strike right there.</p>
+      </section>
     </>
   );
 }

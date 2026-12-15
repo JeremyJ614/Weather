@@ -15,6 +15,7 @@ import { usePlaces } from "@/features/location/usePlaces";
 import { useUnits } from "@/features/units/store";
 import { convertText, fmtTemp, temp, degree } from "@/lib/units";
 import { useWeather } from "./useWeather";
+import { AnimatedWx } from "./AnimatedWx";
 import { WeatherIcon } from "./WeatherIcon";
 import s from "./TodayCard.module.css";
 
@@ -83,11 +84,7 @@ export function TodayCard() {
         <>
           <div className={s.hero}>
             <span className={s.iconGlow}>
-              <WeatherIcon
-                short={now.short}
-                isDay={now.isDay}
-                className="size-14 text-accent"
-              />
+              <AnimatedWx short={now.short} isDay={now.isDay} size={64} />
             </span>
             <div>
               <p className={s.temp}>
