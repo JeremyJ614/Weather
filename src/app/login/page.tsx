@@ -12,6 +12,7 @@ import { LoginForm } from "./LoginForm";
 import { ChangePin } from "./ChangePin";
 import { BadgePlate } from "@/components/BadgeIcon";
 import { getColors } from "@/lib/colors/server";
+import { LiquidGlass } from "@/components/auth/LiquidGlass";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta("/login", "Sign in", "Log in to StormSync Weather.", {
@@ -52,10 +53,48 @@ export default async function Login({
       : [],
   );
 
+  if (!user)
+    return (
+      <main className="mx-auto max-w-xl px-3 py-6">
+        <LiquidGlass
+          photo="/extras/slides/supercell.webp"
+          credit="NOAA National Severe Storms Laboratory"
+        >
+          <>
+            <div>
+              <p className="eyebrow">SSWX Weather Center</p>
+              <h1 className="font-[family-name:var(--font-display)] text-2xl font-extrabold">
+                Sign in
+              </h1>
+            </div>
+            {error === "link" && (
+              <p className="text-sm text-accent" role="alert">
+                That sign in link expired or was already used. Send a new one.
+              </p>
+            )}
+            <LoginForm next={safeNext(next)} />
+            <p className="text-xs text-white/70">
+              By continuing you agree to our{" "}
+              <Link href="/privacy" className="text-accent underline">
+                Privacy Policy
+              </Link>
+              .
+            </p>
+          </>
+        </LiquidGlass>
+        <p className="mt-4 text-center text-sm text-muted">
+          Need help?{" "}
+          <Link href="/contact" className="text-accent underline">
+            Contact us
+          </Link>
+        </p>
+      </main>
+    );
+
   return (
     <main className="mx-auto flex min-h-[75dvh] max-w-md flex-col justify-center px-4 py-10">
       <Card className="grid gap-5">
-        {user ? (
+        {user && (
           <>
             <div>
               <p className="eyebrow">Your account</p>
@@ -90,28 +129,6 @@ export default async function Login({
                 Sign out
               </Button>
             </form>
-          </>
-        ) : (
-          <>
-            <div>
-              <p className="eyebrow">SSWX Weather Center</p>
-              <h1 className="font-[family-name:var(--font-display)] text-2xl font-extrabold">
-                Sign in
-              </h1>
-            </div>
-            {error === "link" && (
-              <p className="text-sm text-accent" role="alert">
-                That sign-in link expired or was already used. Send a new one.
-              </p>
-            )}
-            <LoginForm next={safeNext(next)} />
-            <p className="text-xs text-muted">
-              By continuing you agree to our{" "}
-              <Link href="/privacy" className="text-accent underline">
-                Privacy Policy
-              </Link>
-              .
-            </p>
           </>
         )}
       </Card>
