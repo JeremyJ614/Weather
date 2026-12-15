@@ -161,6 +161,12 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     BAR,
     lazy(() => import("./TabSheet").then((m) => m.TabSheet)),
   ),
+  living: S(
+    "living",
+    "Living Icons",
+    BAR,
+    lazy(() => import("./LivingTabs").then((m) => m.LivingTabs)),
+  ),
   scrolltabs: S(
     "scrolltabs",
     "Swipe Tabs",

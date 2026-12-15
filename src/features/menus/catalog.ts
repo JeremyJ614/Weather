@@ -35,6 +35,7 @@ export const MENU_NAMES: Record<string, string> = {
   orbstack: "Orb Stack",
   rail: "Rail to Drawer",
   finder: "Filter Sidebar",
+  living: "Living Icons",
 };
 
 export const OFFERED = {
@@ -58,6 +59,7 @@ export const OFFERED = {
     "jelly",
     "rail",
     "finder",
+    "living",
     "orbs",
   ].filter((id) => MENU_NAMES[id]),
   second: [

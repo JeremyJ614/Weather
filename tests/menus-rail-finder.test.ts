@@ -51,3 +51,15 @@ describe("Rail to Drawer and Filter Sidebar menus", () => {
     }
   });
 });
+
+describe("Living Icons", () => {
+  it("is offered and registered as a bottom bar style", async () => {
+    const { moveFor, shortName } = await import("@/features/menus/LivingTabs");
+    expect(OFFERED.main).toContain("living");
+    expect(MENU_STYLES.living.placements[0].id).toBe("bottom-bar");
+    expect(moveFor("Radar")).toBe("sweep");
+    expect(moveFor("Folder")).toBe("pop");
+    expect(shortName("edu", "Educational")).toBe("Learn");
+    expect(shortName("x", "Forecasting tools")).toBe("Forecast");
+  });
+});

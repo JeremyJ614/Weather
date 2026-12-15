@@ -1,0 +1,206 @@
+.bar {
+  --lv0: var(--accent);
+  --lv1: #22d3ee;
+  --lv2: #ff6b81;
+  --lv3: #a3e635;
+  --lv4: #ffd36a;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 66;
+  display: grid;
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--line);
+}
+/* The capsule is an outline and glow that slides under the chosen tab (transform only). */
+.cap {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  height: 44px;
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  box-shadow: 0 0 18px -6px var(--c);
+  pointer-events: none;
+  transition:
+    transform 0.5s var(--spring),
+    opacity 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+.tb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 44px;
+  min-width: 44px;
+  color: var(--muted);
+  transition: color 0.3s;
+}
+.tb[data-on] {
+  color: var(--c);
+}
+.ic {
+  display: block;
+  width: 22px;
+  height: 22px;
+  transition: transform 0.45s var(--spring);
+}
+.svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+.lab {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  margin-top: -7px;
+  line-height: 14px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(calc(13px - var(--lw) / 2 + 6px));
+  transition:
+    transform 0.45s var(--spring),
+    opacity 0.2s;
+  pointer-events: none;
+}
+.tb[data-on] .ic {
+  transform: translateX(calc(var(--lw) / -2 - 2px));
+}
+.tb[data-on] .lab {
+  opacity: 1;
+  transform: translateX(calc(13px - var(--lw) / 2));
+  transition-delay: 0.08s;
+}
+
+/* One move per icon, played once when its tab is chosen. */
+.ic[data-move="hop"] .svg {
+  animation: hop 0.6s var(--spring);
+}
+.ic[data-move="drop"] .svg {
+  animation: drop 0.7s var(--spring);
+}
+.ic[data-move="nod"] .svg {
+  transform-origin: 50% 90%;
+  animation: nod 0.7s ease-in-out;
+}
+.ic[data-move="flash"] .svg {
+  animation: flash 0.7s steps(2, jump-none) 1;
+}
+.ic[data-move="sweep"] .arm {
+  transform-origin: 12px 12px;
+  animation: sweep 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.ic[data-move="tilt"] .svg {
+  transform-origin: 20% 80%;
+  animation: tilt 0.8s ease-in-out;
+}
+.ic[data-move="toss"] .svg {
+  animation: toss 0.8s cubic-bezier(0.3, 0, 0.3, 1);
+}
+.ic[data-move="spread"] .svg {
+  animation: spread 0.6s var(--spring);
+}
+.ic[data-move="slide"] .svg {
+  animation: slide 0.6s var(--spring);
+}
+.ic[data-move="pop"] .svg {
+  animation: pop 0.5s var(--spring);
+}
+@keyframes hop {
+  30% {
+    transform: translateY(-6px) scale(1.08);
+  }
+  55% {
+    transform: translateY(0) scale(1.1, 0.9);
+  }
+  75% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes drop {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(1.15, 0.85);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes nod {
+  25% {
+    transform: rotate(-12deg) translateY(1px);
+  }
+  55% {
+    transform: rotate(10deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes flash {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.2;
+    transform: scale(1.12);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.18) rotate(-6deg);
+  }
+}
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tilt {
+  30% {
+    transform: rotate(-22deg);
+  }
+  65% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes toss {
+  40% {
+    transform: translateY(-8px) rotate(200deg);
+  }
+  100% {
+    transform: translateY(0) rotate(360deg);
+  }
+}
+@keyframes spread {
+  40% {
+    transform: scale(1.3);
+  }
+}
+@keyframes slide {
+  0% {
+    transform: translateX(-8px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateX(2px);
+    opacity: 1;
+  }
+}
+@keyframes pop {
+  40% {
+    transform: scale(1.28);
+  }
+}
