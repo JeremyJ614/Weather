@@ -71,6 +71,20 @@ export const EXTRAS_ITEMS = [
     "How many tornadoes today or tomorrow could bring, as 13 outcomes with the closest past days.",
   ),
   e(
+    "night",
+    "Night Tornado Danger",
+    "night-tornado-danger",
+    "Moon",
+    "Where a tornado would be most dangerous to people: after dark, while people sleep, in mobile homes.",
+  ),
+  e(
+    "ri",
+    "Rapid Intensification",
+    "rapid-intensification",
+    "Orbit",
+    "The odds a tropical storm jumps 35 mph or more in 24 hours, with the recipe along its track.",
+  ),
+  e(
     "longtrack",
     "Long Track Tornadoes",
     "long-track-tornadoes",

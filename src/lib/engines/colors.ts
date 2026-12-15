@@ -38,6 +38,13 @@ export const OUTBREAK_BANDS = [
   { label: "60%", color: "#1d4ed8" },
   { label: "Strong tornado area", color: "#f8fafc" },
 ];
+/** Rapid Intensification: the four levels (also used for the track's environment). */
+export const RI_BANDS = [
+  { label: "Steady", color: "#38bdf8" },
+  { label: "Strengthening", color: "#facc15" },
+  { label: "Rapid", color: "#f97316" },
+  { label: "Explosive", color: "#e11d48" },
+];
 /** Coastal Impact: hours until tropical-storm winds most likely arrive. */
 export const TOA_BANDS = [
   { max: 12, label: "Under 12 h", color: "#ef4444" },
@@ -75,7 +82,8 @@ export type FieldId =
   | "first"
   | "sunset"
   | "bound"
-  | "longtrack";
+  | "longtrack"
+  | "night";
 export const FIELD_BANDS: Record<
   FieldId,
   { levels: number[]; labels: string[]; colors: string[] }
@@ -124,6 +132,16 @@ export const FIELD_BANDS: Record<
     levels: [1, 35, 55, 75],
     labels: ["Visible (LP)", "Classic", "Heavy rain (HP)", "Rain-wrapped"],
     colors: ["#a3e635", "#facc15", "#38bdf8", "#a855f7"],
+  },
+  night: {
+    levels: [0.25, 0.75, 1.5, 3],
+    labels: [
+      "Lower Impact",
+      "Elevated Impact",
+      "High Impact",
+      "Extreme Impact",
+    ],
+    colors: ["#64748b", "#f59e0b", "#ef4444", "#d946ef"],
   },
   longtrack: {
     levels: [3, 10, 25, 50],

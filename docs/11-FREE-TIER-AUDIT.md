@@ -241,3 +241,5 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - W1-19 Warning Scorecard (2026-12-15): rides the hourly jobs runner, reads IEM Cow at most two years a run (once per past year, monthly for the current one); stores `cow/y<year>.json` (about 60 KB each, 19 files) and `cow/scorecard.json` in the ops bucket; the API is cached 6 hours at the edge.
 - W2-15 Outbreak Size Forecast (2026-12-15): bundled `src/data/outbreak-analogs.json` (349 KB) in one function; reads SPC outlook GeoJSON on demand, cached 10 minutes at the edge. No cron.
 - W2-18 Long Track Tornadoes (2026-12-15): bundled `src/data/long-tracks.json` (20 KB); one more HRRR field engine computed on demand like STP (12 fields a run hour). No cron.
+- W2-19 Night Tornado Danger (2026-12-15): bundled `src/data/county-housing.json` (150 KB, 3,222 counties from Census ACS 2023 5 year B25024 and B01003 plus the 2023 Gazetteer); one more HRRR field engine computed on demand (STP fields at 6 hours). No cron.
+- W2-22 Rapid Intensification (2026-12-15): reads NHC SHIPS text files on demand, cached 10 minutes at the edge. No cron, nothing stored.

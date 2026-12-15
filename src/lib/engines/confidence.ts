@@ -31,6 +31,8 @@ export const DEFAULT_LEVELS: Record<string, number> = {
   bound: 2,
   outbreak: 1,
   longtrack: 0,
+  night: 1,
+  ri: 1,
   first: 2,
   stp: 0,
   scp: 0,

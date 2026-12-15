@@ -1,0 +1,155 @@
+.ring {
+  position: relative;
+  width: min(42vw, 170px);
+  margin: 8px 0 2px;
+}
+.ring svg {
+  width: 100%;
+  transform: rotate(-90deg);
+}
+.track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--c) 15%, transparent);
+  stroke-width: 8;
+}
+.arc {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 8px var(--c));
+  animation: arc 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes arc {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+.ring b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(30px, 10vw, 44px);
+  color: var(--c);
+  text-shadow: 0 0 18px var(--c);
+}
+.level {
+  margin-top: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--c);
+  color: var(--c);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 12px;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 40%, transparent);
+}
+.meters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.meter {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--lit) 5%, transparent);
+  animation: rise 0.5s calc(var(--i) * 70ms) both;
+}
+.mk {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted, #9aa4b2);
+}
+.mk svg {
+  width: 14px;
+  color: var(--lit);
+}
+.meter b {
+  font-size: 16px;
+}
+.meter em {
+  font-size: 11px;
+  font-style: normal;
+  color: var(--muted, #9aa4b2);
+}
+.bar {
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--lit) 10%, transparent);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: color-mix(in srgb, #ef4444 calc((1 - var(--g)) * 100%), #22c55e);
+  transform-origin: left;
+  animation: growX 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes growX {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.odds {
+  display: grid;
+  gap: 6px;
+}
+.odds h3 {
+  font-size: 16px;
+}
+.oddRow {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  animation: rise 0.4s calc(var(--i) * 60ms) both;
+}
+.oddBar {
+  height: 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--lit) 8%, transparent);
+  overflow: hidden;
+}
+.oddBar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transform-origin: left;
+  animation: growX 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ex {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--lit);
+  color: var(--lit);
+  font-weight: 600;
+  font-size: 13px;
+}
+.exNote {
+  font-size: 13px;
+  color: var(--lit);
+}
+@media (prefers-reduced-motion: reduce) {
+  .arc,
+  .meter,
+  .bar i,
+  .oddRow,
+  .oddBar i {
+    animation: none;
+  }
+}

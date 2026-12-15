@@ -28,6 +28,7 @@ const IDS: FieldId[] = [
   "sunset",
   "bound",
   "longtrack",
+  "night",
 ];
 // Engines that flag places and show their own hit rate.
 const CHECKED = new Set<FieldId>([

@@ -38,6 +38,8 @@ import {
   Waves,
   Wind,
   Zap,
+  Moon,
+  AlarmClock,
 } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { RefreshKey } from "@/components/ui/RefreshKey";
@@ -48,6 +50,7 @@ import {
   BLIND_LOST,
   COAST_BANDS,
   OUTBREAK_BANDS,
+  RI_BANDS,
   BOUND_POINTS,
   FIELD_BANDS,
   FIRST_TIME_BANDS,
@@ -95,6 +98,7 @@ const CoastPanel = dynamic(() => import("./CoastPanel"), { ssr: false });
 const OutbreakPanel = dynamic(() => import("./OutbreakPanel"), {
   ssr: false,
 });
+const RiPanel = dynamic(() => import("./RiPanel"), { ssr: false });
 import {
   FineLineFact,
   RadarFlags,
@@ -107,7 +111,7 @@ import {
 import { withRadar, type TorOutlook } from "@/lib/engines/project";
 
 type Engine =
-  "tor" | "surge" | "blind" | "coast" | "outbreak" | FieldId | OutdoorId;
+  "tor" | "surge" | "blind" | "coast" | "outbreak" | "ri" | FieldId | OutdoorId;
 const FIELDS: FieldId[] = [
   "llj",
   "nst",
@@ -127,6 +131,7 @@ const FIELDS: FieldId[] = [
   "sunset",
   "bound",
   "longtrack",
+  "night",
 ];
 const isField = (e: Engine): e is FieldId => FIELDS.includes(e as FieldId);
 const isPlace = (e: Engine): e is OutdoorId =>
@@ -254,6 +259,7 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
     ids: [
       "outbreak",
       "longtrack",
+      "night",
       "stp",
       "scp",
       "mode",
@@ -267,7 +273,7 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
     ],
   },
   { name: "Winter", ids: ["blizz", "ice", "lake"] },
-  { name: "Tropical", ids: ["coast", "tctor"] },
+  { name: "Tropical", ids: ["ri", "coast", "tctor"] },
   { name: "Outdoors", ids: ["sunset", "rainbow", "deer", "fish"] },
   { name: "Tools", ids: ["blind"] },
 ];
@@ -319,6 +325,12 @@ const ENGINES: {
     name: "Long Track Tornadoes",
     sub: "Paths of 25 miles or more, this evening",
     icon: <Wind aria-hidden />,
+  },
+  {
+    id: "night",
+    name: "Night Tornado Danger",
+    sub: "Darkness, sleep and mobile homes, 18 h",
+    icon: <Moon aria-hidden />,
   },
   {
     id: "scp",
@@ -415,6 +427,12 @@ const ENGINES: {
     name: "Fishing Bite",
     sub: "Lower 48, Days 1–3",
     icon: <Fish aria-hidden />,
+  },
+  {
+    id: "ri",
+    name: "Rapid Intensification",
+    sub: "Odds a storm jumps 35 mph in 24 h",
+    icon: <Tornado aria-hidden />,
   },
   {
     id: "coast",
@@ -537,6 +555,15 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "Only where tornadoes are possible at all (the Significant Tornado Parameter at 0.5 or more with real instability), this reads the HRRR's 0 to 6 km shear, its storm motion, the cloud base height, 0 to 1 km helicity and the surface boundaries from the sharpest changes in moisture and temperature. How long a tornado can last grows with the spin, low bases, shear and a storm running along a boundary; times the storm's speed, that gives a path length.",
       "The map shows the longest path the evening allows: Short Lived (3 to 10 miles), Long Lived (10 to 25), Long Track (25 to 50) and Extreme Track (50 or more). Chance of 25+ miles is the share of the last three HRRR runs at Long Track or more at 00Z. Each spot says which way storms will move, how fast, and how many tornadoes of 25 miles or more are on record nearby.",
       "Most tornadoes on any day stay short even where the setup favors long tracks; this says how far one could go, not that one will.",
+    ],
+  },
+  night: {
+    lead: "A guide to where warnings matter most, not a tornado forecast of its own.",
+    body: [
+      "A tornado at 2 in the morning in a county full of mobile homes is far deadlier than one at 4 in the afternoon over open fields. Studies of tornado deaths find tornadoes after dark kill about twice as many people per tornado, and mobile homes hold a large share of deaths though they are a small share of homes.",
+      "Every 3 hours over the next 18, this takes the tornado ingredients from the newest HRRR run (the effective-layer Significant Tornado Parameter), multiplies them by a night factor (1 in daylight, 1.5 after dark, 2.2 from 11 PM to 6 AM when most people are asleep) and by the county's vulnerability from the Census (its share of mobile homes and how many people live there), and keeps the worst hour.",
+      "Levels run Lower, Elevated, High and Extreme Impact. Each spot says when it peaks, the county's mobile home share and population, and the tornado ingredients there.",
+      "If you live in a lit area tonight, have a way to wake up: a NOAA Weather Radio with an alarm, or phone alerts turned on and loud. Mobile homes are not safe in a tornado; know where you will go before storms arrive.",
     ],
   },
   scp: {
@@ -663,6 +690,15 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "Pick a species; tap the map or use your place for three days hour by hour, with water from the nearest gauge, buoy or lake satellite reading (or estimated from the past week's air), the best times and when the next front passes.",
       "On a river, the nearest USGS flow gauge within 10 miles is checked against its normal for the date: muddy high water (over 1.5 times normal, or in the top 5% for the date) cuts the score, more so while it is still rising.",
       "Log your catches: they are compared with the score and tune the weights over time.",
+    ],
+  },
+  ri: {
+    lead: "Honest odds for one of forecasting's hardest calls.",
+    body: [
+      "Rapid intensification, 35 mph or more of strengthening in a day, turns tropical storms into major hurricanes overnight and is behind many of the worst hurricane surprises.",
+      "The recipe: deep warm water that won't churn up cold (ocean heat content, not just the surface temperature), low wind shear so the storm stays stacked, a moist middle atmosphere so dry air can't choke it, room left below the strongest a storm could get, and a tightly organized core.",
+      "This reads NHC's own SHIPS guidance for each storm, which measures all of those along the forecast track from the GFS and ocean analyses, and shows the consensus of its three RI models (SHIPS-RII, logistic and Bayesian). The ring is the chance of 30 kt (35 mph) or more in 24 hours; the bars give each window SHIPS forecasts, and the map colors the track ahead by how favorable the water, shear and moisture are.",
+      "Levels: Steady, Strengthening (10 kt or more in a day expected), Rapid (25% or more for 30 kt in 24 h) and Explosive (20% or more for 40 kt in 24 h). Even the best models miss many RI events, so these are odds, not a promise.",
     ],
   },
   coast: {
@@ -1597,22 +1633,27 @@ export function EnginesTab({
                       ]
                     : []),
                 ]
-              : engine === "outbreak"
-                ? OUTBREAK_BANDS.map((b, i) => [
+              : engine === "ri"
+                ? RI_BANDS.map((b, i) => [
                     b.label,
-                    pick(colors, `engine:outbreak:${i}`, b.color),
+                    pick(colors, `engine:ri:${i}`, b.color),
                   ])
-                : engine === "coast"
-                  ? COAST_BANDS.map((b, i) => [
+                : engine === "outbreak"
+                  ? OUTBREAK_BANDS.map((b, i) => [
                       b.label,
-                      pick(colors, `engine:coast:${i}`, b.color),
+                      pick(colors, `engine:outbreak:${i}`, b.color),
                     ])
-                  : engine === "deer" || engine === "fish"
-                    ? OUTMAP_BANDS.labels.map((l, i) => [l, outColor(i)])
-                    : bandsOf(engine).labels.map((l, i) => [
-                        l,
-                        fieldColor(engine, i),
-                      ]);
+                  : engine === "coast"
+                    ? COAST_BANDS.map((b, i) => [
+                        b.label,
+                        pick(colors, `engine:coast:${i}`, b.color),
+                      ])
+                    : engine === "deer" || engine === "fish"
+                      ? OUTMAP_BANDS.labels.map((l, i) => [l, outColor(i)])
+                      : bandsOf(engine).labels.map((l, i) => [
+                          l,
+                          fieldColor(engine, i),
+                        ]);
   const placeNow =
     mapKey && placeMaps[mapKey] && placeMaps[mapKey] !== "error"
       ? (placeMaps[mapKey] as PlaceMap)
@@ -1712,15 +1753,18 @@ export function EnginesTab({
         <span className={s.badge}>
           <FlaskConical aria-hidden /> Experimental
         </span>
-        {engine !== "blind" && engine !== "coast" && engine !== "outbreak" && (
-          <RefreshKey
-            className={s.refresh}
-            onPress={refresh}
-            busy={pulling}
-            fresh={!!fresh[engine]}
-            label={`Refresh ${shown.find((x) => x.id === engine)?.name ?? "this engine"}`}
-          />
-        )}
+        {engine !== "blind" &&
+          engine !== "coast" &&
+          engine !== "outbreak" &&
+          engine !== "ri" && (
+            <RefreshKey
+              className={s.refresh}
+              onPress={refresh}
+              busy={pulling}
+              fresh={!!fresh[engine]}
+              label={`Refresh ${shown.find((x) => x.id === engine)?.name ?? "this engine"}`}
+            />
+          )}
       </div>
       <div className={s.legend}>
         {legend.map(([label, color]) => (
@@ -2160,6 +2204,24 @@ export function EnginesTab({
 
       {engine === "coast" && <CoastPanel map={map} colors={colors} />}
       {engine === "outbreak" && <OutbreakPanel map={map} colors={colors} />}
+      {engine === "ri" && <RiPanel map={map} colors={colors} />}
+      {engine === "night" && (
+        <p className={s.wake}>
+          <AlarmClock aria-hidden />
+          <span>
+            Have a way to wake up tonight: a{" "}
+            <a
+              href="https://www.weather.gov/nwr/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              NOAA Weather Radio
+            </a>{" "}
+            with an alarm, or loud phone alerts. Mobile homes are not safe in a
+            tornado; know where you will go before storms arrive.
+          </span>
+        </p>
+      )}
 
       {engine === "llj" && spot && (
         <LljNight

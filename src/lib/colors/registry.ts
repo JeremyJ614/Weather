@@ -41,6 +41,7 @@ import {
   BLIND_LOST,
   COAST_BANDS,
   OUTBREAK_BANDS,
+  RI_BANDS,
   TOA_BANDS,
   FIELD_BANDS,
   BOUND_POINTS,
@@ -544,6 +545,16 @@ export const GROUPS: Group[] = [
     })),
   },
   {
+    id: "engine-ri",
+    label: "Rapid Intensification",
+    note: "Extras → Weather Engines: RI levels and how favorable the track ahead is.",
+    entries: RI_BANDS.map((b, i) => ({
+      key: `engine:ri:${i}`,
+      label: b.label,
+      def: b.color,
+    })),
+  },
+  {
     id: "engine-coast",
     label: "Coastal Impact",
     note: "Extras → Weather Engines: storm surge odds and tropical-storm wind arrival.",
@@ -597,6 +608,7 @@ export const GROUPS: Group[] = [
       ["sunset", "Sunset & Sunrise Quality"],
       ["bound", "Boundary Collision Analyzer (boundaries)"],
       ["longtrack", "Long Track Tornadoes (path length)"],
+      ["night", "Night Tornado Danger (impact)"],
     ] as const
   ).map(([id, label]) => ({
     id: `engine-${id}`,

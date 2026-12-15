@@ -35,6 +35,8 @@ import { mode } from "./mode";
 import { hodo } from "./hodo";
 import { pathMiles, rangeOf, levelOf } from "./longtrack";
 import LONG_TRACKS from "@/data/long-tracks.json";
+import COUNTIES from "@/data/county-housing.json";
+import { impactOf, nightFactor, vulnerability } from "./night";
 import {
   glowFactors,
   glowScore,
@@ -1240,6 +1242,140 @@ async function longtrack(cycle: string): Promise<Computed> {
     altDetail: () =>
       `Chance of a 25+ mile path from the last ${e.used} HRRR runs`,
     altWhen: () => e.mid,
+  };
+}
+
+/**
+ * Night Tornado Danger (W2-19): where a tornado would be most dangerous to people over the
+ * next 18 hours. Tornado ingredients (effective-layer STP) every 3 hours of the newest HRRR
+ * run, times a night factor (dark, and more when people are asleep), times how vulnerable the
+ * county is (its share of mobile homes and how many people live there, Census ACS 2023).
+ */
+type County = [number, number, number, number, number, string, string];
+let countyGrid: { at: (lat: number, lon: number) => number } | null = null;
+function countyAt() {
+  if (countyGrid) return countyGrid;
+  const rows = COUNTIES as County[];
+  const bins = new Map<string, number[]>();
+  rows.forEach((c, i) => {
+    const k = `${Math.floor(c[0])},${Math.floor(c[1])}`;
+    (bins.get(k) ?? bins.set(k, []).get(k)!).push(i);
+  });
+  countyGrid = {
+    at: (lat, lon) => {
+      let best = -1;
+      let bd = Infinity;
+      const k = Math.cos((lat * Math.PI) / 180);
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++)
+          for (const i of bins.get(
+            `${Math.floor(lat) + a},${Math.floor(lon) + b}`,
+          ) ?? []) {
+            const d = (rows[i][0] - lat) ** 2 + ((rows[i][1] - lon) * k) ** 2;
+            if (d < bd) {
+              bd = d;
+              best = i;
+            }
+          }
+      return bd < 1.2 ? best : -1;
+    },
+  };
+  return countyGrid;
+}
+
+async function night(cycle: string): Promise<Computed> {
+  const rows = COUNTIES as County[];
+  const t0 = cycleTime(cycle);
+  const hours = [3, 6, 9, 12, 15, 18];
+  let grid: Field["grid"] | null = null;
+  let out: Float32Array | null = null;
+  let peakH: Uint8Array | null = null;
+  let stpAtPeak: Float32Array | null = null;
+  let vuln: Float32Array | null = null;
+  let county: Int16Array | null = null;
+  let ll: ((i: number, j: number) => [number, number]) | null = null;
+  for (let k = 0; k < hours.length; k++) {
+    const f = await stpAt(cycle, hours[k]).catch(() => null);
+    if (!f) continue;
+    if (!grid) {
+      grid = f.grid;
+      const [w, h] = gridSize(grid);
+      ll = latLonOf(grid);
+      out = new Float32Array(f.values.length);
+      peakH = new Uint8Array(f.values.length);
+      stpAtPeak = new Float32Array(f.values.length);
+      vuln = new Float32Array(f.values.length);
+      county = new Int16Array(f.values.length).fill(-1);
+      const look = countyAt();
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const [la, lo] = ll(i, j);
+          const c = look.at(la, lo);
+          county[j * w + i] = c;
+          vuln[j * w + i] =
+            c < 0 ? 0 : vulnerability(rows[c][2], rows[c][3], rows[c][4]);
+        }
+    }
+    const [w] = gridSize(grid);
+    const when = new Date(t0 + hours[k] * 3600_000);
+    // The night factor changes slowly across a state: work it out every 0.5° of longitude.
+    const nf = new Map<number, number>();
+    for (let idx = 0; idx < f.values.length; idx++) {
+      const v = f.values[idx];
+      if (v < 0.25 || !vuln![idx]) continue;
+      const [la, lo] = ll!(idx % w, Math.floor(idx / w));
+      const key = Math.round(lo * 2) * 1000 + Math.round(la * 2);
+      let n = nf.get(key);
+      if (n === undefined) {
+        n = nightFactor(when, la, lo);
+        nf.set(key, n);
+      }
+      const imp = impactOf(v, n, vuln![idx]);
+      if (imp > out![idx]) {
+        out![idx] = imp;
+        peakH![idx] = k;
+        stpAtPeak![idx] = v;
+      }
+    }
+  }
+  if (!grid) throw new Error("No HRRR hours for Night Tornado Danger");
+  const cell = cellOf(grid);
+  // People living where the danger is High or Extreme.
+  const hit = new Set<number>();
+  for (let i = 0; i < out!.length; i++)
+    if (out![i] >= 1.5 && county![i] >= 0) hit.add(county![i]);
+  const people = [...hit].reduce((a, c) => a + rows[c][3], 0);
+  return {
+    field: { grid, values: out! },
+    cycle,
+    fh: hours[0],
+    note: people
+      ? `About ${people >= 1e6 ? `${(people / 1e6).toFixed(1)} million` : `${Math.round(people / 1000).toLocaleString()},000`} people live in counties where the danger reaches High or Extreme.`
+      : undefined,
+    when: (lat, lon) => {
+      const i = cell(lat, lon);
+      return i < 0 || !out![i] ? undefined : t0 + hours[peakH![i]] * 3600_000;
+    },
+    detail: (lat, lon) => {
+      const i = cell(lat, lon);
+      if (i < 0 || !out![i]) return undefined;
+      const c = county![i];
+      const t = new Date(t0 + hours[peakH![i]] * 3600_000);
+      const n = nightFactor(t, lat, lon);
+      return [
+        n >= 2
+          ? "Peaks while most people sleep"
+          : n > 1
+            ? "Peaks after dark"
+            : "Peaks in daylight",
+        c >= 0
+          ? `${rows[c][5]}, ${rows[c][6]}: ${rows[c][2]}% mobile homes, ${rows[c][3].toLocaleString()} people`
+          : "",
+        `STP ${stpAtPeak![i].toFixed(1)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
   };
 }
 
@@ -2955,6 +3091,7 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   sunset,
   bound,
   longtrack,
+  night,
 };
 
 export type Spot = {
