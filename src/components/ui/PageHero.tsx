@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Morph } from "./Morph";
 import { getSiteDefaults } from "@/lib/settings";
 import { EVERY_PAGE } from "@/lib/nav/extras";
+import { LightningBackdrop } from "@/features/randoms/LightningBackdrop";
 
 /**
  * The page's name as the owner saved it in admin → Menu editor (owner's list #41: renaming
@@ -9,13 +10,14 @@ import { EVERY_PAGE } from "@/lib/nav/extras";
  * built-in title is matched to its page, then the saved name is used. Read on the server
  * from the same cached settings the menus use, so it costs the page no JavaScript.
  */
-async function savedName(title: string) {
-  const { layout } = await getSiteDefaults();
-  const pages = layout?.pages;
-  if (!pages) return title;
+async function heroSettings(title: string) {
+  const { layout, lightning } = await getSiteDefaults();
   const t = title.trim().toLowerCase();
   const page = EVERY_PAGE.find((p) => p.label.trim().toLowerCase() === t);
-  return (page && pages[page.slug]?.label) || title;
+  const name = (page && layout?.pages?.[page.slug]?.label) || title;
+  // The owner can put the Lightning Storm behind a page's banner (admin → Extras).
+  const storm = page && lightning.pages.includes(page.slug) ? lightning : null;
+  return { name, storm };
 }
 import s from "./PageHero.module.css";
 
@@ -42,10 +44,17 @@ export async function PageHero({
   subtitle?: ReactNode;
   action?: ReactNode;
 }) {
-  const name = await savedName(title);
+  const { name, storm } = await heroSettings(title);
   return (
     <Morph name="page-hero">
       <header className={s.hero}>
+        {storm && (
+          <LightningBackdrop
+            hue={storm.hue}
+            intensity={storm.intensity}
+            speed={storm.speed}
+          />
+        )}
         <svg
           className={s.plate}
           viewBox="0 0 520 190"

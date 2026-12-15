@@ -6,6 +6,8 @@ import { DeerSeasons } from "./DeerSeasons";
 import type { DeerSeasons as Seasons } from "./actions";
 import { ReportCards } from "./ReportCards";
 import { ConfidenceEditor } from "./ConfidenceEditor";
+import { LightningEditor } from "./LightningEditor";
+import { cleanLightning } from "@/lib/lightning";
 import { cleanConfidence } from "@/lib/engines/confidence";
 
 export const metadata: Metadata = {
@@ -46,6 +48,11 @@ export default async function ExtrasAdminPage() {
       <ConfidenceEditor
         initial={cleanConfidence(
           (data?.value as { _confidence?: unknown } | null)?._confidence,
+        )}
+      />
+      <LightningEditor
+        initial={cleanLightning(
+          (data?.value as { _lightning?: unknown } | null)?._lightning,
         )}
       />
       <ReportCards />

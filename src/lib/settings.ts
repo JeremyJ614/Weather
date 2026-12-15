@@ -9,6 +9,11 @@ import { ICON_NAMES } from "@/components/NavIcon";
 import { cleanLayout, type MenuLayout } from "@/lib/nav/layout";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { cleanItems, type ExtrasStates } from "@/lib/extras/items";
+import {
+  cleanLightning,
+  DEFAULT_LIGHTNING,
+  type LightningBackdrop,
+} from "@/lib/lightning";
 
 export const SITE_DEFAULTS_TAG = "site-defaults";
 
@@ -26,6 +31,8 @@ export type SiteDefaults = {
   extras: ExtrasStates;
   /** Each Weather Engine's confidence level and the levels' colors (admin → Extras). */
   confidence: Confidence;
+  /** Pages whose top banner shows the Lightning Storm (admin → Extras). */
+  lightning: LightningBackdrop;
 };
 
 export const FALLBACK: SiteDefaults = {
@@ -36,6 +43,7 @@ export const FALLBACK: SiteDefaults = {
   layout: null,
   extras: {},
   confidence: DEFAULT_CONFIDENCE,
+  lightning: DEFAULT_LIGHTNING,
 };
 
 /** Keeps only valid, offered values; anything else falls back to the built-in default. */
@@ -78,6 +86,9 @@ export function cleanDefaults(
   const confidence = cleanConfidence(
     (ex as { _confidence?: unknown } | undefined)?._confidence,
   );
+  const lightning = cleanLightning(
+    (ex as { _lightning?: unknown } | undefined)?._lightning,
+  );
   return {
     menus,
     theme: { palette, font },
@@ -86,6 +97,7 @@ export function cleanDefaults(
     layout,
     extras,
     confidence,
+    lightning,
   };
 }
 

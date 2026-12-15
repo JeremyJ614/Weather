@@ -16,6 +16,7 @@ import {
   Sunrise,
   Atom,
   MoonStar,
+  CloudLightning,
 } from "lucide-react";
 import {
   AuraScene,
@@ -23,6 +24,7 @@ import {
   FieldScene,
   FlockScene,
   GalaxyScene,
+  LightningScene,
   HorizonScene,
   InkScene,
   MorphScene,
@@ -137,6 +139,13 @@ const LIST = [
     Icon: MoonStar,
     C: AuroraScene,
   },
+  {
+    id: "lightning",
+    name: "Lightning Storm",
+    blurb: "Bolts out of dark clouds. Tap the sky to strike.",
+    Icon: CloudLightning,
+    C: LightningScene,
+  },
 ] as const;
 
 const CREDITS = [
@@ -184,6 +193,11 @@ const CREDITS = [
     "Curved Spacetime",
     "Guilherme Zeni",
     "https://github.com/Guillhermm/web-ai-experiments",
+  ],
+  [
+    "Lightning Storm (the controls and the look)",
+    "React Bits",
+    "https://reactbits.dev/backgrounds/lightning",
   ],
 ] as const;
 

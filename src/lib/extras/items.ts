@@ -336,6 +336,13 @@ export const EXTRAS_ITEMS = [
     "Sparkles",
     "Paint rippling northern lights across a starry sky above the mountains.",
   ),
+  r(
+    "lightning",
+    "Lightning Storm",
+    "lightning-storm",
+    "CloudLightning",
+    "Bolts out of dark clouds, with hue, intensity, speed and jaggedness. Tap the sky to strike.",
+  ),
 ] as const;
 
 /**
