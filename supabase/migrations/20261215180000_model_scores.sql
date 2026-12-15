@@ -2,6 +2,7 @@
 -- models for the 25 report card towns, then how far off each was from the airport station.
 -- Everyone reads; the hourly verify job writes with the service key. Rows over 120 days old
 -- are deleted by that job (lib/models/scorecard.ts).
+-- Retention: rows over 120 days old are deleted by the hourly verify job (lib/models/scorecard.ts).
 create table if not exists public.model_scores (
   day date not null,
   town text not null check (town ~ '^[A-Z]{3}$'),

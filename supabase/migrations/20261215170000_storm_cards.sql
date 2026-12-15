@@ -1,5 +1,6 @@
 -- W3-3: Storm of the Day cards a member has collected. The card itself is rebuilt from SPC's
 -- reports on the server; a row only remembers the day, its name and rarity for the collection.
+-- Retention: kept until the person removes the card or deletes their account (cascade).
 create table if not exists public.storm_card_collection (
   user_id uuid not null references auth.users (id) on delete cascade,
   day date not null,
