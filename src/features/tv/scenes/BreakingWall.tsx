@@ -158,7 +158,7 @@ export default function BreakingWall() {
           "text-halo-width": 1.5,
         },
       });
-      const worst = geo.features.at(-1);
+      const worst = geo.features[0];
       const pad = ctx.portrait
         ? { top: 0.16, bottom: 0.38 }
         : layout === "lower"
