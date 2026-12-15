@@ -101,3 +101,93 @@ export function subscribeLayout(cb: () => void) {
     window.removeEventListener("storage", onStorage);
   };
 }
+
+/* W5-21: two saved boards, "Normal day" and "Storm day", switching by itself on SPC risk. */
+export type Mode = "normal" | "storm" | "auto";
+export type Boards = { normal: Layout; storm: Layout; mode: Mode };
+
+const STORM_FIRST: WidgetId[] = [
+  "spc",
+  "now",
+  "hourly",
+  "wind",
+  "plume",
+  "pressure",
+  "dew",
+];
+export const DEFAULT_BOARDS: Boards = {
+  normal: DEFAULT_LAYOUT,
+  storm: cleanLayout({
+    order: STORM_FIRST,
+    hidden: ["moon", "pollen", "uv", "sun"],
+  }),
+  mode: "auto",
+};
+
+export function cleanBoards(v: unknown): Boards {
+  const o = (v ?? {}) as Partial<Record<keyof Boards, unknown>>;
+  return {
+    normal: o.normal ? cleanLayout(o.normal) : DEFAULT_BOARDS.normal,
+    storm: o.storm ? cleanLayout(o.storm) : DEFAULT_BOARDS.storm,
+    mode: o.mode === "normal" || o.mode === "storm" ? o.mode : "auto",
+  };
+}
+
+/** SPC Day 1 categories that make it a storm day. */
+export const stormy = (spc: string | null | undefined) =>
+  spc === "SLGT" || spc === "ENH" || spc === "MDT" || spc === "HIGH";
+
+/** Move a tile to a new place among the visible ones (drag and drop). */
+export function reorder(l: Layout, id: WidgetId, to: number): Layout {
+  const visible = l.order.filter((i) => !l.hidden.includes(i));
+  const from = visible.indexOf(id);
+  if (from < 0 || from === to) return l;
+  const next = visible.filter((i) => i !== id);
+  next.splice(Math.max(0, Math.min(to, next.length)), 0, id);
+  // Hidden tiles keep their slots after the visible ones.
+  return {
+    ...l,
+    order: [...next, ...l.order.filter((i) => l.hidden.includes(i))],
+  };
+}
+
+export const BOARDS_KEY = "sswx-dashboards";
+let rawB: string | null | undefined;
+let cachedB: Boards = DEFAULT_BOARDS;
+export function readBoards(): Boards {
+  let r: string | null = null;
+  try {
+    r = localStorage.getItem(BOARDS_KEY);
+    // First run after this change: the one saved layout becomes the normal day board.
+    if (r == null && localStorage.getItem(KEY) != null)
+      r = JSON.stringify({ ...DEFAULT_BOARDS, normal: readLayout() });
+  } catch {
+    return cachedB;
+  }
+  if (r !== rawB) {
+    rawB = r;
+    try {
+      cachedB = r ? cleanBoards(JSON.parse(r)) : DEFAULT_BOARDS;
+    } catch {
+      cachedB = DEFAULT_BOARDS;
+    }
+  }
+  return cachedB;
+}
+export function writeBoards(b: Boards) {
+  try {
+    localStorage.setItem(BOARDS_KEY, JSON.stringify(b));
+  } catch {
+    cachedB = b;
+  }
+  window.dispatchEvent(new Event(BOARDS_KEY));
+}
+export function subscribeBoards(cb: () => void) {
+  window.addEventListener(BOARDS_KEY, cb);
+  const onStorage = (e: StorageEvent) => e.key === BOARDS_KEY && cb();
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(BOARDS_KEY, cb);
+    window.removeEventListener("storage", onStorage);
+  };
+}

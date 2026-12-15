@@ -4,6 +4,7 @@
  * them up on sign-in. Every value is checked against what the app offers before it is kept.
  */
 import { OFFERED } from "@/features/menus/catalog";
+import { cleanBoards } from "@/features/dashboard/layout";
 import { cleanQuick } from "@/lib/nav/quick";
 import { parse as parsePlaces } from "@/features/location/store";
 import { FONT_SETS, PALETTES } from "@/lib/theme/registry";
@@ -42,6 +43,8 @@ export function cleanPrefs(raw: unknown): Prefs {
   if (r.units === "us" || r.units === "metric") out.units = r.units;
   if (r.toured === true) out.toured = true;
   if (Array.isArray(r.quick)) out.quick = cleanQuick(r.quick);
+  if (r.dashboard && typeof r.dashboard === "object")
+    out.dashboard = cleanBoards(r.dashboard);
   if (r.places && typeof r.places === "object") {
     const p = parsePlaces(JSON.stringify(r.places));
     if (p.list.length) out.places = p;

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -10,6 +11,8 @@ import {
 import {
   ArrowDown,
   ArrowUp,
+  GripVertical,
+  CloudLightning,
   CalendarDays,
   ChartSpline,
   ChevronDown,
@@ -77,15 +80,22 @@ import {
 } from "./widgets/Visuals";
 import s from "./Dashboard.module.css";
 import {
-  DEFAULT_LAYOUT,
+  DEFAULT_BOARDS,
   WIDGETS,
   move,
-  readLayout,
-  subscribeLayout,
+  readBoards,
+  reorder,
+  stormy,
+  subscribeBoards,
   toggle,
-  writeLayout,
+  writeBoards,
+  type Boards,
+  type Layout,
+  type Mode,
   type WidgetId,
 } from "./layout";
+import { savePrefs } from "@/features/account/PrefsSync";
+import { useViewer } from "@/features/account/useViewer";
 
 type Data = {
   key: string;
@@ -153,11 +163,40 @@ function flash(e: React.PointerEvent<HTMLUListElement>) {
 export function Dashboard() {
   const { active } = usePlaces();
   const u = useUnits();
-  const layout = useSyncExternalStore(
-    subscribeLayout,
-    readLayout,
-    () => DEFAULT_LAYOUT,
+  const boards = useSyncExternalStore(
+    subscribeBoards,
+    readBoards,
+    () => DEFAULT_BOARDS,
   );
+  const viewer = useViewer();
+  const signedIn = viewer.signedIn && !viewer.pending;
+  const sync = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Which board is showing: the member's pick, or by SPC risk when on Auto.
+  const [spcNow, setSpcNow] = useState<string | null>(null);
+  const board: "normal" | "storm" =
+    boards.mode === "auto"
+      ? stormy(spcNow)
+        ? "storm"
+        : "normal"
+      : boards.mode;
+  const layout = boards[board];
+  const saveBoards = (b: Boards) => {
+    writeBoards(b);
+    clearTimeout(sync.current);
+    sync.current = setTimeout(
+      () => void savePrefs({ dashboard: b }, signedIn),
+      1200,
+    );
+  };
+  const writeLayout = (l: Layout) => saveBoards({ ...boards, [board]: l });
+  const setMode = (m: Mode) => saveBoards({ ...boards, mode: m });
+  const [drag, setDrag] = useState<{
+    id: WidgetId;
+    to: number;
+    dx: number;
+    dy: number;
+  } | null>(null);
+  const wall = useRef<HTMLUListElement>(null);
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -179,7 +218,10 @@ export function Dashboard() {
       json(`/api/conditions?${q}`),
       json(`/api/air?${q}`).catch(() => undefined),
     ])
-      .then(([weather, cond, air]) => setData({ key, weather, cond, air }))
+      .then(([weather, cond, air]) => {
+        setData({ key, weather, cond, air });
+        setSpcNow((cond as { spc?: string | null }).spc ?? null);
+      })
       .catch(
         (e: Error) =>
           e.name !== "AbortError" && setData({ key, error: e.message }),
@@ -430,8 +472,60 @@ export function Dashboard() {
       )),
   };
 
-  const visible = layout.order.filter((id) => !layout.hidden.includes(id));
+  const shown = layout.order.filter((id) => !layout.hidden.includes(id));
+  // While dragging, the list shows where the tile would land.
+  const visible = drag
+    ? reorder(layout, drag.id, drag.to).order.filter(
+        (id) => !layout.hidden.includes(id),
+      )
+    : shown;
   const title = (id: WidgetId) => WIDGETS.find((x) => x.id === id)!.title;
+
+  /** Drag by the grip (touch, pen or mouse): the tile follows the finger, the others make room. */
+  const startDrag = (
+    id: WidgetId,
+    e: React.PointerEvent<HTMLButtonElement>,
+  ) => {
+    const ul = wall.current;
+    if (!ul) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const rects = [...ul.children].map((li) => li.getBoundingClientRect());
+    const from = shown.indexOf(id);
+    let to = from;
+    const onMove = (ev: PointerEvent) => {
+      const cx = rects[from]!.left + rects[from]!.width / 2 + ev.clientX - x0;
+      const cy = rects[from]!.top + rects[from]!.height / 2 + ev.clientY - y0;
+      let best = from;
+      let bestD = Infinity;
+      rects.forEach((r, k) => {
+        const d = Math.hypot(
+          r.left + r.width / 2 - cx,
+          r.top + r.height / 2 - cy,
+        );
+        if (d < bestD) {
+          bestD = d;
+          best = k;
+        }
+      });
+      to = best;
+      setDrag({ id, to, dx: ev.clientX - x0, dy: ev.clientY - y0 });
+    };
+    const onUp = () => {
+      handle.removeEventListener("pointermove", onMove);
+      handle.removeEventListener("pointerup", onUp);
+      handle.removeEventListener("pointercancel", onUp);
+      setDrag(null);
+      if (to !== from) writeLayout(reorder(layout, id, to));
+    };
+    handle.addEventListener("pointermove", onMove);
+    handle.addEventListener("pointerup", onUp);
+    handle.addEventListener("pointercancel", onUp);
+    setDrag({ id, to, dx: 0, dy: 0 });
+  };
 
   return (
     <div className="grid gap-4">
@@ -453,20 +547,66 @@ export function Dashboard() {
           {editing ? "Done" : "Arrange"}
         </Button>
       </div>
+      {(editing || boards.mode !== "normal") && (
+        <div className={s.boards}>
+          <div role="group" aria-label="Board" className={s.boardPick}>
+            {(
+              [
+                ["auto", "Auto"],
+                ["normal", "Normal day"],
+                ["storm", "Storm day"],
+              ] as const
+            ).map(([m, l]) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={boards.mode === m}
+                onClick={() => setMode(m)}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+          {board === "storm" && (
+            <p className={s.stormChip} key={board}>
+              <CloudLightning aria-hidden />
+              {boards.mode === "auto"
+                ? `Storm day layout: SPC ${spcNow ? SPC_NAMES[spcNow] : "risk"} today`
+                : "Storm day layout"}
+            </p>
+          )}
+          {editing && (
+            <p className={s.boardNote}>
+              Arranging the {board === "storm" ? "Storm day" : "Normal day"}{" "}
+              board. Drag a tile by its grip.{" "}
+              {boards.mode === "auto" &&
+                "Auto shows Storm day when SPC has a Slight risk or higher here."}
+            </p>
+          )}
+        </div>
+      )}
       {cur?.error && (
         <Card className="grid gap-2">
           <p className="text-sm text-muted">{cur.error}</p>
           <Button onClick={() => setRetry((n) => n + 1)}>Try again</Button>
         </Card>
       )}
-      <ul className={s.wall} onPointerDown={flash}>
+      <ul className={s.wall} onPointerDown={flash} ref={wall}>
         {visible.map((id, i) => {
           const { icon: Icon, tint } = LOOK[id];
           return (
             <li
               key={id}
-              className={`${s.tile} ${WIDE.includes(id) ? s.wide : ""} ${editing ? s.editing : ""}`}
-              style={{ ["--tint" as string]: tint, ["--d" as string]: i }}
+              className={`${s.tile} ${WIDE.includes(id) ? s.wide : ""} ${editing ? s.editing : ""} ${drag?.id === id ? s.dragging : ""}`}
+              style={{
+                ["--tint" as string]: tint,
+                ["--d" as string]: i,
+                ...(drag?.id === id
+                  ? {
+                      transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)`,
+                    }
+                  : null),
+              }}
             >
               <div className={s.head}>
                 <h2>
@@ -475,6 +615,13 @@ export function Dashboard() {
                 </h2>
                 {editing && (
                   <span className={s.tools}>
+                    <button
+                      aria-label={`Drag ${title(id)}`}
+                      className={s.grip}
+                      onPointerDown={(e) => startDrag(id, e)}
+                    >
+                      <GripVertical aria-hidden />
+                    </button>
                     <button
                       aria-label={`Move ${title(id)} up`}
                       disabled={i === 0}
