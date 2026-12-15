@@ -4,6 +4,7 @@ import Link from "next/link";
 import { UserRound } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { getViewer } from "@/lib/auth/viewer";
+import { getFounders } from "@/lib/billing/perks";
 import { getBilling } from "@/lib/billing/server";
 import { getColors } from "@/lib/colors/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -153,6 +154,11 @@ export default async function Profile() {
         ? "Build your own"
         : (billing.tiers.find((t) => t.id === tierId)?.name ?? "Free"),
     cycle: (sub?.cycle as string) ?? null,
+    founder:
+      sub?.status === "active" &&
+      (await getFounders().catch(() => ({ ids: [] as string[] }))).ids.includes(
+        id,
+      ),
     points: {
       total: sum(),
       game: sum("forecast_game"),

@@ -1,4 +1,5 @@
 import "server-only";
+import { getFounders } from "./perks";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { OWNER_EMAIL } from "@/lib/help/alert";
 import { getBilling } from "./server";
@@ -62,10 +63,17 @@ export async function sendReceipt(inv: StripeInvoice) {
     inv.customer_name?.split(" ")[0] ||
     "there";
   const tier = sub.data?.tier as string | undefined;
-  const plan =
+  // Founding Members see their price lock on every receipt (W9-10).
+  const founder = (
+    await getFounders().catch(() => ({ ids: [] as string[] }))
+  ).ids.includes(sub.data.user_id);
+  const base =
     tier === "custom"
       ? "Build your own"
       : (billing.tiers.find((t) => t.id === tier)?.name ?? "StormSync");
+  const plan = founder
+    ? `${base} · Founding Member, your price is locked for life`
+    : base;
   const lines: InvoiceLine[] = [
     ...(inv.lines?.data ?? []).map((l) => ({
       label: (l.description ?? "StormSync plan").slice(0, 120),

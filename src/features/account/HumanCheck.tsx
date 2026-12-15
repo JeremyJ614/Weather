@@ -36,8 +36,11 @@ async function solve(c: Challenge, onProgress: (p: number) => void) {
 export function HumanCheck({
   name = "human",
   onDone,
+  quiet = false,
 }: {
   name?: string;
+  /** Runs in the background and shows itself only if it fails (W9-8). */
+  quiet?: boolean;
   /** Told when the check passes (or starts over). */
   onDone?: (ok: boolean) => void;
 }) {
@@ -70,6 +73,8 @@ export function HumanCheck({
     };
   }, [run, onDone]);
 
+  if (quiet && state !== "error")
+    return <input type="hidden" name={name} value={value} />;
   return (
     <div className={s.box} data-state={state} role="status" aria-live="polite">
       <input type="hidden" name={name} value={value} />

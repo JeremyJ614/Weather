@@ -42,6 +42,8 @@ export type ProfileData = {
   referred: number;
   roles: string[];
   tier: string;
+  /** A Founding Member keeps their price for as long as they stay (W9-10). */
+  founder?: boolean;
   cycle: string | null;
   points: { total: number; game: number; trivia: number; month: number };
   guesses: number;
@@ -116,6 +118,7 @@ export function ProfileView({
             <span data-tier>
               <Crown aria-hidden /> {d.tier}
               {d.cycle && d.tier !== "Free" ? ` · ${d.cycle}ly` : ""}
+              {d.founder && " · Price locked for life"}
             </span>
             {d.roles.includes("founder") && <span>Founder</span>}
             {!d.roles.includes("founder") && d.roles.includes("admin") && (
