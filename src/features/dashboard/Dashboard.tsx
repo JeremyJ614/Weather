@@ -35,6 +35,14 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
+import { useUnits } from "@/features/units/store";
+import {
+  convertText,
+  degree,
+  fmtTemp,
+  fmtWind,
+  temp as tempIn,
+} from "@/lib/units";
 import { moonPhase, sunTimes } from "@/lib/weather/astro";
 import { SPC_NAMES, uvLabel } from "@/lib/weather/conditions-math";
 import type { Conditions } from "@/lib/weather/conditions";
@@ -143,6 +151,7 @@ function flash(e: React.PointerEvent<HTMLUListElement>) {
 
 export function Dashboard() {
   const { active } = usePlaces();
+  const u = useUnits();
   const layout = useSyncExternalStore(
     subscribeLayout,
     readLayout,
@@ -239,19 +248,19 @@ export function Dashboard() {
         <Scene short={h0.short} isDay={h0.isDay} />
         <div className={s.nowMain}>
           <p className={s.nowTemp}>
-            {temp != null ? <CountUp value={temp} /> : dash}
-            <sup>°F</sup>
+            {temp != null ? <CountUp value={tempIn(temp, u)} /> : dash}
+            <sup>{degree(u)}</sup>
           </p>
           <p className={s.nowShort}>{h0.short}</p>
           <p className={s.nowHiLo}>
-            <ArrowUp aria-hidden /> {hi ?? dash}°
-            <ArrowDown aria-hidden /> {lo ?? dash}°
+            <ArrowUp aria-hidden /> {fmtTemp(hi, u)}
+            <ArrowDown aria-hidden /> {fmtTemp(lo, u)}
           </p>
         </div>
         <dl className={s.nowGrid}>
           <div>
             <dt>Feels like</dt>
-            <dd>{c?.feelsF ?? dash}°</dd>
+            <dd>{fmtTemp(c?.feelsF, u)}</dd>
           </div>
           <div>
             <dt>Humidity</dt>
@@ -259,7 +268,11 @@ export function Dashboard() {
           </div>
           <div>
             <dt>Wind</dt>
-            <dd>{c?.windMph != null ? `${c.windMph} mph` : h0.wind}</dd>
+            <dd>
+              {c?.windMph != null
+                ? fmtWind(c.windMph, u)
+                : convertText(h0.wind, u)}
+            </dd>
           </div>
           <div>
             <dt>Pressure</dt>

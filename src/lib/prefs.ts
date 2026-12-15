@@ -39,6 +39,7 @@ export function cleanPrefs(raw: unknown): Prefs {
     out.theme = { palette: String(t.palette), font: String(t.font) };
   if (typeof r.intro === "string" && INTROS.includes(r.intro))
     out.intro = r.intro as IntroPref;
+  if (r.units === "us" || r.units === "metric") out.units = r.units;
   if (r.toured === true) out.toured = true;
   if (Array.isArray(r.quick)) out.quick = cleanQuick(r.quick);
   if (r.places && typeof r.places === "object") {

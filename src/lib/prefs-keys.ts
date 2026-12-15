@@ -11,6 +11,8 @@ export type Prefs = {
   quick?: string[];
   /** The member has seen the new-member tour. */
   toured?: boolean;
+  /** US customary or metric numbers everywhere. */
+  units?: "us" | "metric";
 };
 
 export const KEYS = {
@@ -19,4 +21,5 @@ export const KEYS = {
   intro: "sswx-intro",
   tour: "sswx-tour",
   quick: "sswx-quick",
+  units: "sswx-units",
 } as const;

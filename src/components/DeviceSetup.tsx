@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { demote, tierFromHints, type Tier } from "@/lib/device/tier";
+import { SnapshotKeeper } from "@/features/offline/SnapshotKeeper";
 
-/** Registers the service worker and sets data-tier on <html>. Renders nothing. */
+/** Registers the service worker, sets data-tier on <html> and keeps the offline copy fresh. */
 export function DeviceSetup() {
   useEffect(() => {
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
@@ -48,5 +49,6 @@ export function DeviceSetup() {
       cancelAnimationFrame(raf);
     };
   }, []);
-  return null;
+  // The offline page's saved forecast and alerts (production only: that is where the service worker runs).
+  return process.env.NODE_ENV === "production" ? <SnapshotKeeper /> : null;
 }

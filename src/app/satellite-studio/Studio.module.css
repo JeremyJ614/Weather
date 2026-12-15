@@ -13,7 +13,8 @@
   font-size: 12px;
   font-weight: 700;
 }
-.pills button[aria-pressed="true"] {
+.pills button[aria-pressed="true"],
+.pills button[aria-selected="true"] {
   border-color: var(--lit-line);
   background: var(--lit);
   color: var(--accent);

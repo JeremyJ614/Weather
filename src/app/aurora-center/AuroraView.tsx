@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   GeoJSONSource,
@@ -88,11 +89,10 @@ export function AuroraView({ colors }: { colors: Colors }) {
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((x: Now) => live && setD(x))
         .catch(() => live && setD((p) => (p && p !== "error" ? p : "error")));
-    load();
-    const t = setInterval(load, 5 * 60_000);
+    const stop = pollWhileVisible(load, 5 * 60_000);
     return () => {
       live = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
   if (!d) return <p className={s.muted}>Reading the space weather…</p>;

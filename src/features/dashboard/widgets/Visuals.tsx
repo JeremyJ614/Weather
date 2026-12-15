@@ -1,9 +1,12 @@
 import { WeatherIcon } from "@/features/weather/WeatherIcon";
+import { useUnits } from "@/features/units/store";
+import { fmtTemp, temp, wind, windUnit } from "@/lib/units";
 import type { Period } from "@/lib/weather/types";
 import s from "./widgets.module.css";
 
 /** Seven days as temperature-range bars on one shared scale (cool → warm gradient). */
 export function WeekRanges({ daily }: { daily: Period[] }) {
+  const u = useUnits();
   const days = daily
     .filter((p) => p.isDay)
     .slice(0, 7)
@@ -29,7 +32,7 @@ export function WeekRanges({ daily }: { daily: Period[] }) {
             </span>
             <WeatherIcon short={d.short} isDay className={s.wIcon} />
             <span className={s.wPop}>{d.pop ? `${d.pop}%` : ""}</span>
-            <span className={s.wLo}>{night?.temp ?? "–"}°</span>
+            <span className={s.wLo}>{fmtTemp(night?.temp, u)}</span>
             <span className={s.wTrack}>
               <i
                 style={{
@@ -39,7 +42,7 @@ export function WeekRanges({ daily }: { daily: Period[] }) {
                 }}
               />
             </span>
-            <span className={s.wHi}>{d.temp}°</span>
+            <span className={s.wHi}>{fmtTemp(d.temp, u)}</span>
           </li>
         );
       })}
@@ -151,6 +154,7 @@ export function Compass({
   mph: number | null;
   gust: number | null;
 }) {
+  const u = useUnits();
   return (
     <div className={s.compass}>
       <svg viewBox="0 0 120 120" aria-hidden>
@@ -192,9 +196,9 @@ export function Compass({
         )}
       </svg>
       <div className={s.cCenter}>
-        <b>{mph ?? "–"}</b>
-        <span>mph</span>
-        {gust ? <em>G {gust}</em> : null}
+        <b>{mph != null ? wind(mph, u) : "–"}</b>
+        <span>{windUnit(u)}</span>
+        {gust ? <em>G {wind(gust, u)}</em> : null}
       </div>
     </div>
   );
@@ -208,6 +212,7 @@ export function Thermo({
   feels: number | null;
   actual: number | null;
 }) {
+  const u = useUnits();
   const f = Math.min(1, Math.max(0.05, ((feels ?? 0) + 10) / 120));
   const hot = (feels ?? 60) >= 80;
   const cold = (feels ?? 60) <= 40;
@@ -226,11 +231,11 @@ export function Thermo({
         style={{ background: cold ? "#4cc3ff" : hot ? "#ff5a3c" : "#ff9f3b" }}
       />
       <div>
-        <p className={s.big}>{feels ?? "–"}°</p>
+        <p className={s.big}>{fmtTemp(feels, u)}</p>
         <p className={s.sub}>
-          Actual {actual ?? "–"}°
+          Actual {fmtTemp(actual, u)}
           {feels != null && actual != null && feels !== actual
-            ? ` · feels ${Math.abs(feels - actual)}° ${feels > actual ? "warmer" : "cooler"}`
+            ? ` · feels ${Math.abs(temp(feels, u) - temp(actual, u))}° ${feels > actual ? "warmer" : "cooler"}`
             : ""}
         </p>
       </div>
@@ -254,13 +259,14 @@ export function Comfort({
   dew: number | null;
   rh: number | null;
 }) {
+  const u = useUnits();
   const band = COMFORT.find((b) => (dew ?? 0) < b.max) ?? COMFORT[0];
   const at = Math.min(1, Math.max(0, ((dew ?? 40) - 30) / 50));
   return (
     <div className={s.comfort}>
       <div className={s.cfTop}>
         <div>
-          <p className={s.big}>{dew ?? "–"}°</p>
+          <p className={s.big}>{fmtTemp(dew, u)}</p>
           <p className={s.sub} style={{ color: band.color }}>
             {band.label}
           </p>

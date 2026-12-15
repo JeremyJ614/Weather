@@ -10,11 +10,14 @@ import {
   Menu,
   Palette,
   Play,
+  Ruler,
 } from "lucide-react";
 import { MENU_NAMES, OFFERED, pickMenus } from "@/features/menus/catalog";
 import { savePrefs } from "@/features/account/PrefsSync";
 import { parsePref, type IntroPref } from "@/features/intro/schedule";
 import { KEYS } from "@/lib/prefs-keys";
+import { setUnits, useUnits } from "@/features/units/store";
+import { degree, fmtRain, fmtWind, type Units } from "@/lib/units";
 import { FONT_SETS, PALETTES, TEMPLATES } from "@/lib/theme/registry";
 import dynamic from "next/dynamic";
 import s from "./Settings.module.css";
@@ -94,6 +97,11 @@ export function SettingsView({
   const pickTheme = (t: Theme) => {
     setTheme(t);
     save({ theme: t });
+  };
+  const units = useUnits();
+  const pickUnits = (u: Units) => {
+    setUnits(u);
+    save({ units: u });
   };
   const pickIntro = (v: IntroPref) => {
     setIntro(v);
@@ -252,6 +260,36 @@ export function SettingsView({
           <p className={s.sMono}>
             0123456789 · 29.92 inHg · 12:45 PM · 0.42″ · 68% · UV 7
           </p>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="units-h">
+        <header>
+          <Ruler aria-hidden />
+          <h2 id="units-h">Units</h2>
+        </header>
+        <p className={s.muted}>
+          Every temperature, wind speed, rain total and distance on the site
+          shows in one system, so you never see a mix.
+        </p>
+        <div className={s.radios} role="radiogroup" aria-labelledby="units-h">
+          {(["us", "metric"] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              role="radio"
+              aria-checked={units === u}
+              onClick={() => pickUnits(u)}
+            >
+              <i aria-hidden />
+              <span>
+                <b>{u === "us" ? "US customary" : "Metric"}</b>
+                <small>
+                  {degree(u)}, {fmtWind(10, u)}, {fmtRain(0.5, u)}
+                </small>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
 

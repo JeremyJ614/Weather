@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -278,10 +279,10 @@ export function DaylightView() {
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const t0 = setTimeout(tick, 0);
-    const iv = setInterval(tick, 60_000);
+    const stop = pollWhileVisible(tick, 60_000, { immediate: false });
     return () => {
       clearTimeout(t0);
-      clearInterval(iv);
+      stop();
     };
   }, []);
   const tz = w?.place.timeZone ?? null;

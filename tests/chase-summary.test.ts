@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { decodeSketch, encodeSketch, sketchPath } from "@/app/chasing-log/sketch";
+import {
+  decodeSketch,
+  encodeSketch,
+  sketchPath,
+} from "@/app/chasing-log/sketch";
 import { summarize } from "@/app/chasing-log/summary";
 import type { Fix } from "@/app/chasing-log/stats";
 

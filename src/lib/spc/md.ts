@@ -3,6 +3,7 @@ import { inside } from "@/lib/colors/spc-server";
 import { geoPath, type Geometry } from "@/lib/map/geo";
 import { project } from "@/lib/map/usAlbers";
 import { parseMd, plainRead } from "./mdText";
+import { centroid, zoneAt } from "@/lib/time/zones";
 
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
 
@@ -85,6 +86,11 @@ export async function mesoscale(lat?: number, lon?: number) {
         read: plainRead({ ...parts, concerning }),
         d: geoPath(f.geometry, 0.6),
         at: labelAt(f.geometry),
+        // Written in the local time of the area it covers.
+        zone: (() => {
+          const mid = centroid(f.geometry);
+          return zoneAt(mid?.[1], mid?.[0]);
+        })(),
         here:
           lat !== undefined && lon !== undefined
             ? inside(f.geometry, lon, lat)

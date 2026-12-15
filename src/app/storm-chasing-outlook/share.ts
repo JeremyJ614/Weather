@@ -13,7 +13,7 @@ import {
   modeBlurb,
   type DeskNote,
 } from "@/lib/chase/score";
-import { ct, fmt, ten, toward } from "./ChaseParts";
+import { ct, ctParts, fmt, ten, toward } from "./ChaseParts";
 
 /**
  * The Storm Chasing Outlook's three share cards (owner, 2026-11-13): the day (score, map and
@@ -132,11 +132,14 @@ export async function overviewCard(o: {
       if (i) c.divider();
       const col = tone(t);
       targetHead(c, t, col);
-      c.text(`SPC ${CAT_NAMES[t.spc.cat]} · peak ${ct(t.peak)} · ${light(t)}`, {
-        size: 19,
-        color: c.t.muted,
-        weight: 500,
-      });
+      c.text(
+        `SPC ${CAT_NAMES[t.spc.cat]} · peak ${ct(t.peak, t)} · ${light(t)}`,
+        {
+          size: 19,
+          color: c.t.muted,
+          weight: 500,
+        },
+      );
       c.gap(8);
       c.bullets(t.why, col, 4);
       c.gap(4);
@@ -201,8 +204,8 @@ export async function paramsCard(o: {
     },
     {
       k: "Peak hour",
-      v: ct(a.peak).replace(" CT", ""),
-      sub: `CT · ${light(a)}`,
+      v: ctParts(a.peak, a)?.text ?? "–",
+      sub: `${ctParts(a.peak, a)?.abbr ?? ""} · ${light(a)}`,
     },
   ]);
   c.legend(
@@ -328,8 +331,8 @@ export async function modeCard(o: {
           },
           {
             k: "Peak",
-            v: ct(t.peak).replace(":00", "").replace(" CT", ""),
-            sub: `CT · ${t.hoursToSunset > 0 ? `${t.hoursToSunset} h light` : "after dark"}`,
+            v: (ctParts(t.peak, t)?.text ?? "–").replace(":00", ""),
+            sub: `${ctParts(t.peak, t)?.abbr ?? ""} · ${t.hoursToSunset > 0 ? `${t.hoursToSunset} h light` : "after dark"}`,
           },
         ]);
         for (const [k, text] of [

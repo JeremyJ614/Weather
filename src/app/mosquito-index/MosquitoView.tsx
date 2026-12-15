@@ -20,6 +20,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
+import { useUnits } from "@/features/units/store";
+import { fmtTempU, fmtWind } from "@/lib/units";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useWeather } from "@/features/weather/useWeather";
 import {
@@ -154,6 +156,7 @@ function Dial({ hours }: { hours: MosquitoHour[] }) {
 
 export function MosquitoView() {
   const { active } = usePlaces();
+  const u = useUnits();
   const [sheet, setSheet] = useState(false);
   const { data: w, error, loading: wLoading } = useWeather(active);
   const placeKey = active ? `${active.lat},${active.lon}` : "";
@@ -209,7 +212,7 @@ export function MosquitoView() {
           label: "Warmth",
           value: now.parts.temp,
           max: 40,
-          reading: `${now.tempF}°F`,
+          reading: fmtTempU(now.tempF, u),
           Icon: Thermometer,
         },
         {
@@ -233,7 +236,7 @@ export function MosquitoView() {
           label: "Calm air",
           value: now.parts.wind,
           max: 10,
-          reading: `${now.wind} mph`,
+          reading: fmtWind(now.wind, u),
           Icon: Wind,
         },
       ]
@@ -280,7 +283,7 @@ export function MosquitoView() {
               </div>
               <div>
                 <dt>Temp</dt>
-                <dd>{now.tempF}°F</dd>
+                <dd>{fmtTempU(now.tempF, u)}</dd>
               </div>
               <div>
                 <dt>Humidity</dt>
@@ -288,7 +291,7 @@ export function MosquitoView() {
               </div>
               <div>
                 <dt>Wind</dt>
-                <dd>{now.wind} mph</dd>
+                <dd>{fmtWind(now.wind, u)}</dd>
               </div>
             </dl>
           </section>

@@ -1,3 +1,7 @@
+"use client";
+
+import { useUnits } from "@/features/units/store";
+import { temp as tempIn } from "@/lib/units";
 import type { Hour } from "@/lib/weather/types";
 import s from "./widgets/widgets.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
@@ -14,20 +18,21 @@ export function HourlyChart({
   hours: Hour[];
   timeZone: string;
 }) {
+  const u = useUnits();
   const h = hours.slice(0, 24);
   if (h.length < 2) return null;
   const W = 340;
   const H = 150;
   const top = 24;
   const bottom = 24;
-  const temps = h.map((x) => x.temp);
+  const temps = h.map((x) => tempIn(x.temp, u));
   const lo = Math.min(...temps) - 2;
   const hi = Math.max(...temps) + 2;
   const x = (i: number) => (i / (h.length - 1)) * W;
   const y = (t: number) =>
     top + (1 - (t - lo) / (hi - lo)) * (H - top - bottom);
   // Catmull-Rom → cubic Bézier for a smooth curve through every hour.
-  const pts = h.map((p, i) => [x(i), y(p.temp)] as const);
+  const pts = h.map((p, i) => [x(i), y(tempIn(p.temp, u))] as const);
   let line = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i];

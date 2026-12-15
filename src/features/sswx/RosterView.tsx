@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState } from "react";
 import {
   ROSTER_STYLES,
@@ -15,10 +16,12 @@ function Tenure({ joined }: { joined: string }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const t = setTimeout(() => setNow(new Date()), 0);
-    const iv = setInterval(() => setNow(new Date()), 60_000);
+    const stop = pollWhileVisible(() => setNow(new Date()), 60_000, {
+      immediate: false,
+    });
     return () => {
       clearTimeout(t);
-      clearInterval(iv);
+      stop();
     };
   }, []);
   const x = now ? served(joined, now) : null;

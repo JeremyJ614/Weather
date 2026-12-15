@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import {
@@ -212,11 +213,11 @@ export function StudioView() {
   useEffect(() => {
     if (!playing || order.length < 2) return;
     const ms = SPEEDS.find((x) => x.id === speed)?.ms ?? 520;
-    const t = setInterval(
+    return pollWhileVisible(
       () => setFrame((f) => order.find((i) => i > f) ?? order[0]),
       ms,
+      { immediate: false },
     );
-    return () => clearInterval(t);
   }, [playing, speed, order]);
 
   // Radar.

@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { CircleAlert, Info, TriangleAlert, X } from "lucide-react";
@@ -23,11 +24,10 @@ export function Notices() {
       myNotices()
         .then((n) => live && setList(n))
         .catch(() => {});
-    load();
-    const t = setInterval(load, 5 * 60000);
+    const stop = pollWhileVisible(load, 5 * 60000);
     return () => {
       live = false;
-      clearInterval(t);
+      stop();
     };
   }, [signedIn]);
 

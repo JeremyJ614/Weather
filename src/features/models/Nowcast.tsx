@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { useUnits } from "@/features/units/store";
+import { fmtRain, temp, wind, windUnit } from "@/lib/units";
 import { usePlaces } from "@/features/location/usePlaces";
 
 // The ensemble chart (F7) and the model comparison (F8) load with the Nowcast tab.
@@ -30,6 +32,7 @@ type M = {
  */
 export function Nowcast() {
   const { active } = usePlaces();
+  const u = useUnits();
   const [d, setD] = useState<{ k: string; m: M | "error" } | null>(null);
   const k = active ? `${active.lat.toFixed(3)},${active.lon.toFixed(3)}` : "";
   useEffect(() => {
@@ -84,15 +87,17 @@ export function Nowcast() {
         </h3>
         <div className={s.nowKeys}>
           <span>
-            <b>{total.toFixed(2)}″</b>total
+            <b>{u === "metric" ? fmtRain(total, u) : `${total.toFixed(2)}″`}</b>
+            total
           </span>
           <span>
-            <b>{Math.round(gust)}</b>mph peak gust
+            <b>{wind(gust, u)}</b>
+            {windUnit(u)} peak gust
           </span>
           <span>
             <b>
-              {Math.round(Math.min(...m.temperature_2m))}–
-              {Math.round(Math.max(...m.temperature_2m))}°
+              {temp(Math.min(...m.temperature_2m), u)}–
+              {temp(Math.max(...m.temperature_2m), u)}°
             </b>
             range
           </span>

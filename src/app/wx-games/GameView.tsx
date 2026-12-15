@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useActionState, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -72,9 +73,7 @@ function useResetClock() {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setLeft(secondsToReset());
-    tick();
-    const t = setInterval(tick, 1000);
-    return () => clearInterval(t);
+    return pollWhileVisible(tick, 1000);
   }, []);
   return left;
 }

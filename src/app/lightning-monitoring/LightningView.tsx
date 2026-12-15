@@ -1,5 +1,8 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+import { nextWatch } from "@/lib/ui/nextWatch";
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { Flame, Map as MapIcon, Pause, Play, Radar } from "lucide-react";
@@ -65,11 +68,10 @@ function useJson<T>(url: string | null, every = 0) {
               p?.url === url && p.d !== "error" ? p : { url, d: "error" },
             ),
         );
-    load();
-    const t = every ? setInterval(load, every) : 0;
+    const stop = every ? pollWhileVisible(load, every) : (load(), () => {});
     return () => {
       live = false;
-      if (t) clearInterval(t);
+      stop();
     };
   }, [url, every]);
   return url && res?.url === url ? res.d : null;
@@ -201,6 +203,12 @@ function NearYou({ c }: { c: (k: string) => string }) {
           </div>
         ))}
       </div>
+      {level === "none" && (
+        <EmptyState
+          className="mt-3"
+          next={nextWatch("lightning", new Date().getMonth())}
+        />
+      )}
     </section>
   );
 }

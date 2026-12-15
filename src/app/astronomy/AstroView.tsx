@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Orbit, Sun as SunIcon } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
@@ -44,8 +45,9 @@ function useNow() {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     queueMicrotask(() => setNow(new Date()));
-    const t = setInterval(() => setNow(new Date()), 5 * 60_000);
-    return () => clearInterval(t);
+    return pollWhileVisible(() => setNow(new Date()), 5 * 60_000, {
+      immediate: false,
+    });
   }, []);
   return now;
 }

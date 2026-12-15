@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { eventKey, inside } from "@/lib/notify/deliver";
+import {
+  edgeKm,
+  eventKey,
+  inForce,
+  inWarnedArea,
+  inside,
+} from "@/lib/notify/deliver";
 import { TOPICS, isQuiet, isTopic } from "@/lib/notify/topics";
 import type { NwsFeature } from "@/lib/nws/active";
 
@@ -83,5 +89,50 @@ describe("warning identity", () => {
   });
   it("falls back to the alert id without VTEC", () => {
     expect(eventKey(f()).key).toBe("urn:oid:2.49.0.1.840.0.abc");
+  });
+});
+
+describe("warning polygons, not counties", () => {
+  // A thin storm-based warning, 0.2 degrees wide, inside a much larger county.
+  const warn = {
+    type: "Polygon" as const,
+    coordinates: [
+      [
+        [-97.1, 35.3],
+        [-96.9, 35.3],
+        [-96.9, 35.6],
+        [-97.1, 35.6],
+        [-97.1, 35.3],
+      ],
+    ],
+  };
+  it("tells a place inside and a place on the edge, not one a county away", () => {
+    expect(inWarnedArea(warn, -97.0, 35.45)).toBe(true);
+    // About a kilometer outside the west edge: still the edge.
+    expect(inWarnedArea(warn, -97.109, 35.45)).toBe(true);
+    // Ten kilometers outside: the same county, not the same storm.
+    expect(inWarnedArea(warn, -97.22, 35.45)).toBe(false);
+    expect(inWarnedArea(warn, -96.5, 35.45)).toBe(false);
+  });
+  it("measures the distance to the nearest edge", () => {
+    const km = edgeKm(warn, -97.0, 35.45);
+    // 0.1 degrees of longitude at 35.45 degrees north is about 9 km.
+    expect(km).toBeGreaterThan(8);
+    expect(km).toBeLessThan(10);
+  });
+  it("keeps only warnings and watches still in force", () => {
+    const mk = (event: string, vtec: string) =>
+      ({
+        id: event + vtec,
+        geometry: null,
+        properties: { id: event + vtec, event, parameters: { VTEC: [vtec] } },
+      }) as NwsFeature;
+    const out = inForce([
+      mk("Tornado Warning", "/O.NEW.KOUN.TO.W.0001.261017T1900Z-261017T1945Z/"),
+      mk("Tornado Warning", "/O.CAN.KOUN.TO.W.0002.261017T1900Z-261017T1945Z/"),
+      mk("Tornado Watch", "/O.NEW.KWNS.TO.A.0100.261017T1800Z-261018T0000Z/"),
+      mk("Special Weather Statement", "/O.NEW.KOUN.SV.S.0003.261017T1800Z-/"),
+    ]);
+    expect(out.map((x) => x.topic)).toEqual(["warnings", "watches"]);
   });
 });

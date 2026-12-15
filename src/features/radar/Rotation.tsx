@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState, type RefObject } from "react";
 import { pick } from "@/lib/colors/pick";
 import { useOwnColors } from "@/lib/colors/useOwnColors";
@@ -62,11 +63,10 @@ export function Rotation({
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((v: Data) => on && setD({ span, v }))
         .catch(() => on && setD({ span, v: "error" }));
-    pull();
-    const t = setInterval(pull, 180_000);
+    const stop = pollWhileVisible(pull, 180_000);
     return () => {
       on = false;
-      clearInterval(t);
+      stop();
     };
   }, [span]);
 

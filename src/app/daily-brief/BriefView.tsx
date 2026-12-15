@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
+import { useUnits } from "@/features/units/store";
+import { convertText, fmtTemp, fmtWind, temp as tempIn } from "@/lib/units";
 import { useWeather } from "@/features/weather/useWeather";
 import { WeatherIcon } from "@/features/weather/WeatherIcon";
 import { Gauge } from "@/features/dashboard/widgets/Gauge";
@@ -44,6 +46,7 @@ export function BriefView({
   onTimeZone?: (tz: string) => void;
 }) {
   const { active } = usePlaces();
+  const u = useUnits();
   const [sheet, setSheet] = useState(false);
   const [res, setRes] = useState<{
     key: string;
@@ -149,14 +152,14 @@ export function BriefView({
               <p className={s.hilo}>
                 <span>
                   <ArrowUp aria-hidden />
-                  {b.today.high ?? "–"}°
+                  {fmtTemp(b.today.high, u)}
                 </span>
                 <span>
                   <ArrowDown aria-hidden />
-                  {b.today.low ?? "–"}°
+                  {fmtTemp(b.today.low, u)}
                 </span>
               </p>
-              <p className={s.detail}>{b.today.detail}</p>
+              <p className={s.detail}>{convertText(b.today.detail, u)}</p>
             </section>
           )}
 
@@ -174,7 +177,8 @@ export function BriefView({
                     className={s.pIcon}
                   />
                   <p className={s.pTemp}>
-                    {p.hi}°<small> / {p.lo}°</small>
+                    {fmtTemp(p.hi, u)}
+                    <small> / {fmtTemp(p.lo, u)}</small>
                   </p>
                   <p className={s.pShort}>{p.short}</p>
                   <p className={s.pPop}>
@@ -285,7 +289,7 @@ export function BriefView({
             </div>
             <div>
               <Wind aria-hidden />
-              <b>{gust} mph</b>
+              <b>{fmtWind(gust, u)}</b>
               <span>Top wind</span>
             </div>
             <div>
@@ -302,10 +306,14 @@ export function BriefView({
                 <p className={s.kicker}>Tomorrow</p>
                 <p className={s.tShort}>{b.tomorrow.short}</p>
                 <p className={s.tTemps}>
-                  <b>{b.tomorrow.high ?? "–"}°</b> / {b.tomorrow.low ?? "–"}°
+                  <b>{fmtTemp(b.tomorrow.high, u)}</b> /{" "}
+                  {fmtTemp(b.tomorrow.low, u)}
                   {diff != null && diff !== 0 && (
                     <em className={diff > 0 ? s.warm : s.cool}>
-                      {Math.abs(diff)}° {diff > 0 ? "warmer" : "cooler"}
+                      {Math.abs(
+                        u === "metric" ? Math.round((diff * 5) / 9) : diff,
+                      )}
+                      ° {diff > 0 ? "warmer" : "cooler"}
                     </em>
                   )}
                 </p>

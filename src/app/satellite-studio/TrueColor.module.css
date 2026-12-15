@@ -1,0 +1,333 @@
+.lede {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.presets {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin: 0 -2px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.presets button {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  width: 13.5rem;
+  min-height: 44px;
+  padding: 12px 14px;
+  text-align: left;
+  scroll-snap-align: start;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+.presets button b {
+  font-size: 13px;
+  color: var(--accent);
+}
+.presets button span {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.presets button:active {
+  transform: scale(0.98);
+}
+.presets button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* One frame holds the map and, in compare mode, a second one clipped on top of it. */
+.stage {
+  position: relative;
+  height: min(66vh, 36rem);
+  min-height: 22rem;
+  border-radius: 1rem;
+  overflow: hidden;
+  isolation: isolate;
+}
+.stage .map {
+  height: 100%;
+  border-radius: 0;
+  border: 0;
+}
+.top {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  clip-path: inset(0 0 0 50%);
+}
+.grip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 44px;
+  margin-left: -22px;
+  display: grid;
+  place-items: center;
+  cursor: ew-resize;
+  touch-action: none;
+  outline: none;
+}
+.grip::before {
+  content: "";
+  position: absolute;
+  inset: 0 21px;
+  background: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.grip span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--accent);
+  backdrop-filter: blur(6px);
+}
+.grip span svg {
+  width: 15px;
+  height: 15px;
+}
+.grip:focus-visible span {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.stamp {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  display: grid;
+  gap: 1px;
+  max-width: 44%;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.stamp b {
+  font-size: 12.5px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stamp span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.left {
+  left: 10px;
+}
+.right {
+  right: 10px;
+  text-align: right;
+}
+.read {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.row {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.search svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--muted);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  background: transparent;
+  font-size: 16px;
+  color: var(--text);
+  outline: none;
+}
+.hits {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  padding: 4px;
+  border: 1px solid var(--lit-line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.45);
+}
+.hits button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.hits button:hover,
+.hits button:focus-visible {
+  background: var(--lit);
+}
+.locate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.locate svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.dates legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.day {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+.day > span {
+  margin-right: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.day button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  color: var(--accent);
+}
+.day button:disabled {
+  opacity: 0.3;
+}
+.day button svg {
+  width: 16px;
+  height: 16px;
+}
+.day input {
+  min-width: 0;
+  height: 40px;
+  background: transparent;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  color-scheme: dark;
+}
+.split {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.split svg {
+  width: 16px;
+  height: 16px;
+}
+.split.on {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  color: var(--accent);
+}
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  color: var(--accent);
+}
+.chips button:disabled {
+  opacity: 0.35;
+}
+.muted {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.note {
+  font-size: 13px;
+  padding: 8px 12px;
+  border: 1px solid var(--lit-line);
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .presets button {
+    transition: none;
+  }
+}
