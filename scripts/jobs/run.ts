@@ -53,7 +53,13 @@ async function main() {
       )
         .scorecardTick()
         .catch((e: Error) => ({ error: e.message }));
-      return { checks, card, snow, systems, scorecard };
+      // Model Showdown scorecard (W3-6): tomorrow's model picks, finished days scored.
+      const models = await (
+        await import("../../src/lib/models/scorecard")
+      )
+        .modelScorecardTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { checks, card, snow, systems, scorecard, models };
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();

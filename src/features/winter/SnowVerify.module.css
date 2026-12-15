@@ -54,12 +54,16 @@
   color: var(--muted);
   font-size: 11px;
 }
-[data-letter="A"],
-[data-letter="B"] {
+.days b[data-letter="A"],
+.days b[data-letter="B"],
+.letter[data-letter="A"],
+.letter[data-letter="B"] {
   color: var(--lit);
 }
-[data-letter="D"],
-[data-letter="F"] {
+.days b[data-letter="D"],
+.days b[data-letter="F"],
+.letter[data-letter="D"],
+.letter[data-letter="F"] {
   color: var(--muted);
 }
 .grade {

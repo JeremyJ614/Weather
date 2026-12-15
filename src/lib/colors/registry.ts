@@ -70,6 +70,7 @@ import { ROSTER } from "@/lib/tropical/atcf";
 import { SYSTEM_COLORS } from "@/lib/systems/style";
 import { COW_COLORS } from "@/lib/cow/style";
 import { CARD_COLORS } from "@/lib/stormcard/style";
+import { SD_COLORS } from "@/lib/models/showdown-style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -387,6 +388,12 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "showdown",
+    label: "Model Showdown",
+    note: "The rain and snow levels every model panel shares, the corner colors and the state lines.",
+    entries: SD_COLORS.map((c) => ({ key: c.key, label: c.label, def: c.def })),
   },
   {
     id: "stormcard",

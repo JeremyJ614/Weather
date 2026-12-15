@@ -3,7 +3,18 @@ import { gradeDay, type Obs, type ZoneFeature } from "@/lib/winter/grade";
 
 const box = (w: number, s: number, e: number, n: number): ZoneFeature => ({
   dn: 2,
-  g: { type: "Polygon", coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
+  g: {
+    type: "Polygon",
+    coordinates: [
+      [
+        [w, s],
+        [e, s],
+        [e, n],
+        [w, n],
+        [w, s],
+      ],
+    ],
+  },
 });
 
 describe("gradeDay", () => {

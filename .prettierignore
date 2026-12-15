@@ -29,3 +29,9 @@ src/lib/climo/tornado.json
 # Built by scripts/route-dates.mjs on every build and scripts/build-stripes.ts; kept compact.
 src/lib/seo/route-dates.json
 src/lib/climo/stripes.json
+# Built once by scripts (outbreak analogs, Census grids, county housing, long tracks); kept compact.
+src/data/county-housing.json
+src/data/long-tracks.json
+src/data/outbreak-analogs.json
+src/data/pop-grid.json
+src/data/us-cities.json

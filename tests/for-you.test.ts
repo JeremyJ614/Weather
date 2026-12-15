@@ -3,7 +3,12 @@ import { forYou } from "@/features/forecast/forYou";
 import type { Brief } from "@/lib/brief/compose";
 import type { Hour } from "@/lib/weather/types";
 
-const hour = (i: number, temp: number, short = "Sunny", wind = "5 mph"): Hour => ({
+const hour = (
+  i: number,
+  temp: number,
+  short = "Sunny",
+  wind = "5 mph",
+): Hour => ({
   start: new Date(Date.UTC(2026, 11, 15, i)).toISOString(),
   isDay: true,
   temp,
@@ -29,7 +34,11 @@ const win = (a: string, z: string) => `${a} to ${z}`;
 
 describe("forYou", () => {
   it("calls a nice day a nice day", () => {
-    const r = forYou(brief(), Array.from({ length: 24 }, (_, i) => hour(i, 70)), win);
+    const r = forYou(
+      brief(),
+      Array.from({ length: 24 }, (_, i) => hour(i, 70)),
+      win,
+    );
     expect(r.map((p) => p.kind)).toEqual(["nice"]);
   });
   it("puts a warning first and caps at three", () => {
@@ -40,7 +49,9 @@ describe("forYou", () => {
         rain: { startsAt: hour(3, 60).start, peakPop: 80 },
         aqi: 160,
       }),
-      Array.from({ length: 24 }, (_, i) => hour(i, 60, i > 4 ? "Thunderstorms" : "Cloudy", "35 mph")),
+      Array.from({ length: 24 }, (_, i) =>
+        hour(i, 60, i > 4 ? "Thunderstorms" : "Cloudy", "35 mph"),
+      ),
       win,
     );
     expect(r).toHaveLength(3);
@@ -49,7 +60,9 @@ describe("forYou", () => {
   });
   it("flags a hard freeze", () => {
     const r = forYou(
-      brief({ today: { name: "Today", short: "Clear", detail: "", high: 38, low: 18 } }),
+      brief({
+        today: { name: "Today", short: "Clear", detail: "", high: 38, low: 18 },
+      }),
       Array.from({ length: 24 }, (_, i) => hour(i, 20 + i)),
       win,
     );
