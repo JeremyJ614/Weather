@@ -64,6 +64,7 @@ const Plume = dynamic(
   },
 );
 import { CountUp } from "./widgets/CountUp";
+import { SpcOrGauge } from "@/components/fx/SpcOrGauge";
 import { Gauge } from "./widgets/Gauge";
 import { Scene } from "./widgets/Scene";
 import {
@@ -285,22 +286,27 @@ export function Dashboard() {
     week: w && <WeekRanges daily={w.daily} />,
     plume: <Plume lat={active.lat} lon={active.lon} />,
     spc: cur && (
-      <Gauge
-        value={c?.spc ? SPC_LEVELS.indexOf(c.spc) + 1 : 0}
-        min={0}
-        max={6}
-        stops={[
-          "#3a3f55",
-          "#c1e9c1",
-          "#66a366",
-          "#ffe066",
-          "#ffa366",
-          "#e06666",
-          "#ee99ee",
-        ]}
-        center={<p className={s.gValue}>{c?.spc ?? "None"}</p>}
-        caption={
-          c?.spc ? SPC_NAMES[c.spc] : "No severe or thunderstorm risk today"
+      <SpcOrGauge
+        risk={c?.spc ?? null}
+        gauge={
+          <Gauge
+            value={c?.spc ? SPC_LEVELS.indexOf(c.spc) + 1 : 0}
+            min={0}
+            max={6}
+            stops={[
+              "#3a3f55",
+              "#c1e9c1",
+              "#66a366",
+              "#ffe066",
+              "#ffa366",
+              "#e06666",
+              "#ee99ee",
+            ]}
+            center={<p className={s.gValue}>{c?.spc ?? "None"}</p>}
+            caption={
+              c?.spc ? SPC_NAMES[c.spc] : "No severe or thunderstorm risk today"
+            }
+          />
         }
       />
     ),

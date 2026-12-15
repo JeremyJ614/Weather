@@ -35,6 +35,8 @@ import { slideIn } from "@/features/motion/slide";
  * WebGL overlay). Panels render on first open and stay mounted (maps keep state).
  * `underline`: a fixed multicolor rule that keeps its colors in every theme.
  * `segment`: a dark segmented control whose active pill carries the beam.
+ * `vortex`: a dark bar whose glowing pill springs between tabs and spins up like a vortex
+ * while it moves (for the few top level tabs of a page).
  * `pills`: a sideways-scrolling row of dark pills (second-level tabs).
  * `arcade`: big cards; the active one wears a spinning multicolor rim.
  * `deck`: every tab in view at once as icon tiles (no sideways scroll); the active one wears
@@ -64,7 +66,8 @@ export function HomeTabs({
   onChange?: (id: string) => void;
   tabs: Tab[];
   label?: string;
-  variant?: "underline" | "segment" | "pills" | "arcade" | "deck" | "cosmic";
+  variant?:
+    "underline" | "segment" | "vortex" | "pills" | "arcade" | "deck" | "cosmic";
 }) {
   // The owner's names for these subtabs, where they renamed any.
   const { path, name } = useTabNames();
@@ -119,6 +122,17 @@ export function HomeTabs({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want]);
 
+  // The vortex shine spins only while the pill travels.
+  const [moving, setMoving] = useState(false);
+  useEffect(() => {
+    if (variant !== "vortex") return;
+    const on = setTimeout(() => setMoving(true), 0);
+    const off = setTimeout(() => setMoving(false), 650);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [index, variant]);
   const w = `${100 / tabs.length}%`;
   const shift = `translateX(${index * 100}%)`;
   return (
@@ -144,13 +158,15 @@ export function HomeTabs({
           className={
             variant === "segment"
               ? s.segment
-              : variant === "pills"
-                ? s.pills
-                : variant === "deck"
-                  ? s.deck
-                  : variant === "arcade"
-                    ? s.arcade
-                    : s.underline
+              : variant === "vortex"
+                ? `${s.segment} ${s.vortexBar} ${moving ? s.moving : ""}`
+                : variant === "pills"
+                  ? s.pills
+                  : variant === "deck"
+                    ? s.deck
+                    : variant === "arcade"
+                      ? s.arcade
+                      : s.underline
           }
           style={
             variant === "pills" || variant === "arcade" || variant === "deck"
@@ -160,7 +176,15 @@ export function HomeTabs({
         >
           {variant === "pills" ||
           variant === "arcade" ||
-          variant === "deck" ? null : variant === "segment" ? (
+          variant === "deck" ? null : variant === "vortex" ? (
+            <span
+              aria-hidden
+              className={s.vortex}
+              style={{ width: `calc(${w} - 6px)`, transform: shift }}
+            >
+              <span className={s.vortexShine} />
+            </span>
+          ) : variant === "segment" ? (
             <Beam
               still="fade"
               className={s.pill}

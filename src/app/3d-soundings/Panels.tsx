@@ -114,6 +114,27 @@ export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
       <Legend
         items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
       />
+      <div className={s.keys}>
+        {[
+          {
+            v: a.srh1 === null ? "–" : String(Math.round(a.srh1)),
+            k: "0 to 1 km SRH",
+          },
+          {
+            v: a.shear6 === null ? "–" : `${Math.round(a.shear6)} kt`,
+            k: "0 to 6 km shear",
+          },
+          {
+            v: a.stp === null ? "–" : a.stp.toFixed(1),
+            k: "Sig tornado (STP)",
+          },
+        ].map((x) => (
+          <p key={x.k}>
+            <b>{x.v}</b>
+            {x.k}
+          </p>
+        ))}
+      </div>
       <ShapeRead a={a} />
       {a.rm && (
         <p className={s.muted}>

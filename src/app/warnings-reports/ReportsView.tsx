@@ -7,6 +7,7 @@ import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap } from "@/features/maps/UsMap";
 import { project } from "@/lib/map/usAlbers";
+import { HailBadge, HailScale } from "@/components/fx/HailBadge";
 import { dropDelay, markerRadius, reportKey } from "@/lib/warnings/reportDrop";
 import {
   KIND,
@@ -216,6 +217,9 @@ export function ReportsView({
                 <b>
                   {[r.city, r.st].filter(Boolean).join(", ")}
                   {magnitude(r) && <em>{magnitude(r)}</em>}
+                  {r.kind === "hail" && r.mag !== null && r.mag > 0 && (
+                    <HailBadge inches={r.mag} compact />
+                  )}
                 </b>
                 {r.remark && <span>{r.remark}</span>}
                 <small>
@@ -227,6 +231,7 @@ export function ReportsView({
           ))}
         </ol>
       )}
+      <HailScale />
       <p className={s.muted}>
         Reports via the Iowa Environmental Mesonet, from NWS Local Storm
         Reports.

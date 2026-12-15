@@ -23,6 +23,9 @@ import { convertText, fmtTemp, fmtWind, temp as tempIn } from "@/lib/units";
 import { useWeather } from "@/features/weather/useWeather";
 import { WeatherIcon } from "@/features/weather/WeatherIcon";
 import { Gauge } from "@/features/dashboard/widgets/Gauge";
+import { SpcOrGauge } from "@/components/fx/SpcOrGauge";
+import { crossings, useLines } from "@/features/fx/lines";
+import Link from "next/link";
 import { Scene } from "@/features/dashboard/widgets/Scene";
 import { timeIn, type Brief } from "@/lib/brief/compose";
 import { dayParts24, type PartName } from "@/lib/brief/parts";
@@ -47,6 +50,7 @@ export function BriefView({
 }) {
   const { active } = usePlaces();
   const u = useUnits();
+  const lines = useLines();
   const [sheet, setSheet] = useState(false);
   const [res, setRes] = useState<{
     key: string;
@@ -105,6 +109,14 @@ export function BriefView({
   );
   const moon = moonPhase(now);
   const gust = Math.max(0, ...hours.map((h) => windMph(h.wind)));
+  const cross = crossings(
+    hours.map((h) => ({
+      start: h.start,
+      temp: h.temp,
+      windMph: windMph(h.wind),
+    })),
+    lines,
+  );
   const long = now.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -221,26 +233,61 @@ export function BriefView({
             )}
           </section>
 
+          {(lines.tempF !== null || lines.windKt !== null) && (
+            <section className={s.card}>
+              <h3 className={s.h3}>
+                <AlertTriangle aria-hidden /> Your lines
+              </h3>
+              {lines.tempF !== null && (
+                <p>
+                  {cross.temp
+                    ? `Temperature reaches your ${fmtTemp(lines.tempF, u)} line around ${timeIn(cross.temp.start, tz)} (${fmtTemp(cross.temp.value, u)}).`
+                    : `Stays under your ${fmtTemp(lines.tempF, u)} line for the next 24 hours.`}
+                </p>
+              )}
+              {lines.windKt !== null && (
+                <p>
+                  {cross.wind
+                    ? `Wind reaches your ${lines.windKt} knot line around ${timeIn(cross.wind.start, tz)} (${Math.round(cross.wind.value)} knots).`
+                    : `Wind stays under your ${lines.windKt} knot line for the next 24 hours.`}
+                </p>
+              )}
+              <Link
+                href="/settings"
+                className="text-[13px] font-bold text-accent"
+              >
+                Change your lines
+              </Link>
+            </section>
+          )}
+
           <div className={s.duo}>
             <section className={s.card}>
               <h3 className={s.h3}>
                 <Zap aria-hidden /> Severe risk
               </h3>
-              <Gauge
-                value={b.spc ? SPC_LEVELS.indexOf(b.spc) + 1 : 0}
-                min={0}
-                max={6}
-                stops={[
-                  "#3a3f55",
-                  "#c1e9c1",
-                  "#66a366",
-                  "#ffe066",
-                  "#ffa366",
-                  "#e06666",
-                  "#ee99ee",
-                ]}
-                center={<p className={s.gValue}>{b.spc ?? "None"}</p>}
-                caption={b.spc ? SPC_NAMES[b.spc] : "No risk from SPC today"}
+              <SpcOrGauge
+                risk={b.spc ?? null}
+                gauge={
+                  <Gauge
+                    value={b.spc ? SPC_LEVELS.indexOf(b.spc) + 1 : 0}
+                    min={0}
+                    max={6}
+                    stops={[
+                      "#3a3f55",
+                      "#c1e9c1",
+                      "#66a366",
+                      "#ffe066",
+                      "#ffa366",
+                      "#e06666",
+                      "#ee99ee",
+                    ]}
+                    center={<p className={s.gValue}>{b.spc ?? "None"}</p>}
+                    caption={
+                      b.spc ? SPC_NAMES[b.spc] : "No risk from SPC today"
+                    }
+                  />
+                }
               />
             </section>
             <section className={s.card}>

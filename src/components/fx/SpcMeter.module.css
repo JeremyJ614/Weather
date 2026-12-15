@@ -1,0 +1,100 @@
+.meter {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.meter svg {
+  width: min(100%, 300px);
+  height: auto;
+  overflow: visible;
+}
+.seg {
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity var(--t-base) var(--ease);
+}
+.seg[data-on="true"] {
+  opacity: 1;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.seg:hover {
+  opacity: 0.85;
+}
+.needle {
+  pointer-events: none;
+  will-change: transform;
+}
+.blade {
+  fill: var(--text);
+}
+.hub {
+  fill: var(--bg);
+  stroke: var(--text);
+  stroke-width: 3.5;
+}
+.name {
+  margin-top: -2px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px currentColor;
+}
+.say {
+  max-width: 28ch;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chips button {
+  min-width: 48px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  transition:
+    transform var(--t-fast) var(--spring),
+    border-color var(--t-fast);
+}
+.chips button[aria-pressed="true"] {
+  border-color: var(--c);
+  color: var(--text);
+  box-shadow: 0 0 14px -5px var(--c);
+}
+.chips button[data-today="true"]::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--c);
+  vertical-align: middle;
+}
+.chips button:active {
+  transform: scale(0.94);
+}
+.back {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+}

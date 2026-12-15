@@ -13,6 +13,7 @@ import {
   Snowflake,
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
+import { SnowPile } from "@/components/fx/SnowPile";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { OverlayMap } from "@/features/winter/OverlayMap";
 import { usePlaces } from "@/features/location/usePlaces";
@@ -172,67 +173,69 @@ function YourWinter() {
   const total = d ? d.days.reduce((a, x) => a + x.snow, 0) : 0;
   const first = d?.hours.find((h) => h.snow >= 0.05);
   return (
-    <section className={s.card}>
-      <p className={s.place}>
-        <MapPin aria-hidden /> {active.label}
-      </p>
-      {!d ? (
-        <p className={s.muted}>Checking your winter forecast…</p>
-      ) : (
-        <>
-          <h2 className={s.big}>
-            {total >= 0.1
-              ? `${total.toFixed(1)}″ of snow this week`
-              : d.alerts.length
-                ? "Little or no snow at your spot"
-                : "No snow in the 7-day forecast"}
-          </h2>
-          {total < 0.1 && d.alerts.length > 0 && (
-            <p className={s.muted}>
-              The alert below likely covers higher terrain or nearby areas; your
-              exact spot&apos;s forecast stays mostly rain or dry.
-            </p>
-          )}
+    <SnowPile inches={total >= 0.1 ? total : 0} className={s.snowBox}>
+      <section className={s.card}>
+        <p className={s.place}>
+          <MapPin aria-hidden /> {active.label}
+        </p>
+        {!d ? (
+          <p className={s.muted}>Checking your winter forecast…</p>
+        ) : (
+          <>
+            <h2 className={s.big}>
+              {total >= 0.1
+                ? `${total.toFixed(1)}″ of snow this week`
+                : d.alerts.length
+                  ? "Little or no snow at your spot"
+                  : "No snow in the 7-day forecast"}
+            </h2>
+            {total < 0.1 && d.alerts.length > 0 && (
+              <p className={s.muted}>
+                The alert below likely covers higher terrain or nearby areas;
+                your exact spot&apos;s forecast stays mostly rain or dry.
+              </p>
+            )}
 
-          {first && (
-            <p className={s.muted}>
-              First flakes around{" "}
-              {new Date(first.t).toLocaleString("en-US", {
-                weekday: "short",
-                hour: "numeric",
-              })}
-              .
-            </p>
-          )}
-          {d.alerts.map((a) => (
-            <p key={a.headline} className={s.alert}>
-              <Siren aria-hidden />
-              <b>{a.event}</b>
-              {a.ends && (
-                <small>
-                  until{" "}
-                  {new Date(a.ends).toLocaleString("en-US", {
-                    weekday: "short",
-                    hour: "numeric",
-                  })}
-                </small>
-              )}
-            </p>
-          ))}
-          <div className={s.week}>
-            {d.days.map((x) => (
-              <div key={x.d} data-snow={x.snow >= 0.1 || undefined}>
-                <span>{weekday(x.d)}</span>
-                <b>{inch(x.snow)}</b>
-                <small>
-                  {x.high}° / {x.low}°
-                </small>
-              </div>
+            {first && (
+              <p className={s.muted}>
+                First flakes around{" "}
+                {new Date(first.t).toLocaleString("en-US", {
+                  weekday: "short",
+                  hour: "numeric",
+                })}
+                .
+              </p>
+            )}
+            {d.alerts.map((a) => (
+              <p key={a.headline} className={s.alert}>
+                <Siren aria-hidden />
+                <b>{a.event}</b>
+                {a.ends && (
+                  <small>
+                    until{" "}
+                    {new Date(a.ends).toLocaleString("en-US", {
+                      weekday: "short",
+                      hour: "numeric",
+                    })}
+                  </small>
+                )}
+              </p>
             ))}
-          </div>
-        </>
-      )}
-    </section>
+            <div className={s.week}>
+              {d.days.map((x) => (
+                <div key={x.d} data-snow={x.snow >= 0.1 || undefined}>
+                  <span>{weekday(x.d)}</span>
+                  <b>{inch(x.snow)}</b>
+                  <small>
+                    {x.high}° / {x.low}°
+                  </small>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </SnowPile>
   );
 }
 

@@ -11,6 +11,7 @@ import {
   Palette,
   Play,
   Ruler,
+  Snowflake,
   Sparkles,
   Wind,
 } from "lucide-react";
@@ -27,6 +28,8 @@ import {
 } from "@/features/maps/warnfxStore";
 import { PAGES, effectOn } from "@/lib/warnfx";
 import { setFrontsOff, useFrontsOff } from "@/features/motion/fronts";
+import { AlertLines } from "./AlertLines";
+import { setSwitch, useSwitch } from "@/features/fx/deviceSwitch";
 import { degree, fmtRain, fmtWind, type Units } from "@/lib/units";
 import { FONT_SETS, PALETTES, TEMPLATES } from "@/lib/theme/registry";
 import dynamic from "next/dynamic";
@@ -114,6 +117,8 @@ export function SettingsView({
     save({ units: u });
   };
   const frontsOff = useFrontsOff();
+  const spcMeter = useSwitch("spcMeter");
+  const snowPile = useSwitch("snowPile");
   const siteFx = useSiteFx();
   const viewerFx = useViewerFx();
   const pickIntro = (v: IntroPref) => {
@@ -333,6 +338,64 @@ export function SettingsView({
                   : frontsOff
                     ? "Off. Pages change instantly"
                     : "On"}
+              </small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="lines-h">
+        <header>
+          <Ruler aria-hidden />
+          <h2 id="lines-h">Your alert lines</h2>
+        </header>
+        <p className={s.muted}>
+          Set a temperature and a wind speed that matter to you. Your Daily
+          Brief tells you the first hour of the day that crosses each line. The
+          lines stay on this device.
+        </p>
+        <AlertLines />
+      </section>
+
+      <section className={s.card} aria-labelledby="live-h">
+        <header>
+          <Snowflake aria-hidden />
+          <h2 id="live-h">Live components</h2>
+        </header>
+        <p className={s.muted}>
+          Small animated pieces you can turn off on this device. Each one also
+          stays still if your device asks for reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spcMeter}
+            onClick={() => setSwitch("spcMeter", !spcMeter)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Severe risk meter</b>
+              <small>
+                {spcMeter
+                  ? "On. A needle swings to today's SPC risk"
+                  : "Off. A plain gauge instead"}
+              </small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={snowPile}
+            onClick={() => setSwitch("snowPile", !snowPile)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Snow that piles up</b>
+              <small>
+                {snowPile
+                  ? "On. Flakes settle on the Winter Center card"
+                  : "Off. The card stays clear"}
               </small>
             </span>
           </button>

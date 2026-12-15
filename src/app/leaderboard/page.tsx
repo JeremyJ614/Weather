@@ -89,7 +89,7 @@ export default async function Leaderboard() {
             icon: <Trophy aria-hidden />,
             panel: (
               <HomeTabs
-                variant="segment"
+                variant="vortex"
                 label="Period"
                 tabs={[
                   {

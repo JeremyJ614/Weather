@@ -1,0 +1,103 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  transition:
+    transform var(--t-fast) var(--ease),
+    border-color var(--t-fast);
+}
+.compact {
+  min-height: 28px;
+  gap: 4px;
+  padding: 2px 10px 2px 4px;
+  font-size: 12px;
+}
+.compact .stoneBox {
+  width: 28px;
+  height: 28px;
+}
+.compact small {
+  display: none;
+}
+button.badge {
+  cursor: pointer;
+}
+button.badge:hover,
+button.badge[aria-pressed="true"] {
+  border-color: #9fe6ff;
+  transform: translateY(-2px);
+}
+.badge small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+.stoneBox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+.stone {
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 30%,
+    #fff,
+    #d9f3ff 30%,
+    #86b9cf 70%,
+    #4b7488
+  );
+  box-shadow:
+    inset -2px -3px 5px rgb(0 0 0 / 0.2),
+    0 0 12px rgb(159 230 255 / 0.35);
+  transform: scale(0);
+  animation: stone-pop 600ms cubic-bezier(0.3, 1.6, 0.5, 1) forwards;
+}
+@keyframes stone-pop {
+  to {
+    transform: scale(1);
+  }
+}
+.scale {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+}
+.scale h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.say {
+  min-height: 2.8em;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stone {
+    animation: none;
+    transform: none;
+  }
+}
