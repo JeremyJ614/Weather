@@ -1,0 +1,35 @@
+import { LIMITS, limited } from "@/lib/ratelimit";
+
+/**
+ * GET /api/tv/stormcard/radar?ts=YYYYMMDDHHMM&bbox=w,s,e,n → the archived national radar mosaic
+ * (Iowa Environmental Mesonet) around a storm at a moment, for the card's portrait. Same origin,
+ * so the Social Corner's video capture can draw it.
+ */
+export async function GET(req: Request) {
+  const slow = limited(req, "tv/stormcard/radar", LIMITS.normal);
+  if (slow) return slow;
+  const q = new URL(req.url).searchParams;
+  const ts = q.get("ts") ?? "";
+  const box = (q.get("bbox") ?? "").split(",").map(Number);
+  if (
+    !/^\d{12}$/.test(ts) ||
+    box.length !== 4 ||
+    box.some((v) => !Number.isFinite(v)) ||
+    box[2] - box[0] > 8 ||
+    box[3] - box[1] > 8
+  )
+    return new Response("Bad request", { status: 400 });
+  const url = `https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&ts=${ts}&bbox=${box.join(",")}&width=720&height=720`;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return new Response("Radar unavailable", { status: 502 });
+    return new Response(await r.arrayBuffer(), {
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=86400, s-maxage=2592000, immutable",
+      },
+    });
+  } catch {
+    return new Response("Radar unavailable", { status: 502 });
+  }
+}

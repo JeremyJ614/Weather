@@ -76,6 +76,7 @@ export const MAIN_NAV: NavGroup[] = [
       p("sswxcon", "SSWXCon Score", "Gauge", "31"),
       p("warnings-reports", "Warnings & Reports", "Siren", "32"),
       p("warning-scorecard", "Warning Scorecard", "Target", "W1-19"),
+      p("storm-card", "Storm of the Day", "Sparkles", "W3-3"),
       p("spc-probability", "SPC & Probability", "Map", "33"),
       p("mesoscale-discussions", "Mesoscale Discussions", "ScanEye", "34"),
       p("atmospheric-ingredients", "Atmospheric Ingredients", "Atom", "35"),

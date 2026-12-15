@@ -53,6 +53,7 @@ const FREE = [
   "disaster-response",
   "on-this-day",
   "warning-scorecard",
+  "storm-card",
 ];
 const BASIC = [
   ...FREE,

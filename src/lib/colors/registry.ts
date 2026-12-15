@@ -69,6 +69,7 @@ import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
 import { SYSTEM_COLORS } from "@/lib/systems/style";
 import { COW_COLORS } from "@/lib/cow/style";
+import { CARD_COLORS } from "@/lib/stormcard/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -386,6 +387,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "stormcard",
+    label: "Storm of the Day Card",
+    note: "Card frames by rarity, the report dots and the storm track.",
+    entries: CARD_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "cow",
