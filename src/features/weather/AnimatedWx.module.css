@@ -1,0 +1,148 @@
+.wx {
+  display: block;
+  overflow: visible;
+  color: var(--accent);
+  filter: drop-shadow(
+    0 0 8px color-mix(in srgb, var(--accent) 55%, transparent)
+  );
+}
+.sun,
+.moon,
+.star,
+.drift,
+.drift2,
+.drop,
+.flake,
+.bolt,
+.slide {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rays {
+  transform-box: view-box;
+  animation: spin 24s linear infinite;
+}
+.sun {
+  animation: breathe 4s ease-in-out infinite;
+}
+.core {
+  fill: none;
+}
+.moon {
+  animation: breathe 5s ease-in-out infinite;
+}
+.star {
+  animation: twinkle 3s ease-in-out infinite;
+}
+.late {
+  animation-delay: 1.4s;
+}
+.cloud {
+  animation: none;
+}
+/* In front of a sun or moon the cloud hides the lines behind it. */
+.occl {
+  fill: var(--surface, var(--bg));
+}
+.drift {
+  animation: drift 7s ease-in-out infinite;
+}
+.drift2 {
+  animation: drift 9s ease-in-out infinite reverse;
+}
+.drop {
+  animation: fall 1s linear infinite;
+  opacity: 0;
+}
+.flake {
+  animation: snow 2.4s ease-in infinite;
+  opacity: 0;
+}
+.bolt {
+  animation: flash 2.6s steps(1, end) infinite;
+}
+.slide {
+  animation: slide 4s ease-in-out infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.05);
+    opacity: 0.85;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes snow {
+  0% {
+    opacity: 0;
+    transform: translate(0, -3px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(3px, 9px);
+  }
+}
+@keyframes flash {
+  0%,
+  50%,
+  100% {
+    opacity: 1;
+  }
+  55%,
+  65% {
+    opacity: 0.1;
+  }
+  60%,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes slide {
+  50% {
+    transform: translateX(5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wx * {
+    animation: none !important;
+  }
+  .drop,
+  .flake {
+    opacity: 1;
+  }
+}
