@@ -3,7 +3,8 @@ import { MAPBOX_STYLE, MAPLIBRE_STYLE, type MapProvider } from "../provider";
 import { attachDots } from "./dots";
 import { mapboxStyle } from "./mapbox";
 import { maplibreStyle } from "./maplibre";
-import type { Spec, StyleId, StyleOpts } from "./types";
+import { openStyle } from "./open";
+import { isOpenStyle, type Spec, type StyleId, type StyleOpts } from "./types";
 
 export * from "./types";
 
@@ -16,6 +17,7 @@ export function buildStyle(
 ): Spec | string {
   if (id === "classic")
     return provider === "mapbox" ? MAPBOX_STYLE : MAPLIBRE_STYLE;
+  if (isOpenStyle(id)) return openStyle(provider, id, colors, opts);
   return provider === "mapbox"
     ? mapboxStyle(id, colors, opts)
     : maplibreStyle(id, colors, opts);

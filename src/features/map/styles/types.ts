@@ -9,6 +9,11 @@ export const STYLE_IDS = [
   "night-lights",
   "goes",
   "classic",
+  "storm-glass",
+  "true-earth",
+  "paper-relief",
+  "blueprint",
+  "golden-hour",
 ] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 export const DEFAULT_STYLE: StyleId = "vip-gold";
@@ -27,6 +32,35 @@ export const STYLE_LABEL: Record<StyleId, string> = {
   "night-lights": "Night Lights",
   goes: "GOES-19 satellite",
   classic: "Classic dark",
+  "storm-glass": "Storm Glass",
+  "true-earth": "True Earth",
+  "paper-relief": "Paper Relief",
+  blueprint: "Blueprint",
+  "golden-hour": "Golden Hour",
+};
+
+/**
+ * The open basemaps (session 2, Z1): built only from free data (OpenFreeMap vectors, AWS
+ * Terrarium elevation, EOX and USGS imagery), identical on MapLibre and Mapbox, so choosing one
+ * never spends a Mapbox load.
+ */
+export const OPEN_STYLES = [
+  "storm-glass",
+  "true-earth",
+  "paper-relief",
+  "blueprint",
+  "golden-hour",
+] as const;
+export type OpenStyleId = (typeof OPEN_STYLES)[number];
+export const isOpenStyle = (v: unknown): v is OpenStyleId =>
+  typeof v === "string" && (OPEN_STYLES as readonly string[]).includes(v);
+
+/** How far 3D terrain stretches each basemap (the default is 1.45). */
+export const TERRAIN_STRETCH: Partial<Record<StyleId, number>> = {
+  "storm-glass": 1.35,
+  "true-earth": 1.25,
+  "paper-relief": 1.3,
+  "golden-hour": 1.2,
 };
 
 /** A style document either map library accepts (cast at the call site). */
@@ -39,6 +73,7 @@ export type Spec = {
   layers: Layer[];
   fog?: Record<string, unknown>;
   sky?: Record<string, unknown>;
+  light?: Record<string, unknown>;
 };
 
 export type StyleOpts = {
@@ -50,6 +85,8 @@ export type StyleOpts = {
   accent?: string;
   /** GOES frame time (ISO, on a 10-minute step) or "default" for the newest. */
   time?: string;
+  /** Golden Hour: the sun's compass bearing and height (degrees), for its raking light. */
+  sun?: { azimuth: number; altitude: number };
   /** Narrow screens get a smaller label set. */
   phone?: boolean;
 };
