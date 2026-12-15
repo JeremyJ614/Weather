@@ -299,11 +299,14 @@ export function WeatherClock() {
     month: number;
   } | null>(null);
   const [phase, setPhase] = useState(0);
+  // Hidden until the first layout pass, so a visitor never sees the arc labels before they sit on the dials.
+  const [ready, setReady] = useState(false);
   const hands = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     const d = new Date();
     const dow = d.getDay() || 7;
+    const raf = requestAnimationFrame(() => setReady(true));
     const t0 = setTimeout(
       () => setToday({ dow, day: d.getDate(), month: d.getMonth() + 1 }),
       0,
@@ -324,6 +327,7 @@ export function WeatherClock() {
     tick();
     const iv = setInterval(tick, 1000);
     return () => {
+      cancelAnimationFrame(raf);
       clearTimeout(t0);
       timers.forEach(clearTimeout);
       clearInterval(iv);
@@ -352,7 +356,7 @@ export function WeatherClock() {
         {active ? active.label : "Weather Clock"}
       </p>
 
-      <div className={s.stage}>
+      <div className={`${s.stage} ${ready ? s.ready : ""}`}>
         <div className={s.scale}>
           <div className={s.ticks} aria-hidden />
           {DIALS.map((d) => {

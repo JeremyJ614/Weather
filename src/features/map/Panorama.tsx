@@ -153,7 +153,11 @@ export function Panorama() {
   };
 
   return (
-    <section ref={box} className="grid gap-2" aria-label="StormSync Panorama">
+    <section
+      ref={box}
+      className="grid scroll-mb-[72px] gap-2"
+      aria-label="StormSync Panorama"
+    >
       <h2 className="display text-xl text-accent">StormSync Panorama</h2>
       {show ? (
         <div className="relative">
@@ -164,6 +168,7 @@ export function Panorama() {
             className="h-[26rem]"
             style="vip-gold"
             page="home"
+            actionsAt="top"
             onReady={onReady}
           />
           {time && (

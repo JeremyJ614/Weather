@@ -7,6 +7,7 @@ import { EVERY_PAGE } from "@/lib/nav/extras";
 import { cleanBilling, planOpens, type MemberPlan } from "@/lib/billing/plans";
 import { SELLABLE_SLUGS } from "@/lib/billing/sellable";
 import { PASS_COOKIE, passValid } from "@/lib/billing/pass";
+import { BOT_UA, teaserFor } from "@/lib/nav/teaser";
 
 const SLUGS = new Set(EVERY_PAGE.map((p) => p.slug).filter(Boolean));
 const SELLABLE_SET = new Set(SELLABLE_SLUGS);
@@ -53,6 +54,16 @@ export async function proxy(request: NextRequest) {
     request.method === "GET"
   ) {
     const to = request.nextUrl.clone();
+    // Link preview bots get the page's own teaser (title and share image) instead of the homepage's.
+    const seg = path.split("/")[1];
+    if (
+      BOT_UA.test(request.headers.get("user-agent") ?? "") &&
+      teaserFor(seg)
+    ) {
+      to.pathname = `/preview/${seg}`;
+      to.search = "";
+      return NextResponse.rewrite(to);
+    }
     to.pathname = "/";
     to.search = `?join=${encodeURIComponent(path)}`;
     return NextResponse.redirect(to);
