@@ -38,7 +38,13 @@ import { headers } from "next/headers";
 
 export type PlanResult =
   | { error: string }
-  | { status: "checkout"; url: string }
+  | {
+      status: "checkout";
+      /** Stripe's hosted page, or empty when `secret` opens Embedded Checkout on the site. */
+      url: string;
+      secret?: string;
+      pk?: string;
+    }
   | {
       status: "free" | "awaiting_payment";
       first: number;
@@ -67,6 +73,8 @@ export async function checkCoupon(code: string, tier: string) {
 export async function savePlan(
   raw: Choice,
   coupon: string,
+  /** The four step flow (W9-1) pays in a sheet on the site when Stripe's publishable key is set. */
+  inSite = false,
 ): Promise<PlanResult> {
   const viewer = await getRealViewer();
   if (!viewer.signedIn || !viewer.id) return { error: "Sign in first." };
@@ -161,9 +169,10 @@ export async function savePlan(
         first,
         origin: await origin(),
         forever: responder ? RESPONDER_PCT : undefined,
+        embedded: inSite && Boolean(PK),
       });
       if (credit && pass) await savePass(viewer.id, { ...pass, used: true });
-      return { status: "checkout", url };
+      return paid(url);
     } catch {
       return {
         error:
@@ -178,6 +187,14 @@ export async function savePlan(
     promo: q.promo?.name ?? null,
   };
 }
+
+/** Stripe's publishable key (public by design; read at run time so no rebuild is needed). */
+const PK = process.env.STRIPE_PUBLISHABLE_KEY ?? "";
+
+const paid = (url: string): PlanResult =>
+  url.startsWith("secret:")
+    ? { status: "checkout", url: "", secret: url.slice(7), pk: PK }
+    : { status: "checkout", url };
 
 async function origin() {
   const h = await headers();
@@ -222,7 +239,7 @@ async function email() {
  * Post-launch A4: the 7-day VIP trial. Card required, charged only if not canceled before
  * the trial ends; once per member (anyone who has had a paid plan or a trial is refused).
  */
-export async function startTrial(): Promise<PlanResult> {
+export async function startTrial(inSite = false): Promise<PlanResult> {
   const viewer = await getRealViewer();
   if (!viewer.signedIn || !viewer.id) return { error: "Sign in first." };
   if (!viewer.name) return { error: "Finish your profile first." };
@@ -266,8 +283,9 @@ export async function startTrial(): Promise<PlanResult> {
       first: [vip.month],
       origin: await origin(),
       trialDays: TRIAL_DAYS,
+      embedded: inSite && Boolean(PK),
     });
-    return { status: "checkout", url };
+    return paid(url);
   } catch {
     return { error: "Card checkout couldn't start. Try again in a moment." };
   }

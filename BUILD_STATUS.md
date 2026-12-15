@@ -1,4 +1,5 @@
 # BUILD_STATUS
+- Owner action (W9-5): add `STRIPE_PUBLISHABLE_KEY` (pk_live_...) to Vercel env for in-site checkout, and register weather.sswx.space under Stripe → Payment method domains for Apple Pay.
 
 **Owner's order (2026-12-15, second message):** 1) N1 chase verification video (done, row 310). 2) to 4) done (row 311: owner only switches for Session 2's live components, page transition and the lightning loading box removed). 5) done (row 312: Lightning Leaderboard, A Tale of Two Cities, Hurricane Season ACE Race and Warming Stripes Story redesigned with options; shared effects in `scenes/video/wow.ts`, timings in `lib/tv/beats.ts`). 6) N5 done (row 313, combined warning counter and the `multi` option type); N3 done (row 314, `vid-7day`); N2 done (row 316, `vid-sounding-explained`). 7) N4 done (row 317). 8) Phases 2 to 7 in order (Phase 2 next).
 

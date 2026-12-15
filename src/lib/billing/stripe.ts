@@ -86,6 +86,11 @@ export async function checkoutUrl(o: {
   forever?: number;
   /** Extra notes Stripe hands back with the finished checkout (the Academy VIP code). */
   meta?: Record<string, string>;
+  /**
+   * Embedded Checkout (W9-5): the session is shown in a sheet on the site, wallets first
+   * (W9-9), and comes back to `/join?paid=1`. checkoutUrl then returns "secret:<client secret>".
+   */
+  embedded?: boolean;
 }) {
   const firstPrice = o.first[0] ?? o.regular;
   const off = o.regular - firstPrice;
@@ -125,39 +130,51 @@ async function checkoutWith(
           : "StormSync first-period price",
       })
     : null;
-  const session = await stripe<{ url: string }>("checkout/sessions", {
-    mode: "subscription",
-    client_reference_id: o.user,
-    ...(o.customer
-      ? { customer: o.customer }
-      : o.email
-        ? { customer_email: o.email }
-        : {}),
-    line_items: [
-      {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: o.regular,
-          recurring: { interval: o.cycle },
-          product_data: { name: `StormSync Weather · ${o.name}` },
+  const session = await stripe<{ url?: string; client_secret?: string }>(
+    "checkout/sessions",
+    {
+      mode: "subscription",
+      client_reference_id: o.user,
+      ...(o.customer
+        ? { customer: o.customer }
+        : o.email
+          ? { customer_email: o.email }
+          : {}),
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: o.regular,
+            recurring: { interval: o.cycle },
+            product_data: { name: `StormSync Weather · ${o.name}` },
+          },
         },
+      ],
+      ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
+      metadata: {
+        user_id: o.user,
+        ...(o.trialDays ? { trial: "1" } : {}),
+        ...(o.meta ?? {}),
       },
-    ],
-    ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
-    metadata: {
-      user_id: o.user,
-      ...(o.trialDays ? { trial: "1" } : {}),
-      ...(o.meta ?? {}),
+      subscription_data: {
+        metadata: { user_id: o.user },
+        ...(o.trialDays ? { trial_period_days: o.trialDays } : {}),
+      },
+      ...(o.embedded
+        ? {
+            ui_mode: "embedded",
+            return_url: `${o.origin}/join?paid=1&session={CHECKOUT_SESSION_ID}`,
+          }
+        : {
+            success_url: `${o.origin}/join?paid=1`,
+            cancel_url: `${o.origin}/join?canceled=1`,
+          }),
     },
-    subscription_data: {
-      metadata: { user_id: o.user },
-      ...(o.trialDays ? { trial_period_days: o.trialDays } : {}),
-    },
-    success_url: `${o.origin}/join?paid=1`,
-    cancel_url: `${o.origin}/join?canceled=1`,
-  });
-  return session.url;
+  );
+  if (o.embedded && session.client_secret)
+    return `secret:${session.client_secret}`;
+  return session.url ?? "";
 }
 
 /** The Storm Day Pass: one payment, 24 hours of everything. */
