@@ -17,6 +17,7 @@ export function EditForm({
     last_name: d.last,
     nickname: d.nickname,
     use_nickname: d.useNickname,
+    show_on_wall: d.showOnWall,
     city: d.city,
     state: d.state,
     phone: d.phone,
@@ -68,6 +69,17 @@ export function EditForm({
           onChange={(e) => setF({ ...f, use_nickname: e.target.checked })}
         />
         <span>Show my nickname on leaderboards instead of my name</span>
+      </label>
+      <label className={s.check}>
+        <input
+          type="checkbox"
+          checked={f.show_on_wall}
+          onChange={(e) => setF({ ...f, show_on_wall: e.target.checked })}
+        />
+        <span>
+          Show my {f.use_nickname && f.nickname ? "nickname" : "first name"} on
+          the Supporter Wall (everyone else appears as initials)
+        </span>
       </label>
       <div className={s.grid2}>
         {field("city", "City", {

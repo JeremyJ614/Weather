@@ -61,6 +61,32 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-wall",
+    label: "TV · Supporter Wall (one color per plan)",
+    entries: [
+      ["tv:wall:vip", "VIP stars", "#ffd166"],
+      ["tv:wall:advanced", "Advanced stars", "#ff7ab8"],
+      ["tv:wall:chasers", "Storm Chasers stars", "#ff9a4d"],
+      ["tv:wall:basic", "Basic stars", "#6fd3ff"],
+      ["tv:wall:free", "Free stars", "#b8c4ff"],
+      ["tv:wall:donors", "Donor stars", "#7dffb0"],
+    ],
+  },
+  {
+    id: "tv-flow",
+    label: "TV · The Wind Right Now (calm to roaring)",
+    entries: [
+      ["tv:flow:0", "Calm (under 4 mph)", "#3a63ff"],
+      ["tv:flow:1", "Light (4 to 9 mph)", "#27b4ff"],
+      ["tv:flow:2", "Breezy (9 to 15 mph)", "#3fe0b4"],
+      ["tv:flow:3", "Windy (15 to 22 mph)", "#e9ec55"],
+      ["tv:flow:4", "Strong (22 to 30 mph)", "#ffa43a"],
+      ["tv:flow:5", "Very strong (30 to 40 mph)", "#ff4a64"],
+      ["tv:flow:6", "Roaring (40 mph and up)", "#ff55f0"],
+      ["tv:flow:gust", "Strongest gust glow", "#ffcf70"],
+    ],
+  },
+  {
     id: "tv-stripes",
     label: "TV · Warming stripes (coolest to warmest)",
     entries: [

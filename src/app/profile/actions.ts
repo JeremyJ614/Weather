@@ -10,6 +10,7 @@ export type ProfileEdit = {
   last_name: string;
   nickname: string;
   use_nickname: boolean;
+  show_on_wall: boolean;
   city: string;
   state: string;
   phone: string;
@@ -44,6 +45,7 @@ export async function saveProfile(
     last_name: last,
     nickname: nick || null,
     use_nickname: e.use_nickname && !!nick,
+    show_on_wall: e.show_on_wall === true,
     city,
     state,
     phone: phone || null,

@@ -33,6 +33,7 @@ export type ProfileData = {
   last: string;
   nickname: string;
   useNickname: boolean;
+  showOnWall: boolean;
   city: string;
   state: string;
   phone: string;

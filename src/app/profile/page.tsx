@@ -140,6 +140,7 @@ export default async function Profile() {
     last: p?.last_name ?? "",
     nickname: p?.nickname ?? "",
     useNickname: !!p?.use_nickname,
+    showOnWall: !!p?.show_on_wall,
     city: p?.city ?? "",
     state: p?.state ?? "",
     phone: p?.phone ?? "",

@@ -207,3 +207,8 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 
 ## Power outages source move (N6, 2026-12-15)
 - `/api/outages` fetches ODIN's county GeoJSON export from ORNL's open data portal (about 3 MB raw, about 370 kB after it is summed per county and rounded) plus the dataset's metadata, at most once per 10 minutes per edge region (`s-maxage=600`, `stale-if-error`). No new dependency, cron, poll or stored file. `no-store` on the fetch, so no Runtime Cache writes.
+
+## Social Corner screens from list W3 and W4 (Session 2, 2026-12-15)
+- No new dependencies, crons or stored files. New static data, bundled and never fetched at run time: `src/lib/lightning/county-grid.json` (130 KB, 3,109 counties run length coded on the lightning frame grid), `src/lib/climo/stripes.json` (35 KB), `src/lib/tropical/ace-history.json` (33 KB). Rebuild scripts are in `scripts/`.
+- New routes, all read only and cached at the edge: `/api/tv/cities` (10 min, the ASOS file the extremes page already reads), `/api/tv/ace` (3 hours, NHC b-decks), `/api/tv/lightning-board` (10 min, about 21 small NOAA lightning density frames), `/api/tv/wall` (10 min, one profiles query with only labels returned), `/api/tv/wind` (15 min, the same ASOS file). They only run when a Social Corner screen is on display.
+- Database: `profiles.show_on_wall boolean default false` (migration `20261215120000`), no new table, RLS unchanged.
