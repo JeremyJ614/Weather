@@ -198,7 +198,8 @@ async function dat(params: Record<string, string>) {
       headers: {
         "User-Agent": "StormSync Weather (https://weather.sswx.space)",
       },
-      cache: "no-store",
+      // Through the data cache (an hour), so pages built on it can be served from the CDN.
+      next: { revalidate: 3600 },
       signal: AbortSignal.timeout(20000),
     },
   );

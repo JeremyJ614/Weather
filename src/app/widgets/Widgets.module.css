@@ -146,3 +146,22 @@
 a.copy {
   display: inline-block;
 }
+.faq {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.faq summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.faq p {
+  padding: 0 14px 12px;
+  color: var(--muted);
+  font-size: 13.5px;
+}

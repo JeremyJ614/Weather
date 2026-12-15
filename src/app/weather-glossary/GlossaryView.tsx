@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Link2, Search, X } from "lucide-react";
 import { CATEGORIES, TERMS, termIds } from "@/lib/glossary/terms";
@@ -8,7 +9,12 @@ import s from "./Glossary.module.css";
 const IDS = termIds();
 
 /** Weather Glossary: search, filter by topic, jump by letter, link any term. */
-export function GlossaryView() {
+export function GlossaryView({
+  reads = {},
+}: {
+  /** For a term's anchor id: the library article that explains it best. */
+  reads?: Record<string, { href: string; title: string }>;
+}) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -120,6 +126,11 @@ export function GlossaryView() {
                   </button>
                   {t.unit && t.unit !== "dimensionless" && (
                     <span>Unit: {t.unit}</span>
+                  )}
+                  {reads[t.id] && (
+                    <Link href={reads[t.id].href} className={s.read}>
+                      Read: {reads[t.id].title}
+                    </Link>
                   )}
                 </footer>
               </li>

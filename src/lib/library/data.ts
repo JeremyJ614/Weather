@@ -95,6 +95,15 @@ export const article = (slug: string) =>
 export const sectionOf = (slug: string) =>
   SECTIONS.find((s) => s.slug === slug) ?? null;
 export const slugs = () => ARTICLES.map((a) => a.slug);
+/** Every article's plain lowercase text, for matching pages to each other (related links). */
+export const libraryIndex = () =>
+  ARTICLES.map((a) => ({
+    slug: a.slug,
+    section: a.section,
+    title: a.title,
+    summary: a.summary,
+    text: `${a.title.toLowerCase()} ${a.summary.toLowerCase()} ${TEXT.get(a.slug) ?? ""}`,
+  }));
 
 /** Ranked search: title hits first, then summary, then body; every word must appear. */
 export function search(q: string) {

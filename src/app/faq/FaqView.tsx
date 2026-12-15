@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import { useUrlParam } from "@/lib/client/useUrlParam";
 import Link from "@/components/IntentLink";
 import { ChevronDown, Search, Smartphone } from "lucide-react";
 import { answerParts, type Faq, type FaqItem } from "@/lib/help/faq";
@@ -51,15 +52,7 @@ const INSTALL_WORDS =
  * is the built-in install guide (Fix list 2026-10-30 #4): its own tab after the owner's
  * first, opened by /faq?tab=install.
  */
-export function FaqView({
-  faq,
-  initial,
-  guide,
-}: {
-  faq: Faq;
-  initial?: string;
-  guide?: ReactNode;
-}) {
+export function FaqView({ faq, guide }: { faq: Faq; guide?: ReactNode }) {
   const tabs = useMemo(() => {
     const own = faq.tabs.map((t) => ({ id: t.id, title: t.title }));
     if (!guide) return own;
@@ -69,9 +62,15 @@ export function FaqView({
       ...own.slice(1),
     ];
   }, [faq, guide]);
-  const [tab, setTab] = useState(
-    tabs.find((t) => t.id === initial)?.id ?? tabs[0]?.id,
-  );
+  const [tab, setTab] = useState(tabs[0]?.id);
+  // /faq?tab=install opens that tab; the page is cached for everyone, so the browser reads it.
+  const urlTab = useUrlParam("tab");
+  const [seen, setSeen] = useState<string>();
+  if (urlTab !== seen) {
+    setSeen(urlTab);
+    const hit = tabs.find((t) => t.id === urlTab);
+    if (hit) setTab(hit.id);
+  }
   const [q, setQ] = useState("");
   const needle = q.trim().toLowerCase();
   const hits = useMemo(

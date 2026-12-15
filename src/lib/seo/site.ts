@@ -8,9 +8,33 @@ export const SITE = {
   description:
     "Severe weather, live radar, SPC outlooks, forecasts and storm chasing tools from StormSync Media. Free to start, built for phones.",
   logo: "/icons/icon-512.png",
-  /** The owner's other public profiles (Organization `sameAs`). */
-  sameAs: ["https://sswx.space"],
+  /** The owner's other public sites (Organization `sameAs`); only properties that are live are listed. */
+  sameAs: [
+    "https://sswx.space",
+    "https://academy.sswx.space",
+    "https://studio.sswx.space",
+    "https://sports.sswx.space",
+  ],
 } as const;
+
+/** The SSWX network, linked from the footer row so each site lends weight to the others. */
+export const NETWORK = [
+  {
+    name: "Academy",
+    url: "https://academy.sswx.space",
+    what: "Free weather and chasing courses",
+  },
+  {
+    name: "Studio",
+    url: "https://studio.sswx.space",
+    what: "Websites and brands by StormSync Media",
+  },
+  {
+    name: "Sports",
+    url: "https://sports.sswx.space",
+    what: "Scores, stats and recruiting",
+  },
+] as const;
 
 /** Google shows about 60 characters of a title. */
 export const TITLE_MAX = 60;

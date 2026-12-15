@@ -1,3 +1,6 @@
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { Related } from "@/components/seo/Related";
+import { relatedToArticle } from "@/lib/seo/related";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo/site";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -48,6 +51,20 @@ export default async function LibraryArticle({
   const next = list[at + 1];
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+      <Breadcrumbs
+        trail={[
+          { name: "Free Content Library", href: "/free-content-library" },
+          ...(shelf
+            ? [
+                {
+                  name: shelf.title,
+                  href: `/free-content-library#${a.section}`,
+                },
+              ]
+            : []),
+          { name: a.title },
+        ]}
+      />
       <article className={s.article}>
         <Link href={`/free-content-library#${a.section}`} className={s.back}>
           <ArrowLeft aria-hidden /> {shelf?.title ?? "Library"}
@@ -103,6 +120,7 @@ export default async function LibraryArticle({
           )}
         </nav>
       </article>
+      <Related items={relatedToArticle(a.slug)} heading="Related reading" />
     </main>
   );
 }

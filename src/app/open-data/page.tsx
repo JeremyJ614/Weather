@@ -1,8 +1,11 @@
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Database } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { seoMeta } from "@/lib/seo/copy";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { tornadoDataset } from "@/lib/seo/schema";
 import { DataBuilder } from "./DataBuilder";
 import s from "../widgets/Widgets.module.css";
 
@@ -33,12 +36,14 @@ const COLUMNS: [string, string][] = [
 export default function OpenData() {
   return (
     <main className="mx-auto grid max-w-2xl gap-4 pb-28">
+      <Breadcrumbs trail={[{ name: "Open tornado data" }]} />
       <PageHero
         icon={<Database aria-hidden />}
         eyebrow={["Free", "No key", "CSV and JSON"]}
         title="Open tornado data"
         subtitle="Every tornado track the National Weather Service surveyed, by year and state, ready for a lesson, a story or a spreadsheet."
       />
+      <JsonLd data={tornadoDataset(new Date().getUTCFullYear())} />
       <DataBuilder />
       <section className={s.wrap}>
         <h2 className={s.h}>What each row holds</h2>
