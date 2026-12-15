@@ -137,3 +137,40 @@
   font-family: var(--font-mono);
   font-size: 10px;
 }
+
+/* W5-7: peel the cone into every model's track */
+.peel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lit) 55%, transparent);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  color: var(--lit);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 22px -8px var(--lit);
+  backdrop-filter: blur(6px);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.peel:not([aria-pressed="true"]):not(:disabled) {
+  animation: peelPulse 2.6s ease-in-out infinite;
+}
+.peel:active {
+  transform: scale(0.96);
+}
+@keyframes peelPulse {
+  50% {
+    box-shadow: 0 0 30px -4px var(--lit);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peel {
+    animation: none !important;
+  }
+}

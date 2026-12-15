@@ -680,6 +680,9 @@ function StormPage({
             storms={data.storms}
             recon={dots}
             focus={{ lat: x.lat, lon: x.lon }}
+            peel={
+              /^(al|ep|cp)\d{6}$/.test(x.id) ? { id: x.id, colors } : undefined
+            }
           />
           <Legend colors={colors} />
         </section>

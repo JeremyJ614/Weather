@@ -5,6 +5,8 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { BASINS, type BasinId } from "@/lib/tropical/style";
 import type { Outlook, Storm } from "@/lib/tropical/nhc";
+import type { Colors } from "@/lib/colors/pick";
+import { ConePeel } from "./ConePeel";
 import s from "./TropicalMap.module.css";
 
 type Geo = Outlook["geo"];
@@ -75,6 +77,7 @@ export function TropicalMap({
   recon = [],
   focus,
   wide,
+  peel,
 }: {
   geo: Geo;
   start: BasinId;
@@ -84,6 +87,8 @@ export function TropicalMap({
   focus?: { lat: number; lon: number };
   /** Open on the U.S. and its oceans (the page's headline map). */
   wide?: boolean;
+  /** A storm whose cone can be peeled back into every model's track (W5-7). */
+  peel?: { id: string; colors: Colors };
 }) {
   const map = useRef<MaplibreMap | null>(null);
   const [basin, setBasin] = useState<string>(
@@ -97,6 +102,33 @@ export function TropicalMap({
     labels: true,
   });
   const [labels, setLabels] = useState<Label[]>([]);
+  const peeler = useRef<ConePeel | null>(null);
+  const [peeled, setPeeled] = useState<"off" | "loading" | "on" | "none">(
+    "off",
+  );
+  const togglePeel = async () => {
+    const m = map.current;
+    if (!m || !peel) return;
+    peeler.current ??= new ConePeel(m, peel.colors);
+    if (peeled === "on") {
+      peeler.current.close();
+      setPeeled("off");
+      return;
+    }
+    setPeeled("loading");
+    try {
+      const r = await fetch(`/api/tropical/models?storm=${peel.id}`);
+      const d = (await r.json()) as {
+        tracks?: Parameters<ConePeel["open"]>[0];
+      };
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const n =
+        r.ok && d.tracks?.length ? peeler.current.open(d.tracks, reduce) : 0;
+      setPeeled(n ? "on" : "none");
+    } catch {
+      setPeeled("none");
+    }
+  };
   // Label elements by key: moved directly on every map frame, so they stay pinned while
   // panning and zooming without re-rendering the page.
   const nodes = useRef(
@@ -438,6 +470,23 @@ export function TropicalMap({
               </span>
             ))}
         </div>
+        {peel && (
+          <button
+            type="button"
+            className={s.peel}
+            aria-pressed={peeled === "on"}
+            disabled={peeled === "loading"}
+            onClick={togglePeel}
+          >
+            {peeled === "on"
+              ? "Close the cone"
+              : peeled === "loading"
+                ? "Reading the models…"
+                : peeled === "none"
+                  ? "No model tracks yet"
+                  : "Peel the cone"}
+          </button>
+        )}
         {hit && (
           <button
             type="button"
