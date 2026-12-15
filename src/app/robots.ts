@@ -24,7 +24,11 @@ export default function robots(): MetadataRoute.Robots {
         "/*?join=",
       ],
     },
-    sitemap: [`${SITE.url}/sitemap.xml`, `${SITE.url}/news-sitemap.xml`],
+    sitemap: [
+      `${SITE.url}/sitemap.xml`,
+      `${SITE.url}/news-sitemap.xml`,
+      `${SITE.url}/weather/sitemap.xml`,
+    ],
     host: SITE.url,
   };
 }
