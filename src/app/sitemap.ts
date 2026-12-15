@@ -3,6 +3,9 @@ import { slugs as librarySlugs } from "@/lib/library/data";
 import { getPublishedPosts } from "@/lib/news/posts";
 import { archiveIndex } from "@/lib/stories/build";
 import { FRONT_DOOR } from "@/lib/nav/registry";
+import { EVERY_PAGE } from "@/lib/nav/extras";
+import { GUEST_PATHS } from "@/lib/nav/guest";
+import BLURBS from "@/lib/nav/blurbs.json";
 import { SITE } from "@/lib/seo/site";
 import DATES from "@/lib/seo/route-dates.json";
 
@@ -13,8 +16,8 @@ const abs = (path: string) => `${SITE.url}${path}`;
 
 /**
  * Every page a guest (and so a search engine) can open: the homepage, the public front door,
- * help and plans, each Free Content Library article and each SSWX News story. Members-only
- * pages are left out: crawlers would only be sent to the sign-up gate.
+ * help and plans, each Free Content Library article and each SSWX News story, and each members'
+ * page that has its own words, which a guest or crawler opens as its teaser at the same URL (W8-3).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, events] = await Promise.all([
@@ -65,6 +68,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         0.9,
       ),
     ),
+    ...EVERY_PAGE.filter(
+      (p) =>
+        p.slug &&
+        !p.adminOnly &&
+        p.slug in BLURBS &&
+        !GUEST_PATHS.test(`/${p.slug}`) &&
+        !FRONT_DOOR.includes(p.slug),
+    ).map((p) => page(`/${p.slug}`, "weekly", 0.7)),
     page("/join", "monthly", 0.8),
     page("/faq", "monthly", 0.6),
     page("/widgets", "monthly", 0.6),

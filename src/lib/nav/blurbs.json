@@ -1,0 +1,258 @@
+{
+ "3d-soundings": {
+  "title": "3D Soundings",
+  "description": "Tap a balloon site or any point on the map to see the atmosphere above it in 3D, on a Skew-T and on a hodograph."
+ },
+ "aqi-pollen": {
+  "title": "AQI & Pollen",
+  "description": "What is in the air where you are, how readily it is moving around, and what to do about it."
+ },
+ "astronomy": {
+  "title": "Astronomy",
+  "description": "The moon at its real phase, the planets you can see tonight, the sun's day, and the sky calendar ahead."
+ },
+ "atmospheric-ingredients": {
+  "title": "Atmospheric Ingredients",
+  "description": "The ingredients storms are built from, hour by hour for your place: how much fuel, how much spin, and when they line up."
+ },
+ "aurora-center": {
+  "title": "Aurora Center",
+  "description": "Whether the aurora can reach you tonight, the live oval on a map and as SWPC's image, Kp, and the solar wind that drives it."
+ },
+ "chasing-log": {
+  "title": "Storm Chasing Log",
+  "description": "Add your chase tracks and replay each day against every tornado the NWS surveyed near you, in 2D or a 3D chase camera."
+ },
+ "climate-extremes": {
+  "title": "Climate Extremes Tracker",
+  "description": "The hottest, coldest, windiest and stormiest readings in the country right now, and every record the Weather Service has reported this week."
+ },
+ "climatology": {
+  "title": "Climatology",
+  "description": "Seventy-five years of tornadoes and hurricanes and sixteen of satellite lightning: what's normal where you live, and across the country."
+ },
+ "closed": {
+  "title": "Page closed",
+  "description": "This page is closed for your account."
+ },
+ "contact": {
+  "title": "Contact Us",
+  "description": "Questions, ideas or a problem with your account. We read every message and reply by email."
+ },
+ "daily-brief": {
+  "title": "Daily Brief",
+  "description": "Everything that matters about today, on one page, and in your inbox every morning."
+ },
+ "dashboard": {
+  "title": "Dashboard",
+  "description": "Live conditions for your place, the national outlooks, and the color of the season."
+ },
+ "daylight-tracker": {
+  "title": "Daylight Tracker",
+  "description": "How much daylight you get today, how fast it is changing, and where you are on the year's long curve."
+ },
+ "disaster-response": {
+  "title": "Disaster Response",
+  "description": "Groups that help after storms, how to give to them or help with them, and storm shelters near you."
+ },
+ "donate": {
+  "title": "Donate",
+  "description": "Support StormSync Weather with a one-time or monthly gift of any amount."
+ },
+ "earth-watch": {
+  "title": "Earth Watch",
+  "description": "What's happening on the whole planet right now: tropical cyclones, floods, wildfires, volcanoes and earthquakes with live clouds, radar, wind, rain, snow and ocean temperature on a 3D globe."
+ },
+ "extras": {
+  "title": "Extras",
+  "description": "Experimental weather engines built on live NOAA data, and a few visual toys for when the sky is quiet."
+ },
+ "faq": {
+  "title": "FAQ",
+  "description": "Plans, alerts, your account, the data and how the app works."
+ },
+ "farm-garden": {
+  "title": "Farm & Garden Weather",
+  "description": "Growing degree days for your crop, soil temperature and moisture, frost and freeze nights, spray windows and when fields can be worked."
+ },
+ "fire-weather": {
+  "title": "Fire Weather",
+  "description": "Active wildfires with their burn areas, the fires nearest you, and where weather favors new fires today and tomorrow."
+ },
+ "flooding-outlook": {
+  "title": "Flooding Outlook",
+  "description": "Where rain may outrun what the ground can take, five days out, tested at your location."
+ },
+ "forecast-discussion": {
+  "title": "Forecast Discussion",
+  "description": "The forecaster's own reasoning behind your forecast: what they see, what worries them, and how sure they are."
+ },
+ "free-content-library": {
+  "title": "Free Content Library",
+  "description": "A whole weather school, every word readable here: no paywall, and no trip to someone else's website to finish the paragraph."
+ },
+ "hazards-droughts": {
+  "title": "Hazards & Droughts",
+  "description": "What could go wrong 3 to 14 days out, where it is dry, and whether it is getting better or worse."
+ },
+ "join": {
+  "title": "Join",
+  "description": "Pick a plan, build your own, or start free."
+ },
+ "leaderboard": {
+  "title": "Leaderboard",
+  "description": "Every WX Games point, ranked by week, month and year, and the Champions Hall of every monthly and yearly winner."
+ },
+ "lightning-monitoring": {
+  "title": "Lightning Monitoring",
+  "description": "How close the lightning is to you and which way it's trending, the live national loop, and the busiest storms."
+ },
+ "login": {
+  "title": "Sign in",
+  "description": "Log in to StormSync Weather."
+ },
+ "mesoscale-discussions": {
+  "title": "Mesoscale Discussions",
+  "description": "What SPC forecasters are watching develop in the next few hours, and how likely a watch is."
+ },
+ "mosquito-index": {
+  "title": "Mosquito Index",
+  "description": "How active mosquitoes will be, hour by hour, from temperature, humidity, rain, wind and where your area is in its mosquito season, and when to protect yourself."
+ },
+ "notifications": {
+  "title": "Notifications",
+  "description": "Choose every alert you want, where it's for, and when it may buzz."
+ },
+ "offline": {
+  "title": "Offline",
+  "description": "You're offline. StormSync Weather keeps working with what it saved."
+ },
+ "on-this-day": {
+  "title": "On This Day in Weather History",
+  "description": "One famous storm from today's date in history, told like a story, with its tornado tracks, reports or hurricane path on the map."
+ },
+ "open-data": {
+  "title": "Open tornado data",
+  "description": "Free CSV and JSON of every NWS surveyed tornado track by year and state, plus an embeddable tornado map, for teachers, students and journalists."
+ },
+ "press": {
+  "title": "Press",
+  "description": "Press kit, story ideas, free maps and data, and expert sources on severe weather and storm chasing from StormSync Media."
+ },
+ "privacy": {
+  "title": "Privacy Policy",
+  "description": "What StormSync Weather collects, why, and how to have it deleted."
+ },
+ "profile": {
+  "title": "My Profile",
+  "description": "Sign in to see your stats, badges and places."
+ },
+ "radar-model-runs": {
+  "title": "Radar & Model Runs",
+  "description": "Looping radar, MRMS and satellite, HRRR, GFS and ensemble maps rendered from NOAA's data, a 15-minute nowcast, and every model's forecast for your spot."
+ },
+ "reports": {
+  "title": "Data reports",
+  "description": "Free weather data reports from StormSync Weather, made to be cited."
+ },
+ "river-flood-gauges": {
+  "title": "River & Flood Gauges",
+  "description": "The five worst rivers in the country right now, the ones forecast to flood, and the gauges nearest you."
+ },
+ "satellite-passes": {
+  "title": "Space Station & Satellite Passes",
+  "description": "When the International Space Station and the brightest satellites fly over you, which passes you can see, and how good the sky will be."
+ },
+ "satellite-studio": {
+  "title": "Satellite Studio",
+  "description": "Live GOES-19 satellite in six views with a two-hour loop, radar, SPC risk and warnings on top, true color photographs of any day since 2000 with a before and after slider, and every band explained."
+ },
+ "settings": {
+  "title": "Account Settings",
+  "description": "Your menus, theme and intro, your plan, your PIN, and your data."
+ },
+ "severe-weather-history": {
+  "title": "Severe Weather History",
+  "description": "Every surveyed tornado track and every severe warning, by day, month or year, on one fast map, and the Tornado Database: every tornado in every US county since 1950."
+ },
+ "signup": {
+  "title": "Sign up",
+  "description": "Create a free StormSync Weather account: live radar, SPC outlooks, alerts and storm chasing tools."
+ },
+ "spc-probability": {
+  "title": "SPC & Probability",
+  "description": "Where the Storm Prediction Center expects severe weather, nationwide, for the next eight days \\u2014 and how likely it is where you are."
+ },
+ "sswxcon": {
+  "title": "SSWXCon Score",
+  "description": "How stormy the whole country is right now, on one 0\\u2013250 scale: every active warning, weighted by danger, plus the setup SPC sees coming."
+ },
+ "star-gazing": {
+  "title": "Star Gazing Forecast",
+  "description": "How good the sky will be tonight, where the clearest dark skies are, and what to point at."
+ },
+ "storm-chasing-outlook": {
+  "title": "Storm Chasing Outlook",
+  "description": "Today's two best places to chase, why, what kind of storms, how the day could bust, and how it ranks against the year."
+ },
+ "storm-timing-index": {
+  "title": "Storm Timing Index",
+  "description": "Hour by hour for your place: when the atmosphere is at its most dangerous, for how long, and whether it peaks after dark."
+ },
+ "stormscope": {
+  "title": "StormScope 3D",
+  "description": "Real NEXRAD radar volumes in 3D: reflectivity, rotation, storm-relative velocity and debris signatures, built from Level II data."
+ },
+ "tornado-archive": {
+  "title": "Official Tornado Archive",
+  "description": "Watch history's tornadoes happen again: every path, damage point, survey, hail report and warning, on the clock they happened on."
+ },
+ "tropical-outlook": {
+  "title": "Tropical Outlook",
+  "description": "Active storms with their cones and watches, where new ones may form in the next 7 days, and live satellite."
+ },
+ "tv": {
+  "title": "Weather Center TV",
+  "description": "A lean-back weather channel: live radar, SPC outlooks, warnings, globes and the SSWXCon score, cycling on their own."
+ },
+ "tv-render": {
+  "title": "Render",
+  "description": "The page the Social Corner's server render draws clips from."
+ },
+ "warnings-reports": {
+  "title": "Warnings & Reports",
+  "description": "What the Weather Service has warned, and what people on the ground have actually reported."
+ },
+ "weather-glossary": {
+  "title": "Weather Glossary",
+  "description": "Every term on the site in plain words: what it measures, the units, and the numbers that matter."
+ },
+ "weather-patterns": {
+  "title": "Weather Patterns",
+  "description": "The national picture today, the week ahead by region, and what has already happened: the past week, month and year, summed up."
+ },
+ "web-stories": {
+  "title": "Web Stories",
+  "description": "Tap-through stories of America's most famous tornadoes and today's biggest storms."
+ },
+ "weekly-polls": {
+  "title": "Weekly Polls",
+  "description": "One question a week from the StormSync team. Cast your vote, then see how everyone else called it."
+ },
+ "welcome": {
+  "title": "Welcome",
+  "description": "Welcome to StormSync Weather."
+ },
+ "widgets": {
+  "title": "Free weather widgets",
+  "description": "Put the live SSWXCon Score, today's SPC severe outlook or your town's conditions and warnings on your own site, free."
+ },
+ "winter-center": {
+  "title": "Winter Center",
+  "description": "How bad winter weather gets and where, the odds of heavy snow and ice, what is in effect, and hour by hour where you are."
+ },
+ "wx-games": {
+  "title": "WX Games",
+  "description": "Guess the day's weather word, call where today's severe weather and tornadoes will hit, and test your weather knowledge. Every point counts toward the Leaderboard."
+ }
+}
