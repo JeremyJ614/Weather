@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { teaserFor } from "@/lib/nav/teaser";
@@ -9,6 +8,7 @@ import { NavIcon } from "@/components/NavIcon";
 import { cheapestTier, money } from "@/lib/billing/plans";
 import { getBilling, SELLABLE_SLUGS } from "@/lib/billing/server";
 import BLURBS from "@/lib/nav/blurbs.json";
+import { TeaserActions } from "./TeaserActions";
 import s from "./Teaser.module.css";
 
 export const dynamicParams = true;
@@ -45,8 +45,6 @@ export default async function Teaser({ params }: Props) {
   if (!page) notFound();
   const b = blurb(slug, page.label);
   const tier = cheapestTier(await getBilling(), slug, SELLABLE_SLUGS);
-  const next = encodeURIComponent(`/${slug}`);
-  const from = `from=teaser&page=${slug}`;
   return (
     <main className={s.wrap} data-teaser>
       <div className={s.glow} aria-hidden />
@@ -71,17 +69,15 @@ export default async function Teaser({ params }: Props) {
             </span>
           )}
         </div>
-        <div className={s.actions}>
-          <Link href={`/signup?next=${next}&${from}`} className={s.primary}>
-            Open {page.label}
-          </Link>
-          <Link href={`/login?next=${next}`} className={s.ghost}>
-            I have an account
-          </Link>
-        </div>
-        <Link href={`/join?${from}`} className={s.plans}>
-          See every plan
-        </Link>
+        <TeaserActions
+          slug={slug}
+          label={page.label}
+          tier={
+            tier && tier.month > 0
+              ? { id: tier.id, name: tier.name, month: tier.month }
+              : null
+          }
+        />
       </div>
     </main>
   );

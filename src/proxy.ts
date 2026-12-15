@@ -110,6 +110,12 @@ export async function proxy(request: NextRequest) {
         SELLABLE_SLUGS,
       )
     ) {
+      // The page's teaser at the same URL, which unlocks it in place (W9-2).
+      if (teaserFor(slug)) {
+        to.pathname = `/preview/${slug}`;
+        to.search = request.nextUrl.search;
+        return NextResponse.rewrite(to);
+      }
       to.pathname = "/join";
       to.search = `?locked=${slug}`;
       return NextResponse.redirect(to);

@@ -184,3 +184,79 @@
     animation: none;
   }
 }
+
+.msg {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+/* The unlock sheet (W9-2). */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+  animation: fade 0.25s ease both;
+}
+.sheet {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 34rem);
+  padding: 0.6rem 1.1rem calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--lit-line);
+  border-bottom: 0;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--bg);
+  text-align: left;
+  animation: sheet 0.5s cubic-bezier(0.3, 1.2, 0.5, 1) both;
+}
+.grip {
+  justify-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--line, rgb(255 255 255 / 0.15));
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.row small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.tier {
+  font-size: 1.25rem;
+  color: var(--text);
+}
+.cost {
+  font-size: 1.4rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+.cost small {
+  display: inline;
+}
+.small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet {
+  from {
+    transform: translateY(100%);
+  }
+}

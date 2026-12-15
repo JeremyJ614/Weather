@@ -91,6 +91,8 @@ export async function checkoutUrl(o: {
    * (W9-9), and comes back to `/join?paid=1`. checkoutUrl then returns "secret:<client secret>".
    */
   embedded?: boolean;
+  /** Where Embedded Checkout comes back to (a locked page unlocked in place, W9-2). */
+  back?: string;
 }) {
   const firstPrice = o.first[0] ?? o.regular;
   const off = o.regular - firstPrice;
@@ -164,7 +166,9 @@ async function checkoutWith(
       ...(o.embedded
         ? {
             ui_mode: "embedded",
-            return_url: `${o.origin}/join?paid=1&session={CHECKOUT_SESSION_ID}`,
+            return_url: o.back
+              ? `${o.origin}${o.back}?unlocked=1`
+              : `${o.origin}/join?paid=1&session={CHECKOUT_SESSION_ID}`,
           }
         : {
             success_url: `${o.origin}/join?paid=1`,

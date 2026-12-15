@@ -75,6 +75,8 @@ export async function savePlan(
   coupon: string,
   /** The four step flow (W9-1) pays in a sheet on the site when Stripe's publishable key is set. */
   inSite = false,
+  /** A locked page paying in place comes back to itself (W9-2). */
+  back?: string,
 ): Promise<PlanResult> {
   const viewer = await getRealViewer();
   if (!viewer.signedIn || !viewer.id) return { error: "Sign in first." };
@@ -170,6 +172,7 @@ export async function savePlan(
         origin: await origin(),
         forever: responder ? RESPONDER_PCT : undefined,
         embedded: inSite && Boolean(PK),
+        back: back && /^\/[a-z0-9-]+$/.test(back) ? back : undefined,
       });
       if (credit && pass) await savePass(viewer.id, { ...pass, used: true });
       return paid(url);
