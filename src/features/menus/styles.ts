@@ -185,6 +185,12 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     FLOAT_RIGHT,
     lazy(() => import("./SpeedDial").then((m) => m.SpeedDial)),
   ),
+  flick: S(
+    "flick",
+    "Flick Menu",
+    FLOAT_RIGHT,
+    lazy(() => import("./Flick").then((m) => m.Flick)),
+  ),
   capsule: S(
     "capsule",
     "Quick Capsule",

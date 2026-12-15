@@ -63,3 +63,23 @@ describe("Living Icons", () => {
     expect(shortName("x", "Forecasting tools")).toBe("Forecast");
   });
 });
+
+describe("Flick Menu", () => {
+  it("is offered and lays its actions on a quarter arc", async () => {
+    const { flickHit, flickItems, flickSpots } =
+      await import("@/features/menus/Flick");
+    expect(OFFERED.main).toContain("flick");
+    const p = flickSpots(5, "right", "bottom");
+    expect(p).toHaveLength(5);
+    expect(p[0]).toEqual({ x: -112, y: -0 });
+    expect(p[4]).toEqual({ x: -0, y: -112 });
+    expect(flickSpots(3, "left", "top")[2]).toEqual({ x: 0, y: 112 });
+    expect(flickHit(p, -110, 3)).toBe(0);
+    expect(flickHit(p, 0, 0)).toBe(-1);
+    const many = flickItems(
+      Array.from({ length: 7 }, (_, i) => g(`s${i}`, "A", "B")),
+    );
+    expect(many).toHaveLength(5);
+    expect(many[4].key).toBe("__more");
+  });
+});
