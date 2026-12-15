@@ -9,14 +9,24 @@ describe("lightning backdrop setting", () => {
     expect(DEFAULT_LIGHTNING.pages).toEqual([]);
   });
   it("keeps only valid slugs and clamps the look", () => {
-    const c = cleanLightning({ pages: ["radar", "radar", "../x", 5, "tornado-risk"], hue: 999, intensity: -3, speed: "fast" });
+    const c = cleanLightning({
+      pages: ["radar", "radar", "../x", 5, "tornado-risk"],
+      hue: 999,
+      intensity: -3,
+      speed: "fast",
+    });
     expect(c.pages).toEqual(["radar", "tornado-risk"]);
     expect(c.hue).toBe(360);
     expect(c.intensity).toBe(0.2);
     expect(c.speed).toBe(DEFAULT_LIGHTNING.speed);
   });
   it("rides along with the Extras switches", () => {
-    const d = cleanDefaults([{ key: "extras_items", value: { slider: "off", _lightning: { pages: ["radar"] } } }]);
+    const d = cleanDefaults([
+      {
+        key: "extras_items",
+        value: { slider: "off", _lightning: { pages: ["radar"] } },
+      },
+    ]);
     expect(d.lightning.pages).toEqual(["radar"]);
     expect(d.extras.slider).toBe("off");
   });

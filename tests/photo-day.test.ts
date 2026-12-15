@@ -6,7 +6,9 @@ describe("photo of the day", () => {
   it("is the same all day and steps to the next photo at midnight UTC", () => {
     const a = photoIndexFor(new Date("2026-12-15T00:01:00Z"));
     expect(photoIndexFor(new Date("2026-12-15T23:59:00Z"))).toBe(a);
-    expect(photoIndexFor(new Date("2026-12-16T00:01:00Z"))).toBe((a + 1) % SLIDES.length);
+    expect(photoIndexFor(new Date("2026-12-16T00:01:00Z"))).toBe(
+      (a + 1) % SLIDES.length,
+    );
   });
   it("always lands inside the album", () => {
     for (let d = 0; d < 400; d++) {

@@ -35,3 +35,4 @@ src/data/long-tracks.json
 src/data/outbreak-analogs.json
 src/data/pop-grid.json
 src/data/us-cities.json
+src/lib/climo/tornado-weeks.json

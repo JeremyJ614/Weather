@@ -20,17 +20,23 @@ export const DEFAULT_LIGHTNING: LightningBackdrop = {
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) =>
-  typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  typeof v === "number" && Number.isFinite(v)
+    ? Math.min(hi, Math.max(lo, v))
+    : d;
 
 /** Valid values only; anything else is the default. */
 export function cleanLightning(raw: unknown): LightningBackdrop {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
   return {
     pages: Array.isArray(r.pages)
       ? [
           ...new Set(
             r.pages.filter(
-              (x): x is string => typeof x === "string" && /^[a-z0-9-]{1,60}$/.test(x),
+              (x): x is string =>
+                typeof x === "string" && /^[a-z0-9-]{1,60}$/.test(x),
             ),
           ),
         ].slice(0, 100)

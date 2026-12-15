@@ -5,7 +5,8 @@ import { ALL_PAGES } from "@/lib/nav/registry";
 import type { LightningBackdrop } from "@/lib/lightning";
 import { saveLightning } from "./actions";
 
-const box = "min-h-10 rounded-xl border border-line bg-surface px-3 text-sm text-text";
+const box =
+  "min-h-10 rounded-xl border border-line bg-surface px-3 text-sm text-text";
 
 /**
  * Admin → Extras → Lightning Storm backdrop: pick the pages whose top banner has the storm behind it,
@@ -18,17 +19,25 @@ export function LightningEditor({ initial }: { initial: LightningBackdrop }) {
   const [pending, start] = useTransition();
   const pages = useMemo(
     () =>
-      ALL_PAGES.filter((p) => p.label.toLowerCase().includes(q.trim().toLowerCase())).sort(
-        (a, b) => a.label.localeCompare(b.label),
-      ),
+      ALL_PAGES.filter((p) =>
+        p.label.toLowerCase().includes(q.trim().toLowerCase()),
+      ).sort((a, b) => a.label.localeCompare(b.label)),
     [q],
   );
   const toggle = (slug: string) =>
     setV((o) => ({
       ...o,
-      pages: o.pages.includes(slug) ? o.pages.filter((x) => x !== slug) : [...o.pages, slug],
+      pages: o.pages.includes(slug)
+        ? o.pages.filter((x) => x !== slug)
+        : [...o.pages, slug],
     }));
-  const range = (label: string, k: "hue" | "intensity" | "speed", min: number, max: number, step: number) => (
+  const range = (
+    label: string,
+    k: "hue" | "intensity" | "speed",
+    min: number,
+    max: number,
+    step: number,
+  ) => (
     <label className="grid gap-1 text-sm text-text">
       <span className="flex justify-between">
         {label}
@@ -48,10 +57,10 @@ export function LightningEditor({ initial }: { initial: LightningBackdrop }) {
     <section className="grid gap-3 rounded-2xl border border-line bg-surface p-4">
       <h2 className="eyebrow">Lightning Storm backdrop</h2>
       <p className="text-sm text-muted">
-        The Lightning Storm lives in the Randoms tabs. Tick a page here to put it behind that
-        page&apos;s top banner too, under a dark veil so the title stays readable. It loads only
-        when the banner is on screen and pauses when it isn&apos;t. Nothing is ticked until you
-        choose.
+        The Lightning Storm lives in the Randoms tabs. Tick a page here to put
+        it behind that page&apos;s top banner too, under a dark veil so the
+        title stays readable. It loads only when the banner is on screen and
+        pauses when it isn&apos;t. Nothing is ticked until you choose.
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         {range("Hue", "hue", 0, 360, 1)}
@@ -80,7 +89,9 @@ export function LightningEditor({ initial }: { initial: LightningBackdrop }) {
             </label>
           </li>
         ))}
-        {pages.length === 0 && <li className="p-2 text-sm text-muted">No page matches.</li>}
+        {pages.length === 0 && (
+          <li className="p-2 text-sm text-muted">No page matches.</li>
+        )}
       </ul>
       <div className="flex flex-wrap items-center gap-3">
         <button
@@ -91,14 +102,21 @@ export function LightningEditor({ initial }: { initial: LightningBackdrop }) {
           onClick={() =>
             start(async () => {
               const r = await saveLightning(v);
-              setMsg(r.error ?? `Saved. ${v.pages.length} page${v.pages.length === 1 ? "" : "s"} show it within a minute.`);
+              setMsg(
+                r.error ??
+                  `Saved. ${v.pages.length} page${v.pages.length === 1 ? "" : "s"} show it within a minute.`,
+              );
             })
           }
         >
           {pending ? "Saving…" : "Save backdrop"}
         </button>
         {v.pages.length > 0 && (
-          <button type="button" className="text-xs text-muted underline" onClick={() => setV((o) => ({ ...o, pages: [] }))}>
+          <button
+            type="button"
+            className="text-xs text-muted underline"
+            onClick={() => setV((o) => ({ ...o, pages: [] }))}
+          >
             Clear all
           </button>
         )}

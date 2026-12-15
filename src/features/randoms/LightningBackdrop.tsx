@@ -34,7 +34,10 @@ export function LightningBackdrop({
         .then((m) =>
           m.mount(
             el,
-            { tier, reduced: matchMedia("(prefers-reduced-motion: reduce)").matches },
+            {
+              tier,
+              reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+            },
             { hue, intensity, speed },
             { interactive: false },
           ),

@@ -14,7 +14,8 @@ const DY = 66; // how far each panel climbs
 const SW = W / STRIPS;
 const ARC = ((SW / R) * 180) / Math.PI; // degrees one strip covers
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const clamp = (v: number, lo: number, hi: number) =>
+  Math.min(hi, Math.max(lo, v));
 
 /**
  * A vertical helix of curved glass panels. Each panel is cut into thin strips laid on a cylinder, so the photo
@@ -36,7 +37,10 @@ export function Helix({
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(clamp(start, 0, items.length - 1));
-  const api = useRef<{ open: (o: boolean) => void; go: (i: number) => void } | null>(null);
+  const api = useRef<{
+    open: (o: boolean) => void;
+    go: (i: number) => void;
+  } | null>(null);
   const openNow = useRef(open);
   const select = useRef(onSelect);
   useEffect(() => {
@@ -48,7 +52,9 @@ export function Helix({
     const n = items.length;
     if (!el || !n) return;
     const strips = Array.from(el.querySelectorAll<HTMLElement>("[data-i]"));
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     let k = 1;
     let pos = clamp(start, 0, n - 1);
     let target = pos;
@@ -64,12 +70,18 @@ export function Helix({
         const i = Number(st.dataset.i);
         const j = Number(st.dataset.j);
         const d = i - pos;
-        const a = isOpen ? d * STEP + (j - (STRIPS - 1) / 2) * ARC : (j - (STRIPS - 1) / 2) * ARC;
+        const a = isOpen
+          ? d * STEP + (j - (STRIPS - 1) / 2) * ARC
+          : (j - (STRIPS - 1) / 2) * ARC;
         const y = isOpen ? d * DY * kk : Math.abs(d) * 3 * kk;
         // Odd panels sit a hair further out, so neighbours that overlap never share a surface.
         const rr = R + (i % 2) * 9;
         const z = isOpen ? rr * kk : (R - Math.abs(d) * 4) * kk;
-        const op = isOpen ? clamp(1 - Math.abs(d) * 0.27, 0, 1) : Math.abs(d) < 2.5 ? clamp(1 - Math.abs(d) * 0.4, 0, 1) : 0;
+        const op = isOpen
+          ? clamp(1 - Math.abs(d) * 0.27, 0, 1)
+          : Math.abs(d) < 2.5
+            ? clamp(1 - Math.abs(d) * 0.4, 0, 1)
+            : 0;
         st.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0) rotateY(${a.toFixed(2)}deg) translateZ(${z.toFixed(2)}px) scale(${isOpen ? 1 : 0.92})`;
         st.style.opacity = op.toFixed(3);
         st.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
@@ -126,13 +138,15 @@ export function Helix({
     // Wheel spins the helix, but only while it has room to move, so the page can still scroll past it.
     const onWheel = (e: WheelEvent) => {
       if (!isOpen || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-      if ((e.deltaY > 0 && target >= n - 1) || (e.deltaY < 0 && target <= 0)) return;
+      if ((e.deltaY > 0 && target >= n - 1) || (e.deltaY < 0 && target <= 0))
+        return;
       e.preventDefault();
       setTarget(target + e.deltaY / 220);
       window.clearTimeout(idle);
       idle = window.setTimeout(snap, 140);
     };
-    let down: { x: number; from: number; moved: boolean; id: number } | null = null;
+    let down: { x: number; from: number; moved: boolean; id: number } | null =
+      null;
     const onDown = (e: PointerEvent) => {
       down = { x: e.clientX, from: target, moved: false, id: e.pointerId };
     };
@@ -154,7 +168,12 @@ export function Helix({
       if (hit && isOpen) setTarget(Number(hit.dataset.i));
     };
     const onKey = (e: KeyboardEvent) => {
-      const by = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+      const by =
+        e.key === "ArrowDown" || e.key === "ArrowRight"
+          ? 1
+          : e.key === "ArrowUp" || e.key === "ArrowLeft"
+            ? -1
+            : 0;
       if (by) {
         e.preventDefault();
         setTarget(Math.round(target) + by);
@@ -215,7 +234,10 @@ export function Helix({
               >
                 <span
                   className={s.pic}
-                  style={{ backgroundImage: `url(${it.src})`, marginLeft: `calc(var(--k) * ${-SW * j}px)` }}
+                  style={{
+                    backgroundImage: `url(${it.src})`,
+                    marginLeft: `calc(var(--k) * ${-SW * j}px)`,
+                  }}
                 />
               </div>
             )),
@@ -223,14 +245,30 @@ export function Helix({
         </div>
       </div>
       <div className={s.bar}>
-        <button type="button" className={s.btn} aria-label="Previous photo" disabled={at <= 0} onClick={() => api.current?.go(at - 1)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6" /></svg>
+        <button
+          type="button"
+          className={s.btn}
+          aria-label="Previous photo"
+          disabled={at <= 0}
+          onClick={() => api.current?.go(at - 1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
         </button>
         <span className={s.count} aria-live="polite">
           {items[at]?.label} · {at + 1} of {items.length}
         </span>
-        <button type="button" className={s.btn} aria-label="Next photo" disabled={at >= items.length - 1} onClick={() => api.current?.go(at + 1)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        <button
+          type="button"
+          className={s.btn}
+          aria-label="Next photo"
+          disabled={at >= items.length - 1}
+          onClick={() => api.current?.go(at + 1)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
         </button>
       </div>
     </div>

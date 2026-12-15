@@ -8,17 +8,36 @@ import s from "./PhotoDay.module.css";
 
 /** Two decks from the album: the storm seen from the ground, and the big sky seen from above. */
 export const DECKS = [
-  { id: "ground", name: "On the ground", note: "Supercells, funnels and lightning up close", from: 0, to: 7 },
-  { id: "sky", name: "Big sky", note: "Towers, hurricanes and storms from space", from: 7, to: SLIDES.length },
+  {
+    id: "ground",
+    name: "On the ground",
+    note: "Supercells, funnels and lightning up close",
+    from: 0,
+    to: 7,
+  },
+  {
+    id: "sky",
+    name: "Big sky",
+    note: "Towers, hurricanes and storms from space",
+    from: 7,
+    to: SLIDES.length,
+  },
 ] as const;
 
 /** One photo a day, the same for everyone: the day of the year (UTC) picks from the album. */
 export function photoIndexFor(now: Date, count = SLIDES.length) {
-  const day = Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86_400_000);
+  const day = Math.floor(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) /
+      86_400_000,
+  );
   return ((day % count) + count) % count;
 }
 
-const itemOf = (i: number): HelixItem => ({ key: SLIDES[i].src, src: SLIDES[i].src, label: SLIDES[i].name });
+const itemOf = (i: number): HelixItem => ({
+  key: SLIDES[i].src,
+  src: SLIDES[i].src,
+  label: SLIDES[i].name,
+});
 
 export function PhotoOfTheDay() {
   const [today] = useState(() => photoIndexFor(new Date()));
@@ -26,13 +45,17 @@ export function PhotoOfTheDay() {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(0);
   const photo = SLIDES[today];
-  const items = deck ? SLIDES.slice(deck.from, deck.to).map((_, k) => itemOf(deck.from + k)) : [];
+  const items = deck
+    ? SLIDES.slice(deck.from, deck.to).map((_, k) => itemOf(deck.from + k))
+    : [];
   const shown = deck ? SLIDES[deck.from + at] : photo;
 
   // The deck unfolds one frame after it mounts, so the stack visibly opens into the helix.
   useEffect(() => {
     if (!deck) return;
-    const f = requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
+    const f = requestAnimationFrame(() =>
+      requestAnimationFrame(() => setOpen(true)),
+    );
     return () => cancelAnimationFrame(f);
   }, [deck]);
 
@@ -54,7 +77,14 @@ export function PhotoOfTheDay() {
       </header>
       {!deck && (
         <figure className={s.hero}>
-          <img src={photo.src} alt={`${photo.name}: ${photo.line}`} width={900} height={600} loading="lazy" decoding="async" />
+          <img
+            src={photo.src}
+            alt={`${photo.name}: ${photo.line}`}
+            width={900}
+            height={600}
+            loading="lazy"
+            decoding="async"
+          />
         </figure>
       )}
       {deck && (
@@ -72,10 +102,20 @@ export function PhotoOfTheDay() {
         <div className={s.decks}>
           <p className={s.lead}>Open the album</p>
           {DECKS.map((d) => (
-            <button key={d.id} type="button" className={s.deck} onClick={() => pick(d)}>
+            <button
+              key={d.id}
+              type="button"
+              className={s.deck}
+              onClick={() => pick(d)}
+            >
               <span className={s.pile} aria-hidden="true">
                 {[2, 1, 0].map((k) => (
-                  <i key={k} style={{ backgroundImage: `url(${SLIDES[Math.min(d.from + k, d.to - 1)].src})` }} />
+                  <i
+                    key={k}
+                    style={{
+                      backgroundImage: `url(${SLIDES[Math.min(d.from + k, d.to - 1)].src})`,
+                    }}
+                  />
                 ))}
               </span>
               <b>{d.name}</b>
