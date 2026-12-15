@@ -639,3 +639,77 @@
   align-items: center;
   gap: 8px;
 }
+
+/* The route sketch in the log's rows (a glowing line in the chase's rating colour). */
+.sketch,
+.sketchNone {
+  flex: none;
+  margin-left: auto;
+  overflow: visible;
+}
+.sketch path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sketchGlow {
+  stroke-width: 5;
+  opacity: 0.28;
+  filter: blur(2.5px);
+}
+.sketchLine {
+  stroke-width: 1.7;
+}
+.sketchStart {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: 1.2;
+}
+.sketchEnd {
+  fill: currentColor;
+}
+.sketch {
+  animation: sketchIn 600ms var(--ease, ease-out) both;
+}
+@keyframes sketchIn {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+}
+
+/* The season map card: one map with every route. */
+.mapCard {
+  display: grid;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.mapToggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  text-align: left;
+  color: var(--accent);
+}
+.mapToggle span {
+  display: grid;
+}
+.mapToggle b {
+  color: var(--text);
+  font-size: 14.5px;
+}
+.mapToggle small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.seasonMap {
+  display: grid;
+  gap: 6px;
+}

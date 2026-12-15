@@ -29,9 +29,13 @@ export default async function ChasingLog() {
       await supabaseServer()
     )
       .from("chases")
-      .select("id,title,day,miles,tornadoes,strongest")
+      // The list's columns only (the route stays in `payload`), newest first; the log holds 30 at most.
+      .select(
+        "id,title,day,miles,tornadoes,strongest,duration_min,bbox,sketch,facts",
+      )
       .eq("user_id", viewer.id!)
-      .order("day", { ascending: false });
+      .order("day", { ascending: false })
+      .range(0, 29);
     chases = (data ?? []) as ChaseRow[];
   }
   return (

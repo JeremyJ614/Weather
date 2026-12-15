@@ -1,5 +1,6 @@
 "use client";
 
+import { summarize as summarizeChase } from "./summary";
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -141,6 +142,8 @@ export function ChaseImport({
     const torn = found.tornadoes.filter((_, i) => keep.has(i));
     const name = (title.trim() || summary.day).slice(0, 80);
     const payload = packChase(name, summary.tz, parsed.fixes, torn);
+    // Saved with the chase, so the log, the season stats and the season map never load the route.
+    const sum = summarizeChase(parsed.fixes, torn);
     const { data, error: e } = await supabaseBrowser()
       .from("chases")
       .insert({
@@ -151,8 +154,11 @@ export function ChaseImport({
         tornadoes: torn.length,
         strongest: torn.length ? strongestOf(torn) : null,
         payload,
+        ...sum,
       })
-      .select("id,title,day,miles,tornadoes,strongest")
+      .select(
+        "id,title,day,miles,tornadoes,strongest,duration_min,bbox,sketch,facts",
+      )
       .single();
     if (e || !data) {
       setStage("review");
