@@ -2179,7 +2179,7 @@ export const SCENES: SceneDef[] = [
     sub: "A week of growth from satellite fire detections",
     secs: 22,
     clip: (o) =>
-      Math.ceil((900 + 7 * Number(o.speed ?? 1800) + 4800) / 1000) + 5,
+      Math.ceil((900 + 8 * Number(o.speed ?? 1800) + 4800) / 1000) + 5,
     map: "full",
     own: true,
     off: true,
