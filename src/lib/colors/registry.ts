@@ -76,6 +76,7 @@ import { HAIL_COLORS } from "@/lib/hail/style";
 import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { LAKEFX_COLORS } from "@/lib/lakefx/style";
 import { SPAG_COLORS } from "@/lib/spaghetti/style";
+import { FIREGROW_COLORS } from "@/lib/firegrow/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -393,6 +394,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "firegrow",
+    label: "Wildfire Growth Map",
+    note: "The active front, the burn scar and the official perimeter on the Wildfire Growth Map video.",
+    entries: FIREGROW_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "spag",

@@ -2171,6 +2171,47 @@ export const SCENES: SceneDef[] = [
     load: () => import("./Spaghetti"),
   },
   {
+    id: "fire-growth",
+    group: "Social videos",
+    name: "Wildfire Growth Map",
+    kick: "Fire",
+    title: "Wildfire Growth Map",
+    sub: "A week of growth from satellite fire detections",
+    secs: 22,
+    clip: (o) =>
+      Math.ceil((900 + 7 * Number(o.speed ?? 1800) + 4800) / 1000) + 5,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { pick: "largest", name: "", speed: "1800" },
+    opts: [
+      {
+        key: "pick",
+        label: "Which fire",
+        type: "select",
+        choices: [
+          ["largest", "The largest active fire"],
+          ["newest", "The largest fire that started in the last 10 days"],
+        ],
+        def: "largest",
+      },
+      { key: "name", label: "Or a fire by name", type: "text", def: "" },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["1200", "Quick (1.2 s a day)"],
+          ["1800", "Normal"],
+          ["2600", "Slow (2.6 s a day)"],
+        ],
+        def: "1800",
+      },
+    ],
+    load: () => import("./FireGrowth"),
+  },
+  {
     id: "break-wall",
     group: "Social videos",
     name: "Breaking Coverage Wall",
