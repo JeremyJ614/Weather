@@ -6,6 +6,7 @@ import { GuestGate } from "@/features/account/GuestGate";
 import { PrefsSync } from "@/features/account/PrefsSync";
 import { GuideHost } from "@/features/guide/GuideHost";
 import { Notices } from "@/features/notify/Notices";
+import { FollowPing } from "@/features/notify/FollowPing";
 import { Suspense } from "react";
 import { MenuHost } from "@/features/menus/MenuHost";
 import { AppHeader } from "@/components/AppHeader";
@@ -131,6 +132,7 @@ export default async function RootLayout({
         <JsonLd data={siteGraph} />
         <DeviceSetup />
         <ErrorReporter />
+        <FollowPing />
         <LaunchIntro />
         <AppHeader />
         <div id="app-content" className="pt-16">

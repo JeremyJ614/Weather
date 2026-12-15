@@ -40,7 +40,9 @@ export default async function Notifications() {
   const [prefs, sent, brief] = await Promise.all([
     supabase
       .from("notify_prefs")
-      .select("topics, label, lat, lon, quiet_from, quiet_to")
+      .select(
+        "topics, label, lat, lon, quiet_from, quiet_to, follow, follow_at",
+      )
       .eq("user_id", viewer.id!)
       .maybeSingle(),
     supabase

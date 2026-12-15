@@ -88,3 +88,54 @@ export async function testPush(): Promise<{ sent?: number; error?: string }> {
     } catch {}
   return sent ? { sent } : { error: "No device answered. Turn them on again." };
 }
+
+/** About 2 km: enough to place a member inside a warning, never their street. */
+const coarse = (x: number) => Math.round(x * 50) / 50;
+
+/**
+ * "Follow me" warnings (W5-19): turns following on or off, and stores the coarse point the
+ * app sends when it opens. Off clears the point. The member's own row only (RLS).
+ */
+export async function saveFollow(
+  on: boolean,
+  at?: { lat: number; lon: number } | null,
+): Promise<{ error?: string }> {
+  const supabase = await supabaseServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Sign in to save." };
+  const ok =
+    at &&
+    Number.isFinite(at.lat) &&
+    Number.isFinite(at.lon) &&
+    Math.abs(at.lat) <= 90 &&
+    Math.abs(at.lon) <= 180;
+  const { error } = await supabase.from("notify_prefs").upsert({
+    user_id: user.id,
+    follow: on,
+    follow_lat: on && ok ? coarse(at.lat) : null,
+    follow_lon: on && ok ? coarse(at.lon) : null,
+    follow_at: on && ok ? new Date().toISOString() : null,
+    updated_at: new Date().toISOString(),
+  });
+  return error ? { error: "Couldn't save. Try again." } : {};
+}
+
+/** The app's open-time refresh: only moves the point when following is already on. */
+export async function pingFollow(at: { lat: number; lon: number }) {
+  const supabase = await supabaseServer();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !Number.isFinite(at.lat) || !Number.isFinite(at.lon)) return;
+  await supabase
+    .from("notify_prefs")
+    .update({
+      follow_lat: coarse(at.lat),
+      follow_lon: coarse(at.lon),
+      follow_at: new Date().toISOString(),
+    })
+    .eq("user_id", user.id)
+    .eq("follow", true);
+}
