@@ -307,3 +307,131 @@
   backdrop-filter: none;
   background: var(--surface);
 }
+
+/* Build Your Own Bento (Z2-4): the edit bar, the cells that hold each tile, the wiggle,
+   the dragged tile and the resize corner. */
+.bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+}
+.bar > span {
+  flex: 1;
+  min-width: 0;
+}
+.bar b {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+.bar small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
+}
+.bar button svg {
+  width: 15px;
+  height: 15px;
+}
+.bar .main[aria-pressed="true"] {
+  color: var(--lit, var(--accent));
+  border-color: color-mix(in srgb, var(--lit, var(--accent)) 60%, transparent);
+  box-shadow: 0 0 18px
+    color-mix(in srgb, var(--lit, var(--accent)) 30%, transparent);
+}
+.cell {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cell.w2 {
+  grid-column: span 2;
+}
+.cell.h2 {
+  grid-row: span 2;
+  background: none;
+}
+.board[data-edit] .cell {
+  touch-action: none;
+  animation: wiggle 0.32s ease-in-out var(--wd, 0s) infinite alternate;
+}
+.board[data-edit] .t {
+  pointer-events: none;
+}
+.board[data-edit] .cell[data-drag] {
+  z-index: 3;
+  animation: none;
+}
+.board[data-edit] .cell[data-drag] .t {
+  box-shadow:
+    0 22px 44px rgb(0 0 0 / 0.6),
+    0 0 0 2px var(--lit, var(--accent));
+}
+@keyframes wiggle {
+  from {
+    rotate: -1.3deg;
+  }
+  to {
+    rotate: 1.3deg;
+  }
+}
+.size {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--bg);
+  background: var(--text);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+  animation: pop 0.3s var(--spring) both;
+}
+.size svg {
+  width: 14px;
+  height: 14px;
+}
+.size::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board[data-edit] .cell,
+  .size {
+    animation: none;
+  }
+}

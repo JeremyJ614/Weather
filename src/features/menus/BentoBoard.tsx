@@ -1,7 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "@/components/IntentLink";
-import { X } from "lucide-react";
+import {
+  Check,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { NavIcon } from "@/components/NavIcon";
 import { href } from "@/lib/nav/registry";
 import s from "./BentoBoard.module.css";
@@ -10,14 +18,55 @@ import { Items, single } from "./Items";
 import { placeStyle } from "./place";
 import type { MenuProps } from "./types";
 import { useMenuNav } from "./useMenuNav";
+import {
+  cleanLayout,
+  useBentoEdit,
+  type BentoLayout,
+  type TileSize,
+} from "./bentoEdit";
 
-const SPANS = [s.w2, "", "", `${s.w2} ${s.h2}`, "", "", s.w2, "", ""];
+/** The default pattern of tile sizes, by position. */
+const PATTERN: TileSize[] = ["W", "S", "S", "L", "S", "S", "W", "S", "S"];
+const SIZE_CLASS: Record<TileSize, string> = {
+  S: "",
+  W: s.w2,
+  L: `${s.w2} ${s.h2}`,
+};
+const KEY = "sswx-bento-board";
+
+/** The member's own arrangement of the board (Build Your Own Bento, Z2-4), kept on this device. */
+function useSavedLayout() {
+  const [saved, setSaved] = useState<unknown>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(KEY);
+      // Read once after mount: the board is drawn the default way on the server.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (raw) setSaved(JSON.parse(raw));
+    } catch {}
+  }, []);
+  const save = (l: BentoLayout) => {
+    setSaved(l);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(l));
+    } catch {}
+  };
+  return [saved, save] as const;
+}
 
 /** Bento Board: sections as tiles of different sizes; a tile's pages rise in a sheet. */
 export function BentoBoard({ groups, placement, role }: MenuProps) {
   const { open, setOpen, path, sub: sel, setSub: setSel } = useMenuNav(role);
   const g = groups.find((x) => x.id === sel);
+  const [saved, save] = useSavedLayout();
+  const keys = groups.map((x) => x.id);
+  const def: Record<string, TileSize> = Object.fromEntries(
+    keys.map((k, i) => [k, PATTERN[i % PATTERN.length]]),
+  );
+  const b = useBentoEdit(cleanLayout(saved, keys, def), save);
+  const byId = new Map(groups.map((x) => [x.id, x]));
   const toggle = () => {
+    if (b.editing) b.done();
     setSel(null);
     setOpen(!open);
   };
@@ -25,10 +74,50 @@ export function BentoBoard({ groups, placement, role }: MenuProps) {
     <div className={open ? s.on : undefined} data-menu-role={role}>
       <nav
         className={`${s.board} fx-blur`}
+        data-edit={b.editing || undefined}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         aria-hidden={!open}
       >
-        {groups.map((x, i) => {
+        <div className={s.bar} data-edit={b.editing || undefined}>
+          <span>
+            <b>{b.editing ? "Arrange your menu" : "Your menu"}</b>
+            <small>
+              {b.editing
+                ? "Drag to swap · tap the corner to resize"
+                : "Hold a tile to arrange"}
+            </small>
+          </span>
+          {b.editing && (
+            <button
+              type="button"
+              tabIndex={open ? 0 : -1}
+              onClick={() => b.reset(cleanLayout(null, keys, def))}
+            >
+              <RotateCcw aria-hidden /> Reset
+            </button>
+          )}
+          <button
+            type="button"
+            className={s.main}
+            aria-pressed={b.editing}
+            tabIndex={open ? 0 : -1}
+            onClick={() => (b.editing ? b.done() : b.start())}
+          >
+            {b.editing ? (
+              <>
+                <Check aria-hidden /> Done
+              </>
+            ) : (
+              <>
+                <Pencil aria-hidden /> Edit
+              </>
+            )}
+          </button>
+        </div>
+        {b.layout.order.map((id, i) => {
+          const x = byId.get(id);
+          if (!x) return null;
+          const sz = b.layout.sizes[id] ?? "S";
           const one = single(x);
           const body = (
             <>
@@ -37,28 +126,51 @@ export function BentoBoard({ groups, placement, role }: MenuProps) {
               <b>{x.label}</b>
             </>
           );
-          const cls = `${s.t} ${SPANS[i % SPANS.length]}`;
+          const cls = `${s.t} ${sz === "L" ? s.h2 : ""}`;
           const st = { ["--i" as string]: i };
-          return one ? (
-            <Link
-              key={x.id}
-              href={href(one)}
-              className={cls}
-              style={st}
-              tabIndex={open ? 0 : -1}
+          const tab = open && !b.editing ? 0 : -1;
+          return (
+            <div
+              key={id}
+              className={`${s.cell} ${SIZE_CLASS[sz]}`}
+              style={{ ["--wd" as string]: `${(i % 3) * -0.11}s` }}
+              {...b.tile(id)}
             >
-              {body}
-            </Link>
-          ) : (
-            <button
-              key={x.id}
-              className={cls}
-              style={st}
-              tabIndex={open ? 0 : -1}
-              onClick={() => setSel(x.id)}
-            >
-              {body}
-            </button>
+              {one ? (
+                <Link
+                  href={href(one)}
+                  className={cls}
+                  style={st}
+                  tabIndex={tab}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <button
+                  className={cls}
+                  style={st}
+                  tabIndex={tab}
+                  onClick={() => setSel(x.id)}
+                >
+                  {body}
+                </button>
+              )}
+              {b.editing && (
+                <button
+                  type="button"
+                  className={s.size}
+                  data-bento-size
+                  aria-label={`Resize ${x.label} (now ${sz === "S" ? "small" : sz === "W" ? "wide" : "large"})`}
+                  onClick={() => b.cycle(id)}
+                >
+                  {sz === "L" ? (
+                    <Minimize2 aria-hidden />
+                  ) : (
+                    <Maximize2 aria-hidden />
+                  )}
+                </button>
+              )}
+            </div>
           );
         })}
       </nav>
