@@ -47,7 +47,6 @@ import type { Replayable } from "./replayable";
 
 export const SRC = {
   track: "chase-track",
-  trackDone: "chase-track-done",
   paths: "tornado-paths",
   swaths: "tornado-swaths",
   live: "tornado-live",
@@ -716,39 +715,63 @@ export function trackFullGeoJson(
   };
 }
 
-/** The driven part of the route, ending exactly at the chaser. */
-export function trackDoneGeoJson(
-  r: Replayable,
-  at: number,
-  zoom: number,
-): FeatureCollection {
+const progressCache = new WeakMap<
+  object,
+  Map<number, { keep: ArrayLike<number>; cum: Float64Array }>
+>();
+
+/**
+ * How far along the drawn route the chaser is, 0..1 of its length as MapLibre's line-progress
+ * measures it (W4B-4): the driven part is a `line-gradient` stop on the full route, moved with
+ * a paint update, instead of a new line handed to `setData` (a worker trip and a re-tile) every
+ * tick. Measured over the same simplified vertices the route is drawn with at this zoom.
+ */
+export function trackProgress(r: Replayable, at: number, zoom: number): number {
   const track = r.track;
-  if (!track || track.n === 0) return empty();
-  const keep = track.forZoom(zoom, track.lat[0] ?? 0, pixelRatio());
-  const cut = track.indexAt(at);
-  const coords: [number, number][] = [];
-  for (let k = 0; k < keep.length; k += 1) {
-    const i = keep[k]!;
-    if (i > cut) break;
-    coords.push([track.lon[i]!, track.lat[i]!]);
+  if (!track || track.n < 2) return 0;
+  let byZoom = progressCache.get(track);
+  if (!byZoom) progressCache.set(track, (byZoom = new Map()));
+  let got = byZoom.get(zoom);
+  if (!got) {
+    const keep = track.forZoom(zoom, track.lat[0] ?? 0, pixelRatio());
+    const cum = new Float64Array(keep.length);
+    for (let k = 1; k < keep.length; k += 1) {
+      const a = keep[k - 1]!;
+      const b = keep[k]!;
+      cum[k] =
+        cum[k - 1]! +
+        haversine(track.lat[a]!, track.lon[a]!, track.lat[b]!, track.lon[b]!);
+    }
+    byZoom.set(zoom, (got = { keep, cum }));
   }
-  // End on the interpolated position so there is no gap at the playhead.
+  const { keep, cum } = got;
+  const total = cum[cum.length - 1] ?? 0;
+  if (total <= 0) return 0;
+  const cut = track.indexAt(at);
+  // The last kept vertex at or before the playhead.
+  let lo = 0;
+  let hi = keep.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (keep[mid]! <= cut) lo = mid;
+    else hi = mid - 1;
+  }
+  const v = keep[lo]!;
   const here = track.positionAt(at);
-  coords.push([here.lon, here.lat]);
-  return {
-    type: "FeatureCollection",
-    features:
-      coords.length > 1
-        ? [
-            {
-              type: "Feature",
-              properties: {},
-              geometry: { type: "LineString", coordinates: coords },
-            },
-          ]
-        : [],
-  };
+  const d =
+    cut < keep[0]!
+      ? 0
+      : cum[lo]! + haversine(track.lat[v]!, track.lon[v]!, here.lat, here.lon);
+  return Math.max(0, Math.min(1, d / total));
 }
+
+/** The driven part as a gradient on the full route: done colour up to `p`, clear after. */
+export const trackDoneGradient = (p: number) =>
+  p <= 0
+    ? ["step", ["line-progress"], "rgba(0,0,0,0)", 0, "rgba(0,0,0,0)"]
+    : p >= 1
+      ? ["step", ["line-progress"], PAL.track.done, 1, PAL.track.done]
+      : ["step", ["line-progress"], PAL.track.done, p, "rgba(0,0,0,0)"];
 
 /** The chaser's dot. */
 export function chaserGeoJson(r: Replayable, at: number): FeatureCollection {
@@ -802,8 +825,8 @@ export function ensureLayers(map: MapLibreMap): void {
   add(SRC.swaths);
   add(SRC.contours);
   add(SRC.paths);
-  add(SRC.trackDone);
-  add(SRC.track);
+  // The driven part is a gradient along the full route (W4B-4), which needs line metrics.
+  add(SRC.track, true);
   add(SRC.live);
   add(SRC.chaser);
   add(SRC.proximity);
@@ -979,10 +1002,10 @@ export function ensureLayers(map: MapLibreMap): void {
     map.addLayer({
       id: "track-done",
       type: "line",
-      source: SRC.trackDone,
+      source: SRC.track,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
-        "line-color": PAL.track.done,
+        "line-gradient": trackDoneGradient(0) as never,
         "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2, 12, 3.5],
       },
     });
@@ -1311,6 +1334,8 @@ export class ReplayLayers {
   /** Sources last given an empty collection: giving them another is skipped. */
   private empty = new Set<string>();
   private geoTime = -Infinity;
+  /** The driven route's gradient stop last written (-1: write it). */
+  private doneAt = -1;
   private geoTimer: ReturnType<typeof setTimeout> | null = null;
   private geoPending: { at: number; zoom: number } | null = null;
 
@@ -1372,6 +1397,7 @@ export class ReplayLayers {
     // Everything per-frame has to be redone against the new data.
     this.lastAt = Number.NaN;
     this.lastZoom = Number.NaN;
+    this.doneAt = -1;
     this.empty.clear();
     this.geoTime = -Infinity;
   }
@@ -1460,7 +1486,16 @@ export class ReplayLayers {
     }
     this.geoTime = performance.now();
     this.geoPending = null;
-    this.put(SRC.trackDone, trackDoneGeoJson(r, at, zoom));
+    // The driven route moves with a paint update, not a rebuilt line (W4B-4).
+    const p = Math.round(trackProgress(r, at, zoom) * 4000) / 4000;
+    if (p !== this.doneAt) {
+      this.doneAt = p;
+      this.map.setPaintProperty(
+        "track-done",
+        "line-gradient",
+        trackDoneGradient(p) as never,
+      );
+    }
     this.put(SRC.chaser, chaserGeoJson(r, at));
     this.put(SRC.live, liveGeoJson(r, at));
     this.put(SRC.proximity, proximityGeoJson(r, at, performance.now() / 1000));
