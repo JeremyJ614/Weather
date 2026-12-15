@@ -37,7 +37,7 @@ export function Panorama() {
     if (!el) return;
     const io = new IntersectionObserver(
       ([e]) => e.isIntersecting && (setShow(true), io.disconnect()),
-      { rootMargin: "200px" },
+      { rootMargin: "600px" },
     );
     io.observe(el);
     return () => io.disconnect();

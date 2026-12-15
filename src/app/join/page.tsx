@@ -41,6 +41,7 @@ export default async function Join({
     paid?: string;
     canceled?: string;
     pass?: string;
+    trial?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -86,7 +87,6 @@ export default async function Join({
     <JoinView
       billing={billing}
       claims={claims}
-      promos={activePromos(billing, claims, today())}
       today={today()}
       pages={sellableNow(extras).map(({ slug, label, icon, phase }) => ({
         slug,
@@ -99,7 +99,13 @@ export default async function Join({
       current={current}
       notice={sp.paid ? "paid" : sp.canceled ? "canceled" : null}
       billingOpen={billingOpen}
-      perks={<Perks d={perks} />}
+      perks={
+        <Perks
+          d={perks}
+          promos={activePromos(billing, claims, today())}
+          autoTrial={sp.trial === "start"}
+        />
+      }
       locked={
         lockedPage
           ? {

@@ -7,12 +7,15 @@ import { Button } from "@/components/ui/Button";
 import { HumanCheck } from "@/features/account/HumanCheck";
 import { signInWithGoogle } from "../login/actions";
 import { startSignup } from "./actions";
+import { emailTypo } from "@/lib/account/emailTypo";
 import s from "../welcome/Interactive.module.css";
 
 /** Email and a human check, then straight into the signup questions: no email to confirm. */
 export function SignupStart({ next }: { next: string }) {
   const [start, startAction, startPending] = useActionState(startSignup, null);
   const [human, setHuman] = useState(false);
+  const [email, setEmail] = useState("");
+  const typo = emailTypo(email);
   const [g, googleAction, googlePending] = useActionState(
     signInWithGoogle,
     null,
@@ -56,7 +59,21 @@ export function SignupStart({ next }: { next: string }) {
               autoFocus
               placeholder="you@example.com"
               className={s.field}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
+            {typo && (
+              <p className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                Did you mean <b className="text-text">{typo}</b>?
+                <button
+                  type="button"
+                  className="inline-flex min-h-9 items-center rounded-full border border-[var(--lit-line)] px-3 text-[13px] font-semibold text-accent"
+                  onClick={() => setEmail(typo)}
+                >
+                  Use {typo.split("@")[1]}
+                </button>
+              </p>
+            )}
             <input
               name="website"
               tabIndex={-1}

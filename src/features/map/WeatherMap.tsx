@@ -207,6 +207,7 @@ export function WeatherMap({
         import("maplibre-gl/dist/maplibre-gl.css"),
       ]);
       if (disposed) return;
+      if (window.matchMedia("(max-width: 639px)").matches) ml.setWorkerCount(1);
       ml.setWorkerUrl(
         `/vendor/maplibre/${ml.getVersion()}/maplibre-gl-worker.mjs`,
       );
@@ -239,6 +240,9 @@ export function WeatherMap({
         import("mapbox-gl/dist/mapbox-gl.css"),
       ]);
       if (disposed) return;
+      // One worker on a phone: each one evaluates the 1.1 MB worker script again (W8-4).
+      if (window.matchMedia("(max-width: 639px)").matches)
+        (mb as unknown as { workerCount: number }).workerCount = 1;
       const m = new mb.Map({
         container: el,
         accessToken: token,
