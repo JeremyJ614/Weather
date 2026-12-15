@@ -216,6 +216,64 @@ export async function droughtAlbers(colors: Colors = {}) {
   };
 }
 
+/** One past week's Drought Monitor (layer 2 keeps every week since 2000) as national map paths. */
+export async function droughtWeekAlbers(period: string, colors: Colors = {}) {
+  if (!/^\d{8}$/.test(period)) return null;
+  // Coarser than this week's map: it is scrubbed through, not studied.
+  const fc = await get<FC>(
+    `${USDM_FS}/2/query?where=${encodeURIComponent(`period='${period}'`)}&outFields=dm,period&returnGeometry=true&maxAllowableOffset=0.08&geometryPrecision=2&outSR=4326&f=geojson`,
+    31536000,
+  );
+  if (!fc?.features.length) return null;
+  return {
+    week: period,
+    polys: fc.features
+      .map((f) => {
+        const dm = Number(f.properties?.dm);
+        return {
+          dm,
+          c: pick(colors, `usdm:${dm}`, USDM[dm]?.color ?? "#888888"),
+          d: geoPath(f.geometry, 0.6),
+        };
+      })
+      .filter((p) => p.d)
+      .sort((a, b) => a.dm - b.dm),
+  };
+}
+
+export type DroughtWeek = {
+  w: string;
+  d0: number;
+  d1: number;
+  d2: number;
+  d3: number;
+  d4: number;
+};
+
+/** Every week's national shares since January 2000 (attributes only, about 1,300 rows). */
+export async function droughtHistory(): Promise<DroughtWeek[]> {
+  // "standard" results lift the 52 row page to the no geometry limit; one call covers it all.
+  const j = await get<{ features?: { attributes: Record<string, unknown> }[] }>(
+    `${USDM_FS}/2/query?where=dm%3D0&outFields=period,D0_D4,D1_D4,D2_D4,D3_D4,d4&returnGeometry=false&orderByFields=period&resultType=standard&resultRecordCount=8000&f=json`,
+    43200,
+  );
+  const seen = new Map<string, DroughtWeek>();
+  for (const { attributes: a } of j?.features ?? []) {
+    const w = String(a.period);
+    // A week can carry more than one D0 row; the shares are the same, keep one.
+    if (!seen.has(w))
+      seen.set(w, {
+        w,
+        d0: +(Number(a.D0_D4) || 0).toFixed(1),
+        d1: +(Number(a.D1_D4) || 0).toFixed(1),
+        d2: +(Number(a.D2_D4) || 0).toFixed(1),
+        d3: +(Number(a.D3_D4) || 0).toFixed(1),
+        d4: +(Number(a.d4) || 0).toFixed(1),
+      });
+  }
+  return [...seen.values()];
+}
+
 /** What applies at one place: its drought category, its state's drought, the hazards over it. */
 export async function hazardsHere(lat: number, lon: number): Promise<Here> {
   const pt = `geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json`;

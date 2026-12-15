@@ -1,5 +1,11 @@
 import { getColors } from "@/lib/colors/server";
-import { cpcHazards, droughtAlbers, droughtNow } from "@/lib/hazards/data";
+import {
+  cpcHazards,
+  droughtAlbers,
+  droughtHistory,
+  droughtNow,
+  droughtWeekAlbers,
+} from "@/lib/hazards/data";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 /**
@@ -11,6 +17,22 @@ export async function GET(req: Request) {
   if (slow) return slow;
   const q = new URL(req.url).searchParams;
   const layer = q.get("layer");
+  // W5-9: 25 years of the Drought Monitor, scrubbed week by week.
+  if (layer === "usdm-history")
+    return Response.json(await droughtHistory(), {
+      headers: {
+        "Cache-Control": "public, s-maxage=43200, stale-while-revalidate=86400",
+      },
+    });
+  const wk = q.get("week");
+  if (layer === "usdm" && wk) {
+    const d = await droughtWeekAlbers(wk, await getColors());
+    return d
+      ? Response.json(d, {
+          headers: { "Cache-Control": "public, s-maxage=2592000, immutable" },
+        })
+      : Response.json({ error: "No map for that week." }, { status: 404 });
+  }
   if (layer === "usdm" && q.get("shape") === "albers")
     try {
       return Response.json(await droughtAlbers(await getColors()), {

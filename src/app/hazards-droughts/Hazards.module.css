@@ -179,3 +179,68 @@
   line-height: 1.6;
   color: var(--muted);
 }
+
+/* W5-9: 25 years of drought */
+.hist svg {
+  height: 64px;
+  border-radius: 10px;
+}
+.histNow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.histNow b {
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+.histNow span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.histNow em {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lit) 45%, transparent);
+  color: var(--lit);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+  box-shadow: 0 0 16px -8px var(--lit);
+  animation: histPop 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.histNow em[data-kind="record"] {
+  box-shadow: 0 0 24px -4px var(--lit);
+}
+.histCursor {
+  stroke: var(--text);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.histRange {
+  width: 100%;
+  accent-color: var(--lit);
+}
+.histAxis {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.histAxis button {
+  color: var(--lit);
+  font-weight: 700;
+}
+@keyframes histPop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .histNow em {
+    animation: none;
+  }
+}
