@@ -47,6 +47,7 @@ import {
   BLIND_BANDS,
   BLIND_LOST,
   COAST_BANDS,
+  OUTBREAK_BANDS,
   BOUND_POINTS,
   FIELD_BANDS,
   FIRST_TIME_BANDS,
@@ -91,6 +92,9 @@ import s from "./Engines.module.css";
 import { HIT_MEANS, HitCard, type HitStats } from "./HitCard";
 import { LljNight } from "./LljNight";
 const CoastPanel = dynamic(() => import("./CoastPanel"), { ssr: false });
+const OutbreakPanel = dynamic(() => import("./OutbreakPanel"), {
+  ssr: false,
+});
 import {
   FineLineFact,
   RadarFlags,
@@ -102,7 +106,8 @@ import {
 } from "./RadarCheck";
 import { withRadar, type TorOutlook } from "@/lib/engines/project";
 
-type Engine = "tor" | "surge" | "blind" | "coast" | FieldId | OutdoorId;
+type Engine =
+  "tor" | "surge" | "blind" | "coast" | "outbreak" | FieldId | OutdoorId;
 const FIELDS: FieldId[] = [
   "llj",
   "nst",
@@ -121,6 +126,7 @@ const FIELDS: FieldId[] = [
   "first",
   "sunset",
   "bound",
+  "longtrack",
 ];
 const isField = (e: Engine): e is FieldId => FIELDS.includes(e as FieldId);
 const isPlace = (e: Engine): e is OutdoorId =>
@@ -132,6 +138,7 @@ const VIEWS: Partial<Record<Engine, string[]>> = {
   first: ["Chance", "Timing"],
   mode: ["Most likely", "Supercell chance"],
   stp: ["Evening peak", "Chance of 1+"],
+  longtrack: ["Evening peak", "Chance of 25+ miles"],
   scp: ["Evening peak", "Chance of 1+"],
   sunset: ["Sunset", "Sunrise"],
   rainbow: ["Now", "+30 min", "+60 min"],
@@ -245,6 +252,8 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   {
     name: "Forecast",
     ids: [
+      "outbreak",
+      "longtrack",
       "stp",
       "scp",
       "mode",
@@ -298,6 +307,18 @@ const ENGINES: {
     name: "Significant Tornado",
     sub: "STP, this evening",
     icon: <Tornado aria-hidden />,
+  },
+  {
+    id: "outbreak",
+    name: "Outbreak Size Forecast",
+    sub: "How many tornadoes, today or tomorrow",
+    icon: <Tornado aria-hidden />,
+  },
+  {
+    id: "longtrack",
+    name: "Long Track Tornadoes",
+    sub: "Paths of 25 miles or more, this evening",
+    icon: <Wind aria-hidden />,
   },
   {
     id: "scp",
@@ -498,6 +519,24 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "Evening peak shows the highest value between 21Z and 03Z (about 4 to 10 p.m. Central) with the hour it peaks. Chance of 1+ is the share of the last three HRRR runs with STP of 1 or more at 00Z, so you can see how sure the model is.",
       "1 and up marks the environments most significant tornadoes form in; values over 4 are rare and come with the big days. A high number with no storms means nothing happens, so pair it with SPC's outlook.",
       "That is why the spots checked against what happens are only those where at least two of the last three HRRR runs agree and the HRRR actually grows a rotating storm nearby (updraft helicity of 75 m²/s² or more somewhere in the evening). Each is then checked against tornado reports, allowing 48 hours for late reports.",
+    ],
+  },
+  outbreak: {
+    lead: "About a third closer than climatology in testing; widest on rare, huge days.",
+    body: [
+      "Instead of a single risk color this gives the number of tornadoes a day could bring. SPC's tornado outlook already holds the day's ingredients: how much instability, shear and low-level spin there is, and where storms will form. How much ground it covers at each tornado chance says how big the day can get.",
+      "Every SPC convective day from 2005 to the last year in SPC's finished tornado database is stored with the morning outlook's areas (2, 5, 10, 15, 30, 45 and 60% and the strong tornado area) and the tornadoes that really happened. For Day 2 the afternoon Day 2 outlooks from 2020 on are used, the first years SPC drew Day 2 tornado chances.",
+      "Today's outlook is matched to the 40 most similar past days (the highest chances count most, and the time of year a little), each weighted by how alike it is. Their real totals are spread across 13 outcomes, from none to 150 or more, smoothed so neighboring outcomes share a little chance.",
+      "Tested by hiding each past day and forecasting it from the rest, the middle answer lands about a third closer to the truth than always guessing the usual day. Huge outbreaks are rare, so on the biggest days the range is wide on purpose. Totals use SPC's finished database, which counts each tornado once, so early storm report counts often run higher.",
+    ],
+  },
+  longtrack: {
+    lead: "Research based recipe; path lengths are a guide, not a promise.",
+    body: [
+      "Long track tornadoes cause most tornado deaths. Studies of them (Garner 2012 and others) find the same recipe: strong deep shear, fast moving storms, low cloud bases, strong spin in the lowest kilometer and storms that ride along a boundary instead of crossing it.",
+      "Only where tornadoes are possible at all (the Significant Tornado Parameter at 0.5 or more with real instability), this reads the HRRR's 0 to 6 km shear, its storm motion, the cloud base height, 0 to 1 km helicity and the surface boundaries from the sharpest changes in moisture and temperature. How long a tornado can last grows with the spin, low bases, shear and a storm running along a boundary; times the storm's speed, that gives a path length.",
+      "The map shows the longest path the evening allows: Short Lived (3 to 10 miles), Long Lived (10 to 25), Long Track (25 to 50) and Extreme Track (50 or more). Chance of 25+ miles is the share of the last three HRRR runs at Long Track or more at 00Z. Each spot says which way storms will move, how fast, and how many tornadoes of 25 miles or more are on record nearby.",
+      "Most tornadoes on any day stay short even where the setup favors long tracks; this says how far one could go, not that one will.",
     ],
   },
   scp: {
@@ -1558,17 +1597,22 @@ export function EnginesTab({
                       ]
                     : []),
                 ]
-              : engine === "coast"
-                ? COAST_BANDS.map((b, i) => [
+              : engine === "outbreak"
+                ? OUTBREAK_BANDS.map((b, i) => [
                     b.label,
-                    pick(colors, `engine:coast:${i}`, b.color),
+                    pick(colors, `engine:outbreak:${i}`, b.color),
                   ])
-                : engine === "deer" || engine === "fish"
-                  ? OUTMAP_BANDS.labels.map((l, i) => [l, outColor(i)])
-                  : bandsOf(engine).labels.map((l, i) => [
-                      l,
-                      fieldColor(engine, i),
-                    ]);
+                : engine === "coast"
+                  ? COAST_BANDS.map((b, i) => [
+                      b.label,
+                      pick(colors, `engine:coast:${i}`, b.color),
+                    ])
+                  : engine === "deer" || engine === "fish"
+                    ? OUTMAP_BANDS.labels.map((l, i) => [l, outColor(i)])
+                    : bandsOf(engine).labels.map((l, i) => [
+                        l,
+                        fieldColor(engine, i),
+                      ]);
   const placeNow =
     mapKey && placeMaps[mapKey] && placeMaps[mapKey] !== "error"
       ? (placeMaps[mapKey] as PlaceMap)
@@ -1668,7 +1712,7 @@ export function EnginesTab({
         <span className={s.badge}>
           <FlaskConical aria-hidden /> Experimental
         </span>
-        {engine !== "blind" && engine !== "coast" && (
+        {engine !== "blind" && engine !== "coast" && engine !== "outbreak" && (
           <RefreshKey
             className={s.refresh}
             onPress={refresh}
@@ -2115,6 +2159,7 @@ export function EnginesTab({
       )}
 
       {engine === "coast" && <CoastPanel map={map} colors={colors} />}
+      {engine === "outbreak" && <OutbreakPanel map={map} colors={colors} />}
 
       {engine === "llj" && spot && (
         <LljNight

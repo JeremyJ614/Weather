@@ -33,6 +33,8 @@ import { bound } from "./boundary";
 import { ice, lake } from "./winter";
 import { mode } from "./mode";
 import { hodo } from "./hodo";
+import { pathMiles, rangeOf, levelOf } from "./longtrack";
+import LONG_TRACKS from "@/data/long-tracks.json";
 import {
   glowFactors,
   glowScore,
@@ -1101,6 +1103,142 @@ async function stp(cycle: string): Promise<Computed> {
     when: e.when,
     alt: { field: { grid: e.grid, values: e.prob }, levels: PROB_BANDS.levels },
     altDetail: () => `Chance from the last ${e.used} HRRR runs`,
+    altWhen: () => e.mid,
+  };
+}
+
+/**
+ * Long Track Tornado Potential (W2-18): only where tornadoes are possible (STP of 0.5 or more,
+ * CAPE 250+, CIN weaker than -150), the longest path a tornado could take from the HRRR's
+ * 0–6 km shear, storm motion, cloud base, 0–1 km helicity and how closely storms run along the
+ * nearest surface boundary (the sharpest change in 2 m equivalent potential temperature).
+ */
+type LtParts = {
+  su: Float32Array;
+  sv: Float32Array;
+  srh: Float32Array;
+  lcl: Float32Array;
+  sh: Float32Array;
+  al: Float32Array;
+};
+const ltKeep = new Map<string, LtParts>();
+async function longtrackAt(cycle: string, fh: number): Promise<Field> {
+  const [cape, cin, lcl, zs, esrh, us, vs, su, sv, srh, t2, d2] = await grab(
+    cycle,
+    fh,
+    [
+      ":CAPE:90-0 mb above ground:",
+      ":CIN:90-0 mb above ground:",
+      ":HGT:level of adiabatic condensation from sfc:",
+      ":HGT:surface:",
+      ":EFHL:surface:",
+      ":VUCSH:0-6000 m above ground:",
+      ":VVCSH:0-6000 m above ground:",
+      ":USTM:0-6000 m above ground:",
+      ":VSTM:0-6000 m above ground:",
+      ":HLCY:1000-0 m above ground:",
+      ":TMP:2 m above ground:",
+      ":DPT:2 m above ground:",
+    ],
+  );
+  const n = cape.values.length;
+  const [w, h] = gridSize(cape.grid);
+  // Surface theta-e (approximate), smoothed, then its gradient (K per 100 km).
+  const te = new Float32Array(n);
+  for (let i = 0; i < n; i++)
+    te[i] = thetaE(t2.values[i], d2.values[i], 100000);
+  const sm = smooth(te, w, h, 4);
+  const dx = cape.grid.kind === "lambert" ? cape.grid.dx / 1000 : 3;
+  const R = 4;
+  const out = new Float32Array(n);
+  const lclA = new Float32Array(n);
+  const shA = new Float32Array(n);
+  const alA = new Float32Array(n);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const lc = lcl.values[i] - zs.values[i];
+      const sh = bulk(us.values[i], vs.values[i]) * KT;
+      lclA[i] = lc;
+      shA[i] = sh;
+      const lt = lc < 1000 ? 1 : lc > 2000 ? 0 : (2000 - lc) / 1000;
+      const st = sh / KT < 12.5 ? 0 : sh / KT > 30 ? 1.5 : sh / KT / 20;
+      const ci = cin.values[i];
+      const ct = ci > -50 ? 1 : ci < -200 ? 0 : (200 + ci) / 150;
+      const stp = Math.max(
+        0,
+        (cape.values[i] / 1500) * lt * (esrh.values[i] / 150) * st * ct,
+      );
+      if (stp < 0.5 || cape.values[i] < 250 || ci < -150) continue;
+      let along = 0;
+      if (x >= R && y >= R && x < w - R && y < h - R) {
+        const gx = (sm[i + R] - sm[i - R]) / (2 * R * dx);
+        const gy = (sm[i + R * w] - sm[i - R * w]) / (2 * R * dx);
+        const g = Math.hypot(gx, gy) * 100;
+        const m = Math.hypot(su.values[i], sv.values[i]);
+        if (g > 0 && m > 0) {
+          const cos =
+            Math.abs(gx * su.values[i] + gy * sv.values[i]) /
+            (Math.hypot(gx, gy) * m);
+          along = clamp((g - 2) / 8) * (1 - cos);
+        }
+      }
+      alA[i] = along;
+      out[i] = pathMiles({
+        shear: sh,
+        speed: Math.hypot(su.values[i], sv.values[i]) * KT,
+        lcl: lc,
+        srh1: srh.values[i],
+        along,
+      });
+    }
+  ltKeep.set(`${cycle}:${fh}`, {
+    su: su.values,
+    sv: sv.values,
+    srh: srh.values,
+    lcl: lclA,
+    sh: shA,
+    al: alA,
+  });
+  if (ltKeep.size > 4) ltKeep.delete(ltKeep.keys().next().value!);
+  return { grid: cape.grid, values: out };
+}
+
+async function longtrack(cycle: string): Promise<Computed> {
+  const e = await eveningOf(cycle, longtrackAt, 25);
+  const cell = cellOf(e.grid);
+  const tracks = LONG_TRACKS as [number, number, number, number, number][];
+  return {
+    field: { grid: e.grid, values: e.max },
+    cycle,
+    fh: fhAt(cycle, e.mid),
+    when: e.when,
+    detail: (lat, lon) => {
+      const i = cell(lat, lon);
+      const t = e.when(lat, lon);
+      const k = t ? ltKeep.get(`${cycle}:${fhAt(cycle, t)}`) : undefined;
+      if (i < 0 || !k) return undefined;
+      const mi = e.max[i];
+      const [lo, hi] = rangeOf(mi);
+      const [me, mn] = earthWind(e.grid, lon, k.su[i], k.sv[i]);
+      const past = tracks.filter(
+        (r) => distKm(lat, lon, r[1], r[0]) < 100,
+      ).length;
+      return [
+        `${levelOf(mi) ?? "Short"}: paths ${lo}–${hi} mi`,
+        `storms moving ${heading(me, mn)} at ${Math.round(Math.hypot(me, mn) * KT)} kt`,
+        k.al[i] > 0.3 ? "riding a boundary" : "",
+        `0–1 km helicity ${Math.round(k.srh[i])}`,
+        `cloud base ${Math.round(k.lcl[i] * 3.281).toLocaleString()} ft`,
+        `${Math.round(k.sh[i])} kt shear`,
+        past ? `${past} tornadoes of 25+ mi on record within 60 mi` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
+    alt: { field: { grid: e.grid, values: e.prob }, levels: PROB_BANDS.levels },
+    altDetail: () =>
+      `Chance of a 25+ mile path from the last ${e.used} HRRR runs`,
     altWhen: () => e.mid,
   };
 }
@@ -2816,6 +2954,7 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   first,
   sunset,
   bound,
+  longtrack,
 };
 
 export type Spot = {

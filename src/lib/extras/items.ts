@@ -64,6 +64,20 @@ export const EXTRAS_ITEMS = [
     "Where outflow boundaries, fronts and drylines will meet in the next three hours.",
   ),
   e(
+    "outbreak",
+    "Outbreak Size Forecast",
+    "outbreak-size",
+    "Tornado",
+    "How many tornadoes today or tomorrow could bring, as 13 outcomes with the closest past days.",
+  ),
+  e(
+    "longtrack",
+    "Long Track Tornadoes",
+    "long-track-tornadoes",
+    "Map",
+    "Where a tornado, if one forms, could stay on the ground for 25 miles or more.",
+  ),
+  e(
     "stp",
     "Significant Tornado",
     "significant-tornado",

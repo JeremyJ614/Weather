@@ -40,6 +40,7 @@ import {
   BLIND_BANDS,
   BLIND_LOST,
   COAST_BANDS,
+  OUTBREAK_BANDS,
   TOA_BANDS,
   FIELD_BANDS,
   BOUND_POINTS,
@@ -533,6 +534,16 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    id: "engine-outbreak",
+    label: "Outbreak Size Forecast",
+    note: "Extras → Weather Engines: SPC tornado chance areas and the outcome bars.",
+    entries: OUTBREAK_BANDS.map((b, i) => ({
+      key: `engine:outbreak:${i}`,
+      label: b.label,
+      def: b.color,
+    })),
+  },
+  {
     id: "engine-coast",
     label: "Coastal Impact",
     note: "Extras → Weather Engines: storm surge odds and tropical-storm wind arrival.",
@@ -585,6 +596,7 @@ export const GROUPS: Group[] = [
       ["first", "First Storms (chance)"],
       ["sunset", "Sunset & Sunrise Quality"],
       ["bound", "Boundary Collision Analyzer (boundaries)"],
+      ["longtrack", "Long Track Tornadoes (path length)"],
     ] as const
   ).map(([id, label]) => ({
     id: `engine-${id}`,

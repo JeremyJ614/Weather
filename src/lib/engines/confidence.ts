@@ -29,6 +29,8 @@ export const DEFAULT_LEVELS: Record<string, number> = {
   tor: 2,
   surge: 1,
   bound: 2,
+  outbreak: 1,
+  longtrack: 0,
   first: 2,
   stp: 0,
   scp: 0,
