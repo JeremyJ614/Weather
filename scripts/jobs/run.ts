@@ -41,7 +41,13 @@ async function main() {
       )
         .snowVerifyTick()
         .catch((e: Error) => ({ error: e.message }));
-      return { checks, card, snow };
+      // Storm Systems Tracker (W1-4): rebuilt every 6 hours.
+      const systems = await (
+        await import("../../src/lib/systems/data")
+      )
+        .systemsTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { checks, card, snow, systems };
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();

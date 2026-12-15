@@ -91,6 +91,10 @@
   "title": "Free Content Library",
   "description": "A whole weather school, every word readable here: no paywall, and no trip to someone else's website to finish the paragraph."
  },
+ "gift": {
+  "title": "Gift a plan",
+  "description": "Give a month or a year of StormSync Weather: live radar, outlooks, warnings and storm chasing tools, delivered as a gift card by email."
+ },
  "hazards-droughts": {
   "title": "Hazards & Droughts",
   "description": "What could go wrong 3 to 14 days out, where it is dry, and whether it is getting better or worse."
@@ -151,6 +155,10 @@
   "title": "Radar & Model Runs",
   "description": "Looping radar, MRMS and satellite, HRRR, GFS and ensemble maps rendered from NOAA's data, a 15-minute nowcast, and every model's forecast for your spot."
  },
+ "redeem": {
+  "title": "Open your gift",
+  "description": "Redeem a StormSync Weather gift code."
+ },
  "reports": {
   "title": "Data reports",
   "description": "Free weather data reports from StormSync Weather, made to be cited."
@@ -195,6 +203,10 @@
   "title": "Storm Chasing Outlook",
   "description": "Today's two best places to chase, why, what kind of storms, how the day could bust, and how it ranks against the year."
  },
+ "storm-systems": {
+  "title": "Storm Systems Tracker",
+  "description": "Every big low and high on the map, named and tracked for 7 days by two models, with fronts and a bomb cyclone meter."
+ },
  "storm-timing-index": {
   "title": "Storm Timing Index",
   "description": "Hour by hour for your place: when the atmosphere is at its most dangerous, for how long, and whether it peaks after dark."
@@ -222,6 +234,10 @@
  "warnings-reports": {
   "title": "Warnings & Reports",
   "description": "What the Weather Service has warned, and what people on the ground have actually reported."
+ },
+ "weather": {
+  "title": "Weather by City: Forecasts, Storm Risk and Tornado History",
+  "description": "Forecasts, severe storm risk, the last 30 days and tornado history for the 1,000 largest US cities, state by state."
  },
  "weather-glossary": {
   "title": "Weather Glossary",

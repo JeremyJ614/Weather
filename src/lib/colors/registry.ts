@@ -65,6 +65,7 @@ import {
 import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
+import { SYSTEM_COLORS } from "@/lib/systems/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -382,6 +383,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "systems",
+    label: "Storm Systems",
+    note: "Fronts, highs and lows, model tracks and the bomb flag on the Storm Systems Tracker.",
+    entries: SYSTEM_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "models",

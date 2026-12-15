@@ -84,6 +84,7 @@ export const MAIN_NAV: NavGroup[] = [
       p("flooding-outlook", "Flooding Outlook", "Waves", "40"),
       p("fire-weather", "Fire Weather", "Flame", "41"),
       p("winter-center", "Winter Center", "Snowflake", "42"),
+      p("storm-systems", "Storm Systems Tracker", "Wind", "W1-4"),
       p("storm-chasing-outlook", "Storm Chasing Outlook", "Car", "43"),
       p("severe-weather-history", "Severe Weather History", "History", "44"),
     ],
