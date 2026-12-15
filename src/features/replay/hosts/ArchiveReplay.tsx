@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { canUnpack } from "@/features/replay/archive/unpack";
 import { loadArchive } from "@/features/replay/archive/loadArchive";
 import type { Replayable } from "@/features/replay/map/replayable";
 import type { ReplayEntry } from "@/features/replay/entries";
@@ -31,7 +32,10 @@ export default function ArchiveReplay({
   useEffect(() => {
     const ctl = new AbortController();
     loadArchive(
-      auto ? `/api/archive/auto/${id}` : `/archive/${id}.json`,
+      auto
+        ? `/api/archive/auto/${id}`
+        : // The packed event is about a sixth of the JSON and parses at once (W4B-1).
+          `/archive/${id}.${canUnpack() ? "bin" : "json"}`,
       ctl.signal,
     )
       .then((replay) => setGot({ id, replay }))

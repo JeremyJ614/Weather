@@ -2,15 +2,21 @@ import type { ArchiveEvent } from "./types";
 import { failureText, prepareDay } from "./prepareDay";
 import type { LoadReply, LoadRequest } from "./load.worker";
 import type { Replayable } from "@/features/replay/map/replayable";
+import { fetchPacked } from "./unpack";
 
 /** The page's own thread does the work: the fallback, and what runs where there are no workers. */
 async function onThisThread(
   url: string,
   signal: AbortSignal,
 ): Promise<Replayable> {
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(failureText(r.status));
-  return prepareDay((await r.json()) as ArchiveEvent);
+  const got = url.endsWith(".bin")
+    ? await fetchPacked(url, signal)
+    : await fetch(url, { signal });
+  if (got instanceof Response) {
+    if (!got.ok) throw new Error(failureText(got.status));
+    return prepareDay((await got.json()) as ArchiveEvent);
+  }
+  return prepareDay(got as ArchiveEvent);
 }
 
 /** A failure the file itself reported: not worth a second try on the page's thread. */
