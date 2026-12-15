@@ -75,6 +75,8 @@ export const MAIN_NAV: NavGroup[] = [
     pages: [
       p("sswxcon", "SSWXCon Score", "Gauge", "31"),
       p("warnings-reports", "Warnings & Reports", "Siren", "32"),
+      p("warning-scorecard", "Warning Scorecard", "Target", "W1-19"),
+      p("storm-card", "Storm of the Day", "Sparkles", "W3-3"),
       p("spc-probability", "SPC & Probability", "Map", "33"),
       p("mesoscale-discussions", "Mesoscale Discussions", "ScanEye", "34"),
       p("atmospheric-ingredients", "Atmospheric Ingredients", "Atom", "35"),
@@ -84,6 +86,7 @@ export const MAIN_NAV: NavGroup[] = [
       p("flooding-outlook", "Flooding Outlook", "Waves", "40"),
       p("fire-weather", "Fire Weather", "Flame", "41"),
       p("winter-center", "Winter Center", "Snowflake", "42"),
+      p("storm-systems", "Storm Systems Tracker", "Wind", "W1-4"),
       p("storm-chasing-outlook", "Storm Chasing Outlook", "Car", "43"),
       p("severe-weather-history", "Severe Weather History", "History", "44"),
     ],

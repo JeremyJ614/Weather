@@ -100,3 +100,42 @@ export function gridCities(
     .slice(0, count - 1);
   return [featured, ...rest].sort((a, b) => b.lat - a.lat);
 }
+
+/** A listed city by name, "Phoenix" or "Phoenix, AZ" (null when none matches). */
+export function findCity(cities: StripeCity[], q: string) {
+  const [name = "", st = ""] = q
+    .toLowerCase()
+    .split(",")
+    .map((x) => x.trim());
+  if (name.length < 2) return null;
+  const inSt = (c: StripeCity) => !st || c.st.toLowerCase() === st;
+  return (
+    cities.find((c) => c.name.toLowerCase() === name && inSt(c)) ??
+    cities.find((c) => c.name.toLowerCase().startsWith(name) && inSt(c)) ??
+    null
+  );
+}
+
+/** Each decade's average against `base`, for decades with at least five good years. */
+export function decadeMeans(city: StripeCity, first: number, base: number) {
+  const by = new Map<number, number[]>();
+  city.t.forEach((f, i) => {
+    if (f == null) return;
+    const d = Math.floor((first + i) / 10) * 10;
+    by.set(d, [...(by.get(d) ?? []), f]);
+  });
+  return [...by.entries()]
+    .filter(([, v]) => v.length >= 5)
+    .sort((a, b) => a[0] - b[0])
+    .map(([start, v]) => ({ start, years: v.length, anomaly: mean(v) - base }));
+}
+
+/** The average of each year and the `win - 1` before it (null until five good years are in). */
+export function runningMean(t: (number | null)[], win = 10) {
+  return t.map((_, i) => {
+    const v = t
+      .slice(Math.max(0, i - win + 1), i + 1)
+      .filter((x): x is number => x != null);
+    return v.length >= Math.min(win, 5) ? mean(v) : null;
+  });
+}

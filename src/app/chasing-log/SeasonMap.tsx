@@ -1,5 +1,6 @@
 "use client";
 
+import { useLive } from "@/features/maps/warnfxStore";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { drawProgress, toRgb, trailGradient } from "@/lib/map/trail";
@@ -35,6 +36,7 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
   }, [onPick]);
 
   const [playing, setPlaying] = useState(false);
+  const trails = useLive("routeTrail");
   const clockRef = useRef<HTMLSpanElement>(null);
   const rafRef = useRef(0);
   const autoRef = useRef(false);
@@ -249,6 +251,7 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
       );
     // The first time the map opens, the routes draw themselves (not with reduced motion).
     if (
+      trails &&
       !autoRef.current &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
@@ -276,14 +279,16 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
           {data.features.length === 1 ? "route" : "routes"} on one map. Tap a
           route to replay that chase.
         </p>
-        <button
-          type="button"
-          className={s.seasonPlay}
-          disabled={playing || !data.features.length}
-          onClick={play}
-        >
-          <Play className="size-4" aria-hidden /> Draw the routes
-        </button>
+        {trails && (
+          <button
+            type="button"
+            className={s.seasonPlay}
+            disabled={playing || !data.features.length}
+            onClick={play}
+          >
+            <Play className="size-4" aria-hidden /> Draw the routes
+          </button>
+        )}
       </div>
       <span
         ref={clockRef}

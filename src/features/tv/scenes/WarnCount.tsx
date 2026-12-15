@@ -3,6 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { areaName, areaZone } from "@/lib/map/areas";
 import { colorOf } from "@/lib/warnings/style";
+import {
+  asKinds,
+  comboTitle,
+  tally,
+  type WarnKind,
+} from "@/lib/warnings/combo";
 import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
 import { CONUS, feed, useColors, useMapScene, useScene } from "../core";
@@ -31,9 +37,10 @@ import sc from "./Scenes.module.css";
  * warning pulses where it was issued and the big number climbs; the bars show how many came each
  * day (or each three hours, for a one- or two-day window); a PDS, destructive or emergency warning
  * gets its own bigger pulse and a label. The warnings are the NWS's own (Iowa Environmental
- * Mesonet archive); nothing here is estimated.
+ * Mesonet archive); nothing here is estimated. The combined counter (owner N5) plays any mix of
+ * the three, each in its own color, with a counter per kind, stacked bars and a totals card.
  */
-type Kind = "TO" | "SV" | "FF";
+type Kind = WarnKind;
 type Ev = {
   t: number;
   e: number;
@@ -46,6 +53,11 @@ type Ev = {
 type Log = { start: number; end: number; events: Ev[] };
 type Bin = { from: number; label: string; full: string };
 
+const SHORT: Record<Kind, string> = {
+  TO: "TORNADO",
+  SV: "SEVERE",
+  FF: "FLASH FLOOD",
+};
 const NAME: Record<Kind, string> = {
   TO: "Tornado Warning",
   SV: "Severe Thunderstorm Warning",
@@ -212,7 +224,7 @@ const compact = (n: number) =>
       : String(n);
 
 /** The URLs that bring in a window: one request for a few days, then a month at a time (a finished month is filed on the server) and the odd partial month as a window. */
-function chunkUrls(kind: Kind, start: number, end: number, now: number) {
+function chunkUrls(kind: string, start: number, end: number, now: number) {
   const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
   const base = `/api/history/warnlog?kind=${kind}`;
   const window = (a: number, b: number) =>
@@ -243,8 +255,13 @@ function chunkUrls(kind: Kind, start: number, end: number, now: number) {
 export default function WarnCount() {
   const ctx = useScene();
   const colors = useColors();
-  const kind: Kind =
-    ctx.opt.kind === "SV" ? "SV" : ctx.opt.kind === "FF" ? "FF" : "TO";
+  const kinds = useMemo(
+    () => asKinds(ctx.opt.kinds, ctx.opt.kind),
+    [ctx.opt.kinds, ctx.opt.kind],
+  );
+  const kind: Kind = kinds[0];
+  const kindKey = kinds.join(",");
+  const combo = kinds.length > 1;
   const raw = [ctx.opt.area ?? "us", ctx.opt.more ?? ""]
     .map(String)
     .filter((x) => x && x !== "us")
@@ -299,8 +316,8 @@ export default function WarnCount() {
 
   // The window's warnings: one request for a few days, a month at a time for longer ones.
   const urls = useMemo(
-    () => (spot && !area ? null : chunkUrls(kind, win.start, win.end, nowH)),
-    [spot, area, kind, win, nowH],
+    () => (spot && !area ? null : chunkUrls(kindKey, win.start, win.end, nowH)),
+    [spot, area, kindKey, win, nowH],
   );
   const urlKey = urls?.join(" ") ?? "";
   const [got, setGot] = useState<{ key: string; log: Log | null } | null>(null);
@@ -407,12 +424,12 @@ export default function WarnCount() {
   useEffect(() => {
     ctx.title({
       kick: "Warning counter",
-      title: `${spot ? place.replace(/^the /, "The ") : "United States"}|${WORDS[kind].plural.replace(/^./, (c) => c.toUpperCase())}`,
+      title: `${spot ? place.replace(/^the /, "The ") : "United States"}|${combo ? comboTitle(kinds) : WORDS[kind].plural.replace(/^./, (c) => c.toUpperCase())}`,
       sub: `${range} · every warning the NWS issued`,
     });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place, spot, kind, range]);
+  }, [place, spot, kindKey, range]);
   useEffect(() => {
     if (noArea || noLog) ctx.done();
     // ctx.done is stable for this screen
@@ -434,11 +451,14 @@ export default function WarnCount() {
     const clipT = (t: number) => INTRO + (run * (t - log.start)) / span;
     const n = lower(events, now + 1);
     const wide = w / h.h > 1.25;
-    const base = lift(pick(colors, `warn:${NAME[kind]}`, colorOf(NAME[kind])));
+    const baseOf = {} as Record<Kind, string>;
+    for (const k of kinds)
+      baseOf[k] = lift(pick(colors, `warn:${NAME[k]}`, colorOf(NAME[k])));
     const hot = tvc(colors, "tv:vid:pds");
     const accent = tvc(colors, "tv:vid:edge");
     const panel = tvc(colors, "tv:vid:panel");
     const total = tvc(colors, "tv:vid:total");
+    const base = combo ? total : baseOf[kind];
     const words = WORDS[kind];
 
     // The chip: weekday, hour, how far through the window.
@@ -466,21 +486,26 @@ export default function WarnCount() {
     if (m) {
       // Dots: bright for the warnings of the last couple of seconds, softer after.
       const recent = (span * 2.5) / run;
+      // One path per kind, so a mix draws each kind in its own color in one pass.
       const dots = (live: boolean) => {
-        g.beginPath();
+        const paths = new Map(kinds.map((k) => [k, new Path2D()]));
+        const r = (live ? 6 : 4.2) * u;
         for (let i = 0; i < n; i++) {
           const e = events[i];
           if (e.r >= 2 || now - e.t < recent !== live) continue;
           const s = m.project([e.x, e.y]);
-          const r = (live ? 6 : 4.2) * u;
-          g.moveTo(s.x + r, s.y);
-          g.arc(s.x, s.y, r, 0, Math.PI * 2);
+          const path = paths.get(e.k);
+          if (!path) continue;
+          path.moveTo(s.x + r, s.y);
+          path.arc(s.x, s.y, r, 0, Math.PI * 2);
         }
-        g.fillStyle = alpha(base, live ? 0.95 : 0.7);
-        g.fill();
         g.lineWidth = 1.4 * u;
         g.strokeStyle = "rgba(2,4,10,0.75)";
-        g.stroke();
+        for (const [k, path] of paths) {
+          g.fillStyle = alpha(baseOf[k], live ? 0.95 : 0.7);
+          g.fill(path);
+          g.stroke(path);
+        }
       };
       dots(false);
       dots(true);
@@ -498,7 +523,7 @@ export default function WarnCount() {
           g.beginPath();
           g.arc(s.x, s.y, (7 + 46 * ease(k)) * u, 0, Math.PI * 2);
           g.lineWidth = 3 * u;
-          g.strokeStyle = alpha(base, 0.9 * (1 - k));
+          g.strokeStyle = alpha(baseOf[e.k] ?? base, 0.9 * (1 - k));
           g.stroke();
           if (a < 0.25 && e.r < 2) {
             g.beginPath();
@@ -520,7 +545,7 @@ export default function WarnCount() {
           tags.push({
             x: s.x,
             y: s.y,
-            txt: e.r >= 3 ? words.topTag : words.midTag,
+            txt: e.r >= 3 ? WORDS[e.k].topTag : WORDS[e.k].midTag,
             a: Math.min(1, a / 0.2) * Math.min(1, (BIG - a) / 0.5),
           });
         }
@@ -545,10 +570,13 @@ export default function WarnCount() {
       const cell = 36 * u;
       const grid = new Map<number, number>();
       const key = (cx: number, cy: number) => cx * 4096 + cy;
-      for (let i = 0; i < events.length; i++) {
+      // Only when a label is showing, and from a sample of at most 3,000 warnings (each counts
+      // for the ones it stands for), so a long window with every kind stays smooth.
+      const stride = Math.max(1, Math.ceil(events.length / 3000));
+      for (let i = 0; tags.length && i < events.length; i += stride) {
         const s = m.project([events[i].x, events[i].y]);
         const k = key(Math.floor(s.x / cell), Math.floor(s.y / cell));
-        grid.set(k, (grid.get(k) ?? 0) + 1);
+        grid.set(k, (grid.get(k) ?? 0) + stride);
       }
       const dotsIn = (b: [number, number, number, number]) => {
         let c = 0;
@@ -665,7 +693,11 @@ export default function WarnCount() {
     const room = pw - 52 * u - g.measureText(where).width - 24 * u;
     g.textAlign = "left";
     g.fillStyle = base;
-    const head = words.plural.toUpperCase();
+    const head = combo
+      ? kinds.length === 3
+        ? "EVERY WARNING"
+        : "WARNINGS"
+      : words.plural.toUpperCase();
     g.fillText(
       g.measureText(`${head} SO FAR`).width < room ? `${head} SO FAR` : head,
       px + 26 * u,
@@ -699,20 +731,41 @@ export default function WarnCount() {
 
     // The strong ones, as chips.
     const chips: [string, number, string][] = [];
-    if (data.mid)
-      chips.push([words.mid.toUpperCase(), count(events, n, 2, 2), hot]);
-    if (data.emerg)
+    if (combo) {
+      // A counter for each kind in its own color, then the strong ones when there is room.
+      const so = tally(events, n);
+      for (const k of kinds) chips.push([SHORT[k], so[k], baseOf[k]]);
+    }
+    const midWord = combo
+      ? kinds.includes("TO")
+        ? kinds.length > 1
+          ? "PDS OR DESTRUCTIVE"
+          : "PDS"
+        : "DESTRUCTIVE"
+      : words.mid.toUpperCase();
+    if (data.mid && (!combo || wide))
+      chips.push([midWord, count(events, n, 2, 2), hot]);
+    if (data.emerg && (!combo || wide))
       chips.push([words.top.toUpperCase(), count(events, n, 3, 9), hot]);
+    const chipH = combo && !wide ? 40 : 48;
+    const chipGap = combo && !wide ? 50 : 60;
     let cx = wide ? px + 26 * u : nx + numW * sc1 + 30 * u;
-    let cy = wide ? py + 306 * u : py + 90 * u;
-    for (const [label, v, col] of chips) {
-      g.font = `800 ${28 * u}px ${h.font.display}`;
-      const cw = g.measureText(`${label}  ${v}`).width + 40 * u;
-      if (!wide && cx + cw > px + pw - 20 * u) {
-        cx = nx + numW * sc1 + 30 * u;
+    let cy = wide ? py + 306 * u : py + (combo ? 70 : 90) * u;
+    chips.forEach(([label, v, col], ci) => {
+      const txt = `${label}  ${v.toLocaleString()}`;
+      g.font = `800 ${(chipH === 48 ? 28 : 24) * u}px ${h.font.display}`;
+      const cw = g.measureText(txt).width + 40 * u;
+      // In a wide frame a mix puts its kinds on one row and the strong ones on the next.
+      if (wide && combo && ci === kinds.length) {
+        cx = px + 26 * u;
         cy += 60 * u;
+      } else if (
+        wide ? cx + cw > px + pw - 20 * u && ci > 0 : cx + cw > px + pw - 20 * u
+      ) {
+        cx = wide ? px + 26 * u : Math.max(px + 26 * u, px + pw - 20 * u - cw);
+        cy += chipGap * u;
       }
-      rr(g, cx, cy, cw, 48 * u, 24 * u);
+      rr(g, cx, cy, cw, chipH * u, (chipH / 2) * u);
       g.fillStyle = alpha(col, v ? 0.22 : 0.08);
       g.fill();
       g.lineWidth = 2 * u;
@@ -720,15 +773,21 @@ export default function WarnCount() {
       g.stroke();
       g.fillStyle = v ? "#fff" : alpha("#fff", 0.55);
       g.textBaseline = "middle";
-      g.fillText(`${label}  ${v}`, cx + 20 * u, cy + 25 * u);
+      g.fillText(txt, cx + 20 * u, cy + (chipH / 2 + 1) * u);
       g.textBaseline = "alphabetic";
       if (wide) cx += cw + 14 * u;
-      else cy += 60 * u;
-    }
+      else cy += chipGap * u;
+    });
 
     // The bars: warnings so far in each column; the column the clock is in stands out.
     const so = bins.map(() => 0);
     for (let i = 0; i < n; i++) so[binOf[i]]++;
+    // A mix stacks each column by kind (severe thunderstorm at the foot, tornado on top).
+    const STACK: Kind[] = ["SV", "FF", "TO"];
+    const byKind = combo
+      ? bins.map(() => ({ TO: 0, SV: 0, FF: 0 }) as Record<Kind, number>)
+      : null;
+    if (byKind) for (let i = 0; i < n; i++) byKind[binOf[i]][events[i].k]++;
     const peak = Math.max(1, ...final);
     const bx0 = px + 26 * u;
     const bw0 = pw - 52 * u;
@@ -742,9 +801,26 @@ export default function WarnCount() {
       const x = bx0 + col * i + col * 0.14;
       const bw = col * 0.72;
       const hh = Math.max(3 * u, (so[i] / peak) * bh);
-      rr(g, x, by0 - hh, bw, hh, Math.min(8 * u, bw / 2));
-      g.fillStyle = alpha(base, i === cur && p < 1 ? 1 : 0.78);
-      g.fill();
+      const lit = i === cur && p < 1 ? 1 : 0.78;
+      if (byKind && so[i] > 0) {
+        g.save();
+        rr(g, x, by0 - hh, bw, hh, Math.min(8 * u, bw / 2));
+        g.clip();
+        let y = by0;
+        for (const k of STACK) {
+          const c = byKind[i][k];
+          if (!c || !baseOf[k]) continue;
+          const kh = (c / so[i]) * hh;
+          g.fillStyle = alpha(baseOf[k], lit);
+          g.fillRect(x, y - kh, bw, kh + 0.5);
+          y -= kh;
+        }
+        g.restore();
+      } else {
+        rr(g, x, by0 - hh, bw, hh, Math.min(8 * u, bw / 2));
+        g.fillStyle = alpha(base, lit);
+        g.fill();
+      }
       if (so[i] > 0) {
         g.fillStyle = alpha(h.ink, 0.85);
         g.fillText(compact(so[i]), x + bw / 2, by0 - hh - 8 * u);
@@ -788,6 +864,56 @@ export default function WarnCount() {
       g.fillStyle = total;
       g.fillText(text, Math.max(10 * u, bx) + 22 * u, by + 33 * u);
       g.restore();
+      // A mix ends on a totals card: each kind and all of them together.
+      if (combo && !none) {
+        const t = tally(events);
+        const rows: [string, number, string][] = [
+          ...kinds.map((k): [string, number, string] => [
+            SHORT[k],
+            t[k],
+            baseOf[k],
+          ]),
+          ["ALL TOGETHER", events.length, total],
+        ];
+        const cw = 420 * u;
+        const ch = (40 + rows.length * 54) * u;
+        const cx = wide ? w - 40 * u - cw : (w - cw) / 2;
+        const cy = wide ? by + 84 * u : by - 20 * u - ch;
+        const k = Math.min(1, Math.max(0, sec - (INTRO + run) - 0.3) / 0.6);
+        g.save();
+        g.globalAlpha = k;
+        g.translate(0, (1 - ease(k)) * 24 * u);
+        rr(g, cx, cy, cw, ch, 26 * u);
+        g.fillStyle = alpha(panel, 0.94);
+        g.fill();
+        g.lineWidth = 2.5 * u;
+        g.strokeStyle = total;
+        g.stroke();
+        rows.forEach(([label, v, col], i) => {
+          const y = cy + (46 + i * 54) * u;
+          const last = i === rows.length - 1;
+          if (last) {
+            g.fillStyle = alpha(h.ink, 0.18);
+            g.fillRect(cx + 24 * u, y - 30 * u, cw - 48 * u, 1.5 * u);
+          }
+          g.fillStyle = col;
+          g.beginPath();
+          g.arc(cx + 34 * u, y - 8 * u, 8 * u, 0, Math.PI * 2);
+          g.fill();
+          g.font = `700 ${16 * u}px ${h.font.mono}`;
+          g.letterSpacing = `${2 * u}px`;
+          g.textAlign = "left";
+          g.textBaseline = "alphabetic";
+          g.fillStyle = alpha(h.ink, last ? 0.95 : 0.8);
+          g.fillText(label, cx + 54 * u, y);
+          g.letterSpacing = "0px";
+          g.font = `800 ${(last ? 40 : 34) * u}px ${h.font.display}`;
+          g.textAlign = "right";
+          g.fillStyle = last ? total : "#fff";
+          g.fillText(v.toLocaleString(), cx + cw - 28 * u, y + 4 * u);
+        });
+        g.restore();
+      }
     }
   };
 

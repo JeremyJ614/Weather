@@ -86,7 +86,27 @@ export async function checkoutUrl(o: {
   forever?: number;
   /** Extra notes Stripe hands back with the finished checkout (the Academy VIP code). */
   meta?: Record<string, string>;
+  /**
+   * Embedded Checkout (W9-5): the session is shown in a sheet on the site, wallets first
+   * (W9-9), and comes back to `/join?paid=1`. checkoutUrl then returns "secret:<client secret>".
+   */
+  embedded?: boolean;
+  /** Where Embedded Checkout comes back to (a locked page unlocked in place, W9-2). */
+  back?: string;
+  /** A redeemed gift (W9-11): this many months free, and no card needed to start. */
+  giftMonths?: number;
 }) {
+  if (o.giftMonths)
+    return checkoutWith(
+      o,
+      o.cycle === "year"
+        ? { percent_off: 100, duration: "once" }
+        : {
+            percent_off: 100,
+            duration: "repeating",
+            duration_in_months: o.giftMonths,
+          },
+    );
   const firstPrice = o.first[0] ?? o.regular;
   const off = o.regular - firstPrice;
   if (o.forever) {
@@ -120,42 +140,92 @@ async function checkoutWith(
     ? await stripe<{ id: string }>("coupons", {
         ...couponSpec,
         max_redemptions: 1,
-        name: couponSpec.percent_off
-          ? "StormSync responder discount"
-          : "StormSync first-period price",
+        name: o.giftMonths
+          ? "StormSync gift"
+          : couponSpec.percent_off
+            ? "StormSync responder discount"
+            : "StormSync first-period price",
       })
     : null;
+  const session = await stripe<{ url?: string; client_secret?: string }>(
+    "checkout/sessions",
+    {
+      mode: "subscription",
+      client_reference_id: o.user,
+      ...(o.customer
+        ? { customer: o.customer }
+        : o.email
+          ? { customer_email: o.email }
+          : {}),
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: "usd",
+            unit_amount: o.regular,
+            recurring: { interval: o.cycle },
+            product_data: { name: `StormSync Weather · ${o.name}` },
+          },
+        },
+      ],
+      ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
+      metadata: {
+        user_id: o.user,
+        ...(o.trialDays ? { trial: "1" } : {}),
+        ...(o.meta ?? {}),
+      },
+      subscription_data: {
+        metadata: { user_id: o.user },
+        ...(o.trialDays ? { trial_period_days: o.trialDays } : {}),
+      },
+      ...(o.embedded
+        ? {
+            ui_mode: "embedded",
+            return_url: o.back
+              ? `${o.origin}${o.back}?unlocked=1`
+              : `${o.origin}/join?paid=1&session={CHECKOUT_SESSION_ID}`,
+          }
+        : {
+            success_url: `${o.origin}/join?paid=1`,
+            cancel_url: `${o.origin}/join?canceled=1`,
+          }),
+    },
+  );
+  if (o.embedded && session.client_secret)
+    return `secret:${session.client_secret}`;
+  return session.url ?? "";
+}
+
+/** Buying a gift (W9-11): one payment; the webhook makes and emails the code. */
+export async function giftCheckoutUrl(o: {
+  user: string | null;
+  email?: string | null;
+  cents: number;
+  name: string;
+  origin: string;
+  meta: Record<string, string>;
+}) {
   const session = await stripe<{ url: string }>("checkout/sessions", {
-    mode: "subscription",
-    client_reference_id: o.user,
-    ...(o.customer
-      ? { customer: o.customer }
-      : o.email
-        ? { customer_email: o.email }
-        : {}),
+    mode: "payment",
+    ...(o.user ? { client_reference_id: o.user } : {}),
+    ...(o.email ? { customer_email: o.email } : {}),
     line_items: [
       {
         quantity: 1,
         price_data: {
           currency: "usd",
-          unit_amount: o.regular,
-          recurring: { interval: o.cycle },
-          product_data: { name: `StormSync Weather · ${o.name}` },
+          unit_amount: o.cents,
+          product_data: { name: `StormSync Weather gift · ${o.name}` },
         },
       },
     ],
-    ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
     metadata: {
-      user_id: o.user,
-      ...(o.trialDays ? { trial: "1" } : {}),
-      ...(o.meta ?? {}),
+      ...o.meta,
+      kind: "gift",
+      ...(o.user ? { user_id: o.user } : {}),
     },
-    subscription_data: {
-      metadata: { user_id: o.user },
-      ...(o.trialDays ? { trial_period_days: o.trialDays } : {}),
-    },
-    success_url: `${o.origin}/join?paid=1`,
-    cancel_url: `${o.origin}/join?canceled=1`,
+    success_url: `${o.origin}/gift?sent=1`,
+    cancel_url: `${o.origin}/gift`,
   });
   return session.url;
 }

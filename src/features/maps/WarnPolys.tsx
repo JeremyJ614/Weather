@@ -5,14 +5,14 @@ import { pick } from "@/lib/colors/pick";
 import { useOwnColors } from "@/lib/colors/useOwnColors";
 import { KINDS, effectOn, type PageId } from "@/lib/warnfx";
 import { Polys, type Layer } from "./useLayer";
-import { setPageFx, useSiteFx, useViewerFx } from "./warnfxStore";
+import { useSiteFx } from "./warnfxStore";
 import s from "./WarnFx.module.css";
 
 /**
  * A warning map's polygons, with the three warning kinds that matter most (tornado, severe
  * thunderstorm, flash flood) given a soft inner glow and a shimmering dashed edge. The colors,
- * pace and strength are the owner's (Admin, Map & data colors); the effect pauses for reduced
- * motion and a visitor can switch it off for every page or just this one.
+ * pace, strength and pages are the owner's (Admin, Map & data colors); the effect pauses for
+ * reduced motion.
  */
 export function WarnPolys({
   polys,
@@ -22,9 +22,8 @@ export function WarnPolys({
   page: PageId;
 }) {
   const site = useSiteFx();
-  const viewer = useViewerFx();
   const colors = useOwnColors();
-  const on = effectOn(site, viewer, page);
+  const on = effectOn(site, page);
   return (
     <>
       <Polys polys={polys} />
@@ -122,28 +121,5 @@ export function FxLayers({
         );
       })}
     </>
-  );
-}
-
-/** One button under a warning map: the glow and shimmer on or off for this page, on this device. */
-export function WarnFxChip({ page }: { page: PageId }) {
-  const site = useSiteFx();
-  const viewer = useViewerFx();
-  // The owner has switched it off here: there is nothing for a visitor to switch.
-  if (!site.on || site.offPages.includes(page)) return null;
-  const off = viewer.off || viewer.offPages.includes(page);
-  return (
-    <button
-      type="button"
-      aria-pressed={!off}
-      onClick={() => (off ? setPageFx(page, false) : setPageFx(page, true))}
-      className="inline-flex min-h-11 items-center gap-2 justify-self-start rounded-full border border-line bg-surface px-4 text-sm text-text"
-    >
-      <i
-        aria-hidden
-        className={`size-2.5 rounded-full ${off ? "bg-muted" : "bg-accent"}`}
-      />
-      Warning glow: {off ? "off" : "on"}
-    </button>
   );
 }

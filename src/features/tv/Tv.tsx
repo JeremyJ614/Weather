@@ -806,7 +806,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
               </div>
             </SceneContext.Provider>
           )}
-          {title && (
+          {title && !cur?.def.own && (
             <header
               ref={titleEl}
               data-tv-title=""

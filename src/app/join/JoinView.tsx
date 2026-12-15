@@ -14,7 +14,6 @@ import {
   tierPages,
   type Billing,
   type Choice,
-  type Promo,
   type TierId,
 } from "@/lib/billing/plans";
 import {
@@ -72,7 +71,6 @@ function Ticker({ cents }: { cents: number }) {
 export function JoinView({
   billing,
   claims,
-  promos,
   today,
   pages,
   signedIn,
@@ -85,7 +83,6 @@ export function JoinView({
 }: {
   billing: Billing;
   claims: Record<string, number>;
-  promos: (Promo & { left?: number })[];
   today: string;
   pages: Page[];
   signedIn: boolean;
@@ -379,22 +376,6 @@ export function JoinView({
           </span>
         </aside>
       )}
-
-      {promos.map((p) => (
-        <aside key={p.id} className={s.promo}>
-          <Sparkles aria-hidden />
-          <span>
-            <b>{p.name}</b>
-            <small>{p.blurb}</small>
-          </span>
-          {p.left !== undefined && p.firstN && (
-            <span className={s.spots}>
-              <b>{p.left}</b> of {p.firstN} left
-              <i style={{ transform: `scaleX(${p.left / p.firstN})` }} />
-            </span>
-          )}
-        </aside>
-      ))}
 
       <div className={s.cycle} role="group" aria-label="Billing">
         {(["month", "year"] as const).map((c) => (

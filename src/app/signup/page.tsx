@@ -26,7 +26,10 @@ export default async function Signup({
   // Fix It List #36, 4: an Academy Lifetime VIP's code skips Plans and Pricing and goes straight to the free months.
   const vip = cleanWxCode(sp.vip);
   const raw = vip ? `/join/vip?code=${vip}` : sp.next;
-  const next = raw?.startsWith("/join") ? safeNext(raw) : "/join";
+  const next =
+    raw?.startsWith("/join") || raw?.startsWith("/redeem")
+      ? safeNext(raw)
+      : "/join";
   const supabase = await supabaseServer();
   const {
     data: { user },

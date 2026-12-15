@@ -40,6 +40,8 @@ import {
   BLIND_BANDS,
   BLIND_LOST,
   COAST_BANDS,
+  OUTBREAK_BANDS,
+  RI_BANDS,
   TOA_BANDS,
   FIELD_BANDS,
   BOUND_POINTS,
@@ -51,7 +53,10 @@ import {
   SURGE_BANDS,
   TOR_BINS,
 } from "@/lib/engines/colors";
-import { PROB as WINTER_PROB } from "@/lib/winter/style";
+import {
+  OBS_BANDS as WINTER_OBS,
+  PROB as WINTER_PROB,
+} from "@/lib/winter/style";
 import {
   CC_STOPS,
   DEFAULTS as REPLAY,
@@ -62,6 +67,13 @@ import {
 import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
+import { SYSTEM_COLORS } from "@/lib/systems/style";
+import { COW_COLORS } from "@/lib/cow/style";
+import { CARD_COLORS } from "@/lib/stormcard/style";
+import { SD_COLORS } from "@/lib/models/showdown-style";
+import { THERMAL_COLORS } from "@/lib/thermal/style";
+import { HAIL_COLORS } from "@/lib/hail/style";
+import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -381,6 +393,72 @@ export const GROUPS: Group[] = [
     ],
   },
   {
+    id: "earth24",
+    label: "Earth in 24 Hours",
+    note: "The night side shade, the glowing day and night line and the lightning dots on the Earth in 24 Hours globe.",
+    entries: EARTH24_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "hail",
+    label: "Hail Swath Reveal",
+    note: "The swath colors by hail size, the report pins and the glow of each new hour on the Hail Swath Reveal video.",
+    entries: HAIL_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "thermal",
+    label: "Polar Plunge and Heat Dome",
+    note: "The cold air colors and streamlines on the Polar Plunge globe and the heat colors of the Heat Dome.",
+    entries: THERMAL_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "showdown",
+    label: "Model Showdown",
+    note: "The rain and snow levels every model panel shares, the corner colors and the state lines.",
+    entries: SD_COLORS.map((c) => ({ key: c.key, label: c.label, def: c.def })),
+  },
+  {
+    id: "stormcard",
+    label: "Storm of the Day Card",
+    note: "Card frames by rarity, the report dots and the storm track.",
+    entries: CARD_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "cow",
+    label: "Warning Scorecard",
+    note: "Office dots by tornado warning lead time and the POD, FAR and lead charts.",
+    entries: COW_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "systems",
+    label: "Storm Systems",
+    note: "Fronts, highs and lows, model tracks and the bomb flag on the Storm Systems Tracker.",
+    entries: SYSTEM_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
     id: "models",
     label: "Tropical models",
     note: "Each model's track on Tropical Outlook's Model Tracks.",
@@ -444,11 +522,18 @@ export const GROUPS: Group[] = [
     id: "winter",
     label: "Winter odds",
     note: "WPC's odds of heavy snow or ice on the Winter Center.",
-    entries: WINTER_PROB.map((p, i) => ({
-      key: `winter:prob:${i + 1}`,
-      label: p.label,
-      def: p.color,
-    })),
+    entries: [
+      ...WINTER_PROB.map((p, i) => ({
+        key: `winter:prob:${i + 1}`,
+        label: p.label,
+        def: p.color,
+      })),
+      ...WINTER_OBS.map((b, i) => ({
+        key: `winter:obs:${i}`,
+        label: `Observed ${b.label}`,
+        def: b.color,
+      })),
+    ],
   },
   {
     id: "chase",
@@ -499,6 +584,26 @@ export const GROUPS: Group[] = [
         def: l.color,
       })),
     ],
+  },
+  {
+    id: "engine-outbreak",
+    label: "Outbreak Size Forecast",
+    note: "Extras → Weather Engines: SPC tornado chance areas and the outcome bars.",
+    entries: OUTBREAK_BANDS.map((b, i) => ({
+      key: `engine:outbreak:${i}`,
+      label: b.label,
+      def: b.color,
+    })),
+  },
+  {
+    id: "engine-ri",
+    label: "Rapid Intensification",
+    note: "Extras → Weather Engines: RI levels and how favorable the track ahead is.",
+    entries: RI_BANDS.map((b, i) => ({
+      key: `engine:ri:${i}`,
+      label: b.label,
+      def: b.color,
+    })),
   },
   {
     id: "engine-coast",
@@ -553,6 +658,9 @@ export const GROUPS: Group[] = [
       ["first", "First Storms (chance)"],
       ["sunset", "Sunset & Sunrise Quality"],
       ["bound", "Boundary Collision Analyzer (boundaries)"],
+      ["longtrack", "Long Track Tornadoes (path length)"],
+      ["night", "Night Tornado Danger (impact)"],
+      ["structure", "Storm Structure Score"],
     ] as const
   ).map(([id, label]) => ({
     id: `engine-${id}`,

@@ -13,6 +13,8 @@ export type Prefs = {
   toured?: boolean;
   /** US customary or metric numbers everywhere. */
   units?: "us" | "metric";
+  /** Dashboard boards (W5-21): normal and storm day layouts and the switch mode. */
+  dashboard?: import("@/features/dashboard/layout").Boards;
 };
 
 export const KEYS = {
@@ -22,4 +24,5 @@ export const KEYS = {
   tour: "sswx-tour",
   quick: "sswx-quick",
   units: "sswx-units",
+  dashboard: "sswx-dashboards",
 } as const;

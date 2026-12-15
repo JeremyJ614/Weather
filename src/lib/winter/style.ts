@@ -4,6 +4,13 @@ export const PROB = [
   { label: "Moderate (40–69%)", color: "#3b82f6" },
   { label: "High (70%+)", color: "#a855f7" },
 ];
+/** Observed snow report bands on the "How we did" map (W5-6). */
+export const OBS_BANDS = [
+  { min: 0, label: 'Under 4"', color: "#bae6fd" },
+  { min: 4, label: '4 to 8"', color: "#60a5fa" },
+  { min: 8, label: '8 to 12"', color: "#818cf8" },
+  { min: 12, label: '12"+', color: "#e879f9" },
+];
 export type ProbKind = "snow4" | "snow8" | "snow12" | "ice";
 export const PROB_KINDS: Record<ProbKind, { label: string; offset: number }> = {
   snow4: { label: '4"+ snow', offset: 1 },

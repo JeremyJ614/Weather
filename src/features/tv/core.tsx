@@ -110,6 +110,8 @@ export type SceneDef = {
   off?: boolean;
   /** Made for Jay's Social Corner only: never in the Weather Center TV rotation or its admin list; the Social Corner and `?scene=` still play it. */
   social?: boolean;
+  /** Draws its own title and banner (the shared lower third stays hidden). */
+  own?: boolean;
   /** A screen that plays one story start to finish (a build-up, a count): its length in seconds, or a function of the options when the owner can change the pace. The Social Corner makes a clip exactly that long; the TV plays it round and round. */
   clip?: number | ((opt: Record<string, string | number | boolean>) => number);
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
@@ -120,8 +122,21 @@ export type SceneDef = {
   opts?: {
     key: string;
     label: string;
-    /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run). */
-    type: "select" | "text" | "number" | "field" | "run";
+    /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run).
+     * "day": a calendar day picked from `list` (a feed of the days that have a record); the picker
+     * also sets the "hidden" option `n` (how many targets that day had, for the clip's length).
+     * "multi": a checkbox group over `choices`, stored as the picked values joined by commas. */
+    type:
+      | "select"
+      | "text"
+      | "number"
+      | "field"
+      | "run"
+      | "day"
+      | "hidden"
+      | "multi";
+    /** For "day": the feed of days that have a record (`{ days: [day, n, quiet, score][] }`). */
+    list?: string;
     choices?: [string, string][];
     model?: string;
     def: string | number;
@@ -351,12 +366,30 @@ export function useMapScene(
     if (!ctx.ready || !ctx.map) return;
     const k = makeKit(ctx.map, ctx.secs, ctx.calm || !!ctx.editing, ctx.view);
     let off: void | (() => void);
-    try {
-      off = run(k);
-    } catch {
-      /* a layer the style refused; the scene still shows its cards */
-    }
+    let gone = false;
+    let timer = 0;
+    const go = () => {
+      if (gone) return;
+      try {
+        off = run(k);
+      } catch {
+        /* a layer the style refused; the scene still shows its cards */
+      }
+    };
+    // A basemap being swapped in (Social Corner, the render server) refuses new sources until its
+    // style has loaded: wait for it, so the screen's data is never dropped (N4, bug 317).
+    // `isStyleLoaded()` also waits for every tile; only the style itself matters here (both
+    // libraries keep it as `style._loaded`, false while a new style loads).
+    const m = ctx.map as unknown as { style?: { _loaded?: boolean } };
+    const wait = (n: number) => {
+      if (gone) return;
+      if (m.style?._loaded !== false || n > 100) go();
+      else timer = window.setTimeout(() => wait(n + 1), 80);
+    };
+    wait(0);
     return () => {
+      gone = true;
+      clearTimeout(timer);
       off?.();
       k.clear();
     };

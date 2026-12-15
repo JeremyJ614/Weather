@@ -62,7 +62,8 @@ export default function SevenDay() {
       const f = await buildTotal({
         kind: "total",
         urls: dataUrls(l, `${kind}/${m.total}`),
-        lut: lut(m.codes, ramp),
+        // Always over a real basemap here: light amounts as a tint (bug 317).
+        lut: lut(m.codes, ramp, true),
         w: 975 * m.scale,
         h: 610 * m.scale,
       });

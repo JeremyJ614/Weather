@@ -1,5 +1,6 @@
 "use client";
 
+import { useLive } from "@/features/maps/warnfxStore";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useRenameMode, useTabNames } from "@/features/ui/TabNames";
@@ -53,7 +54,7 @@ const CosmicBar = dynamic(() => import("./CosmicBar"));
 export function HomeTabs({
   tabs: given,
   label = "Sections",
-  variant = "underline",
+  variant: asked = "underline",
   active: want,
   onChange,
   theme = "snow",
@@ -69,6 +70,9 @@ export function HomeTabs({
   variant?:
     "underline" | "segment" | "vortex" | "pills" | "arcade" | "deck" | "cosmic";
 }) {
+  // The vortex bar is a live component: plain segments when the owner switches it off.
+  const vortex = useLive("vortexTabs");
+  const variant = asked === "vortex" && !vortex ? "segment" : asked;
   // The owner's names for these subtabs, where they renamed any.
   const { path, name } = useTabNames();
   const renaming = useRenameMode();

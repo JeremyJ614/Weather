@@ -1,0 +1,73 @@
+.row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.card {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+  animation: rise 0.5s calc(var(--i) * 80ms) both;
+}
+.card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.card figcaption {
+  padding: 6px 4px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.cloud {
+  fill: color-mix(in srgb, var(--c) 30%, #cbd5e1);
+  opacity: 0.85;
+}
+.haze {
+  fill: #94a3b8;
+  opacity: 0.35;
+}
+.band {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 3px var(--c));
+  animation: glow 2.4s ease-in-out infinite;
+}
+.base {
+  stroke: #0f172a;
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+}
+.spin {
+  transform-origin: 60px 40px;
+  animation: sway 6s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes sway {
+  50% {
+    transform: scaleX(0.94) translateY(1px);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .band,
+  .spin {
+    animation: none;
+  }
+}

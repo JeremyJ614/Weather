@@ -1,18 +1,30 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CornerDownLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { HumanCheck } from "@/features/account/HumanCheck";
 import { signInWithGoogle } from "../login/actions";
 import { startSignup } from "./actions";
+import { emailTypo } from "@/lib/account/emailTypo";
 import s from "../welcome/Interactive.module.css";
 
 /** Email and a human check, then straight into the signup questions: no email to confirm. */
 export function SignupStart({ next }: { next: string }) {
   const [start, startAction, startPending] = useActionState(startSignup, null);
   const [human, setHuman] = useState(false);
+  const [email, setEmail] = useState("");
+  // The human check runs while the email is typed; Continue never waits on it unless it's
+  // still going, and then the form sends itself the moment it passes (W9-8).
+  const [queued, setQueued] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!queued || !human) return;
+    queueMicrotask(() => setQueued(false));
+    form.current?.requestSubmit();
+  }, [queued, human]);
+  const typo = emailTypo(email);
   const [g, googleAction, googlePending] = useActionState(
     signInWithGoogle,
     null,
@@ -37,7 +49,17 @@ export function SignupStart({ next }: { next: string }) {
       </div>
       <div className={s.stage}>
         <section className={`${s.step} ${s.on}`}>
-          <form id="signup-email" action={startAction} className="grid gap-5">
+          <form
+            id="signup-email"
+            ref={form}
+            action={startAction}
+            className="grid gap-5"
+            onSubmit={(e) => {
+              if (human) return;
+              e.preventDefault();
+              setQueued(true);
+            }}
+          >
             <input type="hidden" name="next" value={next} />
             <h1 className={s.q}>
               <small>STEP 1 · YOUR EMAIL</small>
@@ -56,7 +78,21 @@ export function SignupStart({ next }: { next: string }) {
               autoFocus
               placeholder="you@example.com"
               className={s.field}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
+            {typo && (
+              <p className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+                Did you mean <b className="text-text">{typo}</b>?
+                <button
+                  type="button"
+                  className="inline-flex min-h-9 items-center rounded-full border border-[var(--lit-line)] px-3 text-[13px] font-semibold text-accent"
+                  onClick={() => setEmail(typo)}
+                >
+                  Use {typo.split("@")[1]}
+                </button>
+              </p>
+            )}
             <input
               name="website"
               tabIndex={-1}
@@ -64,7 +100,7 @@ export function SignupStart({ next }: { next: string }) {
               aria-hidden
               className="absolute -left-[9999px] h-px w-px opacity-0"
             />
-            <HumanCheck onDone={setHuman} />
+            <HumanCheck onDone={setHuman} quiet />
             {err && (
               <p role="alert" className={s.error}>
                 {err}
@@ -107,9 +143,9 @@ export function SignupStart({ next }: { next: string }) {
             form="signup-email"
             variant="primary"
             className="w-auto px-6"
-            disabled={startPending || !human}
+            disabled={startPending || queued}
           >
-            {startPending ? "Setting up…" : human ? "Continue" : "Checking…"}
+            {startPending || queued ? "Setting up…" : "Continue"}
           </Button>
         </div>
       </div>

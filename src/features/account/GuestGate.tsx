@@ -40,6 +40,8 @@ export function GuestGate() {
     // Wait for the launch intro, then the guest showcase, to finish before showing.
     const html = document.documentElement;
     const show = () => {
+      // A members' page's teaser carries its own way in (W8-2).
+      if (document.querySelector("[data-teaser]")) return true;
       if (
         html.dataset.intro ||
         document.getElementById("launch-intro") ||

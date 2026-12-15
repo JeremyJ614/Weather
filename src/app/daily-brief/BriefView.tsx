@@ -8,6 +8,13 @@ import {
   CloudRain,
   Leaf,
   MapPin,
+  Snowflake,
+  Thermometer,
+  ThermometerSnowflake,
+  CloudFog,
+  CloudLightning,
+  Sun,
+  TrendingDown,
   Moon,
   Sunrise,
   Sunset,
@@ -32,7 +39,25 @@ import { dayParts24, type PartName } from "@/lib/brief/parts";
 import { moonPhase, sunTimes } from "@/lib/weather/astro";
 import { SPC_NAMES } from "@/lib/weather/conditions-math";
 import { aqiBand, windMph } from "@/lib/air/scales";
+import { forYou, type ForYouKind } from "@/features/forecast/forYou";
 import s from "./BriefView.module.css";
+
+const FOR_ICON: Record<ForYouKind, typeof Sun> = {
+  alert: AlertTriangle,
+  severe: CloudLightning,
+  storms: Zap,
+  snow: Snowflake,
+  ice: ThermometerSnowflake,
+  rain: CloudRain,
+  freeze: ThermometerSnowflake,
+  cold: Thermometer,
+  heat: Thermometer,
+  wind: Wind,
+  air: Leaf,
+  swing: TrendingDown,
+  fog: CloudFog,
+  nice: Sun,
+};
 
 const SKY: Record<PartName, string> = {
   Morning: "linear-gradient(160deg, #ff9a5a33, #ffd16620 45%, transparent)",
@@ -123,6 +148,10 @@ export function BriefView({
     day: "numeric",
     timeZone: tz,
   });
+  const picks =
+    b && w
+      ? forYou(b, w.hourly, (a, z) => `${timeIn(a, tz)} to ${timeIn(z, tz)}`)
+      : [];
   const diff =
     b?.today?.high != null && b.tomorrow?.high != null
       ? b.tomorrow.high - b.today.high
@@ -140,6 +169,46 @@ export function BriefView({
 
       {b && (
         <>
+          {picks.length > 0 && (
+            <section className={s.forYou} aria-label="For you today">
+              <p className={s.kicker}>For you today</p>
+              <ol>
+                {picks.map((p, i) => {
+                  const Icon = FOR_ICON[p.kind];
+                  return (
+                    <li
+                      key={p.kind}
+                      data-kind={p.kind}
+                      data-top={i === 0 || undefined}
+                      style={{ ["--d" as string]: i }}
+                    >
+                      <span className={s.fyIcon}>
+                        <Icon aria-hidden />
+                      </span>
+                      <div>
+                        <p className={s.fyTitle}>
+                          {p.title}
+                          {(p.at || p.window) && (
+                            <time className={s.fyTime}>
+                              {p.window && p.at
+                                ? p.window === "until"
+                                  ? `until ${timeIn(p.at, tz)}`
+                                  : p.window
+                                : p.at
+                                  ? timeIn(p.at, tz)
+                                  : p.window}
+                            </time>
+                          )}
+                        </p>
+                        <p className={s.fyWhy}>{convertText(p.why, u)}</p>
+                        <p className={s.fyTodo}>{p.todo}</p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
           {b.alerts.length > 0 && (
             <section className={s.alerts} role="alert">
               {b.alerts.map((a) => (

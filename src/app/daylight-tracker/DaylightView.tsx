@@ -31,6 +31,7 @@ import {
 import s from "./Daylight.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
 import { SunDome } from "./SunDome";
+import { useLive } from "@/features/maps/warnfxStore";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
@@ -273,6 +274,7 @@ function YearCurve({
 }
 
 export function DaylightView() {
+  const dome = useLive("sunDome");
   const { active } = usePlaces();
   const [sheet, setSheet] = useState(false);
   const { data: w } = useWeather(active);
@@ -397,10 +399,12 @@ export function DaylightView() {
         </div>
       </section>
 
-      <section className={s.hero} aria-label="The sun's path across your sky">
-        <p className="eyebrow">The sun&apos;s path over you</p>
-        <SunDome lat={active.lat} lon={active.lon} today={today} now={now} />
-      </section>
+      {dome && (
+        <section className={s.hero} aria-label="The sun's path across your sky">
+          <p className="eyebrow">The sun&apos;s path over you</p>
+          <SunDome lat={active.lat} lon={active.lon} today={today} now={now} />
+        </section>
+      )}
 
       <section className={s.countdown}>
         <b>{daysTo}</b>

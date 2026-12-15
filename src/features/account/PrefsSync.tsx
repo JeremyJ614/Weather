@@ -24,7 +24,10 @@ export function savePrefs(p: Prefs, signedIn: boolean) {
     if (p.toured) localStorage.setItem(KEYS.tour, "done");
     if (p.quick) localStorage.setItem(KEYS.quick, JSON.stringify(p.quick));
     if (p.units) localStorage.setItem(KEYS.units, p.units);
+    if (p.dashboard)
+      localStorage.setItem(KEYS.dashboard, JSON.stringify(p.dashboard));
   } catch {}
+  if (p.dashboard) dispatchEvent(new Event(KEYS.dashboard));
   if (p.units) dispatchEvent(new Event(KEYS.units));
   // The menu host listens for storage events; same-tab writes don't fire one.
   if (p.menus) dispatchEvent(new StorageEvent("storage", { key: KEYS.menus }));
@@ -72,6 +75,7 @@ export function PrefsSync() {
         if (p.intro && !has(KEYS.intro)) fill.intro = p.intro;
         if (p.quick && !has(KEYS.quick)) fill.quick = p.quick;
         if (p.units && !has(KEYS.units)) fill.units = p.units;
+        if (p.dashboard && !has(KEYS.dashboard)) fill.dashboard = p.dashboard;
         if (p.toured) fill.toured = true;
         savePrefs(fill, false);
         let toured = false;

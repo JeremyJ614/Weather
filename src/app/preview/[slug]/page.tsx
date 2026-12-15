@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EVERY_PAGE } from "@/lib/nav/extras";
 import { teaserFor } from "@/lib/nav/teaser";
+import { pageMeta } from "@/lib/seo/site";
+import { Lock } from "lucide-react";
+import { NavIcon } from "@/components/NavIcon";
+import { cheapestTier, money } from "@/lib/billing/plans";
+import { getBilling, SELLABLE_SLUGS } from "@/lib/billing/server";
+import BLURBS from "@/lib/nav/blurbs.json";
+import { TeaserActions } from "./TeaserActions";
+import s from "./Teaser.module.css";
 
 export const dynamicParams = true;
 export const revalidate = 86400;
@@ -14,45 +21,64 @@ export function generateStaticParams() {
 }
 
 type Props = { params: Promise<{ slug: string }> };
+type Blurb = { title: string; description: string };
+
+const blurb = (slug: string, label: string): Blurb =>
+  (BLURBS as Record<string, Blurb>)[slug] ?? {
+    title: label,
+    description: `${label} on StormSync Weather, part of the Weather Center.`,
+  };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = teaserFor((await params).slug);
   if (!page) return {};
-  const desc = `${page.label} on StormSync Weather. Sign up free to open it.`;
-  return {
-    title: page.label,
-    description: desc,
-    // The real page is the members' one; the teaser only exists for link previews.
-    robots: { index: false, follow: true },
-    alternates: { canonical: "/" },
-    openGraph: {
-      title: `${page.label} · StormSync Weather`,
-      description: desc,
-    },
-  };
+  const b = blurb(page.slug, page.label);
+  // Guests and crawlers get this teaser at the page's own URL (W8-3), so it is that page's
+  // canonical and can rank; the full page stays behind sign in.
+  return pageMeta(`/${page.slug}`, b.title, b.description);
 }
 
-/** What a shared link to a members' page shows to a chat app or a visitor who isn't signed in yet. */
+/** What a members' page shows to anyone not signed in yet: the page's own words, its plan and a way in. */
 export default async function Teaser({ params }: Props) {
   const { slug } = await params;
   const page = teaserFor(slug);
   if (!page) notFound();
+  const b = blurb(slug, page.label);
+  const tier = cheapestTier(await getBilling(), slug, SELLABLE_SLUGS);
   return (
-    <main className="mx-auto grid max-w-xl gap-4 px-4 pt-24 pb-28 text-center">
-      <p className="text-xs font-bold tracking-[0.3em] text-accent uppercase">
-        StormSync Weather
-      </p>
-      <h1 className="display text-3xl text-text">{page.label}</h1>
-      <p className="text-muted">
-        {page.label} is part of the Weather Center. It is free to sign up, and
-        the page opens right after.
-      </p>
-      <Link
-        href={`/?join=${encodeURIComponent(`/${slug}`)}`}
-        className="mx-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--lit-line)] px-6 font-bold text-accent"
-      >
-        Open {page.label}
-      </Link>
+    <main className={s.wrap} data-teaser>
+      <div className={s.glow} aria-hidden />
+      <div className={s.card}>
+        <div className={s.badge} aria-hidden>
+          <span className={s.ring} />
+          <NavIcon name={page.icon} className="size-9" />
+        </div>
+        <p className={s.eyebrow}>StormSync Weather Center</p>
+        <h1 className={`display ${s.title}`}>{b.title}</h1>
+        <p className={s.desc}>{b.description}</p>
+        <div className={s.plan}>
+          <span className={s.lock} aria-hidden>
+            <Lock className="size-4" />
+          </span>
+          {!tier || tier.month === 0 ? (
+            <span>Free with an account. It opens the moment you sign up.</span>
+          ) : (
+            <span>
+              Included in <b>{tier.name}</b> and up, from{" "}
+              <b>{money(tier.month)}</b> a month. You can start free.
+            </span>
+          )}
+        </div>
+        <TeaserActions
+          slug={slug}
+          label={page.label}
+          tier={
+            tier && tier.month > 0
+              ? { id: tier.id, name: tier.name, month: tier.month }
+              : null
+          }
+        />
+      </div>
     </main>
   );
 }

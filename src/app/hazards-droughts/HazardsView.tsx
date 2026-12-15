@@ -12,7 +12,7 @@ import {
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
-import { WarnFxChip, WarnPolys } from "@/features/maps/WarnPolys";
+import { WarnPolys } from "@/features/maps/WarnPolys";
 import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -397,7 +397,6 @@ function ActiveAlerts({
       >
         {ok && <WarnPolys polys={ok.polys} page="hazards" />}
       </UsMap>
-      <WarnFxChip page="hazards" />
       <p className={s.muted}>
         Every National Weather Service watch, warning and advisory in effect,
         colored as weather.gov colors them. Tap Zoom &amp; pan to look closer;
@@ -419,9 +418,11 @@ function DroughtMonitor({
   const max = Math.max(1, ...trend.map((t) => t.d0));
   const first = trend[0];
   const last = trend.at(-1);
+  const [past, setPast] = useState<string | null>(null);
   return (
     <div className="grid gap-3">
-      <DroughtMap dc={dc} />
+      <DroughtMap dc={dc} week={past} />
+      <DroughtHistory dc={dc} onWeek={setPast} />
       {national && (
         <section className={s.card}>
           <h3>
@@ -486,6 +487,128 @@ function DroughtMonitor({
   );
 }
 
+type HWeek = {
+  w: string;
+  d0: number;
+  d1: number;
+  d2: number;
+  d3: number;
+  d4: number;
+};
+
+/** "Most drought since…" for a week: the last earlier week that was as dry or drier. */
+export function worstSince(rows: HWeek[], i: number) {
+  const v = rows[i]?.d1 ?? 0;
+  for (let j = i - 1; j >= 0; j -= 1)
+    if (rows[j]!.d1 >= v) return { kind: "since" as const, j };
+  return { kind: "record" as const, j: -1 };
+}
+
+/** W5-9: drag back through every week since 2000 and see this drought against the worst. */
+function DroughtHistory({
+  dc,
+  onWeek,
+}: {
+  dc: (i: number) => string;
+  onWeek: (w: string | null) => void;
+}) {
+  const [rows, setRows] = useState<HWeek[] | null>(null);
+  const [i, setI] = useState(-1);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/hazards/map?layer=usdm-history")
+      .then((r) => (r.ok ? r.json() : []))
+      .then((v: HWeek[]) => {
+        if (!live) return;
+        setRows(v);
+        setI(v.length - 1);
+      })
+      .catch(() => live && setRows([]));
+    return () => {
+      live = false;
+    };
+  }, []);
+  // Ask for the map once the slider rests, not on every step of a drag.
+  useEffect(() => {
+    if (!rows?.length || i < 0) return;
+    const t = setTimeout(
+      () => onWeek(i === rows.length - 1 ? null : rows[i]!.w),
+      220,
+    );
+    return () => clearTimeout(t);
+  }, [i, rows, onWeek]);
+  if (!rows?.length) return null;
+  const cur = rows[i] ?? rows[rows.length - 1]!;
+  const peak = rows.reduce((a, r) => (r.d1 > a.d1 ? r : a), rows[0]!);
+  const ws = worstSince(rows, i);
+  const yrs =
+    ws.kind === "since"
+      ? (Date.parse(iso(cur.w)) - Date.parse(iso(rows[ws.j]!.w))) / 3.156e10
+      : 0;
+  const top = Math.max(1, ...rows.map((r) => r.d0));
+  const W = 600;
+  const x = (k: number) => (k * W) / (rows.length - 1);
+  const area = (k: keyof Omit<HWeek, "w">) =>
+    [
+      "0,60",
+      ...rows.map(
+        (r, j) => `${x(j).toFixed(1)},${(60 - (r[k] / top) * 56).toFixed(1)}`,
+      ),
+      `${W},60`,
+    ].join(" ");
+  return (
+    <section className={`${s.card} ${s.hist}`}>
+      <h3>
+        <Droplets aria-hidden /> 25 years of drought
+      </h3>
+      <p className={s.histNow}>
+        <b>{week(cur.w)}</b>
+        <span>{cur.d1.toFixed(1)}% in drought</span>
+        <em data-kind={ws.kind} key={cur.w}>
+          {ws.kind === "record"
+            ? "Most drought on record since 2000"
+            : yrs >= 1
+              ? `Most drought since ${week(rows[ws.j]!.w)}`
+              : cur.w === peak.w
+                ? "The record"
+                : `Record: ${peak.d1.toFixed(0)}% on ${week(peak.w)}`}
+        </em>
+      </p>
+      <svg
+        viewBox={`0 0 ${W} 60`}
+        className="w-full"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        {(["d0", "d1", "d2", "d3", "d4"] as const).map((k, n) => (
+          <polygon key={k} points={area(k)} fill={dc(n)} fillOpacity={0.85} />
+        ))}
+        <line x1={x(i)} x2={x(i)} y1={0} y2={60} className={s.histCursor} />
+      </svg>
+      <input
+        type="range"
+        min={0}
+        max={rows.length - 1}
+        value={i}
+        onChange={(e) => setI(Number(e.target.value))}
+        aria-label="Drought Monitor week"
+        aria-valuetext={`${week(cur.w)}, ${cur.d1.toFixed(1)}% in drought`}
+        className={s.histRange}
+      />
+      <div className={s.histAxis}>
+        <span>{rows[0]!.w.slice(0, 4)}</span>
+        <button type="button" onClick={() => setI(rows.indexOf(peak))}>
+          Jump to the record
+        </button>
+        <button type="button" onClick={() => setI(rows.length - 1)}>
+          This week
+        </button>
+      </div>
+    </section>
+  );
+}
+const iso = (w: string) => `${w.slice(0, 4)}-${w.slice(4, 6)}-${w.slice(6, 8)}`;
+
 type DLayer = {
   week: string | null;
   polys: { dm: number; c: string; d: string }[];
@@ -496,22 +619,29 @@ function DroughtMap({
   dc,
   view,
   title = "U.S. Drought Monitor",
+  week: past,
 }: {
   dc: (i: number) => string;
   view?: { x: number; y: number; w: number };
   title?: string;
+  /** A past week (YYYYMMDD) from the 25 year scrubber; null for this week. */
+  week?: string | null;
 }) {
   const [d, setD] = useState<DLayer | "error" | null>(null);
   useEffect(() => {
     let live = true;
-    fetch("/api/hazards/map?layer=usdm&shape=albers")
+    fetch(
+      past
+        ? `/api/hazards/map?layer=usdm&week=${past}`
+        : "/api/hazards/map?layer=usdm&shape=albers",
+    )
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((v: DLayer) => live && setD(v))
       .catch(() => live && setD("error"));
     return () => {
       live = false;
     };
-  }, []);
+  }, [past]);
   const ok = d && d !== "error" ? d : null;
   return (
     <UsMap

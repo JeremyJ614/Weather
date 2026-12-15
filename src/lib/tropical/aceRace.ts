@@ -93,3 +93,26 @@ export function at(daily: number[], day: number) {
   const next = daily[Math.min(i + 1, daily.length - 1)];
   return daily[i] + (next - daily[i]) * (d - i);
 }
+
+/** Which seasons this season races: the biggest, the latest, or the closest in size. */
+export type AceVs = "biggest" | "recent" | "near";
+export const asVs = (v: unknown): AceVs =>
+  v === "recent" || v === "near" ? v : "biggest";
+
+/** Three rivals for `now` from `others` (never `now`'s own year), biggest total first. */
+export function rivalsFor(now: AceSeason, others: AceSeason[], vs: AceVs) {
+  const pool = others.filter((s) => s.year !== now.year);
+  const three =
+    vs === "recent"
+      ? [...pool].sort((a, b) => b.year - a.year).slice(0, 3)
+      : vs === "near"
+        ? [...pool]
+            .sort(
+              (a, b) =>
+                Math.abs(a.total - now.total) - Math.abs(b.total - now.total) ||
+                b.year - a.year,
+            )
+            .slice(0, 3)
+        : [...pool].sort((a, b) => b.total - a.total).slice(0, 3);
+  return three.sort((a, b) => b.total - a.total);
+}

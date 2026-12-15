@@ -1,0 +1,205 @@
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  font-size: calc(var(--u) * 22);
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 30);
+  text-align: center;
+  padding: calc(var(--u) * 80);
+}
+.head {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  gap: calc(var(--u) * 6);
+  animation: rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.head span {
+  font-size: calc(var(--u) * 20);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9fd8ff;
+  text-shadow: 0 0 calc(var(--u) * 16) #4fb4ff;
+}
+.head b {
+  font-size: calc(var(--u) * 46);
+  line-height: 1.05;
+  text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 20) #000;
+}
+.clock {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 14) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 16);
+  background: #03060fc4;
+  box-shadow: 0 0 0 1px #ffffff1c inset;
+}
+.clock b {
+  font-size: calc(var(--u) * 44);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.clock span {
+  font-size: calc(var(--u) * 14);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.dots {
+  display: flex;
+  gap: calc(var(--u) * 3);
+}
+.dots i {
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  border-radius: 50%;
+  background: #ffffff2e;
+  transition:
+    transform 300ms,
+    background-color 300ms;
+}
+.dots i[data-on] {
+  background: #ffb347;
+  transform: scale(1.15);
+}
+.side {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 64);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
+  border-radius: 999px;
+  background: #03060fd0;
+  box-shadow: 0 0 0 1px #ffffff22 inset;
+  white-space: nowrap;
+}
+.side i {
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 20);
+  border-radius: 50%;
+  background: #1b2c52;
+  box-shadow: inset calc(var(--u) * -5) calc(var(--u) * -2) 0 #c9d7ff;
+  transition:
+    background-color 500ms,
+    box-shadow 500ms;
+}
+.side[data-day] i {
+  background: #ffd25e;
+  box-shadow: 0 0 calc(var(--u) * 14) #ffb347;
+}
+.count {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: calc(var(--u) * 190);
+  display: grid;
+  justify-items: end;
+  padding: calc(var(--u) * 10) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 14);
+  background: #03060fb8;
+}
+.count b {
+  font-size: calc(var(--u) * 38);
+  font-variant-numeric: tabular-nums;
+  color: #c9f0ff;
+  text-shadow: 0 0 calc(var(--u) * 18) #4fb4ff;
+}
+.count span {
+  font-size: calc(var(--u) * 15);
+  opacity: 0.8;
+}
+.key {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  bottom: calc(var(--u) * 20);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: calc(var(--u) * 2);
+  font-size: calc(var(--u) * 13);
+  opacity: 0.6;
+}
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 14);
+  text-align: center;
+  padding: calc(var(--u) * 40);
+  background: radial-gradient(circle at 50% 50%, #03060f99, #03060ff2 70%);
+  animation: fade 900ms ease-out both;
+}
+.end span {
+  font-size: calc(var(--u) * 20);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9fd8ff;
+}
+.end b {
+  font-size: calc(var(--u) * 54);
+}
+.end em {
+  font-style: normal;
+  font-size: calc(var(--u) * 26);
+  animation: rise 700ms 300ms both;
+}
+.end strong {
+  font-size: calc(var(--u) * 40);
+  color: #c9f0ff;
+}
+.end small {
+  font-size: calc(var(--u) * 18);
+  opacity: 0.7;
+}
+.root[data-portrait] .head b {
+  font-size: calc(var(--u) * 38);
+}
+.root[data-portrait] .clock {
+  top: auto;
+  bottom: calc(var(--u) * 150);
+  right: 50%;
+  translate: 50% 0;
+  justify-items: center;
+}
+.root[data-portrait] .count {
+  top: calc(var(--u) * 170);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 16));
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .end,
+  .end em {
+    animation: none;
+  }
+  .dots i,
+  .side i {
+    transition: none;
+  }
+}

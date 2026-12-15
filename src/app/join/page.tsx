@@ -29,6 +29,8 @@ import { getSiteDefaults } from "@/lib/settings";
 import { stripeOn } from "@/lib/billing/stripe";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JoinView } from "./JoinView";
+import { JoinFlow, type FlowTier } from "./JoinFlow";
+import { tierPages } from "@/lib/billing/plans";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta("/join", "Join", "Pick a plan, build your own, or start free.");
@@ -41,6 +43,11 @@ export default async function Join({
     paid?: string;
     canceled?: string;
     pass?: string;
+    trial?: string;
+    flow?: string;
+    tier?: string;
+    cycle?: string;
+    all?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -82,11 +89,10 @@ export default async function Join({
     current?.status ?? null,
   );
   perks.justBought = Boolean(sp.pass);
-  return (
+  const view = (
     <JoinView
       billing={billing}
       claims={claims}
-      promos={activePromos(billing, claims, today())}
       today={today()}
       pages={sellableNow(extras).map(({ slug, label, icon, phase }) => ({
         slug,
@@ -99,7 +105,13 @@ export default async function Join({
       current={current}
       notice={sp.paid ? "paid" : sp.canceled ? "canceled" : null}
       billingOpen={billingOpen}
-      perks={<Perks d={perks} />}
+      perks={
+        <Perks
+          d={perks}
+          promos={activePromos(billing, claims, today())}
+          autoTrial={sp.trial === "start"}
+        />
+      }
       locked={
         lockedPage
           ? {
@@ -112,6 +124,57 @@ export default async function Join({
       }
     />
   );
+  // A member with a running plan manages it on the full page; everyone else gets the four
+  // step flow (W9-1), with the full page under "Compare every plan".
+  if (current?.status === "active" && !sp.paid) return view;
+  const lockedTier = lockedPage
+    ? cheapestTier(billing, lockedPage.slug, SELLABLE_SLUGS)
+    : null;
+  return (
+    <JoinFlow
+      tiers={flowTiers(billing)}
+      signedIn={viewer.signedIn}
+      hasProfile={Boolean(viewer.name)}
+      trial={perks.trial}
+      founder={Boolean(perks.founder && perks.founder.left > 0)}
+      start={{
+        step: sp.paid ? 3 : sp.flow === "pay" ? 2 : lockedTier ? 1 : 0,
+        tier: sp.tier ?? lockedTier?.id ?? null,
+        cycle: sp.cycle === "month" ? "month" : "year",
+        all: sp.all === "1" || Boolean(sp.canceled),
+      }}
+      note={
+        lockedPage
+          ? `${lockedPage.label} comes with ${lockedTier?.name ?? "a plan"} and up.`
+          : null
+      }
+      full={view}
+    />
+  );
+}
+
+/** Each plan for the flow, with three things it adds over the plan below it. */
+function flowTiers(billing: Billing): FlowTier[] {
+  const label = new Map(SELLABLE.map((p) => [p.slug, p.label]));
+  const sorted = [...billing.tiers].sort((a, b) => a.month - b.month);
+  return sorted.map((t, i) => {
+    const mine = tierPages(billing, t.id, SELLABLE_SLUGS);
+    const below = i
+      ? tierPages(billing, sorted[i - 1].id, SELLABLE_SLUGS)
+      : new Set<string>();
+    const adds = [...mine].filter((x) => !below.has(x));
+    return {
+      id: t.id,
+      name: t.name,
+      tagline: t.tagline,
+      month: t.month,
+      year: t.year,
+      outcomes: [
+        ...(i > 1 ? [`Everything in ${sorted[i - 1].name}`] : []),
+        ...adds.map((x) => label.get(x)).filter((x): x is string => !!x),
+      ].slice(0, 3),
+    };
+  });
 }
 
 /** What each post-launch offer shows this viewer (only the ones switched on). */

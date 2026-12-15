@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { BarChart3, Map as MapIcon, Telescope } from "lucide-react";
+import { BarChart3, Map as MapIcon, MoonStar, Telescope } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -34,6 +34,10 @@ const Hours = dynamic(() => import("./Hours").then((m) => m.Hours), {
 const SkyMap = dynamic(() => import("./SkyMap").then((m) => m.SkyMap), {
   loading: () => <div className="aspect-[16/10] animate-pulse rounded-2xl" />,
 });
+const DarkSpots = dynamic(
+  () => import("./DarkSpots").then((m) => m.DarkSpots),
+  { ssr: false },
+);
 const Targets = dynamic(() => import("./Targets").then((m) => m.Targets), {
   loading: () => <p className={s.muted}>Loading…</p>,
 });
@@ -265,6 +269,16 @@ export function StarsView({ colors }: { colors: Colors }) {
                 onPick={setPicked}
                 night={() => nightCard(hours, place, c)}
               />
+            ),
+          },
+          {
+            id: "sg-dark",
+            label: "Dark Spots",
+            icon: <MoonStar aria-hidden />,
+            panel: place ? (
+              <DarkSpots place={place} />
+            ) : (
+              <p className={s.muted}>Pick a place first.</p>
             ),
           },
           {

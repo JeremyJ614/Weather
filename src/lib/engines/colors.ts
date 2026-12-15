@@ -27,6 +27,24 @@ export const COAST_BANDS = [
   { min: 60, label: "60–80%", color: "#f43f5e" },
   { min: 80, label: "80% and up", color: "#c026d3" },
 ];
+/** Outbreak Size Forecast: SPC tornado chance bands on its map, then the strong tornado area. */
+export const OUTBREAK_BANDS = [
+  { label: "2%", color: "#22c55e" },
+  { label: "5%", color: "#a16207" },
+  { label: "10%", color: "#facc15" },
+  { label: "15%", color: "#ef4444" },
+  { label: "30%", color: "#e879f9" },
+  { label: "45%", color: "#9333ea" },
+  { label: "60%", color: "#1d4ed8" },
+  { label: "Strong tornado area", color: "#f8fafc" },
+];
+/** Rapid Intensification: the four levels (also used for the track's environment). */
+export const RI_BANDS = [
+  { label: "Steady", color: "#38bdf8" },
+  { label: "Strengthening", color: "#facc15" },
+  { label: "Rapid", color: "#f97316" },
+  { label: "Explosive", color: "#e11d48" },
+];
 /** Coastal Impact: hours until tropical-storm winds most likely arrive. */
 export const TOA_BANDS = [
   { max: 12, label: "Under 12 h", color: "#ef4444" },
@@ -63,7 +81,10 @@ export type FieldId =
   | "lake"
   | "first"
   | "sunset"
-  | "bound";
+  | "bound"
+  | "longtrack"
+  | "night"
+  | "structure";
 export const FIELD_BANDS: Record<
   FieldId,
   { levels: number[]; labels: string[]; colors: string[] }
@@ -112,6 +133,31 @@ export const FIELD_BANDS: Record<
     levels: [1, 35, 55, 75],
     labels: ["Visible (LP)", "Classic", "Heavy rain (HP)", "Rain-wrapped"],
     colors: ["#a3e635", "#facc15", "#38bdf8", "#a855f7"],
+  },
+  structure: {
+    levels: [25, 45, 65, 82],
+    labels: ["Hazy", "Visible", "Photogenic", "Mothership"],
+    colors: ["#94a3b8", "#38bdf8", "#facc15", "#f472b6"],
+  },
+  night: {
+    levels: [0.25, 0.75, 1.5, 3],
+    labels: [
+      "Lower Impact",
+      "Elevated Impact",
+      "High Impact",
+      "Extreme Impact",
+    ],
+    colors: ["#64748b", "#f59e0b", "#ef4444", "#d946ef"],
+  },
+  longtrack: {
+    levels: [3, 10, 25, 50],
+    labels: [
+      "Short Lived (3–10 mi)",
+      "Long Lived (10–25 mi)",
+      "Long Track (25–50 mi)",
+      "Extreme Track (50+ mi)",
+    ],
+    colors: ["#38bdf8", "#facc15", "#f97316", "#e11d48"],
   },
   bound: {
     levels: [0.5, 1.5, 2.5],

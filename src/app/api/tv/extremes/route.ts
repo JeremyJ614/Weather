@@ -36,6 +36,11 @@ export async function GET() {
           }
         : null,
       records: [...recs].sort((a, b) => score(b) - score(a)).slice(0, 5),
+      /** How many records of each kind the week has had (the Heat Dome's ticker). */
+      counts: recs.reduce<Record<string, number>>((a, r) => {
+        a[r.type] = (a[r.type] ?? 0) + 1;
+        return a;
+      }, {}),
     },
     {
       headers: {

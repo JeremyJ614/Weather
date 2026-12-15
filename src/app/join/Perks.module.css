@@ -1,9 +1,73 @@
 /* Post-launch A4 offers. Dark glass, gold as text, outline and glow only. */
 .perks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-  gap: 12px;
-  margin-block: 8px 18px;
+  gap: 10px;
+  margin-block: 4px 12px;
+}
+/* One row of offer chips; it scrolls sideways on a narrow phone instead of wrapping. */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  margin-inline: -2px;
+  mask-image: linear-gradient(90deg, #000 88%, transparent);
+}
+.chips::-webkit-scrollbar {
+  display: none;
+}
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.chip > svg {
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+}
+.chip[aria-expanded="true"] {
+  border-color: var(--lit-line);
+  box-shadow: var(--glow);
+}
+.chev {
+  transition: transform 0.25s var(--ease, ease);
+}
+.chip[aria-expanded="true"] .chev {
+  transform: rotate(180deg);
+}
+.open:empty {
+  display: none;
+}
+.open > article {
+  animation: unfold 0.32s var(--ease, ease) both;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .open > article,
+  .chev {
+    animation: none;
+    transition: none;
+  }
 }
 .card {
   display: grid;

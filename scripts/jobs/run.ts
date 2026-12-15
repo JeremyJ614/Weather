@@ -35,7 +35,31 @@ async function main() {
       const card = await (
         await import("../../src/lib/engines/forecast-verify")
       ).forecastVerify();
-      return { checks, card };
+      // Winter Center snow totals that verify (W5-6): snapshot today, grade yesterday.
+      const snow = await (
+        await import("../../src/lib/winter/verify")
+      )
+        .snowVerifyTick()
+        .catch((e: Error) => ({ error: e.message }));
+      // Storm Systems Tracker (W1-4): rebuilt every 6 hours.
+      const systems = await (
+        await import("../../src/lib/systems/data")
+      )
+        .systemsTick()
+        .catch((e: Error) => ({ error: e.message }));
+      // Warning Scorecard (W1-19): IEM Cow, a year at a time, monthly.
+      const scorecard = await (
+        await import("../../src/lib/cow/data")
+      )
+        .scorecardTick()
+        .catch((e: Error) => ({ error: e.message }));
+      // Model Showdown scorecard (W3-6): tomorrow's model picks, finished days scored.
+      const models = await (
+        await import("../../src/lib/models/scorecard")
+      )
+        .modelScorecardTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { checks, card, snow, systems, scorecard, models };
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();

@@ -171,6 +171,7 @@ export function SevenDayMap({
   // The pictures, made on this device in the owner's colors: the week's total first (one file,
   // full size, so the map shows right away), then the steps for playback behind it.
   const lutKey = ramp.map((r) => r.color).join();
+  const [onMap, setOnMap] = useState(false);
   useEffect(() => {
     if (!meta) return;
     let on = true;
@@ -178,7 +179,8 @@ export function SevenDayMap({
     (async () => {
       const l = await latest();
       if (!l) throw new Error("no build");
-      const table = lut(meta.codes, ramp);
+      // On a real basemap light amounts are a faint tint, so the map shows through (bug 317).
+      const table = lut(meta.codes, ramp, onMap);
       const w = W * meta.scale;
       const h = H * meta.scale;
       const last = meta.steps.length - 1;
@@ -251,7 +253,7 @@ export function SevenDayMap({
     };
     // The ramp is keyed by its colors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, kind, lutKey]);
+  }, [meta, kind, lutKey, onMap]);
 
   const n = meta?.steps.length ?? 0;
   const stepMs = kind === "rain" ? 260 : 760;
@@ -433,6 +435,7 @@ export function SevenDayMap({
         cityNames={false}
         maxZoom={12}
         onView={setView}
+        onBasemap={setOnMap}
         onTap={preview ? undefined : tap}
         overlay={
           meta && (

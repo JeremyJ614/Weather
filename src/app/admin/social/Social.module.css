@@ -449,3 +449,105 @@
     transition: none;
   }
 }
+/* The chase check's day picker (N1). */
+.dayPick {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.dayRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dayRow > button,
+.week button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: transparent;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.dayRow > button:hover:not(:disabled),
+.week button:hover:not(:disabled) {
+  border-color: var(--lit-line);
+}
+.dayRow > button:disabled,
+.week button:disabled {
+  opacity: 0.35;
+}
+.dayRow .input {
+  flex: 1;
+  min-width: 0;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.week button {
+  gap: 1px;
+  padding: 4px 0;
+  min-width: 0;
+}
+.week button small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.week button b {
+  font-size: 14px;
+}
+.week button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+}
+.week button[aria-pressed="true"],
+.dayAuto[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--lit-line);
+  box-shadow: 0 0 14px -4px var(--accent);
+}
+.dayAuto {
+  padding: 0 14px !important;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.dayNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.multi {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.multiRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--text);
+  font-size: 14px;
+}
+.dayField {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}

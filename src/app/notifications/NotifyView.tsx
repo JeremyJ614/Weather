@@ -3,12 +3,19 @@
 import { BB8Toggle } from "@/components/ui/BB8Toggle";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { BellRing, Inbox, MapPin, Moon, Smartphone } from "lucide-react";
+import {
+  BellRing,
+  Inbox,
+  MapPin,
+  Moon,
+  Navigation,
+  Smartphone,
+} from "lucide-react";
 import { NavIcon } from "@/components/NavIcon";
 import { usePlaces } from "@/features/location/usePlaces";
 import { enablePush, pushState } from "@/features/notify/push";
 import { TOPICS, type TopicId } from "@/lib/notify/topics";
-import { saveAlerts, testPush } from "./actions";
+import { saveAlerts, saveFollow, testPush } from "./actions";
 import s from "./Notify.module.css";
 
 export type NotifyData = {
@@ -19,6 +26,8 @@ export type NotifyData = {
     lon: number | null;
     quiet_from: number | null;
     quiet_to: number | null;
+    follow?: boolean | null;
+    follow_at?: string | null;
   } | null;
   inbox: {
     topic: string;
@@ -63,6 +72,77 @@ const ago = (iso: string) => {
 };
 
 /** The Notifications center. Every change saves at once. */
+/** W5-19: warnings that follow the phone, from a coarse point refreshed when the app opens. */
+function FollowMe({ on: start, at }: { on: boolean; at: string | null }) {
+  const [on, setOn] = useState(start);
+  const [msg, setMsg] = useState<string | null>(null);
+  const toggle = () => {
+    if (on) {
+      setOn(false);
+      setMsg(null);
+      void saveFollow(false);
+      return;
+    }
+    if (!("geolocation" in navigator)) {
+      setMsg("This device can't share its location.");
+      return;
+    }
+    setMsg("Finding you…");
+    navigator.geolocation.getCurrentPosition(
+      async (p) => {
+        const r = await saveFollow(true, {
+          lat: p.coords.latitude,
+          lon: p.coords.longitude,
+        });
+        if (r.error) return setMsg(r.error);
+        setOn(true);
+        setMsg(
+          "On. Warnings will follow you wherever the app was last opened.",
+        );
+      },
+      () =>
+        setMsg(
+          "Location is blocked for this site. Allow it in your browser settings, then try again.",
+        ),
+      { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 },
+    );
+  };
+  return (
+    <section className={s.card} aria-labelledby="follow-h">
+      <header>
+        <Navigation aria-hidden />
+        <h2 id="follow-h">Follow me</h2>
+      </header>
+      <label className={s.topic}>
+        <span className={s.icon} aria-hidden>
+          <Navigation className="size-4" />
+        </span>
+        <span>
+          <b>Warnings where I am</b>
+          <small>
+            Besides your saved place, get warnings for where your phone is. The
+            app updates a rough spot (about 2 km) each time you open it. It
+            never tracks you in the background, and turning this off erases it.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          className={s.switch}
+          checked={on}
+          onChange={toggle}
+        />
+      </label>
+      {(msg || (on && at)) && (
+        <p className={s.muted}>
+          {msg ??
+            `Last updated ${new Date(at!).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function NotifyView({ data }: { data: NotifyData }) {
   const p = data.prefs;
   const [topics, setTopics] = useState(new Set(p?.topics ?? []));
@@ -240,6 +320,11 @@ export function NotifyView({ data }: { data: NotifyData }) {
           </p>
         )}
       </section>
+
+      <FollowMe
+        on={Boolean(data.prefs?.follow)}
+        at={data.prefs?.follow_at ?? null}
+      />
 
       {GROUPS.map((g) => (
         <section key={g} className={s.card} aria-label={g}>

@@ -18,7 +18,7 @@ import { Chip } from "@/components/ui/Chip";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
-import { WarnFxChip, WarnPolys } from "@/features/maps/WarnPolys";
+import { WarnPolys } from "@/features/maps/WarnPolys";
 import type { Warning } from "@/lib/warnings/feed";
 import { PlaceTime } from "@/components/ui/PlaceTime";
 import s from "./Warn.module.css";
@@ -314,7 +314,6 @@ export function WarningsView({
           <WarnPolys polys={map.polys} page="warnings" />
         )}
       </UsMap>
-      <WarnFxChip page="warnings" />
 
       {top.length > 0 && (
         <section className="grid gap-2">

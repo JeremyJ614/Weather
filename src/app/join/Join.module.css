@@ -400,14 +400,13 @@
   text-decoration: underline;
 }
 
-/* The live price tracker: always in reach, out of the menu button's corner. */
+/* The live price tracker: always in reach (the floating menus stay off Plans, W8-7). */
 .tracker {
   position: sticky;
   bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: grid;
   gap: 10px;
-  margin-right: 74px;
   padding: 14px 14px 14px 18px;
   border: 1px solid var(--lit-line);
   border-radius: 22px;

@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
     "/severe-weather-history": ["./src/data/tornado/index.json"],
     "/severe-weather-history/tornado-database/*": ["./src/data/tornado/**/*"],
     "/api/tornado/*": ["./src/data/tornado/**/*"],
+    // City forecast pages list the tornadoes near each city (W10-8).
+    "/weather/*": ["./src/data/tornado/**/*"],
   },
   // The Tornado Database is Severe Weather History's third tab (owner, 2026-11-26).
   async redirects() {

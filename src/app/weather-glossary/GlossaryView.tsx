@@ -4,7 +4,15 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Link2, Search, X } from "lucide-react";
 import { CATEGORIES, TERMS, termIds } from "@/lib/glossary/terms";
+import dynamic from "next/dynamic";
+import { DIAGRAM_TERMS } from "@/features/library/diagrams/list";
 import s from "./Glossary.module.css";
+
+// Animated diagrams for the most searched terms (W5-16), split out of the page bundle.
+const Diagram = dynamic(
+  () => import("@/features/library/diagrams/Diagrams").then((m) => m.Diagram),
+  { ssr: false },
+);
 
 const IDS = termIds();
 
@@ -119,7 +127,14 @@ export function GlossaryView({
                     {copied === t.id && <em>Copied</em>}
                   </button>
                 </header>
-                <p>{t.desc}</p>
+                {DIAGRAM_TERMS.has(t.term) ? (
+                  <div className={s.withFig}>
+                    <p>{t.desc}</p>
+                    <Diagram term={t.term} />
+                  </div>
+                ) : (
+                  <p>{t.desc}</p>
+                )}
                 <footer>
                   <button type="button" onClick={() => setCat(t.category)}>
                     {t.category}

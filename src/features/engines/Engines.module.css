@@ -641,3 +641,25 @@
 .placeRow small {
   display: block;
 }
+.wake {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--lit) 30%, transparent);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.wake svg {
+  width: 20px;
+  flex: none;
+  color: var(--lit);
+  filter: drop-shadow(0 0 6px var(--lit));
+}
+.wake a {
+  color: var(--lit);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useIsImmersive } from "@/lib/immersive";
 import { href, visibleNav, type NavGroup } from "@/lib/nav/registry";
 import { ADMIN_SECTIONS } from "@/lib/admin/sections";
@@ -89,6 +89,9 @@ export function MenuHost({
   const raw = useSyncExternalStore(subscribe, read, () => "");
   const quickRaw = useSyncExternalStore(subscribe, readQuick, () => "");
   const immersive = useIsImmersive();
+  // Plans and sign up keep the bottom of the screen for the price summary (W8-7); the header's
+  // logo still leads home.
+  const checkout = /^\/(join|signup)(\/|$)/.test(usePathname() ?? "");
   let saved: { main?: string; second?: string } = {};
   try {
     saved = raw ? JSON.parse(raw) : {};
@@ -165,7 +168,7 @@ export function MenuHost({
   if (guest) seconds.push(SHOWCASE_GROUP);
   // The owner's switchable Admin shortcuts group (admin → Overview).
   if (adminShortcuts) seconds.push(ADMIN_GROUP);
-  if (immersive) return null;
+  if (immersive || checkout) return null;
   const mains = visibleNav(mainGroups, isAdmin, signedIn, guest);
   if (roles?.includes("member") || roles?.includes("recruit"))
     mains.push(SSWX_GROUP);

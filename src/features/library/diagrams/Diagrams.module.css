@@ -1,0 +1,265 @@
+.fig {
+  width: 100%;
+  max-width: 220px;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--lit) 22%, transparent);
+  background:
+    radial-gradient(
+      120% 120% at 50% 0%,
+      color-mix(in srgb, var(--lit) 10%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--bg) 70%, transparent);
+  --warm: #ff7a59;
+  --cold: #5aa9ff;
+  --moist: #4ade80;
+  --dry: #e0b46c;
+  --rain: #60a5fa;
+}
+.fig * {
+  transform-box: fill-box;
+}
+.fig text {
+  font: 700 7px/1 var(--font-body, system-ui);
+  fill: var(--muted);
+  letter-spacing: 0.04em;
+}
+.ink {
+  stroke: var(--text);
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lit {
+  stroke: var(--lit);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px var(--lit));
+}
+.soft {
+  stroke: var(--muted);
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.cloud {
+  fill: color-mix(in srgb, var(--text) 82%, transparent);
+}
+.warmF {
+  fill: color-mix(in srgb, var(--warm) 30%, transparent);
+}
+.coldF {
+  fill: color-mix(in srgb, var(--cold) 30%, transparent);
+}
+.warmS {
+  stroke: var(--warm);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.coldS {
+  stroke: var(--cold);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.moistF {
+  fill: color-mix(in srgb, var(--moist) 28%, transparent);
+}
+.dryF {
+  fill: color-mix(in srgb, var(--dry) 26%, transparent);
+}
+.rainS {
+  stroke: var(--rain);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.litF {
+  fill: var(--lit);
+}
+
+/* Motion: paused until the figure is on screen. */
+.fig [data-a] {
+  animation-play-state: paused;
+  animation-iteration-count: infinite;
+}
+.fig[data-play] [data-a] {
+  animation-play-state: running;
+}
+.a-rise {
+  animation: rise 2.6s ease-in infinite;
+}
+.a-sink {
+  animation: sink 2.2s ease-in infinite;
+}
+.a-right {
+  animation: right 3s linear infinite;
+}
+.a-left {
+  animation: left 3s linear infinite;
+}
+.a-spin {
+  transform-origin: center;
+  animation: spin 2.4s linear infinite;
+}
+.a-spinR {
+  transform-origin: center;
+  animation: spin 2.4s linear infinite reverse;
+}
+.a-pulse {
+  transform-origin: center;
+  animation: pulse 1.8s ease-in-out infinite;
+}
+.a-flow {
+  stroke-dasharray: 6 6;
+  animation: flow 1.2s linear infinite;
+}
+.a-draw {
+  stroke-dasharray: 220;
+  animation: draw 3.2s ease-in-out infinite;
+}
+.a-grow {
+  transform-origin: bottom;
+  animation: grow 3s ease-in-out infinite;
+}
+.a-fall {
+  animation: fall 0.9s linear infinite;
+}
+.a-blink {
+  animation: blink 1.6s ease-in-out infinite;
+}
+.a-sway {
+  transform-origin: bottom;
+  animation: sway 3s ease-in-out infinite;
+}
+.a-d1 {
+  animation-delay: -0.6s;
+}
+.a-d2 {
+  animation-delay: -1.2s;
+}
+.a-d3 {
+  animation-delay: -1.8s;
+}
+@keyframes rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-44px);
+    opacity: 0;
+  }
+}
+@keyframes sink {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@keyframes right {
+  0% {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes left {
+  0% {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.75;
+  }
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+@keyframes draw {
+  0% {
+    stroke-dashoffset: 220;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes grow {
+  0% {
+    transform: scaleY(0.35);
+  }
+  60%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes fall {
+  from {
+    transform: translateY(-6px);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes sway {
+  50% {
+    transform: skewX(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fig [data-a] {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}

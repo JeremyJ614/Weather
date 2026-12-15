@@ -52,6 +52,8 @@ const FREE = [
   "free-content-library",
   "disaster-response",
   "on-this-day",
+  "warning-scorecard",
+  "storm-card",
 ];
 const BASIC = [
   ...FREE,
@@ -96,6 +98,7 @@ export const DEFAULT_TIERS: Tier[] = [
       "atmospheric-ingredients",
       "tropical-outlook",
       "storm-chasing-outlook",
+      "storm-systems",
       "severe-weather-history",
       "3d-soundings",
       "weather-patterns",
@@ -115,6 +118,7 @@ export const DEFAULT_TIERS: Tier[] = [
       "atmospheric-ingredients",
       "fire-weather",
       "winter-center",
+      "storm-systems",
       "severe-weather-history",
       "river-flood-gauges",
       "star-gazing",

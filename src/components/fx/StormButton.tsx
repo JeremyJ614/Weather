@@ -2,9 +2,15 @@
 
 import Link from "next/link";
 import { useRef, type ReactNode, type PointerEvent } from "react";
+import { useLive } from "@/features/maps/warnfxStore";
 import s from "./StormButton.module.css";
 
-type Common = { children: ReactNode; className?: string };
+type Common = {
+  children: ReactNode;
+  className?: string;
+  /** The class for the plain button shown when the owner switches the effect off. */
+  plain?: string;
+};
 
 /**
  * The one big call to action. A conic border turns through the storm colors like a mesocyclone
@@ -20,6 +26,7 @@ export function StormButton(
 ) {
   const face = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLElement>(null);
+  const live = useLive("stormButton");
 
   const fire = (e: PointerEvent) => {
     const f = face.current;
@@ -45,6 +52,23 @@ export function StormButton(
     }
   };
 
+  if (!live) {
+    const cls = props.plain ?? props.className;
+    return props.href !== undefined ? (
+      <Link href={props.href} className={cls} onClick={props.onClick}>
+        {props.children}
+      </Link>
+    ) : (
+      <button
+        type="button"
+        className={cls}
+        disabled={props.disabled}
+        onClick={props.onClick}
+      >
+        {props.children}
+      </button>
+    );
+  }
   const inner = (
     <>
       <span className={`${s.spin} ${s.glow}`} aria-hidden />

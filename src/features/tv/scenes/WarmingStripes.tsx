@@ -4,48 +4,77 @@ import { useEffect, useMemo } from "react";
 import data from "@/lib/climo/stripes.json";
 import {
   baseline,
+  decadeMeans,
   extremes,
+  findCity,
   gridCities,
   nearestCity,
+  runningMean,
   spread,
   STEPS,
   stripeIndex,
   type StripeCity,
   type StripeData,
 } from "@/lib/climo/stripes";
+import { asPace, stripeBeats } from "@/lib/tv/beats";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useScene } from "../core";
 import { useDone, usePlace } from "./PlaceKit";
-import { Hud, alpha, ease, lift, rr, type HudCtx } from "./video/clip";
+import { Hud, alpha, rr, type HudCtx } from "./video/clip";
+import { into, stage, tag, type Box } from "./video/kit";
+import {
+  flash,
+  glass,
+  mix,
+  pop,
+  riseText,
+  smooth,
+  sparks,
+  sweep,
+} from "./video/wow";
 
 /**
- * Warming Stripes Story (Jay's Social Corner, list W4): one city's years fill in left to right as
- * colored stripes (blue cooler, red warmer than its own 1971 to 2000 average), the coolest and
- * warmest years are marked, then the picture pulls back into a national grid where every row is
- * a city. Data only, no commentary. Drawn on one canvas.
+ * Warming Stripes Story (Jay's Social Corner, redesigned 2026-12-15 at the owner's ask): one
+ * city's years sweep in left to right behind a glowing scan line (blue cooler, red warmer than
+ * its own 1971 to 2000 average) with the year and its temperature riding the edge and the
+ * yearly line drawn over the stripes, the coolest and warmest years lift out, the stripes fold
+ * into decade bars, then the picture pulls back to a grid where every row is a city. Data
+ * only, no commentary. Options: the city (or the place picked), the temperature line, the
+ * grid, pace.
  */
-export const STRIPES_CLIP = 16;
 const D = data as StripeData;
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const seg = (sec: number, a: number, b: number) => clamp((sec - a) / (b - a));
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-
-type Rect = { x: number; y: number; w: number; h: number };
+const YEARS = D.last - D.first + 1;
+const fmt = (v: number) =>
+  `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}°`;
+const lerpBox = (a: Box, b: Box, k: number): Box => ({
+  x: mix(a.x, b.x, k),
+  y: mix(a.y, b.y, k),
+  w: mix(a.w, b.w, k),
+  h: mix(a.h, b.h, k),
+});
 
 export default function WarmingStripes() {
   const ctx = useScene();
   const colors = useColors();
   const pl = usePlace();
+  const typed = String(ctx.opt.city ?? "").trim();
+  const withLine = ctx.opt.line !== "off";
+  const withGrid = ctx.opt.grid !== "off";
+  const B = useMemo(
+    () => stripeBeats(asPace(ctx.opt.speed), withGrid),
+    [ctx.opt.speed, withGrid],
+  );
   const { city, rows } = useMemo(() => {
-    const c = nearestCity(D.cities, pl.lat, pl.lon).city;
+    const c =
+      findCity(D.cities, typed) ?? nearestCity(D.cities, pl.lat, pl.lon).city;
     return { city: c, rows: gridCities(D.cities, c, 24) };
-  }, [pl.lat, pl.lon]);
+  }, [typed, pl.lat, pl.lon]);
   useDone(true);
   useEffect(() => {
     ctx.title({
       kick: "Warming stripes",
       title: `${city.name}|Warming Stripes`,
-      sub: `Annual average temperature, ${D.first} to ${D.last}. Blue is cooler than its 1971 to 2000 average, red is warmer.`,
+      sub: `Every year from ${D.first} to ${D.last} as one stripe. Blue is cooler than its 1971 to 2000 average, red is warmer.`,
     });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,225 +84,441 @@ export default function WarmingStripes() {
     tvc(colors, `tv:stripes:${i}`),
   );
   const edge = tvc(colors, "tv:vid:edge");
-  const panel = tvc(colors, "tv:vid:panel");
-  const ground = tvc(colors, "tv:vid:dim");
-  const ex = extremes(city, D.first)!;
-  const years = D.last - D.first + 1;
-
-  const stripeColor = (c: StripeCity, i: number, s: number, b: number) => {
+  const base = baseline(city, D.first) ?? 55;
+  const scale = spread(city, D.first);
+  const ex = extremes(city, D.first);
+  const decades = decadeMeans(city, D.first, base);
+  const smooth10 = runningMean(city.t, 10);
+  const valid = city.t.filter((x): x is number => x != null);
+  const tMin = Math.min(...valid);
+  const tMax = Math.max(...valid);
+  const scales = new Map(
+    rows.map((c) => [
+      c.id,
+      { b: baseline(c, D.first) ?? 55, s: spread(c, D.first) },
+    ]),
+  );
+  const colorOf = (c: StripeCity, i: number) => {
     const t = c.t[i];
-    return t == null ? "#2a2f3a" : ramp[stripeIndex(t - b, s)];
+    const k = scales.get(c.id) ?? { b: base, s: scale };
+    return t == null ? "#2a2f3a" : ramp[stripeIndex(t - k.b, k.s)];
   };
-  const mine = {
-    base: baseline(city, D.first) ?? 55,
-    scale: spread(city, D.first),
-  };
+  const last = decades[decades.length - 1];
+  const most = Math.max(0.5, ...decades.map((d) => Math.abs(d.anomaly)));
 
   const draw = (h: HudCtx) => {
     const { g, w: W, h: H, u, sec } = h;
     const tall = h.portrait;
-    g.fillStyle = alpha(ground, 1);
-    g.fillRect(0, 0, W, H);
+    stage(h, edge);
+    const m = (tall ? 36 : 70) * u;
+    const band: Box = tall
+      ? { x: m, y: H * 0.34, w: W - 2 * m, h: H * 0.3 }
+      : { x: m, y: H * 0.3, w: W - 2 * m, h: H * 0.3 };
+    const bw = band.w / YEARS;
+    const xOf = (i: number) => band.x + i * bw;
+    const fillK = smooth((sec - B.fill) / (B.fillEnd - B.fill));
+    const idx = fillK * YEARS;
+    const dk = into(sec, B.decades, 0.9);
+    const zoom = withGrid ? into(sec, B.grid, 1.2) : 0;
+    const marksK =
+      into(sec, B.marks, 0.5) * (1 - into(sec, B.decades - 0.3, 0.4));
 
-    const left = (tall ? 28 : 70) * u;
-    const right = W - (tall ? 28 : 70) * u;
-    const top = H * (tall ? 0.24 : 0.3);
-    // The big band, and the grid's cell for the same city.
-    const gridTop = top;
-    const gridBottom = H - (tall ? 90 : 70) * u;
-    const bh0 = H * (tall ? 0.36 : 0.3);
-    const big: Rect = {
-      x: left,
-      y: top + Math.max(0, (gridBottom - top - (bh0 + 170 * u)) / 2) + 20 * u,
-      w: right - left,
-      h: bh0,
-    };
+    // The grid the big band settles into.
+    const gTop = H * (tall ? 0.21 : 0.24);
+    const gBot = H - (tall ? 110 : 80) * u;
     const cols = tall ? 1 : 2;
-    const perCol = Math.ceil(rows.length / cols);
-    const colW = (right - left) / cols;
-    const labW = (tall ? 140 : 160) * u;
-    const rowH = (gridBottom - gridTop) / perCol;
-    const cell = (i: number): Rect => {
-      const c = Math.floor(i / perCol);
-      const r = i % perCol;
+    const per = Math.ceil(rows.length / cols);
+    const colW = (W - 2 * m) / cols;
+    const labW = (tall ? 220 : 200) * u;
+    const rowH = (gBot - gTop) / per;
+    const cell = (i: number): Box => {
+      const c = Math.floor(i / per);
+      const r = i % per;
       return {
-        x: left + c * colW + labW,
-        y: gridTop + r * rowH + rowH * 0.12,
-        w: colW - labW - (cols > 1 && c === 0 ? 24 * u : 0),
-        h: rowH * 0.76,
+        x: m + c * colW + labW,
+        y: gTop + r * rowH + rowH * 0.1,
+        w: colW - labW - (cols > 1 && c === 0 ? 30 * u : 0),
+        h: rowH * 0.8,
       };
     };
-    const mineIdx = rows.findIndex((r) => r.id === city.id);
-    const zoom = ease(seg(sec, 9.8, 11.4));
-    const rect: Rect = {
-      x: lerp(big.x, cell(mineIdx).x, zoom),
-      y: lerp(big.y, cell(mineIdx).y, zoom),
-      w: lerp(big.w, cell(mineIdx).w, zoom),
-      h: lerp(big.h, cell(mineIdx).h, zoom),
-    };
+    const mine = rows.findIndex((r) => r.id === city.id);
+    const R = lerpBox(band, cell(mine), zoom);
+    const rbw = R.w / YEARS;
 
-    const draws = (
-      c: StripeCity,
-      r: Rect,
-      upto: number,
-      s: number,
-      b: number,
-    ) => {
-      const bw = r.w / years;
-      const n = Math.min(years, Math.floor(upto));
-      for (let i = 0; i < n; i++) {
-        g.fillStyle = stripeColor(c, i, s, b);
-        g.fillRect(r.x + i * bw, r.y, bw + 0.8, r.h);
-      }
-    };
-
-    // The featured city: stripes fill in over six seconds.
-    const fill = ease(seg(sec, 1, 8)) * years;
+    // The featured city's stripes: each one grows out of the middle as the scan line passes.
+    const stripesA = 1 - 0.82 * dk * (1 - zoom);
     g.save();
-    if (zoom === 0) {
-      g.shadowColor = alpha("#000", 0.6);
-      g.shadowBlur = 30 * u;
+    g.globalAlpha = stripesA;
+    if (zoom < 1) {
+      g.shadowColor = "rgba(0,0,0,0.6)";
+      g.shadowBlur = 40 * u * (1 - zoom);
+      g.fillStyle = "rgba(0,0,0,0.01)";
+      g.fillRect(R.x, R.y, R.w, R.h);
+      g.shadowBlur = 0;
     }
-    draws(city, rect, fill, mine.scale, mine.base);
+    for (let i = 0; i < YEARS; i++) {
+      const grown = Math.min(1, Math.max(0, (idx - i) / 5));
+      if (grown <= 0) break;
+      const lift =
+        ex &&
+        marksK > 0 &&
+        (D.first + i === ex.cool.year || D.first + i === ex.warm.year)
+          ? marksK * 0.14
+          : 0;
+      const hh = R.h * (0.2 + 0.8 * pop(grown)) * (1 + lift);
+      g.fillStyle = colorOf(city, i);
+      g.fillRect(R.x + i * rbw, R.y + (R.h - hh) / 2, rbw + 0.8, hh);
+    }
     g.restore();
-    if (zoom > 0) {
-      g.lineWidth = 3 * u * zoom;
-      g.strokeStyle = edge;
-      g.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+    // The scan line riding the fill edge, with the year and its temperature.
+    if (fillK > 0 && fillK < 1 && zoom === 0) {
+      const sx = xOf(idx);
+      g.save();
+      g.globalCompositeOperation = "lighter";
+      const beam = g.createLinearGradient(sx - 60 * u, 0, sx + 10 * u, 0);
+      beam.addColorStop(0, "rgba(255,255,255,0)");
+      beam.addColorStop(1, "rgba(255,255,255,0.55)");
+      g.fillStyle = beam;
+      g.fillRect(sx - 60 * u, band.y - 20 * u, 70 * u, band.h + 40 * u);
+      g.fillStyle = "#fff";
+      g.fillRect(sx - 1.5 * u, band.y - 30 * u, 3 * u, band.h + 60 * u);
+      g.restore();
+      const i = Math.min(YEARS - 1, Math.floor(idx));
+      const t = city.t[i];
+      const yr = D.first + i;
+      const right = sx > band.x + band.w * 0.62;
+      g.save();
+      g.textAlign = right ? "right" : "left";
+      g.textBaseline = "alphabetic";
+      g.font = `800 ${(tall ? 110 : 96) * u}px ${h.font.display}`;
+      g.fillStyle = "#fff";
+      g.shadowColor = "rgba(0,0,0,0.7)";
+      g.shadowBlur = 24 * u;
+      const tx = sx + (right ? -24 : 24) * u;
+      g.fillText(String(yr), tx, band.y - 54 * u);
+      g.restore();
+      if (t != null)
+        tag(h, `${t.toFixed(1)}°F  ${fmt(t - base)}`, tx, band.y - 22 * u, {
+          size: 18,
+          align: right ? "right" : "left",
+          color: colorOf(city, i),
+        });
     }
 
-    // The pen and the year it is on.
-    const penOn =
-      (1 - ease(seg(sec, 8, 8.6))) * ease(seg(sec, 0.6, 1.2)) * (1 - zoom);
-    if (penOn > 0) {
-      const px = rect.x + (fill / years) * rect.w;
+    // The yearly temperatures as a line over the stripes, and the ten year average glowing.
+    if (withLine && zoom < 1) {
+      const lk = (1 - dk) * (1 - zoom);
+      const yOf = (t: number) =>
+        band.y +
+        band.h * 0.88 -
+        ((t - tMin) / Math.max(0.1, tMax - tMin)) * band.h * 0.76;
+      const n = Math.min(YEARS - 1, idx);
+      const path = (vals: (number | null)[]) => {
+        g.beginPath();
+        let on = false;
+        for (let i = 0; i <= n; i++) {
+          const v = vals[i];
+          if (v == null) {
+            on = false;
+            continue;
+          }
+          const x = xOf(i + 0.5);
+          if (!on) g.moveTo(x, yOf(v));
+          else g.lineTo(x, yOf(v));
+          on = true;
+        }
+      };
       g.save();
-      g.globalAlpha = penOn;
-      g.fillStyle = "#fff";
-      g.fillRect(px - 1.5 * u, rect.y - 14 * u, 3 * u, rect.h + 28 * u);
-      const yr = D.first + Math.min(years - 1, Math.floor(fill));
-      g.textAlign = "center";
-      g.font = `800 ${52 * u}px ${h.font.display}`;
-      g.fillStyle = "#fff";
-      g.fillText(
-        String(yr),
-        Math.min(rect.x + rect.w - 50 * u, Math.max(rect.x + 50 * u, px)),
-        rect.y - 26 * u,
+      g.globalAlpha = lk;
+      g.lineJoin = "round";
+      path(city.t);
+      g.lineWidth = 2 * u;
+      g.strokeStyle = "rgba(255,255,255,0.45)";
+      g.stroke();
+      path(smooth10);
+      g.lineWidth = 6 * u;
+      g.strokeStyle = "#fff";
+      g.shadowColor = "#fff";
+      g.shadowBlur = 16 * u;
+      g.stroke();
+      g.restore();
+      if (fillK >= 1 && lk > 0.5)
+        tag(
+          h,
+          "WHITE LINE: TEN YEAR AVERAGE",
+          band.x + band.w,
+          band.y - 18 * u,
+          {
+            size: 13,
+            align: "right",
+            color: alpha(h.ink, 0.75 * lk),
+          },
+        );
+    }
+    if (zoom === 0)
+      sweep(h, band.x, band.y, band.w, band.h, (sec - B.fillEnd) / 1, {
+        r: 0,
+        a: 0.35,
+      });
+
+    // The color key under the band.
+    const keyK = into(sec, B.fill + 0.4, 0.6) * (1 - zoom) * (1 - dk);
+    if (keyK > 0) {
+      const ky = band.y + band.h + (tall ? 40 : 34) * u;
+      const kw = Math.min(band.w, 760 * u);
+      const kx = band.x + (band.w - kw) / 2;
+      g.save();
+      g.globalAlpha = keyK;
+      ramp.forEach((c, i) => {
+        g.fillStyle = c;
+        g.fillRect(kx + (i * kw) / STEPS, ky, kw / STEPS + 0.5, 14 * u);
+      });
+      tag(h, "COOLER", kx, ky + 40 * u, { size: 13 });
+      tag(h, "WARMER", kx + kw, ky + 40 * u, { size: 13, align: "right" });
+      tag(
+        h,
+        `1971 TO 2000 AVERAGE ${base.toFixed(1)}°F`,
+        kx + kw / 2,
+        ky + 40 * u,
+        {
+          size: 13,
+          align: "center",
+          color: alpha(h.ink, 0.85),
+        },
       );
       g.restore();
     }
 
-    // Decade labels along the foot.
-    const dec = ease(seg(sec, 1, 2)) * (1 - zoom);
-    if (dec > 0) {
-      g.save();
-      g.globalAlpha = dec;
-      g.textAlign = "center";
-      g.font = `700 ${18 * u}px ${h.font.mono}`;
-      for (let y = Math.ceil(D.first / 20) * 20; y <= D.last; y += 20) {
-        const x = rect.x + ((y - D.first + 0.5) / years) * rect.w;
-        g.fillStyle = alpha(h.ink, 0.5);
-        g.fillRect(x - 1 * u, rect.y + rect.h, 2 * u, 10 * u);
-        g.fillStyle = alpha(h.ink, 0.78);
-        g.fillText(String(y), x, rect.y + rect.h + 36 * u);
-      }
-      g.restore();
-    }
-
-    // The coolest and warmest year, marked once the stripes are in.
-    const mk = ease(seg(sec, 8.2, 9.2)) * (1 - zoom);
-    if (mk > 0) {
-      g.save();
-      g.globalAlpha = mk;
-      const marks = [
-        { tag: "COOLEST", e: ex.cool, c: ramp[2] },
-        { tag: "WARMEST", e: ex.warm, c: ramp[13] },
+    // The coolest and warmest years lift out with their numbers.
+    if (ex && marksK > 0) {
+      const cards = [
+        { k: "COOLEST YEAR", y: ex.cool.year, f: ex.cool.f, at: B.marks },
+        { k: "WARMEST YEAR", y: ex.warm.year, f: ex.warm.f, at: B.marks + 0.7 },
       ];
-      marks.forEach((m, q) => {
-        const x = rect.x + ((m.e.year - D.first + 0.5) / years) * rect.w;
-        g.strokeStyle = "#fff";
-        g.lineWidth = 3 * u;
-        g.beginPath();
-        g.moveTo(x, rect.y);
-        g.lineTo(x, rect.y + rect.h + 56 * u + q * 0);
-        g.stroke();
-        const bw = 250 * u;
-        const bh = 86 * u;
-        const bx = Math.min(right - bw, Math.max(left, x - bw / 2));
-        const by = rect.y + rect.h + 70 * u;
-        rr(g, bx, by, bw, bh, 18 * u);
-        g.fillStyle = alpha(panel, 0.96);
-        g.fill();
-        g.lineWidth = 3 * u;
-        g.strokeStyle = m.c;
-        g.stroke();
-        g.textAlign = "left";
-        g.font = `700 ${15 * u}px ${h.font.mono}`;
-        g.letterSpacing = `${2 * u}px`;
-        g.fillStyle = alpha(h.ink, 0.75);
-        g.fillText(`${m.tag} YEAR`, bx + 20 * u, by + 30 * u);
-        g.letterSpacing = "0px";
-        g.font = `800 ${40 * u}px ${h.font.display}`;
-        g.fillStyle = "#fff";
-        g.fillText(String(m.e.year), bx + 20 * u, by + 72 * u);
-        g.textAlign = "right";
-        g.fillStyle = lift(m.c, 0.62);
-        g.fillText(`${m.e.f.toFixed(1)}°F`, bx + bw - 20 * u, by + 72 * u);
-      });
-      g.restore();
-    }
-
-    // Pulling back: every other city's stripes fill their rows, and the label of each.
-    if (zoom > 0) {
-      rows.forEach((c, i) => {
-        const cr = cell(i);
-        const isMine = i === mineIdx;
-        const a = ease(seg(sec, 10.1 + i * 0.045, 10.9 + i * 0.045));
+      const cw = tall ? (band.w - 30 * u) / 2 : 360 * u;
+      cards.forEach((c, j) => {
+        const k = Math.min(1, Math.max(0, (sec - c.at) / 0.5)) * marksK;
+        if (k <= 0) return;
+        const i = c.y - D.first;
+        const sx = xOf(i + 0.5);
+        const cx = tall
+          ? band.x + j * (cw + 30 * u)
+          : Math.min(band.x + band.w - cw, Math.max(band.x, sx - cw / 2));
+        const cy = band.y + band.h + (tall ? 130 : 90) * u;
+        const ch = (tall ? 200 : 150) * u;
+        const col = colorOf(city, i);
         g.save();
-        g.globalAlpha = Math.max(a, isMine ? zoom : 0);
-        if (!isMine) {
-          const reveal =
-            ease(seg(sec, 10.2 + i * 0.05, 11.7 + i * 0.05)) * years;
-          draws(c, cr, reveal, spread(c, D.first), baseline(c, D.first) ?? 55);
-        }
-        g.textAlign = "right";
-        g.textBaseline = "middle";
-        let fs = Math.min(30, (rowH / u) * 0.5) * u;
-        g.font = `${isMine ? 800 : 700} ${fs}px ${h.font.display}`;
-        while (g.measureText(c.name).width > labW - 18 * u && fs > 9 * u) {
-          fs -= u;
-          g.font = `${isMine ? 800 : 700} ${fs}px ${h.font.display}`;
-        }
-        g.fillStyle = isMine ? edge : alpha(h.ink, 0.92);
-        g.fillText(c.name, cr.x - 12 * u, cr.y + cr.h / 2);
+        g.globalAlpha = k;
+        g.strokeStyle = col;
+        g.lineWidth = 3 * u;
+        g.shadowColor = col;
+        g.shadowBlur = 14 * u;
+        g.beginPath();
+        g.moveTo(sx, band.y + band.h * 1.07);
+        g.lineTo(sx, cy - 10 * u);
+        g.lineTo(cx + cw / 2, cy);
+        g.stroke();
+        g.shadowBlur = 0;
+        g.strokeStyle = "#fff";
+        g.strokeRect(
+          xOf(i) - 2 * u,
+          band.y - band.h * 0.07,
+          bw + 4 * u,
+          band.h * 1.14,
+        );
+        g.translate(0, (1 - pop(k)) * 30 * u);
+        glass(h, cx, cy, cw, ch, { edge: col, a: 0.9, glow: 24, r: 20 });
+        g.fillStyle = col;
+        g.beginPath();
+        g.arc(cx + 36 * u, cy + 37 * u, 8 * u, 0, Math.PI * 2);
+        g.fill();
+        tag(h, c.k, cx + 54 * u, cy + 42 * u, {
+          size: 15,
+          color: alpha("#ffffff", 0.88),
+        });
+        g.font = `800 ${(tall ? 96 : 70) * u}px ${h.font.display}`;
+        g.fillStyle = "#fff";
+        g.textBaseline = "alphabetic";
+        g.fillText(String(c.y), cx + 26 * u, cy + ch - 46 * u);
+        tag(
+          h,
+          `${c.f.toFixed(1)}°F, ${fmt(c.f - base)} AGAINST THE AVERAGE`,
+          cx + 28 * u,
+          cy + ch - 20 * u,
+          {
+            size: 12,
+            color: alpha(h.ink, 0.8),
+          },
+        );
         g.restore();
+        sparks(h, sx, band.y + band.h / 2, sec - c.at, {
+          seed: 40 + j,
+          color: col,
+          n: 24,
+          reach: 120,
+        });
       });
-      g.textBaseline = "alphabetic";
-      // The key: what the colors mean, and where the numbers come from.
-      const ky = H - (tall ? 52 : 36) * u;
-      const kw = Math.min(W - 2 * left, 620 * u);
-      const kx = (W - kw) / 2;
-      const kin = ease(seg(sec, 11.6, 12.6));
+    }
+    if (ex)
+      flash(
+        h,
+        B.marks + 0.75,
+        colorOf(city, ex.warm.year - D.first),
+        0.5,
+        0.22,
+      );
+
+    // Decade by decade: the stripes fold into one bar per decade, above or below the average.
+    const barK = dk * (1 - zoom);
+    if (barK > 0) {
+      const mid = band.y + band.h / 2;
       g.save();
-      g.globalAlpha = kin;
-      ramp.forEach((c, i) => {
-        g.fillStyle = c;
-        g.fillRect(
-          kx + (i / STEPS) * kw,
-          ky - 16 * u,
-          kw / STEPS + 0.5,
-          16 * u,
+      g.globalAlpha = barK;
+      g.fillStyle = alpha(h.ink, 0.5);
+      g.fillRect(band.x, mid - 1 * u, band.w, 2 * u);
+      decades.forEach((d, j) => {
+        const k = smooth((sec - B.decades - j * 0.12) / 0.6);
+        if (k <= 0) return;
+        const i0 = Math.max(0, d.start - D.first);
+        const i1 = Math.min(YEARS, d.start + 10 - D.first);
+        const x = xOf(i0) + 3 * u;
+        const w = xOf(i1) - xOf(i0) - 6 * u;
+        const hh = Math.max(
+          4 * u,
+          (Math.abs(d.anomaly) / most) * band.h * 0.4 * k,
+        );
+        const up = d.anomaly >= 0;
+        const col = ramp[stripeIndex(d.anomaly, scale)];
+        g.fillStyle = col;
+        g.shadowColor = col;
+        g.shadowBlur = 16 * u;
+        rr(g, x, up ? mid - hh : mid, w, hh, 6 * u);
+        g.fill();
+        g.shadowBlur = 0;
+        tag(
+          h,
+          fmt(d.anomaly),
+          x + w / 2,
+          up ? mid - hh - 12 * u : mid + hh + 24 * u,
+          {
+            size: tall ? 11 : 13,
+            align: "center",
+            color: alpha(h.ink, 0.9 * k),
+          },
+        );
+        tag(
+          h,
+          `${String(d.start).slice(2)}S`,
+          x + w / 2,
+          up ? mid + 26 * u : mid - 14 * u,
+          {
+            size: tall ? 11 : 12,
+            align: "center",
+            color: alpha(h.ink, 0.55 * k),
+          },
         );
       });
-      g.font = `700 ${15 * u}px ${h.font.mono}`;
-      g.letterSpacing = `${1.5 * u}px`;
-      g.fillStyle = alpha(h.ink, 0.8);
-      g.textAlign = "left";
-      g.fillText("COOLER THAN ITS 1971 TO 2000 AVERAGE", kx, ky + 22 * u);
-      g.textAlign = "right";
-      g.fillText("WARMER", kx + kw, ky + 22 * u);
-      g.letterSpacing = "0px";
+      tag(
+        h,
+        "EACH DECADE AGAINST THE 1971 TO 2000 AVERAGE",
+        band.x,
+        band.y - 18 * u,
+        {
+          size: 14,
+          color: edge,
+        },
+      );
       g.restore();
+      if (last) {
+        const hk = into(sec, B.decades + 1.6, 0.8) * (1 - zoom);
+        if (hk > 0) {
+          const cy = band.y + band.h + (tall ? 150 : 120) * u;
+          riseText(
+            h,
+            `The ${last.start}s so far: ${fmt(last.anomaly)}`,
+            W / 2,
+            cy,
+            hk,
+            {
+              size: tall ? 64 : 54,
+              color: "#fff",
+              align: "center",
+              glow: ramp[stripeIndex(last.anomaly, scale)],
+            },
+          );
+          g.save();
+          g.globalAlpha = hk;
+          tag(
+            h,
+            `${last.years} YEARS AVERAGED, ${last.start} TO ${last.start + last.years - 1}`,
+            W / 2,
+            cy + 40 * u,
+            {
+              size: 14,
+              align: "center",
+            },
+          );
+          g.restore();
+        }
+      }
+    }
+
+    // The pull back: every row a city, each on its own scale.
+    if (zoom > 0) {
+      g.save();
+      rows.forEach((c, r) => {
+        const b = cell(r);
+        const me = c.id === city.id;
+        const at = B.grid + 0.7 + (r % per) * 0.07 + Math.floor(r / per) * 0.2;
+        const k = me ? 1 : smooth((sec - at) / 0.7);
+        if (k <= 0) return;
+        if (!me) {
+          const n = Math.ceil(YEARS * k);
+          const w = b.w / YEARS;
+          for (let i = 0; i < n; i++) {
+            g.fillStyle = colorOf(c, i);
+            g.fillRect(b.x + i * w, b.y, w + 0.6, b.h);
+          }
+        }
+        g.globalAlpha = Math.min(1, k * 1.4) * (me ? zoom : 1);
+        g.font = `${me ? 800 : 700} ${Math.min(30, (rowH / u) * 0.5) * u}px ${h.font.display}`;
+        g.fillStyle = me ? "#fff" : alpha(h.ink, 0.82);
+        g.textAlign = "right";
+        g.textBaseline = "middle";
+        g.fillText(`${c.name}, ${c.st}`, b.x - 16 * u, b.y + b.h / 2);
+        g.globalAlpha = 1;
+      });
+      const b = cell(mine);
+      g.lineWidth = 3 * u;
+      g.strokeStyle = alpha("#fff", zoom);
+      g.shadowColor = edge;
+      g.shadowBlur = 18 * u;
+      g.strokeRect(b.x - 3 * u, b.y - 3 * u, b.w + 6 * u, b.h + 6 * u);
+      g.restore();
+      tag(
+        h,
+        `NOAA ANNUAL AVERAGES ${D.first} TO ${D.last}. EACH ROW IS COLORED ON ITS OWN CITY'S SCALE`,
+        W / 2,
+        H - (tall ? 70 : 40) * u,
+        {
+          size: 12,
+          align: "center",
+          color: alpha(h.ink, 0.6 * into(sec, B.grid + 1.6, 0.6)),
+        },
+      );
+    } else {
+      tag(
+        h,
+        `NOAA ANNUAL AVERAGES, ${D.first} TO ${D.last}`,
+        W / 2,
+        H - (tall ? 70 : 40) * u,
+        {
+          size: 12,
+          align: "center",
+          color: alpha(h.ink, 0.5 * into(sec, B.fill, 0.6)),
+        },
+      );
     }
   };
   return <Hud draw={draw} />;

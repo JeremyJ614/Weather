@@ -9,6 +9,7 @@
 import type { ArchiveEvent } from "./types";
 import { failureText, prepareDay } from "./prepareDay";
 import type { Replayable } from "@/features/replay/map/replayable";
+import { fetchPacked } from "./unpack";
 
 export type LoadRequest = { url: string };
 export type LoadReply =
@@ -16,15 +17,19 @@ export type LoadReply =
 
 self.onmessage = async (e: MessageEvent<LoadRequest>) => {
   try {
-    const r = await fetch(e.data.url);
-    if (!r.ok) {
+    const got = e.data.url.endsWith(".bin")
+      ? await fetchPacked(e.data.url)
+      : await fetch(e.data.url);
+    if (got instanceof Response && !got.ok) {
       self.postMessage({
         ok: false,
-        message: failureText(r.status),
+        message: failureText(got.status),
       } satisfies LoadReply);
       return;
     }
-    const event = (await r.json()) as ArchiveEvent;
+    const event = (
+      got instanceof Response ? await got.json() : got
+    ) as ArchiveEvent;
     self.postMessage({
       ok: true,
       replay: prepareDay(event),

@@ -7,7 +7,7 @@ import { EVERY_PAGE } from "@/lib/nav/extras";
 import { cleanBilling, planOpens, type MemberPlan } from "@/lib/billing/plans";
 import { SELLABLE_SLUGS } from "@/lib/billing/sellable";
 import { PASS_COOKIE, passValid } from "@/lib/billing/pass";
-import { BOT_UA, teaserFor } from "@/lib/nav/teaser";
+import { teaserFor } from "@/lib/nav/teaser";
 
 const SLUGS = new Set(EVERY_PAGE.map((p) => p.slug).filter(Boolean));
 const SELLABLE_SET = new Set(SELLABLE_SLUGS);
@@ -54,12 +54,10 @@ export async function proxy(request: NextRequest) {
     request.method === "GET"
   ) {
     const to = request.nextUrl.clone();
-    // Link preview bots get the page's own teaser (title and share image) instead of the homepage's.
+    // A members' page answers guests, link preview bots and crawlers with its teaser at the same
+    // URL (its own words, its plan and a way in; W8-2, W8-3) instead of a silent homepage redirect.
     const seg = path.split("/")[1];
-    if (
-      BOT_UA.test(request.headers.get("user-agent") ?? "") &&
-      teaserFor(seg)
-    ) {
+    if (teaserFor(seg)) {
       to.pathname = `/preview/${seg}`;
       to.search = "";
       return NextResponse.rewrite(to);
@@ -112,6 +110,12 @@ export async function proxy(request: NextRequest) {
         SELLABLE_SLUGS,
       )
     ) {
+      // The page's teaser at the same URL, which unlocks it in place (W9-2).
+      if (teaserFor(slug)) {
+        to.pathname = `/preview/${slug}`;
+        to.search = request.nextUrl.search;
+        return NextResponse.rewrite(to);
+      }
       to.pathname = "/join";
       to.search = `?locked=${slug}`;
       return NextResponse.redirect(to);
@@ -124,6 +128,6 @@ export const config = {
   // Skip static files, images, share images, feeds, the service worker and API routes that
   // don't need a session.
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/outages|api/globe|api/sat/|api/earth-watch|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tv|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/public/|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/ensemble|api/nowcast|api/radar|api/share/hq/done|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/outages|api/globe|api/sat/|api/earth-watch|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tv|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/public/|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/ensemble|api/nowcast|api/radar|api/share/hq/done|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml|json)$).*)",
   ],
 };

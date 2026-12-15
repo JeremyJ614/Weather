@@ -2,9 +2,11 @@
  * Warning polygons that breathe (W6-4). Three kinds of warning get a soft inner glow and a shimmering
  * edge so they read at a glance: tornado (red, slow pulse), severe thunderstorm (yellow shimmer) and
  * flash flood. The owner sets the colors (Admin, Map & data colors, "Warning map effects"), the pace,
- * the strength and which pages move at all; a visitor can turn the motion off for every page or for one.
+ * the strength and which pages move at all. Visitors have no switch; reduced motion keeps it still.
  * Pure rules live here so they are tested; the drawing is in features/maps/WarnPolys.
  */
+import { cleanLive, LIVE_DEFAULT, type LiveFx } from "./fx/live";
+
 export type WarnKind = "tor" | "svr" | "ffw";
 
 export const KINDS: {
@@ -58,15 +60,15 @@ export type SiteFx = {
   speed: number;
   /** Glow strength, 10 to 100 percent. */
   strength: number;
-  /** Page changes sweep a weather front across the screen (W6-11). */
-  fronts: boolean;
+  /** The live components' switches (lib/fx/live). */
+  live: LiveFx;
 };
 export const SITE_DEFAULT: SiteFx = {
   on: true,
   offPages: [],
   speed: 4,
   strength: 70,
-  fronts: true,
+  live: LIVE_DEFAULT,
 };
 
 const num = (v: unknown, lo: number, hi: number, d: number) =>
@@ -86,19 +88,11 @@ export function cleanSite(v: unknown): SiteFx {
       : [],
     speed: num(o.speed, 2, 12, SITE_DEFAULT.speed),
     strength: num(o.strength, 10, 100, SITE_DEFAULT.strength),
-    fronts: o.fronts !== false,
+    live: cleanLive(o.live),
   };
 }
 
-/** What a visitor chose on their own device. */
-export type Viewer = { off: boolean; offPages: string[] };
-
-/** Whether a page's warning polygons move: the owner allows it, the visitor has not turned it off. */
-export function effectOn(site: SiteFx, viewer: Viewer, page: string): boolean {
-  return (
-    site.on &&
-    !site.offPages.includes(page) &&
-    !viewer.off &&
-    !viewer.offPages.includes(page)
-  );
+/** Whether a page's warning polygons move: the owner allows it there. */
+export function effectOn(site: SiteFx, page: string): boolean {
+  return site.on && !site.offPages.includes(page);
 }

@@ -33,6 +33,11 @@ import { bound } from "./boundary";
 import { ice, lake } from "./winter";
 import { mode } from "./mode";
 import { hodo } from "./hodo";
+import { pathMiles, rangeOf, levelOf } from "./longtrack";
+import LONG_TRACKS from "@/data/long-tracks.json";
+import COUNTIES from "@/data/county-housing.json";
+import { impactOf, nightFactor, vulnerability } from "./night";
+import { lpOf, structureScore } from "./structure";
 import {
   glowFactors,
   glowScore,
@@ -1102,6 +1107,378 @@ async function stp(cycle: string): Promise<Computed> {
     alt: { field: { grid: e.grid, values: e.prob }, levels: PROB_BANDS.levels },
     altDetail: () => `Chance from the last ${e.used} HRRR runs`,
     altWhen: () => e.mid,
+  };
+}
+
+/**
+ * Long Track Tornado Potential (W2-18): only where tornadoes are possible (STP of 0.5 or more,
+ * CAPE 250+, CIN weaker than -150), the longest path a tornado could take from the HRRR's
+ * 0–6 km shear, storm motion, cloud base, 0–1 km helicity and how closely storms run along the
+ * nearest surface boundary (the sharpest change in 2 m equivalent potential temperature).
+ */
+type LtParts = {
+  su: Float32Array;
+  sv: Float32Array;
+  srh: Float32Array;
+  lcl: Float32Array;
+  sh: Float32Array;
+  al: Float32Array;
+};
+const ltKeep = new Map<string, LtParts>();
+async function longtrackAt(cycle: string, fh: number): Promise<Field> {
+  const [cape, cin, lcl, zs, esrh, us, vs, su, sv, srh, t2, d2] = await grab(
+    cycle,
+    fh,
+    [
+      ":CAPE:90-0 mb above ground:",
+      ":CIN:90-0 mb above ground:",
+      ":HGT:level of adiabatic condensation from sfc:",
+      ":HGT:surface:",
+      ":EFHL:surface:",
+      ":VUCSH:0-6000 m above ground:",
+      ":VVCSH:0-6000 m above ground:",
+      ":USTM:0-6000 m above ground:",
+      ":VSTM:0-6000 m above ground:",
+      ":HLCY:1000-0 m above ground:",
+      ":TMP:2 m above ground:",
+      ":DPT:2 m above ground:",
+    ],
+  );
+  const n = cape.values.length;
+  const [w, h] = gridSize(cape.grid);
+  // Surface theta-e (approximate), smoothed, then its gradient (K per 100 km).
+  const te = new Float32Array(n);
+  for (let i = 0; i < n; i++)
+    te[i] = thetaE(t2.values[i], d2.values[i], 100000);
+  const sm = smooth(te, w, h, 4);
+  const dx = cape.grid.kind === "lambert" ? cape.grid.dx / 1000 : 3;
+  const R = 4;
+  const out = new Float32Array(n);
+  const lclA = new Float32Array(n);
+  const shA = new Float32Array(n);
+  const alA = new Float32Array(n);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const lc = lcl.values[i] - zs.values[i];
+      const sh = bulk(us.values[i], vs.values[i]) * KT;
+      lclA[i] = lc;
+      shA[i] = sh;
+      const lt = lc < 1000 ? 1 : lc > 2000 ? 0 : (2000 - lc) / 1000;
+      const st = sh / KT < 12.5 ? 0 : sh / KT > 30 ? 1.5 : sh / KT / 20;
+      const ci = cin.values[i];
+      const ct = ci > -50 ? 1 : ci < -200 ? 0 : (200 + ci) / 150;
+      const stp = Math.max(
+        0,
+        (cape.values[i] / 1500) * lt * (esrh.values[i] / 150) * st * ct,
+      );
+      if (stp < 0.5 || cape.values[i] < 250 || ci < -150) continue;
+      let along = 0;
+      if (x >= R && y >= R && x < w - R && y < h - R) {
+        const gx = (sm[i + R] - sm[i - R]) / (2 * R * dx);
+        const gy = (sm[i + R * w] - sm[i - R * w]) / (2 * R * dx);
+        const g = Math.hypot(gx, gy) * 100;
+        const m = Math.hypot(su.values[i], sv.values[i]);
+        if (g > 0 && m > 0) {
+          const cos =
+            Math.abs(gx * su.values[i] + gy * sv.values[i]) /
+            (Math.hypot(gx, gy) * m);
+          along = clamp((g - 2) / 8) * (1 - cos);
+        }
+      }
+      alA[i] = along;
+      out[i] = pathMiles({
+        shear: sh,
+        speed: Math.hypot(su.values[i], sv.values[i]) * KT,
+        lcl: lc,
+        srh1: srh.values[i],
+        along,
+      });
+    }
+  ltKeep.set(`${cycle}:${fh}`, {
+    su: su.values,
+    sv: sv.values,
+    srh: srh.values,
+    lcl: lclA,
+    sh: shA,
+    al: alA,
+  });
+  if (ltKeep.size > 4) ltKeep.delete(ltKeep.keys().next().value!);
+  return { grid: cape.grid, values: out };
+}
+
+async function longtrack(cycle: string): Promise<Computed> {
+  const e = await eveningOf(cycle, longtrackAt, 25);
+  const cell = cellOf(e.grid);
+  const tracks = LONG_TRACKS as [number, number, number, number, number][];
+  return {
+    field: { grid: e.grid, values: e.max },
+    cycle,
+    fh: fhAt(cycle, e.mid),
+    when: e.when,
+    detail: (lat, lon) => {
+      const i = cell(lat, lon);
+      const t = e.when(lat, lon);
+      const k = t ? ltKeep.get(`${cycle}:${fhAt(cycle, t)}`) : undefined;
+      if (i < 0 || !k) return undefined;
+      const mi = e.max[i];
+      const [lo, hi] = rangeOf(mi);
+      const [me, mn] = earthWind(e.grid, lon, k.su[i], k.sv[i]);
+      const past = tracks.filter(
+        (r) => distKm(lat, lon, r[1], r[0]) < 100,
+      ).length;
+      return [
+        `${levelOf(mi) ?? "Short"}: paths ${lo}–${hi} mi`,
+        `storms moving ${heading(me, mn)} at ${Math.round(Math.hypot(me, mn) * KT)} kt`,
+        k.al[i] > 0.3 ? "riding a boundary" : "",
+        `0–1 km helicity ${Math.round(k.srh[i])}`,
+        `cloud base ${Math.round(k.lcl[i] * 3.281).toLocaleString()} ft`,
+        `${Math.round(k.sh[i])} kt shear`,
+        past ? `${past} tornadoes of 25+ mi on record within 60 mi` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
+    alt: { field: { grid: e.grid, values: e.prob }, levels: PROB_BANDS.levels },
+    altDetail: () =>
+      `Chance of a 25+ mile path from the last ${e.used} HRRR runs`,
+    altWhen: () => e.mid,
+  };
+}
+
+/**
+ * Night Tornado Danger (W2-19): where a tornado would be most dangerous to people over the
+ * next 18 hours. Tornado ingredients (effective-layer STP) every 3 hours of the newest HRRR
+ * run, times a night factor (dark, and more when people are asleep), times how vulnerable the
+ * county is (its share of mobile homes and how many people live there, Census ACS 2023).
+ */
+type County = [number, number, number, number, number, string, string];
+let countyGrid: { at: (lat: number, lon: number) => number } | null = null;
+function countyAt() {
+  if (countyGrid) return countyGrid;
+  const rows = COUNTIES as County[];
+  const bins = new Map<string, number[]>();
+  rows.forEach((c, i) => {
+    const k = `${Math.floor(c[0])},${Math.floor(c[1])}`;
+    (bins.get(k) ?? bins.set(k, []).get(k)!).push(i);
+  });
+  countyGrid = {
+    at: (lat, lon) => {
+      let best = -1;
+      let bd = Infinity;
+      const k = Math.cos((lat * Math.PI) / 180);
+      for (let a = -1; a <= 1; a++)
+        for (let b = -1; b <= 1; b++)
+          for (const i of bins.get(
+            `${Math.floor(lat) + a},${Math.floor(lon) + b}`,
+          ) ?? []) {
+            const d = (rows[i][0] - lat) ** 2 + ((rows[i][1] - lon) * k) ** 2;
+            if (d < bd) {
+              bd = d;
+              best = i;
+            }
+          }
+      return bd < 1.2 ? best : -1;
+    },
+  };
+  return countyGrid;
+}
+
+async function night(cycle: string): Promise<Computed> {
+  const rows = COUNTIES as County[];
+  const t0 = cycleTime(cycle);
+  const hours = [3, 6, 9, 12, 15, 18];
+  let grid: Field["grid"] | null = null;
+  let out: Float32Array | null = null;
+  let peakH: Uint8Array | null = null;
+  let stpAtPeak: Float32Array | null = null;
+  let vuln: Float32Array | null = null;
+  let county: Int16Array | null = null;
+  let ll: ((i: number, j: number) => [number, number]) | null = null;
+  for (let k = 0; k < hours.length; k++) {
+    const f = await stpAt(cycle, hours[k]).catch(() => null);
+    if (!f) continue;
+    if (!grid) {
+      grid = f.grid;
+      const [w, h] = gridSize(grid);
+      ll = latLonOf(grid);
+      out = new Float32Array(f.values.length);
+      peakH = new Uint8Array(f.values.length);
+      stpAtPeak = new Float32Array(f.values.length);
+      vuln = new Float32Array(f.values.length);
+      county = new Int16Array(f.values.length).fill(-1);
+      const look = countyAt();
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const [la, lo] = ll(i, j);
+          const c = look.at(la, lo);
+          county[j * w + i] = c;
+          vuln[j * w + i] =
+            c < 0 ? 0 : vulnerability(rows[c][2], rows[c][3], rows[c][4]);
+        }
+    }
+    const [w] = gridSize(grid);
+    const when = new Date(t0 + hours[k] * 3600_000);
+    // The night factor changes slowly across a state: work it out every 0.5° of longitude.
+    const nf = new Map<number, number>();
+    for (let idx = 0; idx < f.values.length; idx++) {
+      const v = f.values[idx];
+      if (v < 0.25 || !vuln![idx]) continue;
+      const [la, lo] = ll!(idx % w, Math.floor(idx / w));
+      const key = Math.round(lo * 2) * 1000 + Math.round(la * 2);
+      let n = nf.get(key);
+      if (n === undefined) {
+        n = nightFactor(when, la, lo);
+        nf.set(key, n);
+      }
+      const imp = impactOf(v, n, vuln![idx]);
+      if (imp > out![idx]) {
+        out![idx] = imp;
+        peakH![idx] = k;
+        stpAtPeak![idx] = v;
+      }
+    }
+  }
+  if (!grid) throw new Error("No HRRR hours for Night Tornado Danger");
+  const cell = cellOf(grid);
+  // People living where the danger is High or Extreme.
+  const hit = new Set<number>();
+  for (let i = 0; i < out!.length; i++)
+    if (out![i] >= 1.5 && county![i] >= 0) hit.add(county![i]);
+  const people = [...hit].reduce((a, c) => a + rows[c][3], 0);
+  return {
+    field: { grid, values: out! },
+    cycle,
+    fh: hours[0],
+    note: people
+      ? `About ${people >= 1e6 ? `${(people / 1e6).toFixed(1)} million` : `${Math.round(people / 1000).toLocaleString()},000`} people live in counties where the danger reaches High or Extreme.`
+      : undefined,
+    when: (lat, lon) => {
+      const i = cell(lat, lon);
+      return i < 0 || !out![i] ? undefined : t0 + hours[peakH![i]] * 3600_000;
+    },
+    detail: (lat, lon) => {
+      const i = cell(lat, lon);
+      if (i < 0 || !out![i]) return undefined;
+      const c = county![i];
+      const t = new Date(t0 + hours[peakH![i]] * 3600_000);
+      const n = nightFactor(t, lat, lon);
+      return [
+        n >= 2
+          ? "Peaks while most people sleep"
+          : n > 1
+            ? "Peaks after dark"
+            : "Peaks in daylight",
+        c >= 0
+          ? `${rows[c][5]}, ${rows[c][6]}: ${rows[c][2]}% mobile homes, ${rows[c][3].toLocaleString()} people`
+          : "",
+        `STP ${stpAtPeak![i].toFixed(1)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
+  };
+}
+
+/**
+ * Storm Structure Score (W2-24): at 21Z, 00Z and 03Z, how spectacular storms could look if
+ * they form: CAPE and 0–6 km shear to build them, cloud base, precipitable water and column
+ * smoke to see them, the sun's height to light them; the best hour is kept, with where to
+ * stand so the sun is at your back.
+ */
+type StPart = {
+  lp: number;
+  at: number;
+  az: number;
+  pw: number;
+  lcl: number;
+  smoke: number;
+};
+async function structure(cycle: string): Promise<Computed> {
+  const times = eveningTimes(cycle);
+  if (!times.length) throw new Error("This HRRR run doesn't reach the evening");
+  let grid: Field["grid"] | null = null;
+  let best: Float32Array | null = null;
+  const parts = new Map<number, StPart>();
+  for (const t of times) {
+    const [cape, cin, lcl, zs, us, vs, pw, smoke] = await grab(
+      cycle,
+      fhAt(cycle, t),
+      [
+        ":CAPE:90-0 mb above ground:",
+        ":CIN:90-0 mb above ground:",
+        ":HGT:level of adiabatic condensation from sfc:",
+        ":HGT:surface:",
+        ":VUCSH:0-6000 m above ground:",
+        ":VVCSH:0-6000 m above ground:",
+        ":PWAT:entire atmosphere (considered as a single layer):",
+        ":COLMD:entire atmosphere (considered as a single layer):",
+      ],
+    );
+    grid ??= cape.grid;
+    best ??= new Float32Array(cape.values.length);
+    const [w] = gridSize(grid);
+    const ll = latLonOf(grid);
+    const sunAt = new Map<number, { alt: number; az: number }>();
+    const when = new Date(t);
+    for (let i = 0; i < cape.values.length; i++) {
+      if (cape.values[i] < 300) continue;
+      const [la, lo] = ll(i % w, Math.floor(i / w));
+      const key = Math.round(lo * 2) * 1000 + Math.round(la * 2);
+      let sp = sunAt.get(key);
+      if (!sp) {
+        const p = sunPosition(when, la, lo);
+        sp = { alt: p.altitude, az: p.azimuth };
+        sunAt.set(key, sp);
+      }
+      const x = {
+        cape: cape.values[i],
+        cin: cin.values[i],
+        shear: bulk(us.values[i], vs.values[i]) * KT,
+        lcl: lcl.values[i] - zs.values[i],
+        pw: pw.values[i],
+        smoke: smoke.values[i] * 1e6,
+        sun: sp.alt,
+      };
+      const v = structureScore(x);
+      if (v > best[i]) {
+        best[i] = v;
+        parts.set(i, {
+          lp: lpOf(x),
+          at: t,
+          az: sp.az,
+          pw: x.pw,
+          lcl: x.lcl,
+          smoke: x.smoke,
+        });
+      }
+    }
+  }
+  const cell = cellOf(grid!);
+  return {
+    field: { grid: grid!, values: best! },
+    cycle,
+    fh: fhAt(cycle, times[0]),
+    when: (lat, lon) => parts.get(cell(lat, lon))?.at,
+    detail: (lat, lon) => {
+      const p = parts.get(cell(lat, lon));
+      if (!p) return undefined;
+      const from = COMPASS[Math.round(p.az / 22.5) % 16];
+      const look = COMPASS[Math.round(((p.az + 180) % 360) / 22.5) % 16];
+      return [
+        `Stand ${from} of the storms looking ${look}, sun at your back`,
+        `low precipitation supercell odds ${Math.round(p.lp * 100)}%`,
+        `cloud base ${Math.round(p.lcl * 3.281).toLocaleString()} ft`,
+        p.pw < 25
+          ? "dry, crisp air"
+          : p.pw > 40
+            ? "juicy air, rain may hide structure"
+            : "",
+        p.smoke > 60 ? "smoky haze" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
   };
 }
 
@@ -2816,6 +3193,9 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   first,
   sunset,
   bound,
+  longtrack,
+  night,
+  structure,
 };
 
 export type Spot = {

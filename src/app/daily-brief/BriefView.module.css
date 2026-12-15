@@ -375,3 +375,129 @@
     box-shadow: 0 0 46px -8px rgb(255 70 80 / 0.95);
   }
 }
+
+/* W5-1: the three things that matter today where you live */
+.forYou {
+  display: grid;
+  gap: 8px;
+}
+.forYou ol {
+  display: grid;
+  gap: 8px;
+}
+.forYou li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 1px solid color-mix(in srgb, var(--lit) 22%, transparent);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--lit) 12%, transparent),
+      transparent 60%
+    ),
+    color-mix(in srgb, var(--surface) 88%, transparent);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  animation: fyIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--d) * 110ms);
+}
+.forYou li[data-top] {
+  border-color: color-mix(in srgb, var(--lit) 55%, transparent);
+  box-shadow: 0 0 28px -12px var(--lit);
+}
+.forYou li[data-top]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--lit) 16%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: fySheen 3.2s ease-in-out 0.8s infinite;
+  pointer-events: none;
+}
+.fyIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--lit) 40%, transparent);
+  color: var(--lit);
+  box-shadow: inset 0 0 14px -6px var(--lit);
+}
+.fyIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.forYou li[data-kind="alert"] .fyIcon,
+.forYou li[data-kind="severe"] .fyIcon {
+  animation: fyPulse 1.8s ease-in-out infinite;
+}
+.fyTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+}
+.fyTime {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--lit) 35%, transparent);
+  color: var(--lit);
+  font-family: var(--font-body, inherit);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.fyWhy {
+  margin-top: 2px;
+  font-size: 13px;
+}
+.fyTodo {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+@keyframes fyIn {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fySheen {
+  0%,
+  60% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes fyPulse {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.8;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forYou li,
+  .forYou li[data-top]::after,
+  .forYou li .fyIcon {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

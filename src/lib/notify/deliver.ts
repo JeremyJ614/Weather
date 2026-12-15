@@ -22,6 +22,10 @@ type Pref = {
   quiet_from: number | null;
   quiet_to: number | null;
   time_zone: string | null;
+  follow?: boolean | null;
+  follow_lat?: number | null;
+  follow_lon?: number | null;
+  follow_at?: string | null;
 };
 export type Note = {
   user_id: string;
@@ -84,7 +88,8 @@ const polygonOf = (f: NwsFeature): Geometry | null => {
  * carry no polygon (many watches, winter and heat products) are zone based, so for those, and only
  * those, the zone lookup still decides.
  */
-async function local(prefs: Pref[], notes: Note[]) {
+async function local(all: Pref[], notes: Note[]) {
+  const prefs = [...all, ...followPoints(all)];
   const subs = prefs.filter(
     (p) =>
       p.lat != null &&
@@ -95,8 +100,13 @@ async function local(prefs: Pref[], notes: Note[]) {
   const live = inForce(await activeAlerts());
   if (!live.length) return;
 
+  // A member inside one warning at both their saved place and where they are hears once.
+  const told = new Set<string>();
   const tell = (p: Pref, x: (typeof live)[number], polygon: boolean) => {
     if (!p.topics.includes(x.topic)) return;
+    const once = `${p.user_id}|${x.key}`;
+    if (told.has(once)) return;
+    told.add(once);
     const ev = x.f.properties.event;
     const head = x.f.properties.headline ?? ev;
     notes.push({
@@ -145,6 +155,26 @@ async function local(prefs: Pref[], notes: Note[]) {
         }
       }),
     );
+}
+
+/**
+ * "Follow me" (W5-19): a member's fresh current point joins the warning match as a second
+ * place named "Where you are". One warning still sends once: `send` skips a key the member
+ * was already told. A point older than a day is stale and ignored.
+ */
+export function followPoints(prefs: Pref[], now = Date.now()): Pref[] {
+  return prefs.flatMap((p) =>
+    p.follow &&
+    p.follow_lat != null &&
+    p.follow_lon != null &&
+    p.follow_at &&
+    now - Date.parse(p.follow_at) < 864e5 &&
+    (p.lat == null ||
+      Math.abs(p.follow_lat - p.lat) > 0.03 ||
+      Math.abs(p.follow_lon - (p.lon ?? 0)) > 0.03)
+      ? [{ ...p, label: "Where you are", lat: p.follow_lat, lon: p.follow_lon }]
+      : [],
+  );
 }
 
 /** Highest key level already sent per member for keys starting with `prefix`. */
@@ -527,7 +557,9 @@ export async function runNotify(now = new Date()) {
     return { paused: true };
   const { data, error } = await supabaseAdmin()
     .from("notify_prefs")
-    .select("user_id, topics, label, lat, lon, quiet_from, quiet_to, time_zone")
+    .select(
+      "user_id, topics, label, lat, lon, quiet_from, quiet_to, time_zone, follow, follow_lat, follow_lon, follow_at",
+    )
     .neq("topics", "{}")
     .limit(5000);
   if (error) throw new Error(error.message);

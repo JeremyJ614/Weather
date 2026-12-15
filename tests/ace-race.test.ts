@@ -7,9 +7,11 @@ import {
   dayOf,
   DAYS,
   rankOf,
+  rivalsFor,
 } from "@/lib/tropical/aceRace";
-import { raceFrom } from "@/lib/tropical/aceLive";
+import { pastRace, raceFrom } from "@/lib/tropical/aceLive";
 import history from "@/lib/tropical/ace-history.json";
+import { ACE_YEARS } from "@/lib/tv/beats";
 
 /** A b-deck line: basin, number, time, tech BEST, lat, lon, knots, type. */
 const fix = (dtg: string, kt: number, type = "HU") =>
@@ -77,5 +79,45 @@ describe("ACE race", () => {
     expect(r.rivals[0].total).toBeGreaterThanOrEqual(r.rivals[2].total);
     expect(r.rank).toBeGreaterThan(1);
     expect(r.seasons).toBe(Object.keys(history.years).length + 1);
+  });
+  it("picks rivals the biggest, the latest or the closest way", () => {
+    const S = (year: number, total: number) => ({
+      year,
+      total,
+      daily: [],
+      storms: [],
+    });
+    const now = S(2026, 100);
+    const pool = [
+      S(2005, 250),
+      S(2024, 160),
+      S(2025, 130),
+      S(2023, 148),
+      S(2013, 36),
+      S(2022, 110),
+      S(2026, 1),
+    ];
+    expect(rivalsFor(now, pool, "biggest").map((s) => s.year)).toEqual([
+      2005, 2024, 2023,
+    ]);
+    expect(rivalsFor(now, pool, "recent").map((s) => s.year)).toEqual([
+      2024, 2023, 2025,
+    ]);
+    expect(rivalsFor(now, pool, "near").map((s) => s.year)).toEqual([
+      2023, 2025, 2022,
+    ]);
+  });
+  it("races a finished season against the others, never itself", () => {
+    const r = pastRace(2005, "biggest")!;
+    expect(r.live).toBe(false);
+    expect(r.rank).toBe(1);
+    expect(r.rivals.map((s) => s.year)).not.toContain(2005);
+    expect(r.seasons).toBe(Object.keys(history.years).length);
+    expect(pastRace(1900)).toBeNull();
+  });
+  it("offers every finished season in the Social Corner picker", () => {
+    expect([...ACE_YEARS].sort()).toEqual(
+      Object.keys(history.years).map(Number).sort(),
+    );
   });
 });

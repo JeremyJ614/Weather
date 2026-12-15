@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { FxLayers } from "@/features/maps/WarnPolys";
+import { LIVE } from "@/lib/fx/liveInfo";
 import { PAGES, type SiteFx } from "@/lib/warnfx";
 import { saveWarnFx } from "./actions";
 import s from "./Colors.module.css";
@@ -13,7 +14,10 @@ const SAMPLE = [
   { c: "#00a860", k: "ffw" as const, d: "M226 14 L292 12 L288 64 L232 66 Z" },
 ];
 
-/** The warning map effect settings: pages, pace and strength, with a live preview of all three. */
+/**
+ * The owner's motion switches: the warning glow (pages, pace and strength, with a live preview)
+ * and every live component. All are on unless switched off here; visitors have no switch.
+ */
 export function WarnFxForm({
   site,
   colors,
@@ -28,15 +32,18 @@ export function WarnFxForm({
   return (
     <details className={s.group}>
       <summary>
-        <b>Motion effects: warning glow and page fronts</b>
-        <em>{site.on ? "on" : "off"}</em>
+        <b>Live components and warning glow</b>
+        <em>
+          {LIVE.filter((l) => site.live[l.id]).length + (site.on ? 1 : 0)} of{" "}
+          {LIVE.length + 1} on
+        </em>
       </summary>
       <form action={action} className={s.form}>
         <p className={s.note}>
-          The glow inside tornado, severe thunderstorm and flash flood warnings.
-          It pauses for visitors who ask their device for reduced motion, and
-          every visitor can also turn it off for all pages or one page in
-          Settings.
+          Everything here is on for every visitor until you switch it off. Only
+          you can change it; each one still stays still for visitors whose
+          device asks for reduced motion. First, the glow inside tornado, severe
+          thunderstorm and flash flood warnings.
         </p>
         <svg
           viewBox="0 0 306 78"
@@ -105,14 +112,22 @@ export function WarnFxForm({
             onChange={(e) => setStrength(Number(e.target.value))}
           />
         </label>
-        <label className={s.row}>
-          <input type="checkbox" name="fronts" defaultChecked={site.fronts} />
-          <span className={s.label}>
-            Page changes sweep a weather front across the screen
-          </span>
-        </label>
+        <p className={s.note}>Live components</p>
+        {LIVE.map((l) => (
+          <label key={l.id} className={s.row}>
+            <input
+              type="checkbox"
+              name={`live:${l.id}`}
+              defaultChecked={site.live[l.id]}
+            />
+            <span className={s.label}>
+              {l.label}
+              <small className={s.note}> {l.hint}</small>
+            </span>
+          </label>
+        ))}
         <Button type="submit" variant="primary" disabled={pending}>
-          {pending ? "Saving…" : "Save effect settings"}
+          {pending ? "Saving…" : "Save live components"}
         </Button>
         {state && (
           <p className={state.error ? s.err : s.ok} role="status">

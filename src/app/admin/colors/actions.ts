@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { GROUPS, HEX, cleanColors } from "@/lib/colors/registry";
 import { COLORS_TAG } from "@/lib/colors/server";
+import { LIVE } from "@/lib/fx/liveInfo";
 import { PAGES } from "@/lib/warnfx";
 import { WARNFX_TAG } from "@/lib/warnfx-server";
 import type { ChaseDay } from "@/lib/chase/engine";
@@ -68,7 +69,7 @@ export async function chasePreview() {
   };
 }
 
-/** Saves the warning map effect settings: master switch, pages off, pace and strength. */
+/** Saves the owner's motion switches: warning glow (pages, pace, strength) and every live component. */
 export async function saveWarnFx(
   _: ColorState,
   fd: FormData,
@@ -87,7 +88,9 @@ export async function saveWarnFx(
     ),
     speed,
     strength,
-    fronts: fd.get("fronts") === "on",
+    live: Object.fromEntries(
+      LIVE.map((l) => [l.id, fd.get(`live:${l.id}`) === "on"]),
+    ),
   };
   const { error } = await supabase
     .from("app_config")
@@ -96,9 +99,9 @@ export async function saveWarnFx(
   if (error) return { error: "The settings couldn't be saved." };
   await supabase.rpc("log_admin", {
     p_action: "save_warn_fx",
-    p_target: "Warning map effects",
+    p_target: "Live components and warning glow",
   });
   updateTag(WARNFX_TAG);
   revalidatePath("/", "layout");
-  return { ok: "Saved. Maps pick it up within a couple of minutes." };
+  return { ok: "Saved. Every page picks it up on its next load." };
 }

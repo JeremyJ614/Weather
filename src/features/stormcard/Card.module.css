@@ -1,0 +1,277 @@
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  transform-style: preserve-3d;
+  transition: transform 0.15s ease-out;
+  font-size: calc(var(--cw, 400px) / 22);
+  color: #fff;
+}
+.front,
+.backFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 0.9em;
+  border-radius: 1.1em;
+  overflow: hidden;
+  backface-visibility: hidden;
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    color-mix(in srgb, var(--frame) 26%, #0b0e16),
+    #05070c 70%
+  );
+  border: 0.28em solid var(--frame);
+  box-shadow:
+    0 0 0 0.08em color-mix(in srgb, #fff 30%, transparent) inset,
+    0 0 2.2em color-mix(in srgb, var(--frame) 55%, transparent),
+    0 1.6em 3em rgba(0, 0, 0, 0.6);
+}
+.card[data-back] .front {
+  transform: rotateY(180deg);
+}
+.backFace {
+  transform: rotateY(180deg);
+  align-items: center;
+  justify-content: center;
+  gap: 0.8em;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    color-mix(in srgb, var(--frame) 30%, #05070c) 0 10deg,
+    #05070c 10deg 20deg
+  );
+}
+.card[data-back] .backFace {
+  transform: rotateY(0deg);
+}
+.backFace img {
+  width: 55%;
+  height: auto;
+  filter: drop-shadow(0 0 1em var(--frame));
+}
+.backFace b {
+  font-size: 1.4em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--frame);
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.stars {
+  display: flex;
+  gap: 0.3em;
+}
+.stars i {
+  width: 0.9em;
+  height: 0.9em;
+  clip-path: polygon(
+    50% 0,
+    61% 35%,
+    98% 35%,
+    68% 57%,
+    79% 91%,
+    50% 70%,
+    21% 91%,
+    32% 57%,
+    2% 35%,
+    39% 35%
+  );
+  background: color-mix(in srgb, #fff 18%, transparent);
+}
+.stars i[data-on] {
+  background: var(--frame);
+  filter: drop-shadow(0 0 0.3em var(--frame));
+}
+.name {
+  margin: 0;
+  font-size: 1.55em;
+  line-height: 1.05;
+  font-weight: 900;
+  text-shadow: 0 0 0.5em color-mix(in srgb, var(--frame) 60%, transparent);
+}
+.when {
+  font-size: 0.72em;
+  opacity: 0.75;
+  font-weight: 600;
+}
+.portrait {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: 0.6em;
+  overflow: hidden;
+  border: 0.1em solid color-mix(in srgb, var(--frame) 60%, transparent);
+  background: #000;
+}
+.portrait img,
+.portrait svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.portrait img {
+  filter: saturate(1.25) contrast(1.1);
+}
+.track {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+}
+.dot {
+  stroke: #000;
+  stroke-width: 3;
+}
+.card[data-play] .track {
+  animation: fade 1s 0.6s both;
+}
+.card[data-play] .dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.45s var(--d) cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+.peak {
+  position: absolute;
+  left: 0.5em;
+  bottom: 0.5em;
+  padding: 0.15em 0.5em;
+  border-radius: 0.4em;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: 0.62em;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3em;
+  margin: 0;
+}
+.stats div {
+  padding: 0.3em 0.4em;
+  border-radius: 0.45em;
+  background: color-mix(in srgb, var(--frame) 12%, #05070c);
+  border: 0.06em solid color-mix(in srgb, var(--frame) 35%, transparent);
+}
+.card[data-play] .stats div {
+  animation: rise 0.5s var(--d) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+.stats dt {
+  font-size: 0.55em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+  font-weight: 700;
+}
+.stats dd {
+  margin: 0;
+  font-size: 0.95em;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.62em;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.rarity {
+  padding: 0.2em 0.7em;
+  border-radius: 99px;
+  background: var(--frame);
+  color: #05070c;
+  font-size: 1.2em;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+/* The foil: a rainbow sheen that slides across (transform only), strongest on rare cards. */
+.foil {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    115deg,
+    transparent 0 8%,
+    rgba(255, 0, 128, 0.18) 11%,
+    rgba(255, 230, 0, 0.2) 14%,
+    rgba(0, 255, 200, 0.2) 17%,
+    rgba(80, 120, 255, 0.2) 20%,
+    transparent 24% 32%
+  );
+  mix-blend-mode: color-dodge;
+  opacity: 0.35;
+  transform: translateX(calc(var(--fx, 0) * 30%));
+  animation: sweep 5s ease-in-out infinite alternate;
+}
+.card[data-rarity="Rare"] .foil {
+  opacity: 0.5;
+}
+.card[data-rarity="Epic"] .foil {
+  opacity: 0.7;
+}
+.card[data-rarity="Legendary"] .foil {
+  opacity: 0.9;
+}
+.glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 40% at 30% 10%,
+    rgba(255, 255, 255, 0.22),
+    transparent 60%
+  );
+  mix-blend-mode: screen;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-22%);
+  }
+  to {
+    transform: translateX(22%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foil,
+  .card[data-play] .track,
+  .card[data-play] .dot,
+  .card[data-play] .stats div {
+    animation: none;
+  }
+  .card {
+    transition: none;
+  }
+}
