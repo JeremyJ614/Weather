@@ -1,0 +1,103 @@
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import {
+  meets,
+  pathMiles,
+  thin,
+  trimEnds,
+  type Fix,
+} from "@/lib/chasereplay/core";
+
+type Payload = {
+  title: string;
+  tz: string;
+  T0: number;
+  track: Fix[];
+  torn?: {
+    name: string;
+    ef: string;
+    start: number;
+    end: number;
+    coords: [number, number][];
+  }[];
+};
+
+const headers = {
+  "Cache-Control": "public, s-maxage=900, stale-while-revalidate=3600",
+};
+
+async function ownerId(): Promise<string | null> {
+  const { data } = await supabaseAdmin()
+    .from("user_roles")
+    .select("user_id")
+    .eq("role", "founder")
+    .limit(1)
+    .maybeSingle();
+  return (data?.user_id as string | undefined) ?? null;
+}
+
+/**
+ * GET /api/tv/chase-replay → Chase Day Replay (W4-25). The owner's own Chase Log only (owner's
+ * note: "just pull mine for now"): `?days=1` lists the days for the Social Corner's picker, and
+ * `?day=YYYY-MM-DD` (or none, the latest) returns that chase with the first and last 5 miles of
+ * the drive cut off so home never shows, the tornadoes and the moments the chaser met them.
+ */
+export async function GET(req: Request) {
+  const q = new URL(req.url).searchParams;
+  const uid = await ownerId().catch(() => null);
+  if (!uid) return Response.json({ chase: null, days: [] }, { headers });
+  if (q.get("days") === "1") {
+    const { data } = await supabaseAdmin()
+      .from("chases")
+      .select("day,tornadoes")
+      .eq("user_id", uid)
+      .order("day", { ascending: false })
+      .limit(30);
+    return Response.json(
+      {
+        days: (data ?? []).map((r) => [
+          r.day,
+          r.tornadoes ?? 0,
+          false,
+          r.tornadoes ?? 0,
+        ]),
+      },
+      { headers },
+    );
+  }
+  const day = q.get("day") ?? "";
+  let sel = supabaseAdmin()
+    .from("chases")
+    .select("id,title,day,tz,miles,tornadoes,strongest,payload")
+    .eq("user_id", uid)
+    .order("day", { ascending: false })
+    .limit(1);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) sel = sel.eq("day", day);
+  const { data } = await sel.maybeSingle();
+  if (!data) return Response.json({ chase: null }, { headers });
+  const p = data.payload as Payload;
+  const track = thin(trimEnds(p.track ?? []));
+  const torn = (p.torn ?? []).map((t) => ({
+    name: t.name,
+    ef: t.ef,
+    start: t.start,
+    end: t.end,
+    coords: t.coords,
+  }));
+  return Response.json(
+    {
+      chase: {
+        title: data.title,
+        day: data.day,
+        tz: data.tz || p.tz,
+        T0: p.T0,
+        miles: Math.round(Number(data.miles) || pathMiles(p.track ?? [])),
+        tornadoes: data.tornadoes ?? torn.length,
+        strongest: data.strongest,
+        track,
+        torn,
+        meets: meets(track, torn),
+      },
+    },
+    { headers },
+  );
+}

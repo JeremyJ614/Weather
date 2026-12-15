@@ -77,6 +77,7 @@ import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { LAKEFX_COLORS } from "@/lib/lakefx/style";
 import { SPAG_COLORS } from "@/lib/spaghetti/style";
 import { FIREGROW_COLORS } from "@/lib/firegrow/style";
+import { CHASER_COLORS } from "@/lib/chasereplay/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -394,6 +395,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "chaser",
+    label: "Chase Day Replay",
+    note: "The route and car, the tornado tracks and the intercept rings on the Chase Day Replay video.",
+    entries: CHASER_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "firegrow",

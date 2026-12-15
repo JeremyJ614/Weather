@@ -2212,6 +2212,59 @@ export const SCENES: SceneDef[] = [
     load: () => import("./FireGrowth"),
   },
   {
+    id: "chase-replay",
+    group: "Social videos",
+    name: "Chase Day Replay",
+    kick: "Chasing",
+    title: "Chase Day Replay",
+    sub: "My chase from the Chase Log, with the radar in step",
+    secs: 24,
+    clip: (o) =>
+      Math.ceil(
+        (900 +
+          ({ short: 14000, normal: 19000, long: 25000 }[String(o.pace)] ??
+            19000) +
+          1200) /
+          1000,
+      ) + 6,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { day: "", pace: "normal", camera: "whole" },
+    opts: [
+      {
+        key: "day",
+        label: "Chase day (my Chase Log)",
+        type: "day",
+        list: "/api/tv/chase-replay?days=1",
+        def: "",
+      },
+      {
+        key: "pace",
+        label: "Length",
+        type: "select",
+        choices: [
+          ["short", "Short (14 s drive)"],
+          ["normal", "Normal (19 s)"],
+          ["long", "Long (25 s)"],
+        ],
+        def: "normal",
+      },
+      {
+        key: "camera",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["whole", "The whole route"],
+          ["follow", "Follow the car"],
+        ],
+        def: "whole",
+      },
+    ],
+    load: () => import("./ChaseDayReplay"),
+  },
+  {
     id: "break-wall",
     group: "Social videos",
     name: "Breaking Coverage Wall",
