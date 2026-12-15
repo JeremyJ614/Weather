@@ -49,6 +49,11 @@
   width: calc(470px * var(--k));
   height: calc(470px * var(--k));
   margin: 4px auto 0;
+  opacity: 0;
+  transition: opacity 450ms ease;
+}
+.stage.ready {
+  opacity: 1;
 }
 @media (max-width: 500px) {
   .stage {

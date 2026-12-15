@@ -2,6 +2,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useUrlParam } from "@/lib/client/useUrlParam";
+import { useViewerPrefill } from "@/lib/client/useViewerPrefill";
 import dynamic from "next/dynamic";
 import {
   ExternalLink,
@@ -124,20 +126,23 @@ function OrgCard({ o }: { o: Org }) {
 /** The Disaster Response page: the directory and the listing form. */
 export function Directory({
   orgs,
-  initial,
-  prefill,
   shelters,
 }: {
   orgs: Org[];
-  initial?: string;
-  prefill: { name: string; email: string };
   /** The shelter map's colors, or null while the admin has it switched off. */
   shelters: { open: string; registered: string } | null;
 }) {
   const tabs = TABS.filter((t) => t.id !== "shelters" || shelters);
-  const [tab, setTab] = useState<Tab>(
-    tabs.find((t) => t.id === initial)?.id ?? "orgs",
-  );
+  const [tab, setTab] = useState<Tab>("orgs");
+  // The page is cached for everyone: ?tab= and who is reading are read in the browser.
+  const urlTab = useUrlParam("tab");
+  const prefill = useViewerPrefill();
+  const [seen, setSeen] = useState<string>();
+  if (urlTab !== seen) {
+    setSeen(urlTab);
+    const hit = tabs.find((t) => t.id === urlTab);
+    if (hit) setTab(hit.id);
+  }
   const [q, setQ] = useState("");
   const [need, setNeed] = useState<string | null>(null);
   const offered = useMemo(
@@ -229,7 +234,7 @@ export function Directory({
             Help people after storms? Tell us about your organization. We review
             every listing and email you when it&apos;s up.
           </p>
-          <OrgSignup prefill={prefill} />
+          <OrgSignup key={prefill.email} prefill={prefill} />
         </section>
       )}
     </div>

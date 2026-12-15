@@ -134,6 +134,13 @@ html[data-bottom-bar] body {
   ) {
   filter: invert(1) hue-rotate(180deg);
 }
+/* The credit "i" button is 24 px; its tap area is 44 px (invisible, no layout change). */
+[data-map]
+  :is(.maplibregl-ctrl-attrib-button, .mapboxgl-ctrl-attrib-button)::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
 
 /* ── VIP surface recipes (token-driven, so every theme follows) ─────────── */
 body {

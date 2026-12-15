@@ -95,3 +95,57 @@ export const termSet = (
     ...(t.id && { url: abs(`/weather-glossary#${t.id}`) }),
   })),
 });
+
+/**
+ * The open tornado data as a schema.org Dataset (Google Dataset Search): one CSV and one JSON
+ * file for each of the last `years` years, from the public tornado endpoint.
+ */
+export function tornadoDataset(year: number, years = 16) {
+  const file = (y: number, fmt: "csv" | "json") => ({
+    "@type": "DataDownload",
+    encodingFormat: fmt === "csv" ? "text/csv" : "application/json",
+    name: `Surveyed tornado tracks ${y} (${fmt.toUpperCase()})`,
+    contentUrl: abs(`/api/public/tornadoes?year=${y}&format=${fmt}`),
+  });
+  const list = Array.from({ length: years }, (_, i) => year - i);
+  return {
+    "@context": "https://schema.org",
+    "@type": "Dataset",
+    "@id": abs("/open-data#dataset"),
+    name: "US surveyed tornado tracks, by year and state",
+    description:
+      "Every tornado track the National Weather Service surveyed with the Damage Assessment Toolkit: date, state, EF rating, path length and width, casualties, surveying office and start and end points. Free CSV and JSON, no key, filterable by year, state and minimum rating.",
+    url: abs("/open-data"),
+    keywords: [
+      "tornado",
+      "EF scale",
+      "damage survey",
+      "National Weather Service",
+      "severe weather",
+      "open data",
+    ],
+    creator: { "@id": ORG },
+    publisher: { "@id": ORG },
+    isBasedOn: "https://apps.dat.noaa.gov/StormDamage/DamageViewer/",
+    isAccessibleForFree: true,
+    license: {
+      "@type": "CreativeWork",
+      name: "Free to use in class, in print and on air with credit to StormSync Weather",
+      url: abs("/open-data"),
+    },
+    temporalCoverage: `${list.at(-1)}-01-01/..`,
+    spatialCoverage: { "@type": "Place", name: "United States" },
+    variableMeasured: [
+      "date",
+      "state",
+      "EF rating",
+      "path length (miles)",
+      "path width (yards)",
+      "deaths",
+      "injuries",
+      "surveying office",
+      "start and end coordinates",
+    ],
+    distribution: list.flatMap((y) => [file(y, "csv"), file(y, "json")]),
+  };
+}

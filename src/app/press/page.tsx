@@ -1,3 +1,4 @@
+import { SswxNetwork } from "@/components/SswxNetwork";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/ui/PageHero";
@@ -144,6 +145,7 @@ export default function Press() {
           Contact the team
         </Link>
       </section>
+      <SswxNetwork />
     </main>
   );
 }

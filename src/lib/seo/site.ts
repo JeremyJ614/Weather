@@ -8,9 +8,54 @@ export const SITE = {
   description:
     "Severe weather, live radar, SPC outlooks, forecasts and storm chasing tools from StormSync Media. Free to start, built for phones.",
   logo: "/icons/icon-512.png",
-  /** The owner's other public profiles (Organization `sameAs`). */
-  sameAs: ["https://sswx.space"],
+  /** The owner's other public sites (Organization `sameAs`); only properties that are live are listed. */
+  sameAs: [
+    "https://sswx.space",
+    "https://academy.sswx.space",
+    "https://studio.sswx.space",
+    "https://sports.sswx.space",
+  ],
 } as const;
+
+/** The SSWX network, linked from the footer row so each site lends weight to the others. */
+export const NETWORK = [
+  {
+    name: "Academy",
+    url: "https://academy.sswx.space",
+    what: "Free weather and chasing courses",
+  },
+  {
+    name: "Studio",
+    url: "https://studio.sswx.space",
+    what: "Websites and brands by StormSync Media",
+  },
+  {
+    name: "Sports",
+    url: "https://sports.sswx.space",
+    what: "Scores, stats and recruiting",
+  },
+] as const;
+
+/** Google shows about 60 characters of a title. */
+export const TITLE_MAX = 60;
+
+/**
+ * The title as search shows it: the layout's template adds " · StormSync Weather", unless the
+ * page's own words already carry the brand or the whole line would run past 60 characters
+ * (then the short brand "SSWX" closes it, or the bare title when even that is too long).
+ */
+export function fitTitle(title: string): { absolute: string } | string {
+  if (/storm\s?sync/i.test(title)) return { absolute: title };
+  if (`${title} · ${SITE.name}`.length <= TITLE_MAX) return title;
+  const short = `${title} · SSWX`;
+  return { absolute: short.length <= TITLE_MAX ? short : title };
+}
+
+/** The same title as one plain string (Open Graph and Twitter cards have no template). */
+export function fullTitle(title: string): string {
+  const t = fitTitle(title);
+  return typeof t === "string" ? `${t} · ${SITE.name}` : t.absolute;
+}
 
 /**
  * One page's title, description, canonical address, Open Graph and Twitter card. The root
@@ -23,13 +68,13 @@ export function pageMeta(
   description: string,
   opts: { noindex?: boolean; type?: "website" | "article" } = {},
 ): Metadata {
-  const full = `${title} · ${SITE.name}`;
+  const full = fullTitle(title);
   // The brand card (app/opengraph-image); pages with their own image file override it.
   const images = [
     { url: "/opengraph-image", width: 1200, height: 630, alt: SITE.name },
   ];
   return {
-    title,
+    title: fitTitle(title),
     description,
     alternates: { canonical: path },
     openGraph: {

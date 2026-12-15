@@ -42,6 +42,8 @@ type Props = {
   onReady?: (ready: ReadyMap) => void;
   /** Download/Share buttons (on unless a page turns them off); `file` names the PNG. */
   actions?: boolean;
+  /** Where the Download/Share buttons sit: the bottom corner (default) or the top right, clear of the credit line. */
+  actionsAt?: "top" | "bottom";
   file?: string;
   /** Any other page's own share card, drawn around the map's picture. */
   card?: (shot: HTMLCanvasElement) => Promise<Blob>;
@@ -70,6 +72,7 @@ export function WeatherMap({
   className = "",
   onReady,
   actions = true,
+  actionsAt = "bottom",
   file,
   card,
   page: pageProp,
@@ -366,7 +369,9 @@ export function WeatherMap({
       {/* Not absolutely positioned: the map libraries set position: relative on this element. */}
       <div ref={box} className="h-full w-full" />
       {actions && provider && (
-        <div className="absolute bottom-9 left-2 z-10 flex gap-1.5">
+        <div
+          className={`absolute z-10 flex gap-1.5 ${actionsAt === "top" ? "top-2 right-2" : "bottom-9 left-2"}`}
+        >
           {([false, true] as const).map((share) => (
             <button
               key={String(share)}
@@ -374,14 +379,18 @@ export function WeatherMap({
               disabled={busy}
               onClick={() => save(share)}
               aria-label={share ? "Share this map" : "Download this map"}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-line bg-bg/80 px-2.5 text-xs font-bold text-text backdrop-blur"
+              className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-bg/80 px-2.5 text-xs font-bold text-text backdrop-blur ${actionsAt === "top" ? "min-w-11 after:absolute after:-inset-0.5 relative" : ""}`}
             >
               {share ? (
                 <Share2 className="size-4 text-accent" aria-hidden />
               ) : (
                 <Download className="size-4 text-accent" aria-hidden />
               )}
-              {share ? "Share" : "Download"}
+              <span
+                className={actionsAt === "top" ? "sr-only sm:not-sr-only" : ""}
+              >
+                {share ? "Share" : "Download"}
+              </span>
             </button>
           ))}
         </div>

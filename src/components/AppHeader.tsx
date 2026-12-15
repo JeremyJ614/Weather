@@ -12,7 +12,14 @@ export function AppHeader() {
   return (
     <header id="app-header" className={`${s.bar} fx-blur`}>
       <Link href="/" className={s.logo} aria-label="StormSync Media home">
-        <img src="/brand/logo-primary.webp" alt="" width={88} height={26} />
+        <img
+          src="/brand/logo-primary-176.webp"
+          srcSet="/brand/logo-primary-176.webp 176w, /brand/logo-primary-264.webp 264w, /brand/logo-primary.webp 720w"
+          sizes="88px"
+          alt="StormSync Media"
+          width={88}
+          height={26}
+        />
       </Link>
       <Link href="/" className={s.mast} aria-label="SSWX Weather Center">
         <span className={s.radar} aria-hidden>

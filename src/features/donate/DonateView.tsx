@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
+import { useUrlParam } from "@/lib/client/useUrlParam";
 import {
   CloudRain,
   HeartHandshake,
@@ -86,16 +87,15 @@ function Thanks() {
 
 /** The Donate page: the total so far, the giving form, where gifts go and the supporters wall. */
 export function DonateView({
-  thanks,
   open,
   totals,
   wall,
 }: {
-  thanks: boolean;
   open: boolean;
   totals: { cents: number; gifts: number; donors: number };
   wall: Gift[];
 }) {
+  const thanks = useUrlParam("thanks") === "1";
   const [monthly, setMonthly] = useState(false);
   const [preset, setPreset] = useState<number | null>(2500);
   const [custom, setCustom] = useState("");

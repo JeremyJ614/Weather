@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo/site";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { articleOf } from "@/lib/seo/schema";
-import Link from "next/link";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { Related } from "@/components/seo/Related";
+import { relatedToText } from "@/lib/seo/related";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { NewsBody } from "@/lib/news/markdown";
 import { RichBody } from "@/lib/news/RichBody";
@@ -54,12 +55,9 @@ export default async function NewsPost({ params }: Props) {
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-24">
       <MarkRead id={post.id} />
-      <Link
-        href="/"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Home
-      </Link>
+      <Breadcrumbs
+        trail={[{ name: "SSWX News", href: "/news" }, { name: post.title }]}
+      />
       <JsonLd
         data={articleOf({
           kind: "NewsArticle",
@@ -99,6 +97,10 @@ export default async function NewsPost({ params }: Props) {
           <NewsBody source={post.body} />
         )}
       </article>
+      <Related
+        items={relatedToText(`${post.title} ${post.body}`)}
+        heading="Learn more"
+      />
     </main>
   );
 }

@@ -36,7 +36,7 @@ a{color:inherit;text-decoration:none}.w{display:flex;flex-direction:column;gap:8
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:12px;border:1.5px solid currentColor}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;transform-origin:left;border-radius:99px}
 img{display:block;width:100%;height:auto;border-radius:10px}ul{list-style:none;padding:0;display:grid;gap:5px}li{display:flex;gap:8px;align-items:center;font-size:13px}
-${o.css ?? ""}</style></head><body><a class="w" href="${SITE.url}${o.href}" target="_blank" rel="noopener">${o.body}<span class="foot"><span>${esc(o.foot ?? "Live · tap for more")}</span><b>StormSync Weather</b></span></a>${o.script ? `<script>${o.script}</script>` : ""}</body></html>`;
+${o.css ?? ""}</style></head><body><a class="w" href="${SITE.url}${o.href}" target="_blank" rel="noopener">${o.body}<span class="foot"><span>${esc(o.foot ?? "Live · tap for more")}</span><b>Weather by StormSync</b></span></a>${o.script ? `<script>${o.script}</script>` : ""}</body></html>`;
 }
 
 export const htmlHeaders = (maxAge: number) => ({

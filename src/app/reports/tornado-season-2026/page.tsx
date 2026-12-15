@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
 import { PageHero } from "@/components/ui/PageHero";
 import { SITE } from "@/lib/seo/site";
@@ -76,6 +77,12 @@ export default async function TornadoSeason() {
 
   return (
     <main className="grid gap-4 pb-10">
+      <Breadcrumbs
+        trail={[
+          { name: "Reports", href: "/reports" },
+          { name: "Tornado season 2026" },
+        ]}
+      />
       <PageHero
         eyebrow={["Data report", through ? `Through ${day(through)}` : "2026"]}
         title="The 2026 tornado season in numbers"

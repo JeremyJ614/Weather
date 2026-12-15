@@ -1,3 +1,5 @@
+import { readsForTerms } from "@/lib/seo/related";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
 import { BookA } from "lucide-react";
@@ -22,6 +24,7 @@ export default async function WeatherGlossary() {
   const off = disabled.includes("glossary");
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
+      <Breadcrumbs trail={[{ name: "Weather Glossary" }]} />
       <PageHero
         icon={<BookA aria-hidden />}
         eyebrow={["Learn", `${TERMS.length} terms`]}
@@ -33,7 +36,7 @@ export default async function WeatherGlossary() {
         <ModuleOff label="Weather Glossary" />
       ) : (
         <>
-          <GlossaryView />
+          <GlossaryView reads={readsForTerms()} />
           <JsonLd
             data={termSet(
               TERMS.map((t, i) => ({

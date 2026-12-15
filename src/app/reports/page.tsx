@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHero } from "@/components/ui/PageHero";
@@ -23,6 +24,7 @@ const REPORTS = [
 export default function Reports() {
   return (
     <main className="grid gap-4 pb-10">
+      <Breadcrumbs trail={[{ name: "Reports" }]} />
       <PageHero
         eyebrow={["Free to cite"]}
         title="Data reports"

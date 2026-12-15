@@ -1,3 +1,4 @@
+import { SswxNetwork } from "@/components/SswxNetwork";
 import { WeatherClock } from "@/features/home/WeatherClock";
 import { Panorama } from "@/features/map/Panorama";
 import { TvPlayer } from "@/features/tv/TvPlayer";
@@ -82,6 +83,7 @@ export default async function Home() {
           ]}
         />
       </div>
+      <SswxNetwork />
     </main>
   );
 }

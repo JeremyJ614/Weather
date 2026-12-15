@@ -5,7 +5,7 @@
   "scripts": {
     "predev": "node scripts/vendor-maplibre.mjs && node scripts/build-id.mjs --dev",
     "dev": "next dev",
-    "prebuild": "node scripts/vendor-maplibre.mjs && node scripts/build-id.mjs",
+    "prebuild": "node scripts/vendor-maplibre.mjs && node scripts/build-id.mjs && node scripts/route-dates.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

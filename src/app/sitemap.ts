@@ -4,6 +4,7 @@ import { getPublishedPosts } from "@/lib/news/posts";
 import { archiveIndex } from "@/lib/stories/build";
 import { FRONT_DOOR } from "@/lib/nav/registry";
 import { SITE } from "@/lib/seo/site";
+import DATES from "@/lib/seo/route-dates.json";
 
 /** Rebuilt hourly so new SSWX News stories are listed soon after they go out. */
 export const revalidate = 3600;
@@ -21,11 +22,36 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     archiveIndex().catch(() => []),
   ]);
   const now = new Date();
+  const dates = DATES as Record<string, string>;
+  // Live pages change all the time, so "now" is true for them. Every other page reports when its
+  // code last changed (scripts/route-dates.mjs, from git), library articles when the library did,
+  // so crawlers can trust the date and come back when it moves.
   const page = (
     path: string,
     changeFrequency: "hourly" | "daily" | "weekly" | "monthly" | "yearly",
     priority: number,
-  ) => ({ url: abs(path), lastModified: now, changeFrequency, priority });
+  ) => {
+    const real =
+      dates[path] ??
+      (path.startsWith("/free-content-library/")
+        ? dates["/free-content-library/*"]
+        : undefined);
+    const day = new Date(now);
+    day.setUTCHours(0, 0, 0, 0);
+    return {
+      url: abs(path),
+      lastModified:
+        changeFrequency === "hourly"
+          ? now
+          : changeFrequency === "daily"
+            ? day
+            : real
+              ? new Date(real)
+              : now,
+      changeFrequency,
+      priority,
+    };
+  };
   return [
     page("/", "hourly", 1),
     ...FRONT_DOOR.map((s) =>
