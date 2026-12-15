@@ -1803,6 +1803,33 @@ export const SCENES: SceneDef[] = [
     load: () => import("./ModelShowdown"),
   },
   {
+    id: "sswx-times",
+    group: "Highlights",
+    name: "The SSWX Times",
+    kick: "Highlights",
+    title: "The SSWX Times",
+    sub: "Yesterday's weather as a newspaper front page",
+    secs: 18,
+    map: "none",
+    own: true,
+    off: true,
+    social: true,
+    opt: { spin: "on" },
+    opts: [
+      {
+        key: "spin",
+        label: "Opening",
+        type: "select",
+        choices: [
+          ["on", "Newsreel spin"],
+          ["off", "Paper already on the desk"],
+        ],
+        def: "on",
+      },
+    ],
+    load: () => import("./SswxTimes"),
+  },
+  {
     id: "break-wall",
     group: "Breaking Coverage",
     name: "Breaking Coverage Wall",

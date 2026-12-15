@@ -19,7 +19,9 @@ export async function GET(req: Request) {
     box[3] - box[1] > 8
   )
     return new Response("Bad request", { status: 400 });
-  const url = `https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&ts=${ts}&bbox=${box.join(",")}&width=720&height=720`;
+  const w = Math.min(1400, Math.max(200, Number(q.get("w")) || 720));
+  const h = Math.min(1000, Math.max(200, Number(q.get("h")) || 720));
+  const url = `https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&ts=${ts}&bbox=${box.join(",")}&width=${w}&height=${h}`;
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) return new Response("Radar unavailable", { status: 502 });
