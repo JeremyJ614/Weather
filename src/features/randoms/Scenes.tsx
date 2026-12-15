@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoOfTheDay } from "./PhotoDay";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Stage } from "./Stage";
@@ -229,6 +230,7 @@ export function SliderScene() {
           </a>
         </p>
       </section>
+      <PhotoOfTheDay />
     </>
   );
 }
