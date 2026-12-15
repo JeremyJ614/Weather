@@ -30,15 +30,9 @@ import {
 } from "./level2/palettes";
 import { reportError } from "@/features/replay/report";
 
-export type SiteProduct = "ref" | "vel" | "srv" | "cc";
+import { MOMENT_OF, type SiteProduct } from "./siteProducts";
 
-/** Which moment each product draws. */
-export const MOMENT_OF: Record<SiteProduct, Moment> = {
-  ref: "REF",
-  vel: "VEL",
-  srv: "VEL",
-  cc: "RHO",
-};
+export { MOMENT_OF, type SiteProduct };
 
 const PRODUCT_CODE: Record<SiteProduct, number> = {
   ref: 0,

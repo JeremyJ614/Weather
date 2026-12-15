@@ -23,7 +23,7 @@ import {
 } from "./funnels/FunnelLayer";
 import { IconLayer } from "./funnels/IconLayer";
 import { RadarLayer } from "@/features/replay/radar/RadarLayer";
-import { SiteRadarLayer } from "@/features/replay/radar/SiteRadarLayer";
+import type { SiteRadarLayer } from "@/features/replay/radar/SiteRadarLayer";
 import { BASE_STYLES, STYLE_TRANSFORMS, type BaseStyleId } from "./styles";
 import { boundsOf, type Replayable } from "./replayable";
 import { mapLayersFor, type LayerId } from "./layerToggles";
@@ -55,7 +55,14 @@ interface MapCanvasProps {
   onSky?: (sky: SkyGrade) => void;
   onReady?: (map: MapLibreMap) => void;
   /** Hands the radar layers out once, so the interface can drive them: the national mosaic, and one radar's own scan (#7). */
-  onRadar?: (mosaic: RadarLayer, site: SiteRadarLayer) => void;
+  /**
+   * The mosaic layer, and a way to ask for one radar's own layer.
+   *
+   * The site layer, its shaders, the Level II decoder and the decompressor are
+   * a large share of the replay's code and nobody sees them until the radar is
+   * turned to one site, so they are fetched on that first ask.
+   */
+  onRadar?: (mosaic: RadarLayer, site: () => Promise<SiteRadarLayer>) => void;
   /**
    * Photo pins to draw, or nothing.
    *
@@ -612,6 +619,32 @@ export function MapCanvas({
    * layers above them, which would bury the funnels under their own damage
    * points — so the order is re-asserted every time data is attached.
    */
+  /** One radar's own layer, made and put on the map the first time anything asks. */
+  const sitePending = useRef<Promise<SiteRadarLayer> | null>(null);
+  const ensureSiteLayer = (): Promise<SiteRadarLayer> => {
+    if (siteLayer.current) return Promise.resolve(siteLayer.current);
+    sitePending.current ??= import("@/features/replay/radar/SiteRadarLayer")
+      .then(({ SiteRadarLayer: Layer }) => {
+        const layer = new Layer();
+        siteLayer.current = layer;
+        const m = map.current;
+        if (m) {
+          try {
+            const under = m.getLayer("warn-fill") ? "warn-fill" : undefined;
+            if (!m.getLayer("radar-site")) m.addLayer(layer, under);
+          } catch {
+            /* a style still settling; the next attach adds it */
+          }
+        }
+        return layer;
+      })
+      .catch((err: unknown) => {
+        sitePending.current = null;
+        throw err;
+      });
+    return sitePending.current;
+  };
+
   const placeCustomLayers = (m: MapLibreMap) => {
     if (!funnelLayer.current) {
       funnelLayer.current = new FunnelLayer();
@@ -637,17 +670,19 @@ export function MapCanvas({
      * is the weather they happened in. Drawn over them it would hide the
      * damage points under the very core that caused them.
      */
-    if (!radarLayer.current || !siteLayer.current) {
+    if (!radarLayer.current) {
       radarLayer.current = new RadarLayer();
-      siteLayer.current = new SiteRadarLayer();
-      onRadarRef.current?.(radarLayer.current, siteLayer.current);
+      onRadarRef.current?.(radarLayer.current, ensureSiteLayer);
     }
     try {
       const under = m.getLayer("warn-fill") ? "warn-fill" : undefined;
       if (!m.getLayer("radar")) m.addLayer(radarLayer.current, under);
       else if (under) m.moveLayer("radar", under);
-      if (!m.getLayer("radar-site")) m.addLayer(siteLayer.current, under);
-      else if (under) m.moveLayer("radar-site", under);
+      // Once a site radar has been asked for, it comes back with every style.
+      if (siteLayer.current) {
+        if (!m.getLayer("radar-site")) m.addLayer(siteLayer.current, under);
+        else if (under) m.moveLayer("radar-site", under);
+      }
     } catch {
       /* a style still settling; the next attach adds it */
     }

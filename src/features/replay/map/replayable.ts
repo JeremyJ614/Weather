@@ -22,6 +22,7 @@ import type {
 } from "@/features/replay/core/chase";
 import { Track } from "@/features/replay/core/track";
 import { cumulative } from "@/features/replay/core/geo";
+import type { ReplayLod } from "./lod";
 
 export type ReplayKind = "chase" | "archive";
 
@@ -73,6 +74,8 @@ export interface Replayable {
   provenance?: string;
   /** 'F' for days rated on the Fujita scale. */
   scale?: "F" | "EF";
+  /** Simplified rings for low zoom, made when the day was prepared (W4B-5). */
+  lod?: ReplayLod;
 }
 
 /** A prepared chase, as the map wants it. */

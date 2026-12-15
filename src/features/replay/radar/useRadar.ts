@@ -13,10 +13,11 @@ import {
 } from "@/features/replay/core/chase";
 import { tornadoesInFrame } from "@/features/replay/map/stormCamera";
 import type { RadarLayer } from "./RadarLayer";
-import type { SiteProduct, SiteRadarLayer } from "./SiteRadarLayer";
-import { MOMENT_OF } from "./SiteRadarLayer";
+import type { SiteRadarLayer } from "./SiteRadarLayer";
+import type { SiteProduct } from "./siteProducts";
+import { MOMENT_OF } from "./siteProducts";
 import { INITIAL_RADAR, readsSite, type RadarState } from "./RadarPanel";
-import { NoScan, scanFor, volumeFor, type SiteScan } from "./level2/scan";
+import type { SiteScan } from "./level2/scan";
 import { nearestSites, siteById } from "./level2/sites";
 import { stormMotion, tornadoLabel } from "./motion";
 import { snapToScan, type RadarProductId } from "./source";
@@ -59,6 +60,7 @@ export function useRadar({
 }) {
   const mosaic = useRef<RadarLayer | null>(null);
   const site = useRef<SiteRadarLayer | null>(null);
+  const askSite = useRef<(() => Promise<SiteRadarLayer>) | null>(null);
   const scanRef = useRef<SiteScan | null>(null);
   const inflight = useRef<AbortController | null>(null);
   const [state, setState] = useState<RadarState>(INITIAL_RADAR);
@@ -202,8 +204,27 @@ export function useRadar({
       progress: `Finding ${id}’s scans…`,
     }));
     let last = 0;
+    let level2: typeof import("./level2/scan") | null = null;
     try {
-      const scan = await scanFor(id, when, {
+      // The scan reader, the decompressor and the radar's own layer arrive
+      // the first time a radar is asked for, not with the replay (W4B-13).
+      const [mod, layer] = await Promise.all([
+        import("./level2/scan"),
+        askSite.current ? askSite.current() : Promise.resolve(null),
+      ]);
+      level2 = mod;
+      if (ctl.signal.aborted) return;
+      if (layer && layer !== site.current) {
+        site.current = layer;
+        const st = stateRef.current;
+        layer.setOpacity(Math.min(1, st.opacity * 1.15));
+        layer.setSmooth(st.smooth);
+        layer.setMotion(
+          motionRef.current?.east ?? 0,
+          motionRef.current?.north ?? 0,
+        );
+      }
+      const scan = await mod.scanFor(id, when, {
         signal: ctl.signal,
         onProgress: (p) => {
           const now = performance.now();
@@ -241,7 +262,7 @@ export function useRadar({
         loading: false,
         progress: null,
         note:
-          err instanceof NoScan
+          level2 && err instanceof level2.NoScan
             ? err.message
             : "The radar archive could not be reached. Check the connection and try again.",
       }));
@@ -364,6 +385,8 @@ export function useRadar({
       }
       const scan = scanRef.current;
       if (!scan) return;
+      const { volumeFor } = await import("./level2/scan");
+      if (cancelled) return;
       const next = await volumeFor(s.site ?? scan.site, when).catch(() => null);
       if (!cancelled && next && next.key !== scan.volume.key) void fetchNow();
     }, 350);
@@ -375,22 +398,18 @@ export function useRadar({
   }, [bucket, state.follow, state.loading]);
 
   /** The map made its layers (again, after a lost context): give them back what they held. */
-  const attach = useCallback((m: RadarLayer, s: SiteRadarLayer) => {
-    mosaic.current = m;
-    site.current = s;
-    m.setPlaying(playingRef.current);
-    const st = stateRef.current;
-    m.setSettings({ opacity: st.opacity, smooth: st.smooth });
-    s.setOpacity(Math.min(1, st.opacity * 1.15));
-    s.setSmooth(st.smooth);
-    s.setMotion(motionRef.current?.east ?? 0, motionRef.current?.north ?? 0);
-    if (scanRef.current) {
-      s.setScan(scanRef.current);
-      s.setProduct(SITE_PRODUCT[st.product]);
-    }
-    if (st.loadedAt !== null && !readsSite(st))
-      window.setTimeout(() => void m.load(st.loadedAt!), 0);
-  }, []);
+  const attach = useCallback(
+    (m: RadarLayer, ask: () => Promise<SiteRadarLayer>) => {
+      mosaic.current = m;
+      askSite.current = ask;
+      m.setPlaying(playingRef.current);
+      const st = stateRef.current;
+      m.setSettings({ opacity: st.opacity, smooth: st.smooth });
+      if (st.loadedAt !== null && !readsSite(st))
+        window.setTimeout(() => void m.load(st.loadedAt!), 0);
+    },
+    [],
+  );
 
   useEffect(() => () => inflight.current?.abort(), []);
 

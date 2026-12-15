@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ArchiveEvent } from "@/features/replay/archive/types";
-import { fromArchive, type Replayable } from "@/features/replay/map/replayable";
+import { loadArchive } from "@/features/replay/archive/loadArchive";
+import type { Replayable } from "@/features/replay/map/replayable";
 import type { ReplayEntry } from "@/features/replay/entries";
 import { Replay } from "@/features/replay/Replay";
 import { useImmersive } from "@/lib/immersive";
@@ -30,19 +30,11 @@ export default function ArchiveReplay({
 
   useEffect(() => {
     const ctl = new AbortController();
-    fetch(auto ? `/api/archive/auto/${id}` : `/archive/${id}.json`, {
-      signal: ctl.signal,
-    })
-      .then(async (r) => {
-        if (!r.ok)
-          throw new Error(
-            r.status === 404
-              ? "That day is not in the archive."
-              : "The survey archive did not answer. Try again in a minute.",
-          );
-        const e = (await r.json()) as ArchiveEvent;
-        setGot({ id, replay: fromArchive(e) });
-      })
+    loadArchive(
+      auto ? `/api/archive/auto/${id}` : `/archive/${id}.json`,
+      ctl.signal,
+    )
+      .then((replay) => setGot({ id, replay }))
       .catch((e: Error) => {
         if (e.name !== "AbortError") setGot({ id, error: e.message });
       });
