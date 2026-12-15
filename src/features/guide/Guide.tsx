@@ -622,7 +622,7 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
           )}
           {step.end === "cta" && (
             <div className={s.cta}>
-              <StormButton href="/join" onClick={close}>
+              <StormButton href="/join" onClick={close} plain={s.primary}>
                 <Zap aria-hidden /> See plans
               </StormButton>
               <Link href="/signup" className={s.ghost} onClick={close}>

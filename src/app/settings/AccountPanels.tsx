@@ -102,7 +102,9 @@ function PlanCard({ plan }: { plan: PlanSummary }) {
       )}
       <div className={s.actions}>
         {plan.status === "free" ? (
-          <StormButton href="/join">See plans</StormButton>
+          <StormButton href="/join" plain={s.button}>
+            See plans
+          </StormButton>
         ) : (
           <Link href="/join" className={s.button}>
             Change plan or add pages

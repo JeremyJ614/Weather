@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { moonView, paintMoon } from "@/lib/sky/moonShade";
+import { useLive } from "@/features/maps/warnfxStore";
 import { MoonDisk } from "./MoonDisk";
 
 type Tex = { data: Uint8ClampedArray; w: number; h: number };
@@ -53,7 +54,9 @@ export function MoonSphere({
   const ref = useRef<HTMLCanvasElement>(null);
   const [tex, setTex] = useState<Tex | null>(null);
   const [failed, setFailed] = useState(false);
+  const on = useLive("moon3d");
   useEffect(() => {
+    if (!on) return;
     let live = true;
     loadTexture().then(
       (t) => live && setTex(t),
@@ -62,7 +65,7 @@ export function MoonSphere({
     return () => {
       live = false;
     };
-  }, []);
+  }, [on]);
   const stamp = Math.floor(at.getTime() / 600000);
   useEffect(() => {
     const cv = ref.current;
@@ -77,7 +80,7 @@ export function MoonSphere({
     paintMoon(tex, px, moonView(new Date(stamp * 600000)), img.data);
     g.putImageData(img, 0, 0);
   }, [tex, size, stamp]);
-  if (failed) {
+  if (failed || !on) {
     return <MoonDisk illum={illum} waxing={waxing} size={size} />;
   }
   return (

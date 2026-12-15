@@ -306,6 +306,12 @@
   stroke: #fff;
   stroke-width: 1.4;
 }
+/* The owner switched the drop in off: reports simply sit on the map. */
+.still .dot,
+.still .dotBig,
+.still .ripple {
+  animation: none;
+}
 .reports {
   display: grid;
   gap: 6px;

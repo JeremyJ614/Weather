@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Analysis } from "@/lib/soundings/thermo";
+import { useLive } from "@/features/maps/warnfxStore";
 import { hodoGeom } from "./geom";
 
 const S = 300;
@@ -19,10 +20,11 @@ export function Hodograph({ a, c }: { a: Analysis; c: (k: string) => string }) {
   const [run, setRun] = useState(0);
   const [drawn, setDrawn] = useState(false);
   const n = h.enough ? h.bands.length : 0;
+  const live = useLive("hodoDraw");
 
   useEffect(() => {
     const box = wrap.current;
-    if (!box || !n) return;
+    if (!box || !n || !live) return;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
     const go = () => {
@@ -73,7 +75,7 @@ export function Hodograph({ a, c }: { a: Analysis; c: (k: string) => string }) {
     };
     // Draws once on first view, then on every replay.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run, n]);
+  }, [run, n, live]);
 
   if (!h.enough)
     return (
@@ -213,14 +215,16 @@ export function Hodograph({ a, c }: { a: Analysis; c: (k: string) => string }) {
           />
         )}
       </svg>
-      <button
-        type="button"
-        onClick={() => setRun((r) => r + 1)}
-        className="absolute right-0 top-0 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-bold text-muted"
-        aria-label="Draw the hodograph again"
-      >
-        <RotateCcw className="size-3.5" aria-hidden /> Replay
-      </button>
+      {live && (
+        <button
+          type="button"
+          onClick={() => setRun((r) => r + 1)}
+          className="absolute right-0 top-0 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-bold text-muted"
+          aria-label="Draw the hodograph again"
+        >
+          <RotateCcw className="size-3.5" aria-hidden /> Replay
+        </button>
+      )}
     </div>
   );
 }

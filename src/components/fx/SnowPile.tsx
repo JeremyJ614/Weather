@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { useSwitch } from "@/features/fx/deviceSwitch";
+import { useLive } from "@/features/maps/warnfxStore";
 import {
   clear,
   depth,
@@ -30,7 +30,7 @@ type Chunk = { x: number; y: number; vx: number; vy: number; r: number };
  * A card that gets snowed on: flakes fall from above and really pile up along its top edge, and a
  * tap on the drift shakes it off. Only runs when there is snow to show (`inches` > 0), only on
  * this one card, stops when off screen, and stays out of the way on low tier devices, with
- * reduced motion, or when the visitor turned it off.
+ * reduced motion, or when the owner switched it off.
  */
 export function SnowPile({
   inches,
@@ -41,7 +41,7 @@ export function SnowPile({
   children: ReactNode;
   className?: string;
 }) {
-  const on = useSwitch("snowPile");
+  const on = useLive("snowPile");
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
   const shake = useRef<() => void>(() => {});

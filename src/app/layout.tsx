@@ -9,7 +9,7 @@ import { Notices } from "@/features/notify/Notices";
 import { Suspense } from "react";
 import { MenuHost } from "@/features/menus/MenuHost";
 import { AppHeader } from "@/components/AppHeader";
-import { FrontShell } from "@/features/motion/FrontShell";
+import { SiteFxProvider } from "@/features/maps/warnfxStore";
 import { getWarnFx } from "@/lib/warnfx-server";
 import { introBootScript } from "@/features/intro/schedule";
 import { decodeBootScript } from "@/features/motion/decode";
@@ -133,12 +133,14 @@ export default async function RootLayout({
         <ErrorReporter />
         <LaunchIntro />
         <AppHeader />
-        <FrontShell site={fx.fronts}>
+        <div id="app-content" className="pt-16">
           <SiteBanner
             text={defaults.banner.text}
             until={defaults.banner.until}
           />
-          <TabNamesProvider tabs={uiLabels.tabs}>{children}</TabNamesProvider>
+          <TabNamesProvider tabs={uiLabels.tabs}>
+            <SiteFxProvider value={fx}>{children}</SiteFxProvider>
+          </TabNamesProvider>
           <script
             id={MAP_CONFIG_ID}
             type="application/json"
@@ -146,7 +148,7 @@ export default async function RootLayout({
               __html: JSON.stringify(mapConfig).replace(/</g, "\\u003c"),
             }}
           />
-        </FrontShell>
+        </div>
         <ViewAsBar />
         <Suspense>
           <GuestGate />

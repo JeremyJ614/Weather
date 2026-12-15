@@ -8,6 +8,7 @@ import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap } from "@/features/maps/UsMap";
 import { project } from "@/lib/map/usAlbers";
 import { HailBadge, HailScale } from "@/components/fx/HailBadge";
+import { useLive } from "@/features/maps/warnfxStore";
 import { dropDelay, markerRadius, reportKey } from "@/lib/warnings/reportDrop";
 import {
   KIND,
@@ -40,6 +41,8 @@ export function ReportsView({
   const [near, setNear] = useState(false);
   const [kind, setKind] = useState<ReportKind | "">("");
   const { active } = usePlaces();
+  const hailFx = useLive("hail");
+  const dropFx = useLive("reportDrop");
 
   // Keys already on the map, so a refresh only animates what is new.
   const seen = useRef<{ hours: number; keys: Set<string> } | null>(null);
@@ -153,7 +156,7 @@ export function ReportsView({
         file={`sswx-reports-${hours}h`}
         zoomable
         overlay={
-          <g>
+          <g className={dropFx ? undefined : s.still}>
             {[...shown]
               .sort((x, y) => Date.parse(x.r.valid) - Date.parse(y.r.valid))
               .map(({ r }, i, all) => {
@@ -217,9 +220,10 @@ export function ReportsView({
                 <b>
                   {[r.city, r.st].filter(Boolean).join(", ")}
                   {magnitude(r) && <em>{magnitude(r)}</em>}
-                  {r.kind === "hail" && r.mag !== null && r.mag > 0 && (
-                    <HailBadge inches={r.mag} compact />
-                  )}
+                  {hailFx &&
+                    r.kind === "hail" &&
+                    r.mag !== null &&
+                    r.mag > 0 && <HailBadge inches={r.mag} compact />}
                 </b>
                 {r.remark && <span>{r.remark}</span>}
                 <small>
@@ -231,7 +235,7 @@ export function ReportsView({
           ))}
         </ol>
       )}
-      <HailScale />
+      {hailFx && <HailScale />}
       <p className={s.muted}>
         Reports via the Iowa Environmental Mesonet, from NWS Local Storm
         Reports.

@@ -221,3 +221,6 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - New static file `public/sky/moon-1k.webp` (82 KB, NASA LROC moon map), loaded only on Astronomy and Star Gazing and cached by the browser. The shading is computed in the browser, no server cost.
 - Storm Reports now re-asks `/api/reports?hours=N` every 3 minutes while the tab is visible. The answer is CDN cached for 10 minutes (`s-maxage=600`), so a poll is almost always an edge hit and not a function run.
 - List W7 live components: no new dependencies, crons, polls or stored files. Everything is browser side. The only canvas is the Winter Center snow strip (about 70 px tall, stops off screen, off on low tier). Settings choices (`sswx-fx-*`, `sswx-lines`) live in localStorage only.
+
+## Live component switches (owner, 2026-12-15)
+- `/api/warnfx` removed: the owner's switches are read once by the root layout (the same cached `app_config` row, refreshed when saved) and passed down, so no browser fetch. No new dependency, table, cron, poll or stored file.

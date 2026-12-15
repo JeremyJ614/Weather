@@ -26,3 +26,6 @@ scripts/share/colors.json
 # Generated climatology bundles (scripts/build-climo.py), written compact on purpose.
 src/lib/climo/hurricane.json
 src/lib/climo/tornado.json
+# Built by scripts/route-dates.mjs on every build and scripts/build-stripes.ts; kept compact.
+src/lib/seo/route-dates.json
+src/lib/climo/stripes.json
