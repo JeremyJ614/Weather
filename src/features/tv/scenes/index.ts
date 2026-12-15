@@ -2062,6 +2062,65 @@ export const SCENES: SceneDef[] = [
     load: () => import("./EarthDay"),
   },
   {
+    id: "lake-effect",
+    group: "Social videos",
+    name: "Lake Effect From Space",
+    kick: "Winter",
+    title: "Lake Effect From Space",
+    sub: "GOES visible, radar and snow totals",
+    secs: 28,
+    clip: (o) =>
+      Math.ceil(
+        2.2 +
+          Number(o.pace ?? 1) * (11 * 0.65 + 13 * 0.43 + 5.2) +
+          (o.card === "off" ? 0 : 5.2) +
+          4,
+      ),
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { lake: "all", pace: "1", card: "on" },
+    opts: [
+      {
+        key: "lake",
+        label: "Lake",
+        type: "select",
+        choices: [
+          ["all", "All the Great Lakes"],
+          ["superior", "Lake Superior"],
+          ["michigan", "Lake Michigan"],
+          ["huron", "Lake Huron"],
+          ["erie", "Lake Erie"],
+          ["ontario", "Lake Ontario"],
+        ],
+        def: "all",
+      },
+      {
+        key: "pace",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["0.75", "Quick"],
+          ["1", "Normal"],
+          ["1.3", "Slow"],
+        ],
+        def: "1",
+      },
+      {
+        key: "card",
+        label: "Lake and air temperature card",
+        type: "select",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+        def: "on",
+      },
+    ],
+    load: () => import("./LakeEffect"),
+  },
+  {
     id: "break-wall",
     group: "Social videos",
     name: "Breaking Coverage Wall",
