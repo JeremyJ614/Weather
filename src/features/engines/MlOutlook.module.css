@@ -1,0 +1,182 @@
+.wrap {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.banner {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--warn, #fbbf24) 55%, transparent);
+  border-radius: 1rem;
+  background: color-mix(
+    in srgb,
+    var(--warn, #fbbf24) 8%,
+    var(--surface, #0b1220)
+  );
+  box-shadow: 0 0 24px color-mix(in srgb, var(--warn, #fbbf24) 14%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.banner svg {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--warn, #fbbf24);
+}
+.banner b {
+  color: var(--warn, #fbbf24);
+}
+.pickers {
+  display: grid;
+  gap: 0.5rem;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.chip svg {
+  display: inline;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.2rem;
+  vertical-align: -0.15rem;
+}
+.maps {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 960px) {
+  .maps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.side {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.h svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--lit, #5eead4);
+}
+.top {
+  margin-left: auto;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line, #1f2a3d);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  color: var(--lit, #5eead4);
+}
+.area {
+  animation: grow 0.7s ease-out both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.cards {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 760px) {
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.card {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 1rem;
+  border: 1px solid var(--line, #1f2a3d);
+  border-radius: 1rem;
+  background: var(--surface, #0b1220);
+}
+.lead {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.bars {
+  display: grid;
+  gap: 0.45rem;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr 2.6rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+.bars i {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--line, #1f2a3d);
+  overflow: hidden;
+}
+.bars em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--lit, #5eead4),
+    var(--accent, #38bdf8)
+  );
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.score {
+  display: grid;
+  gap: 0.6rem;
+}
+.score li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.5rem;
+  font-size: 0.85rem;
+}
+.score b {
+  color: var(--lit, #5eead4);
+  font-variant-numeric: tabular-nums;
+}
+.score small {
+  grid-column: 1 / -1;
+  color: var(--muted, #8b9bb4);
+}
+.muted {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted, #8b9bb4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .area {
+    animation: none;
+  }
+  .bars em {
+    transition: none;
+  }
+}

@@ -348,3 +348,36 @@
   font-size: 18px;
   font-weight: 800;
 }
+/* The hodograph's 3D spiral switch (W6-16). */
+.switch3d {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.switch3d span {
+  display: grid;
+  gap: 2px;
+}
+.switch3d b {
+  font-size: 14px;
+}
+.switch3d small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.switch3d button {
+  min-width: 64px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--lit);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 13px;
+}
+.switch3d button[aria-checked="true"] {
+  border-color: var(--lit-line);
+  color: var(--text);
+  box-shadow: var(--glow);
+}

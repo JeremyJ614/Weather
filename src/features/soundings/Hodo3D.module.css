@@ -1,0 +1,25 @@
+.box {
+  position: relative;
+  width: 100%;
+  height: min(420px, 92vw);
+  border-radius: 16px;
+  overflow: hidden;
+  touch-action: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 70%,
+      rgb(90 120 255 / 0.12),
+      transparent 65%
+    ),
+    #04060d;
+  border: 1px solid var(--line);
+}
+.box canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  cursor: grab;
+}
+.box canvas:active {
+  cursor: grabbing;
+}

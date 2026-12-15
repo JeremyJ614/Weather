@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
-import { Map as MapIcon, Percent } from "lucide-react";
+import { Brain, Map as MapIcon, Percent } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
 import { PageHero } from "@/components/ui/PageHero";
@@ -10,6 +10,8 @@ import { getColors } from "@/lib/colors/server";
 import { PROB_STEPS, dayTabs } from "@/lib/colors/spc";
 import { getSiteDefaults } from "@/lib/settings";
 import { gameDate } from "@/lib/game/score";
+import { MlOutlook } from "@/features/engines/MlOutlook";
+import { stateOf } from "@/lib/extras/items";
 import { OutlookView, PlaceStrip, ProbabilityView } from "./SpcViews";
 
 export const generateMetadata = (): Promise<Metadata> =>
@@ -22,7 +24,7 @@ export const generateMetadata = (): Promise<Metadata> =>
 export const revalidate = 600;
 
 export default async function SpcProbability() {
-  const [{ disabled }, colors] = await Promise.all([
+  const [{ disabled, extras }, colors] = await Promise.all([
     getSiteDefaults(),
     getColors(),
   ]);
@@ -31,6 +33,8 @@ export default async function SpcProbability() {
     color: pick(colors, `prob:${st.level}`, st.color),
   }));
   const days = dayTabs(Date.parse(`${gameDate()}T12:00:00Z`));
+  // The SSWX AI Outlook (Extras) sits here too while the owner has it on.
+  const ml = ["on", "page"].includes(stateOf(extras, "ml"));
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -61,6 +65,16 @@ export default async function SpcProbability() {
                 icon: <Percent aria-hidden />,
                 panel: <ProbabilityView days={days} steps={steps} />,
               },
+              ...(ml
+                ? [
+                    {
+                      id: "spc-ai",
+                      label: "SSWX AI vs SPC",
+                      icon: <Brain aria-hidden />,
+                      panel: <MlOutlook colors={colors} />,
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>

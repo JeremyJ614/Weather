@@ -239,6 +239,8 @@ export const TV_GROUPS: {
         "Videos: PDS, destructive and emergency warnings",
         "#ff4fd8",
       ],
+      ["tv:vid:ai", "SSWX AI vs SPC: the SSWX AI side", "#5eead4"],
+      ["tv:vid:official", "SSWX AI vs SPC: the SPC side", "#f5c86b"],
     ],
   },
   {

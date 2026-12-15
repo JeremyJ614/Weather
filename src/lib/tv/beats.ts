@@ -321,3 +321,39 @@ export function alleyBeats(pace: Pace): AlleyBeats {
 }
 export const alleyClip = (pace: unknown) =>
   Math.ceil(alleyBeats(asPace(pace)).total + 1);
+
+/* ---------- SSWX AI vs SPC (W2-26) */
+
+export type MlBeats = {
+  intro: Beat;
+  views: Beat[];
+  drivers: Beat;
+  score: Beat | null;
+  end: Beat;
+  total: number;
+};
+const ML_CAT = ["cat"] as const;
+const ML_ALL = ["cat", "torn", "hail", "wind"] as const;
+/** Which maps the clip walks through: day 3 has only SPC's categorical outlook. */
+export const mlViews = (maps: unknown, day: unknown) =>
+  maps === "cat" || Number(day) === 3 ? ML_CAT : ML_ALL;
+export function mlBeats(pace: Pace, views: number, score: boolean): MlBeats {
+  const k = PACE[pace];
+  let t = 0;
+  const next = (len: number): Beat => {
+    const b = { at: round(t), len: round(len * k) };
+    t += len * k;
+    return b;
+  };
+  const intro = next(2.8);
+  const v = Array.from({ length: views }, () => next(views > 1 ? 4.4 : 7));
+  const drivers = next(5.4);
+  const sc = score ? next(5.4) : null;
+  const end = next(2.8);
+  return { intro, views: v, drivers, score: sc, end, total: round(t) };
+}
+export const mlClip = (o: Record<string, unknown>) =>
+  Math.ceil(
+    mlBeats(asPace(o.speed), mlViews(o.maps, o.day).length, o.score !== "off")
+      .total + 1,
+  );

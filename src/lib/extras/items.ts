@@ -85,6 +85,13 @@ export const EXTRAS_ITEMS = [
     "The odds a tropical storm jumps 35 mph or more in 24 hours, with the recipe along its track.",
   ),
   e(
+    "ml",
+    "SSWX AI Outlook",
+    "sswx-ai-outlook",
+    "Brain",
+    "Our experimental machine learning severe outlook for days 1 to 3, side by side with SPC, with what drove it and a daily scoreboard.",
+  ),
+  e(
     "structure",
     "Storm Structure Score",
     "storm-structure",

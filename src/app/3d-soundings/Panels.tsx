@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import type { Analysis } from "@/lib/soundings/thermo";
 import { SND_BANDS } from "@/lib/soundings/style";
 import { HODO_TEXT, hodoShape } from "@/lib/soundings/hodoShape";
@@ -19,6 +20,10 @@ const SkewT = dynamic(
 const Hodograph = dynamic(
   () => import("@/features/soundings/Hodograph").then((m) => m.Hodograph),
   { loading: chart },
+);
+const Hodo3D = dynamic(
+  () => import("@/features/soundings/Hodo3D").then((m) => m.Hodo3D),
+  { loading: chart, ssr: false },
 );
 const Sounding3D = dynamic(
   () => import("@/features/soundings/Sounding3D").then((m) => m.Sounding3D),
@@ -105,12 +110,50 @@ export function SkewPanel({
   );
 }
 
+const SPIRAL_KEY = "sswx-hodo3d";
+
 export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
+  // The 3D spiral (W6-16) is on unless the member turned it off; low end phones start flat.
+  const [spiral, setSpiral] = useState(false);
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(SPIRAL_KEY);
+    } catch {
+      /* no storage */
+    }
+    const low = document.documentElement.dataset.tier === "low";
+    // Read once after mount: storage is not there during the server render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSpiral(saved ? saved === "on" : !low);
+  }, []);
   const dir = (p: { u: number; v: number }) =>
     Math.round(((Math.atan2(-p.u, -p.v) * 180) / Math.PI + 360) % 360);
   return (
     <div className={s.card}>
-      <Hodograph a={a} c={c} />
+      <div className={s.switch3d}>
+        <span>
+          <b>3D wind spiral</b>
+          <small>Height rises up the middle; drag to turn it</small>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={spiral}
+          onClick={() => {
+            const on = !spiral;
+            setSpiral(on);
+            try {
+              localStorage.setItem(SPIRAL_KEY, on ? "on" : "off");
+            } catch {
+              /* private mode: the choice lasts this visit */
+            }
+          }}
+        >
+          {spiral ? "On" : "Off"}
+        </button>
+      </div>
+      {spiral ? <Hodo3D a={a} c={c} /> : <Hodograph a={a} c={c} />}
       <Legend
         items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
       />

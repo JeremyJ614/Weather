@@ -12,6 +12,7 @@ import {
   soundClip,
   morphClip,
   alleyClip,
+  mlClip,
   weekClip,
 } from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
@@ -2385,6 +2386,65 @@ export const SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./TornadoAlley"),
+  },
+  {
+    id: "ai-vs-spc",
+    group: "Social videos",
+    name: "SSWX AI vs SPC (video)",
+    kick: "Experimental · not official",
+    title: "SSWX AI|vs SPC",
+    sub: "Our machine learning severe outlook beside the Storm Prediction Center's: the maps, how much they agree, what drove ours and the running scoreboard",
+    secs: 30,
+    clip: (o) => mlClip(o),
+    map: "none",
+    off: true,
+    social: true,
+    opt: { day: "1", maps: "all", score: "on", speed: "normal" },
+    opts: [
+      {
+        key: "day",
+        label: "Day",
+        type: "select",
+        choices: [
+          ["1", "Day 1 (today)"],
+          ["2", "Day 2 (tomorrow)"],
+          ["3", "Day 3 (overall risk only)"],
+        ],
+        def: "1",
+      },
+      {
+        key: "maps",
+        label: "Maps",
+        type: "select",
+        choices: [
+          ["all", "Overall risk, then tornado, hail and wind"],
+          ["cat", "Overall risk only"],
+        ],
+        def: "all",
+      },
+      {
+        key: "score",
+        label: "Scoreboard",
+        type: "select",
+        choices: [
+          ["on", "Show"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+    ],
+    load: () => import("./AiVsSpc"),
   },
   {
     id: "break-wall",

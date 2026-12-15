@@ -19,6 +19,7 @@ export type Latest = {
   hail?: { built: string; day: string };
   earth24?: { built: string; end: string };
   gefs?: { built: string; cycle: string };
+  ml?: { built: string; run: string };
 };
 
 async function get(url: string, ms: number) {

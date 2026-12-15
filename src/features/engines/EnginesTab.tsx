@@ -39,6 +39,7 @@ import {
   Wind,
   Zap,
   Moon,
+  Brain,
   Camera,
   AlarmClock,
 } from "lucide-react";
@@ -103,6 +104,10 @@ const RiPanel = dynamic(() => import("./RiPanel"), { ssr: false });
 const StructureExamples = dynamic(() => import("./StructureExamples"), {
   ssr: false,
 });
+const MlOutlook = dynamic(
+  () => import("./MlOutlook").then((m) => m.MlOutlook),
+  { ssr: false },
+);
 import {
   FineLineFact,
   RadarFlags,
@@ -115,7 +120,15 @@ import {
 import { withRadar, type TorOutlook } from "@/lib/engines/project";
 
 type Engine =
-  "tor" | "surge" | "blind" | "coast" | "outbreak" | "ri" | FieldId | OutdoorId;
+  | "tor"
+  | "surge"
+  | "blind"
+  | "coast"
+  | "outbreak"
+  | "ri"
+  | "ml"
+  | FieldId
+  | OutdoorId;
 const FIELDS: FieldId[] = [
   "llj",
   "nst",
@@ -262,6 +275,7 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   {
     name: "Forecast",
     ids: [
+      "ml",
       "outbreak",
       "longtrack",
       "night",
@@ -411,6 +425,12 @@ const ENGINES: {
     name: "Lake Effect Snow Bands",
     sub: "Inches off the lakes, 17 h",
     icon: <CloudSnow aria-hidden />,
+  },
+  {
+    id: "ml",
+    name: "SSWX AI Outlook",
+    sub: "Machine learning severe outlook, days 1 to 3",
+    icon: <Brain aria-hidden />,
   },
   {
     id: "structure",
@@ -667,6 +687,14 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "When cold air crosses a much warmer lake, the lake heats and moistens it from below and it rises into narrow bands of heavy snow that come ashore on the downwind side: Buffalo off Lake Erie, Tug Hill off Lake Ontario, western Michigan off Lake Michigan, the Upper Peninsula off Lake Superior, and also off the Great Salt Lake and Lake Champlain.",
       "For every shore point within reach, this follows the wind about a mile up (850 mb) backward across the water. Lake effect is on where that path crosses at least 25 miles of open, ice free water (the fetch) and the lake is at least 13 °C warmer than the air a mile up, the classic threshold. There the HRRR's own snowfall, which draws the bands, is added up over the next 17 hours at 10 to 20 inches of snow per inch of water, fluffier in colder air.",
       "Each top spot says which lake feeds it, its heaviest hour and how strong the lake to air contrast is. A small shift in the wind moves a band a whole county, so check again before you travel.",
+    ],
+  },
+  ml: {
+    lead: "Experimental: a learned outlook, scored every day against SPC.",
+    body: [
+      "SPC's forecasters draw the official outlook. This one is drawn by a computer model we trained, the way Colorado State University's machine learning outlook works: gradient boosted decision trees (LightGBM) that learned from every day since March 2021 how the GFS model's forecast for an afternoon and evening compared with what SPC's storm reports showed.",
+      "For each box of a one degree grid over the lower 48 it reads the GFS's instability (CAPE and lifted index), the convective inhibition, deep layer shear, low level winds, helicity, moisture, lapse rates and convective rain, the strongest of each nearby, and the place and time of year. One model per hazard per day turns those into the chance of a report within 25 miles, the same thing SPC's probabilities mean, and isotonic calibration on a held out year keeps a 15% meaning 15%.",
+      "The chances are drawn with SPC's own colors and turned into the categorical risk with SPC's own rules. The bars show how much each ingredient pushed the odds up where they are highest (from the trees' own feature contributions). Every morning yesterday's Day 1 is scored against the reports, next to SPC's morning outlook, so you can see how it really does. It is not official: always follow SPC and your local Weather Service office.",
     ],
   },
   structure: {
@@ -1672,10 +1700,12 @@ export function EnginesTab({
                       ])
                     : engine === "deer" || engine === "fish"
                       ? OUTMAP_BANDS.labels.map((l, i) => [l, outColor(i)])
-                      : bandsOf(engine).labels.map((l, i) => [
-                          l,
-                          fieldColor(engine, i),
-                        ]);
+                      : engine === "ml"
+                        ? []
+                        : bandsOf(engine).labels.map((l, i) => [
+                            l,
+                            fieldColor(engine, i),
+                          ]);
   const placeNow =
     mapKey && placeMaps[mapKey] && placeMaps[mapKey] !== "error"
       ? (placeMaps[mapKey] as PlaceMap)
@@ -1755,7 +1785,11 @@ export function EnginesTab({
           );
         })}
       </div>
-      <div className={s.mapBox}>
+      {engine === "ml" && <MlOutlook colors={colors} />}
+      <div
+        className={s.mapBox}
+        style={engine === "ml" ? { display: "none" } : undefined}
+      >
         <WeatherMap
           center={[-96, 38.5]}
           zoom={3.2}
@@ -1788,7 +1822,10 @@ export function EnginesTab({
             />
           )}
       </div>
-      <div className={s.legend}>
+      <div
+        className={s.legend}
+        style={engine === "ml" ? { display: "none" } : undefined}
+      >
         {legend.map(([label, color]) => (
           <span key={label}>
             <i style={{ background: color }} />

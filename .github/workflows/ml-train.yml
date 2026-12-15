@@ -1,0 +1,41 @@
+name: Train SSWX AI Outlook
+
+# Trains the SSWX AI Outlook (W2-26): LightGBM models on every day of GFS forecasts since March
+# 2021 against SPC's storm reports, calibrated on the last 12 months. The models are packed
+# into one file on the `ml-outlook-model` release (a few MB, replaced each time); the daily
+# data job (data.yml) runs them each morning. Free: the repository is public, so Actions
+# minutes cost nothing. Monthly, plus by hand from the Actions tab.
+on:
+  schedule:
+    - cron: "17 6 3 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ml-train
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    if: ${{ vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet numpy pygrib lightgbm scikit-learn
+      - name: Train
+        run: python3 scripts/ml_outlook.py train --out /tmp/model
+      - name: Publish the models
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf /tmp/ml-model.tgz -C /tmp/model .
+          gh release view ml-outlook-model >/dev/null 2>&1 || gh release create ml-outlook-model --target main --title "SSWX AI Outlook models" --notes "Machine built models for the SSWX AI Outlook. Replaced by each training run."
+          gh release upload ml-outlook-model /tmp/ml-model.tgz --clobber
