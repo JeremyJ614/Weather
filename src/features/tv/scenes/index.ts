@@ -3,6 +3,13 @@ import { AREA_CHOICES } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
 import { WARN_DAYS, WARN_SPEEDS, warnClip } from "./warnClip";
 import { VIEW_CHOICES, asView, threeDayClip } from "./video/outlookViews";
+import {
+  ACE_YEARS,
+  aceClip,
+  cityClip,
+  lightningClip,
+  stripeClip,
+} from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
 
 /**
@@ -668,18 +675,18 @@ const VIDEO_SCENES: SceneDef[] = [
     name: "Tale of Two Cities (video)",
     kick: "Tale of two cities",
     title: "Tale of|Two Cities",
-    sub: "The hottest and the coldest big city in the lower 48 right now, side by side, with the gap in degrees in the middle",
-    secs: 11,
-    clip: 11,
+    sub: "Two cities on the map with the miles between them, a split screen face off with the gap in degrees, five rounds of the tale of the tape and a verdict",
+    secs: 22,
+    clip: (o) => cityClip(o.rounds, o.speed),
     map: "none",
     off: true,
     social: true,
-    opt: { cityA: "", cityB: "" },
+    opt: { cityA: "", cityB: "", rounds: "on", speed: "normal" },
     opts: [
       {
         key: "cityA",
         label:
-          "First city (leave both empty to pick the hottest and coldest automatically)",
+          "First city (leave both empty for the hottest and coldest big cities; fill one to face the extreme furthest from it)",
         type: "text",
         def: "",
       },
@@ -688,6 +695,27 @@ const VIDEO_SCENES: SceneDef[] = [
         label: "Second city, like Fargo, ND",
         type: "text",
         def: "",
+      },
+      {
+        key: "rounds",
+        label: "Tale of the tape",
+        type: "select",
+        def: "on",
+        choices: [
+          ["on", "Five rounds: now, high, low, dew point, gust"],
+          ["off", "Skip the rounds, straight to the verdict"],
+        ],
+      },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        def: "normal",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
       },
     ],
     load: () => import("./TwoCities"),
@@ -698,13 +726,57 @@ const VIDEO_SCENES: SceneDef[] = [
     name: "Hurricane Season ACE Race (video)",
     kick: "Atlantic hurricane season",
     title: "ACE|Race",
-    sub: "This Atlantic season's storm energy racing the biggest seasons and the average, day by day from June 1, with each storm's name popping in",
-    secs: 14,
-    clip: 14,
+    sub: "A season's storm energy racing three rival seasons and the average day by day from June 1, each storm popping onto the curve, then its place and its biggest storms",
+    secs: 21,
+    clip: (o) => aceClip(o.speed, o.storms),
     map: "none",
     off: true,
     social: true,
-    opt: {},
+    opt: { season: "now", vs: "biggest", storms: "on", speed: "normal" },
+    opts: [
+      {
+        key: "season",
+        label: "Season",
+        type: "select",
+        def: "now",
+        choices: [
+          ["now", "This season"],
+          ...ACE_YEARS.map((y): [string, string] => [String(y), String(y)]),
+        ],
+      },
+      {
+        key: "vs",
+        label: "Race against",
+        type: "select",
+        def: "biggest",
+        choices: [
+          ["biggest", "The three biggest seasons"],
+          ["recent", "The last three seasons"],
+          ["near", "The three seasons closest in size"],
+        ],
+      },
+      {
+        key: "storms",
+        label: "Biggest storms board at the end",
+        type: "select",
+        def: "on",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+      },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        def: "normal",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+      },
+    ],
     load: () => import("./AceRace"),
   },
   {
@@ -713,13 +785,53 @@ const VIDEO_SCENES: SceneDef[] = [
     name: "Warming Stripes Story (video)",
     kick: "Warming stripes",
     title: "Warming|Stripes",
-    sub: "One city's average temperature year by year as colored stripes, then the picture pulls back to a grid of cities. Data only",
-    secs: 16,
-    clip: 16,
+    sub: "One city's years sweep in as colored stripes with the year riding the edge, the coolest and warmest years lift out, the stripes fold into decade bars, then a grid of cities. Data only",
+    secs: 21,
+    clip: (o) => stripeClip(o.speed, o.grid),
     map: "none",
     off: true,
     place: true,
-    opt: {},
+    opt: { city: "", line: "on", grid: "on", speed: "normal" },
+    opts: [
+      {
+        key: "city",
+        label:
+          "City (leave empty for the place picked above), like Phoenix, AZ",
+        type: "text",
+        def: "",
+      },
+      {
+        key: "line",
+        label: "Temperature line over the stripes",
+        type: "select",
+        def: "on",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+      },
+      {
+        key: "grid",
+        label: "Pull back to the grid of cities",
+        type: "select",
+        def: "on",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+      },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        def: "normal",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+      },
+    ],
     load: () => import("./WarmingStripes"),
   },
   {
@@ -729,12 +841,47 @@ const VIDEO_SCENES: SceneDef[] = [
     kick: "Lightning leaderboard",
     title: "Lightning|Leaderboard",
     sub: "The states and counties with the most lightning in the last few hours, counted down like a scoreboard, with a heat map and the hours as a sparkline",
-    secs: 15,
-    clip: 15,
+    secs: 20,
+    clip: (o) => lightningClip(o.top, o.board, o.speed),
     map: "none",
     off: true,
     social: true,
-    opt: {},
+    opt: { board: "both", top: 5, speed: "normal" },
+    opts: [
+      {
+        key: "board",
+        label: "Count down",
+        type: "select",
+        def: "both",
+        choices: [
+          ["both", "States, then counties"],
+          ["states", "States only"],
+          ["counties", "Counties only"],
+        ],
+      },
+      {
+        key: "top",
+        label: "How many places",
+        type: "select",
+        def: "5",
+        choices: [
+          ["3", "Top 3"],
+          ["5", "Top 5"],
+          ["10", "Top 10"],
+        ],
+      },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        def: "normal",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+      },
+    ],
     load: () => import("./LightningBoard"),
   },
   {

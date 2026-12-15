@@ -4,6 +4,7 @@ import {
   cityTemps,
   extremePair,
   liveTemps,
+  farthest,
   oneCity,
 } from "@/lib/extremes/cities";
 import type { Row } from "@/lib/extremes/data";
@@ -51,6 +52,19 @@ describe("tale of two cities", () => {
   it("reads one city by name", () => {
     expect(oneCity(rows, "Fargo, ND", now)?.f).toBe(-12);
     expect(oneCity(rows, "Atlantis", now)).toBeNull();
+  });
+  it("carries the round numbers and the city's place", () => {
+    const fargo = oneCity(rows, "Fargo, ND", now)!;
+    expect(fargo.hi).toBe(-12);
+    expect(fargo.dew).toBeNull();
+    expect(fargo.lat).toBeCloseTo(46.9, 0);
+  });
+  it("puts one city against the extreme furthest from it", () => {
+    const list = cityTemps(rows, 400, now);
+    const dallas = oneCity(rows, "Dallas, TX", now)!;
+    const p = farthest(list, dallas)!;
+    expect(p.cold.name).toBe("Fargo");
+    expect(p.hot.name).toBe("Dallas");
   });
   it("needs two different readings", () => {
     expect(extremePair([])).toBeNull();

@@ -16,6 +16,14 @@ export type CityTemp = {
   /** Miles from the city's center to the station. */
   miles: number;
   at: string;
+  /** The city's own middle, for the map. */
+  lat: number;
+  lon: number;
+  /** Today's high and low so far at the station, the dew point and the latest gust (mph), where reported. */
+  hi: number | null;
+  lo: number | null;
+  dew: number | null;
+  gust: number | null;
 };
 
 const PLACE_ROWS = parsePlaces(PLACES);
@@ -66,7 +74,32 @@ function reading(
     station: n.row.station,
     miles: Math.round(n.miles),
     at: n.row.utc_valid!,
+    lat: c.lat,
+    lon: c.lon,
+    hi: num(n.row.max_tmpf, -60, 135),
+    lo: num(n.row.min_tmpf, -70, 130),
+    dew: num(n.row.dwpf, -70, 90),
+    // The feed gives gusts in knots.
+    gust: num(n.row.gust == null ? null : n.row.gust * 1.15078, 0, 230),
   };
+}
+
+const num = (v: number | null, lo: number, hi: number) =>
+  v == null || !Number.isFinite(v) || v < lo || v > hi ? null : Math.round(v);
+
+/**
+ * The city furthest in temperature from `x` among the big cities: a typed city against the
+ * country's extreme (owner's "one city against the extreme" pairing).
+ */
+export function farthest(list: CityTemp[], x: CityTemp) {
+  const pair = extremePair(list);
+  if (!pair) return null;
+  const other =
+    Math.abs(pair.hot.f - x.f) >= Math.abs(pair.cold.f - x.f)
+      ? pair.hot
+      : pair.cold;
+  if (other.name === x.name && other.st === x.st) return null;
+  return other.f >= x.f ? { hot: other, cold: x } : { hot: x, cold: other };
 }
 
 /** The `count` most populous lower 48 cities with a reading. */

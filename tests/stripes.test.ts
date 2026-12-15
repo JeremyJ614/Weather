@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import data from "@/lib/climo/stripes.json";
 import {
   baseline,
+  decadeMeans,
   extremes,
+  findCity,
   gridCities,
   nearestCity,
+  runningMean,
   spread,
   STEPS,
   stripeIndex,
@@ -45,5 +48,25 @@ describe("warming stripes", () => {
     expect(g).toHaveLength(24);
     expect(g.some((c) => c.id === "OKC")).toBe(true);
     expect(g[0].lat).toBeGreaterThanOrEqual(g[23].lat);
+  });
+  it("finds a city by name, with or without its state", () => {
+    expect(findCity(d.cities, "Oklahoma City")?.id).toBe("OKC");
+    expect(findCity(d.cities, "oklahoma city, ok")?.id).toBe("OKC");
+    expect(findCity(d.cities, "Oklahoma City, TX")).toBeNull();
+    expect(findCity(d.cities, "x")).toBeNull();
+  });
+  it("averages each decade against the city's own baseline", () => {
+    const b = baseline(okc, d.first)!;
+    const dm = decadeMeans(okc, d.first, b);
+    expect(dm[0].start).toBe(Math.floor(d.first / 10) * 10);
+    expect(dm.every((x) => x.years >= 5 && x.years <= 10)).toBe(true);
+    const seventies = dm.find((x) => x.start === 1980)!;
+    expect(Math.abs(seventies.anomaly)).toBeLessThan(2);
+  });
+  it("runs a ten year average once five good years are in", () => {
+    const r = runningMean([1, 2, null, 4, 5, 6, 7], 10);
+    expect(r.slice(0, 5)).toEqual([null, null, null, null, null]);
+    expect(r[5]).toBeCloseTo(18 / 5);
+    expect(r[6]).toBeCloseTo(25 / 6);
   });
 });
