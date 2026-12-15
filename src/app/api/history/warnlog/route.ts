@@ -18,17 +18,23 @@ const DAY = 86_400_000;
  * GET ?kind=TO&month=2025-04 → one whole calendar month; a finished month is filed once, so a
  * video that reaches back a year or two asks for each month and joins them. A window or month
  * that has ended never changes, so it is held at the edge for a week; one still running refreshes
- * every half hour. `kind` is TO, SV or FF.
+ * every half hour. `kind` is TO, SV or FF, or several joined by commas (the combined counter).
  */
 export async function GET(req: Request) {
   const slow = limited(req, "history/warnlog", LIMITS.heavy);
   if (slow) return slow;
   const q = new URL(req.url).searchParams;
-  const kind = q.get("kind") ?? "TO";
+  // One kind or several ("TO,SV,FF"), always in the same order so the edge shares answers.
+  const asked = (q.get("kind") ?? "TO").split(",");
+  const kinds = KINDS.filter((k) => asked.includes(k));
   const month = q.get("month");
   const now = Date.now();
-  if (!(KINDS as readonly string[]).includes(kind))
+  if (
+    !kinds.length ||
+    asked.some((k) => !(KINDS as readonly string[]).includes(k))
+  )
     return Response.json({ error: "Pick a window." }, { status: 400 });
+  const wanted = new Set<string>(kinds);
   const edge = (ttl: number) => ({
     "Cache-Control": `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}`,
   });
@@ -45,7 +51,9 @@ export async function GET(req: Request) {
     )
       return Response.json({ error: "Pick a month." }, { status: 400 });
     try {
-      const events = (await warningLogMonth(month)).filter((e) => e.k === kind);
+      const events = (await warningLogMonth(month)).filter((e) =>
+        wanted.has(e.k),
+      );
       const start = Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1, 1);
       return Response.json(
         {
@@ -79,7 +87,7 @@ export async function GET(req: Request) {
     // Each warning belongs to the window it was issued in, so windows laid end to end never
     // count one twice.
     const events = (
-      await warningLog(iso(s), iso(e), [kind as WarnPoly["kind"]])
+      await warningLog(iso(s), iso(e), kinds as WarnPoly["kind"][])
     ).filter((x) => x.t >= s && x.t < e);
     return Response.json(
       { start: s, end: e, events },

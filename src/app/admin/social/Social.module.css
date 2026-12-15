@@ -528,6 +528,21 @@
   color: var(--muted);
   min-width: 0;
 }
+.multi {
+  display: grid;
+  gap: 6px;
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 0;
+}
+.multiRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--text);
+  font-size: 14px;
+}
 .dayField {
   display: grid;
   gap: 6px;

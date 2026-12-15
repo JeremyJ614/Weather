@@ -35,6 +35,7 @@ const PlaceSearch = dynamic(() =>
 );
 const ModelPick = dynamic(() => import("../tv/ModelPick"));
 const DayPick = dynamic(() => import("./DayPick"));
+const MultiPick = dynamic(() => import("./MultiPick"));
 
 /** Where the map starts for a share (the page's own view when none is picked). */
 const VIEWS: {
@@ -176,7 +177,8 @@ export function SocialCorner({
         o.type === "number" ||
         o.type === "field" ||
         o.type === "run" ||
-        o.type === "day"),
+        o.type === "day" ||
+        o.type === "multi"),
   );
 
   // How long a story video runs for the options picked (some can be paced slower or faster).
@@ -563,6 +565,16 @@ export function SocialCorner({
                   const v = optVals[k] ?? "";
                   const set = (x: string) =>
                     setOptVals((m) => ({ ...m, [k]: x }));
+                  if (o.type === "multi")
+                    return (
+                      <MultiPick
+                        key={o.key}
+                        label={o.label}
+                        choices={o.choices ?? []}
+                        value={v || String(o.def ?? "")}
+                        pick={set}
+                      />
+                    );
                   if (o.type === "day" && o.list)
                     return (
                       <div key={o.key} className={s.dayField}>

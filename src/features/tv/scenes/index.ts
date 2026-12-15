@@ -1359,6 +1359,35 @@ const VIDEO_SCENES: SceneDef[] = [
     opts: WARN_OPTS,
     load: () => import("./WarnCount"),
   })),
+  {
+    // Owner N5: the counter for any mix of the three, each kind in its own color.
+    id: "vid-warn-combo",
+    group: "Social videos",
+    name: "Combined Warning Counter (video)",
+    kick: "Warning counter",
+    title: "Every Warning",
+    sub: "Tornado, severe thunderstorm and flash flood warnings together (or any two), each in its own color, with a counter per kind, the busiest day and a totals card",
+    secs: warnClip({ days: "7" }),
+    clip: (o) => warnClip(o),
+    map: "full",
+    off: true,
+    opt: { area: "us", days: "7", speed: "slow", kinds: "TO,SV,FF" },
+    opts: [
+      {
+        key: "kinds",
+        label: "Which warnings",
+        type: "multi",
+        def: "TO,SV,FF",
+        choices: [
+          ["TO", "Tornado"],
+          ["SV", "Severe thunderstorm"],
+          ["FF", "Flash flood"],
+        ],
+      },
+      ...WARN_OPTS,
+    ],
+    load: () => import("./WarnCount"),
+  },
 ];
 
 const CLIMO_MAP_SCENES: SceneDef[] = (

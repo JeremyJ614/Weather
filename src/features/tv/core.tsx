@@ -122,8 +122,17 @@ export type SceneDef = {
     label: string;
     /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run).
      * "day": a calendar day picked from `list` (a feed of the days that have a record); the picker
-     * also sets the "hidden" option `n` (how many targets that day had, for the clip's length). */
-    type: "select" | "text" | "number" | "field" | "run" | "day" | "hidden";
+     * also sets the "hidden" option `n` (how many targets that day had, for the clip's length).
+     * "multi": a checkbox group over `choices`, stored as the picked values joined by commas. */
+    type:
+      | "select"
+      | "text"
+      | "number"
+      | "field"
+      | "run"
+      | "day"
+      | "hidden"
+      | "multi";
     /** For "day": the feed of days that have a record (`{ days: [day, n, quiet, score][] }`). */
     list?: string;
     choices?: [string, string][];
