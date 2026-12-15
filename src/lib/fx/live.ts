@@ -14,6 +14,7 @@ export const LIVE_IDS = [
   "sunDome",
   "vortexTabs",
   "hodoDraw",
+  "starBorder",
 ] as const;
 
 export type LiveId = (typeof LIVE_IDS)[number];

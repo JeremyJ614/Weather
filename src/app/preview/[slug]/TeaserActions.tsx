@@ -6,6 +6,7 @@ import { useViewer } from "@/features/account/useViewer";
 import { manageBilling, savePlan } from "@/app/join/actions";
 import { PaySheet } from "@/app/join/PaySheet";
 import s from "./Teaser.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -53,9 +54,11 @@ export function TeaserActions({
             I have an account
           </Link>
         </div>
-        <Link href={`/join?${from}`} className={s.plans}>
-          See every plan
-        </Link>
+        <StarBorder block>
+          <Link href={`/join?${from}`} className={s.plans}>
+            See every plan
+          </Link>
+        </StarBorder>
       </>
     );
 
@@ -95,9 +98,11 @@ export function TeaserActions({
           Unlock {label}
         </button>
       </div>
-      <Link href={`/join?locked=${slug}`} className={s.plans}>
-        See every plan
-      </Link>
+      <StarBorder block>
+        <Link href={`/join?locked=${slug}`} className={s.plans}>
+          See every plan
+        </Link>
+      </StarBorder>
       {msg && (
         <p className={s.msg} role="status">
           {msg}

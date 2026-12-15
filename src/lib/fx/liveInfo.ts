@@ -16,6 +16,11 @@ export const LIVE: readonly { id: LiveId; label: string; hint: string }[] = [
     hint: "Winter Center: flakes settle on the card when snow is forecast.",
   },
   {
+    id: "starBorder",
+    label: "Star Border on join buttons",
+    hint: "Join and upgrade buttons (Join, plans, the city pages, locked page previews, Settings): two comets of light orbit the edge. Off shows the plain button.",
+  },
+  {
     id: "stormButton",
     label: "Mesocyclone button",
     hint: "See plans in the Guide and Settings: the turning storm border. Off shows a plain button.",

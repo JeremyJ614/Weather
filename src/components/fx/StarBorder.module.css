@@ -1,0 +1,70 @@
+/* Star Border (Z4-3). Only transform and opacity animate. */
+.star {
+  position: relative;
+  display: inline-grid;
+  padding: 1.5px 0;
+  border-radius: 20px;
+  overflow: hidden;
+  isolation: isolate;
+  vertical-align: middle;
+}
+.block {
+  display: grid;
+  width: 100%;
+}
+.inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+}
+.inner > * {
+  width: 100%;
+}
+.top,
+.bottom {
+  position: absolute;
+  z-index: 0;
+  width: 300%;
+  height: 50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sb-c), transparent 10%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+.bottom {
+  right: -250%;
+  bottom: -11px;
+  animation: along-bottom var(--sb-s) linear infinite alternate;
+}
+.top {
+  left: -250%;
+  top: -10px;
+  animation: along-top var(--sb-s) linear infinite alternate;
+}
+@keyframes along-bottom {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-100%, 0%);
+    opacity: 0;
+  }
+}
+@keyframes along-top {
+  0% {
+    transform: translate(0%, 0%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(100%, 0%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .bottom {
+    animation: none;
+    opacity: 0.35;
+  }
+}

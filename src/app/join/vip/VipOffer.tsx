@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Crown } from "lucide-react";
 import { startVipMonths } from "./actions";
 import s from "./VipOffer.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -55,9 +56,11 @@ export function VipOffer({
         Code {code} was already used, or it isn&apos;t an Academy VIP code. Each
         Lifetime VIP gets their own code in their Academy profile.
       </p>
-      <Link className={s.go} href="/join">
-        See the plans
-      </Link>
+      <StarBorder>
+        <Link className={s.go} href="/join">
+          See the plans
+        </Link>
+      </StarBorder>
     </>
   ) : gate ? (
     <>

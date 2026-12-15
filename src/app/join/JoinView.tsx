@@ -24,6 +24,7 @@ import {
 } from "./actions";
 import { BillingToggle, PrismCard } from "@/components/pricing/Prism";
 import s from "./Join.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 type Page = { slug: string; label: string; icon: string; phase: string };
 type Current = {
@@ -512,20 +513,22 @@ export function JoinView({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={go}
-            disabled={pending}
-            className={s.cta}
-          >
-            {pending
-              ? "Saving…"
-              : !signedIn
-                ? q.regular
-                  ? "Continue"
-                  : "Start free"
-                : "Choose plan"}
-          </button>
+          <StarBorder block>
+            <button
+              type="button"
+              onClick={go}
+              disabled={pending}
+              className={s.cta}
+            >
+              {pending
+                ? "Saving…"
+                : !signedIn
+                  ? q.regular
+                    ? "Continue"
+                    : "Start free"
+                  : "Choose plan"}
+            </button>
+          </StarBorder>
         </div>
       </div>
     </main>

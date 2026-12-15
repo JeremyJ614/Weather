@@ -17,6 +17,7 @@ import { stepsAt } from "@/lib/colors/spc-server";
 import { dailyRange } from "@/lib/air/acis";
 import { countyAt, countyData, rating } from "@/lib/tornado/db";
 import s from "../Weather.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 /** Rebuilt every six hours on demand; the 100 biggest cities are built ahead (W10-8). */
 export const revalidate = 21600;
@@ -284,9 +285,11 @@ export default async function CityWeather({ params }: Props) {
           Push alerts when a warning touches your spot, live radar, SPC outlooks
           and storm tools. Free to start.
         </p>
-        <Link href="/join" className={s.cta}>
-          Start free
-        </Link>
+        <StarBorder>
+          <Link href="/join" className={s.cta}>
+            Start free
+          </Link>
+        </StarBorder>
       </section>
 
       <section aria-labelledby="near">

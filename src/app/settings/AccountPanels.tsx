@@ -28,6 +28,7 @@ import {
 } from "./actions";
 import { APK_URL } from "@/features/help/install-links";
 import s from "./Settings.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 export type PlanSummary = {
   tier: string;
@@ -113,9 +114,11 @@ function PlanCard({ plan }: { plan: PlanSummary }) {
             See plans
           </StormButton>
         ) : (
-          <Link href="/join" className={s.button}>
-            Change plan or add pages
-          </Link>
+          <StarBorder>
+            <Link href="/join" className={s.button}>
+              Change plan or add pages
+            </Link>
+          </StarBorder>
         )}
         {plan.billable && (
           <button

@@ -23,6 +23,7 @@ import { PaySheet } from "./PaySheet";
 import { BillingToggle } from "@/components/pricing/Prism";
 import { VitraCard, VitraStage } from "@/components/pricing/Vitra";
 import s from "./JoinFlow.module.css";
+import { StarBorder } from "@/components/fx/StarBorder";
 
 export type FlowTier = {
   id: string;
@@ -320,13 +321,15 @@ export function JoinFlow({
                   <Check aria-hidden /> No ads, ever
                 </li>
               </ul>
-              <button
-                type="button"
-                className={s.cta}
-                onClick={() => setStep(2)}
-              >
-                Continue
-              </button>
+              <StarBorder block>
+                <button
+                  type="button"
+                  className={s.cta}
+                  onClick={() => setStep(2)}
+                >
+                  Continue
+                </button>
+              </StarBorder>
               <Link href="/signup" className={s.free}>
                 Start free instead
               </Link>
