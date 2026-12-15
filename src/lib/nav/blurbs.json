@@ -231,6 +231,10 @@
   "title": "Render",
   "description": "The page the Social Corner's server render draws clips from."
  },
+ "warning-scorecard": {
+  "title": "Warning Scorecard",
+  "description": "How much warning every Weather Service office gives before a tornado, how often warnings catch one, and how that has changed since 2008."
+ },
  "warnings-reports": {
   "title": "Warnings & Reports",
   "description": "What the Weather Service has warned, and what people on the ground have actually reported."

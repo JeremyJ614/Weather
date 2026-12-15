@@ -47,7 +47,13 @@ async function main() {
       )
         .systemsTick()
         .catch((e: Error) => ({ error: e.message }));
-      return { checks, card, snow, systems };
+      // Warning Scorecard (W1-19): IEM Cow, a year at a time, monthly.
+      const scorecard = await (
+        await import("../../src/lib/cow/data")
+      )
+        .scorecardTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { checks, card, snow, systems, scorecard };
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();

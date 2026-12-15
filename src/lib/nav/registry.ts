@@ -75,6 +75,7 @@ export const MAIN_NAV: NavGroup[] = [
     pages: [
       p("sswxcon", "SSWXCon Score", "Gauge", "31"),
       p("warnings-reports", "Warnings & Reports", "Siren", "32"),
+      p("warning-scorecard", "Warning Scorecard", "Target", "W1-19"),
       p("spc-probability", "SPC & Probability", "Map", "33"),
       p("mesoscale-discussions", "Mesoscale Discussions", "ScanEye", "34"),
       p("atmospheric-ingredients", "Atmospheric Ingredients", "Atom", "35"),

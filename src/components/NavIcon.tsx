@@ -99,11 +99,13 @@ import {
   Lightbulb,
   Grid3x3,
   Thermometer,
+  Target,
 } from "lucide-react";
 
 /** Only the icons the navigation uses, so the bundle carries nothing else. */
 const MAP: Record<string, LucideIcon> = {
   Archive,
+  Target,
   ArrowLeft,
   Atom,
   Bell,

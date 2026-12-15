@@ -66,6 +66,7 @@ import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
 import { SYSTEM_COLORS } from "@/lib/systems/style";
+import { COW_COLORS } from "@/lib/cow/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -383,6 +384,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "cow",
+    label: "Warning Scorecard",
+    note: "Office dots by tornado warning lead time and the POD, FAR and lead charts.",
+    entries: COW_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "systems",
