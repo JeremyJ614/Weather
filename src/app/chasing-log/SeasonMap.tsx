@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Play } from "lucide-react";
+import { drawProgress, toRgb, trailGradient } from "@/lib/map/trail";
 import {
   WeatherMap,
   type AnyMap,
@@ -32,6 +34,11 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
     pickRef.current = onPick;
   }, [onPick]);
 
+  const [playing, setPlaying] = useState(false);
+  const clockRef = useRef<HTMLSpanElement>(null);
+  const rafRef = useRef(0);
+  const autoRef = useRef(false);
+
   const data = useMemo(() => {
     const features = chases.flatMap((c) => {
       const pts = decodeSketch(sketches[c.id] ?? c.sketch);
@@ -58,6 +65,96 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
     m?.getSource("chases")?.setData?.(data);
   }, [data]);
 
+  /**
+   * Draws every route as a light trail: a white-hot head, a tail that brightens toward it and a
+   * dim line behind. One `line-gradient` layer pair per route colour (a gradient cannot read
+   * feature data), updated each frame; the layers are removed again when the draw ends.
+   */
+  const play = useCallback(() => {
+    const m = mapRef.current as unknown as {
+      addLayer: (l: object, before?: string) => void;
+      removeLayer: (id: string) => void;
+      getLayer: (id: string) => unknown;
+      setPaintProperty: (id: string, p: string, v: unknown) => void;
+      setLayoutProperty: (id: string, p: string, v: unknown) => void;
+    } | null;
+    if (!m || rafRef.current) return;
+    const colors = [...new Set(data.features.map((f) => f.properties.color))];
+    if (!colors.length) return;
+    const ids = colors.flatMap((_, i) => [
+      `trail-glow-${i}`,
+      `trail-core-${i}`,
+    ]);
+    colors.forEach((c, i) => {
+      const filter = ["==", ["get", "color"], c];
+      const layout = { "line-cap": "round", "line-join": "round" };
+      m.addLayer({
+        id: `trail-glow-${i}`,
+        type: "line",
+        source: "chases",
+        filter,
+        layout,
+        paint: { "line-width": 11, "line-blur": 6, "line-gradient": "#000" },
+      });
+      m.addLayer({
+        id: `trail-core-${i}`,
+        type: "line",
+        source: "chases",
+        filter,
+        layout,
+        paint: { "line-width": 3, "line-gradient": "#000" },
+      });
+    });
+    for (const id of ["chases-glow", "chases-line"])
+      m.setLayoutProperty(id, "visibility", "none");
+    const rgb = colors.map((c) => toRgb(c));
+    const drawn = new Set(data.features.map((f) => f.properties.id));
+    const on = chases.filter((c) => drawn.has(c.id));
+    const miles = on.reduce((n, c) => n + c.miles, 0);
+    const mins = on.reduce((n, c) => n + (c.duration_min ?? 0), 0);
+    const DRAW = 6500;
+    const t0 = performance.now();
+    setPlaying(true);
+    const frame = (now: number) => {
+      const p = drawProgress(now - t0, DRAW);
+      const base = 0.35 + 0.6 * Math.min(1, Math.max(0, p - 1) / 0.25);
+      rgb.forEach((c, i) => {
+        m.setPaintProperty(
+          `trail-core-${i}`,
+          "line-gradient",
+          trailGradient(p, c, base),
+        );
+        m.setPaintProperty(
+          `trail-glow-${i}`,
+          "line-gradient",
+          trailGradient(p, c, base * 0.55, 0.16),
+        );
+      });
+      const f = Math.min(1, p);
+      const el = clockRef.current;
+      if (el) {
+        const mm = Math.round(mins * f);
+        el.textContent = `${Math.round(miles * f).toLocaleString("en-US")} mi · ${Math.floor(mm / 60)} h ${String(mm % 60).padStart(2, "0")} m at the wheel`;
+      }
+      if (p < 1.25) {
+        rafRef.current = requestAnimationFrame(frame);
+        return;
+      }
+      rafRef.current = 0;
+      for (const id of ids) if (m.getLayer(id)) m.removeLayer(id);
+      for (const id of ["chases-glow", "chases-line"])
+        m.setLayoutProperty(id, "visibility", "visible");
+      setPlaying(false);
+    };
+    rafRef.current = requestAnimationFrame(frame);
+  }, [data, chases]);
+
+  const playRef = useRef(play);
+  useEffect(() => {
+    playRef.current = play;
+  }, [play]);
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+
   const onReady = ({ map }: ReadyMap) => {
     mapRef.current = map;
     const m = map as unknown as {
@@ -71,8 +168,14 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
       setFeatureState: (f: object, s: object) => void;
       getCanvas: () => HTMLCanvasElement;
       fitBounds: (b: [[number, number], [number, number]], o: object) => void;
+      once: (t: string, f: () => void) => void;
     };
-    m.addSource("chases", { type: "geojson", data, promoteId: "id" });
+    m.addSource("chases", {
+      type: "geojson",
+      data,
+      promoteId: "id",
+      lineMetrics: true,
+    });
     const active = ["boolean", ["feature-state", "active"], false];
     m.addLayer({
       id: "chases-glow",
@@ -144,6 +247,14 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
         ],
         { padding: 36, maxZoom: 9, duration: 0 },
       );
+    // The first time the map opens, the routes draw themselves (not with reduced motion).
+    if (
+      !autoRef.current &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      autoRef.current = true;
+      m.once("idle", () => playRef.current());
+    }
   };
 
   return (
@@ -159,10 +270,27 @@ export function SeasonMap({ chases, sketches, colorOf, onPick }: Props) {
         actions={false}
         onReady={onReady}
       />
-      <p className={s.small}>
-        {data.features.length} {data.features.length === 1 ? "route" : "routes"}{" "}
-        on one map. Tap a route to replay that chase.
-      </p>
+      <div className={s.seasonBar}>
+        <p className={s.small}>
+          {data.features.length}{" "}
+          {data.features.length === 1 ? "route" : "routes"} on one map. Tap a
+          route to replay that chase.
+        </p>
+        <button
+          type="button"
+          className={s.seasonPlay}
+          disabled={playing || !data.features.length}
+          onClick={play}
+        >
+          <Play className="size-4" aria-hidden /> Draw the routes
+        </button>
+      </div>
+      <span
+        ref={clockRef}
+        className={s.seasonClock}
+        aria-live="off"
+        data-on={playing}
+      />
     </div>
   );
 }

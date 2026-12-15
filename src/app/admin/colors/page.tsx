@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { GROUPS, cleanColors } from "@/lib/colors/registry";
+import { getWarnFx } from "@/lib/warnfx-server";
 import { GroupForm } from "./GroupForm";
+import { WarnFxForm } from "./WarnFxForm";
 
 export const metadata: Metadata = {
   title: "Map & data colors · Admin · StormSync Media",
@@ -16,6 +18,7 @@ export default async function ColorsAdmin() {
     .eq("key", "color_overrides")
     .maybeSingle();
   const current = cleanColors(data?.value);
+  const fx = await getWarnFx();
   return (
     <main className="mx-auto grid max-w-2xl grid-cols-[minmax(0,1fr)] gap-4 px-4 pt-6 pb-24">
       <section className="grid gap-2">
@@ -27,7 +30,10 @@ export default async function ColorsAdmin() {
         </p>
       </section>
       {GROUPS.map((g) => (
-        <GroupForm key={g.id} group={g} current={current} />
+        <div key={g.id} className="grid gap-4">
+          <GroupForm group={g} current={current} />
+          {g.id === "warnfx" && <WarnFxForm site={fx} colors={current} />}
+        </div>
       ))}
     </main>
   );

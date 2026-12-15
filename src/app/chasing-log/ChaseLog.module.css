@@ -713,3 +713,42 @@
   display: grid;
   gap: 6px;
 }
+.seasonBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.seasonPlay {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.seasonPlay:disabled {
+  opacity: 0.5;
+}
+.seasonClock {
+  min-height: 18px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--lit, var(--muted));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.seasonClock[data-on="true"] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seasonClock {
+    transition: none;
+  }
+}

@@ -212,3 +212,8 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - No new dependencies, crons or stored files. New static data, bundled and never fetched at run time: `src/lib/lightning/county-grid.json` (130 KB, 3,109 counties run length coded on the lightning frame grid), `src/lib/climo/stripes.json` (35 KB), `src/lib/tropical/ace-history.json` (33 KB). Rebuild scripts are in `scripts/`.
 - New routes, all read only and cached at the edge: `/api/tv/cities` (10 min, the ASOS file the extremes page already reads), `/api/tv/ace` (3 hours, NHC b-decks), `/api/tv/lightning-board` (10 min, about 21 small NOAA lightning density frames), `/api/tv/wall` (10 min, one profiles query with only labels returned), `/api/tv/wind` (15 min, the same ASOS file). They only run when a Social Corner screen is on display.
 - Database: `profiles.show_on_wall boolean default false` (migration `20261215120000`), no new table, RLS unchanged.
+
+## Weather polish list W6 (Session 2, 2026-12-15)
+- No new dependencies or crons. New public read `/api/warnfx` (the `warn_fx` row in `app_config`, cached 2 minutes) and the migration `20261215130000_warn_fx.sql` (one row, RLS: public select, `can_admin('colors')` update). Layout now reads that same row once per request through the tagged cache.
+- New static file `public/sky/moon-1k.webp` (82 KB, NASA LROC moon map), loaded only on Astronomy and Star Gazing and cached by the browser. The shading is computed in the browser, no server cost.
+- Storm Reports now re-asks `/api/reports?hours=N` every 3 minutes while the tab is visible. The answer is CDN cached for 10 minutes (`s-maxage=600`), so a poll is almost always an edge hit and not a function run.

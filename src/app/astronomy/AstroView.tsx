@@ -21,7 +21,7 @@ import { planetsTonight } from "@/lib/sky/planets";
 import { nextShowers } from "@/lib/sky/showers";
 import { ASTRO_LINES } from "@/lib/sky/style";
 import s from "./Astro.module.css";
-import { MoonDisk } from "@/components/sky/MoonDisk";
+import { MoonSphere } from "@/components/sky/MoonSphere";
 import { InfoScrub } from "@/components/charts/InfoScrub";
 
 const tm = (d: Date | null | undefined) =>
@@ -98,7 +98,13 @@ export function AstroView({ colors }: { colors: Colors }) {
         </p>
       )}
       <section className={s.hero}>
-        <MoonDisk illum={moon.ill.fraction} waxing={moon.ill.waxing} />
+        <MoonSphere
+          at={now}
+          illum={moon.ill.fraction}
+          waxing={moon.ill.waxing}
+          size={148}
+          label={`The moon now: ${moon.ill.name}, ${Math.round(moon.ill.fraction * 100)}% lit`}
+        />
         <div className="grid gap-1">
           <p className={s.eyebrow}>The moon now · {place.label}</p>
           <h2>{moon.ill.name}</h2>

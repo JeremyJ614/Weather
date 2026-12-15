@@ -139,7 +139,8 @@ export function sunPosition(date: Date, lat: number, lon: number): SkyPosition {
  * rise and set land within a minute of the USNO's own published times, which
  * is what the tests assert.
  */
-function moonCoords(d: number) {
+/** The moon's geocentric ecliptic longitude and latitude (radians) and distance (km). */
+export function moonEcliptic(d: number) {
   const Lp = RAD * (218.316 + 13.176396 * d); // mean longitude
   const M = RAD * (134.963 + 13.064993 * d); // the moon's mean anomaly
   const F = RAD * (93.272 + 13.22935 * d); // argument of latitude
@@ -188,7 +189,12 @@ function moonCoords(d: number) {
     171 * cos(M + 2 * D) -
     152 * cos(M + Ms - 2 * D);
 
-  return { ra: rightAscension(l, b), dec: declination(l, b), dist: dt };
+  return { l, b, dist: dt };
+}
+
+function moonCoords(d: number) {
+  const { l, b, dist } = moonEcliptic(d);
+  return { ra: rightAscension(l, b), dec: declination(l, b), dist };
 }
 
 export interface MoonPosition extends SkyPosition {
@@ -244,6 +250,8 @@ export interface MoonIllumination {
   /** Days since the last new moon. */
   age: number;
   waxing: boolean;
+  /** Position angle of the bright limb, radians from celestial north (negative while waxing). */
+  limb: number;
   name: string;
   emoji: string;
 }
@@ -274,7 +282,7 @@ export function moonIllumination(date: Date): MoonIllumination {
   const age = phase * SYNODIC;
   const waxing = phase < 0.5;
 
-  return { fraction, phase, age, waxing, ...phaseName(phase) };
+  return { fraction, phase, age, waxing, limb: angle, ...phaseName(phase) };
 }
 
 function phaseName(phase: number): { name: string; emoji: string } {

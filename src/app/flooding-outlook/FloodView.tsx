@@ -6,7 +6,7 @@ import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
 import { Activity } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap } from "@/features/maps/UsMap";
-import { Polys } from "@/features/maps/useLayer";
+import { WarnFxChip, WarnPolys } from "@/features/maps/WarnPolys";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { ERO_COLORS } from "@/lib/map/products";
@@ -288,8 +288,9 @@ function FloodAlerts() {
         status={!map ? "loading" : map === "error" ? "error" : "ready"}
         file="sswx-flood-alerts"
       >
-        {m && <Polys polys={m.polys} />}
+        {m && <WarnPolys polys={m.polys} page="flooding" />}
       </UsMap>
+      <WarnFxChip page="flooding" />
       {list === "error" ? (
         <p className={s.muted}>
           The National Weather Service alert feed isn&apos;t answering right

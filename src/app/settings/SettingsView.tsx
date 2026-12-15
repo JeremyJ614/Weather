@@ -11,12 +11,22 @@ import {
   Palette,
   Play,
   Ruler,
+  Sparkles,
+  Wind,
 } from "lucide-react";
 import { MENU_NAMES, OFFERED, pickMenus } from "@/features/menus/catalog";
 import { savePrefs } from "@/features/account/PrefsSync";
 import { parsePref, type IntroPref } from "@/features/intro/schedule";
 import { KEYS } from "@/lib/prefs-keys";
 import { setUnits, useUnits } from "@/features/units/store";
+import {
+  setAllFx,
+  setPageFx,
+  useSiteFx,
+  useViewerFx,
+} from "@/features/maps/warnfxStore";
+import { PAGES, effectOn } from "@/lib/warnfx";
+import { setFrontsOff, useFrontsOff } from "@/features/motion/fronts";
 import { degree, fmtRain, fmtWind, type Units } from "@/lib/units";
 import { FONT_SETS, PALETTES, TEMPLATES } from "@/lib/theme/registry";
 import dynamic from "next/dynamic";
@@ -103,6 +113,9 @@ export function SettingsView({
     setUnits(u);
     save({ units: u });
   };
+  const frontsOff = useFrontsOff();
+  const siteFx = useSiteFx();
+  const viewerFx = useViewerFx();
   const pickIntro = (v: IntroPref) => {
     setIntro(v);
     save({ intro: v });
@@ -290,6 +303,99 @@ export function SettingsView({
               </span>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="fronts-h">
+        <header>
+          <Wind aria-hidden />
+          <h2 id="fronts-h">Page transitions</h2>
+        </header>
+        <p className={s.muted}>
+          Moving between pages sweeps a soft weather front, with its blue
+          triangles, across the screen. It never plays if your device asks for
+          reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={siteFx.fronts && !frontsOff}
+            disabled={!siteFx.fronts}
+            onClick={() => setFrontsOff(!frontsOff)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Weather front sweep</b>
+              <small>
+                {!siteFx.fronts
+                  ? "Switched off for the whole site"
+                  : frontsOff
+                    ? "Off. Pages change instantly"
+                    : "On"}
+              </small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="warnfx-h">
+        <header>
+          <Sparkles aria-hidden />
+          <h2 id="warnfx-h">Warning map glow</h2>
+        </header>
+        <p className={s.muted}>
+          Tornado, severe thunderstorm and flash flood warnings glow and shimmer
+          on the warning maps so they read at a glance. It always pauses if your
+          device asks for reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!viewerFx.off}
+            disabled={!siteFx.on}
+            onClick={() => setAllFx(!viewerFx.off)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>All warning maps</b>
+              <small>
+                {!siteFx.on
+                  ? "Switched off for the whole site"
+                  : viewerFx.off
+                    ? "Off. Tap to turn the glow back on"
+                    : "On. Tap to turn it off everywhere"}
+              </small>
+            </span>
+          </button>
+          {PAGES.map((p) => {
+            const owner = siteFx.on && !siteFx.offPages.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="switch"
+                aria-checked={effectOn(siteFx, viewerFx, p.id)}
+                disabled={!owner}
+                onClick={() =>
+                  setPageFx(p.id, effectOn(siteFx, viewerFx, p.id))
+                }
+              >
+                <i aria-hidden />
+                <span>
+                  <b>{p.label}</b>
+                  <small>
+                    {owner
+                      ? effectOn(siteFx, viewerFx, p.id)
+                        ? "Glow on"
+                        : "Glow off"
+                      : "Switched off for this page"}
+                  </small>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

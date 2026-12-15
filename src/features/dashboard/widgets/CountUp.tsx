@@ -13,12 +13,22 @@ export function CountUp({
   value,
   ms = 900,
   decimals = 0,
+  grouped = false,
 }: {
   value: number;
   ms?: number;
   decimals?: number;
+  /** Thousands separators (the leaderboard's 12,480). */
+  grouped?: boolean;
 }) {
-  const text = Number.isFinite(value) ? value.toFixed(decimals) : "–";
+  const text = !Number.isFinite(value)
+    ? "–"
+    : grouped
+      ? value.toLocaleString("en-US", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        })
+      : value.toFixed(decimals);
   // "rest" = the real digits (as rendered on the server); "zero" = wheels at 0, no motion.
   const [phase, setPhase] = useState<"rest" | "zero" | "roll">("rest");
   useEffect(() => {

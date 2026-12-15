@@ -4,6 +4,8 @@ import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { GROUPS, HEX, cleanColors } from "@/lib/colors/registry";
 import { COLORS_TAG } from "@/lib/colors/server";
+import { PAGES } from "@/lib/warnfx";
+import { WARNFX_TAG } from "@/lib/warnfx-server";
 import type { ChaseDay } from "@/lib/chase/engine";
 import type { Ledger } from "@/app/storm-chasing-outlook/ChaseParts";
 
@@ -64,4 +66,39 @@ export async function chasePreview() {
     day: (row?.data as ChaseDay | undefined) ?? null,
     ledger: (year ?? []) as Ledger,
   };
+}
+
+/** Saves the warning map effect settings: master switch, pages off, pace and strength. */
+export async function saveWarnFx(
+  _: ColorState,
+  fd: FormData,
+): Promise<ColorState> {
+  const { supabase } = await requireAdmin("colors");
+  const speed = Number(fd.get("speed"));
+  const strength = Number(fd.get("strength"));
+  if (!Number.isFinite(speed) || speed < 2 || speed > 12)
+    return { error: "Pace is 2 to 12 seconds a breath." };
+  if (!Number.isFinite(strength) || strength < 10 || strength > 100)
+    return { error: "Strength is 10 to 100 percent." };
+  const value = {
+    on: fd.get("on") === "on",
+    off_pages: PAGES.filter((p) => fd.get(`page:${p.id}`) !== "on").map(
+      (p) => p.id,
+    ),
+    speed,
+    strength,
+    fronts: fd.get("fronts") === "on",
+  };
+  const { error } = await supabase
+    .from("app_config")
+    .update({ value })
+    .eq("key", "warn_fx");
+  if (error) return { error: "The settings couldn't be saved." };
+  await supabase.rpc("log_admin", {
+    p_action: "save_warn_fx",
+    p_target: "Warning map effects",
+  });
+  updateTag(WARNFX_TAG);
+  revalidatePath("/", "layout");
+  return { ok: "Saved. Maps pick it up within a couple of minutes." };
 }

@@ -9,6 +9,7 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { lit } from "@/lib/colors/lit";
 import { fresh, hourAt } from "@/lib/sky/hours";
 import type { SkyGrid } from "@/lib/sky/gridCore";
+import { MoonSphere } from "@/components/sky/MoonSphere";
 import {
   moonIllumination,
   moonTimes,
@@ -317,7 +318,7 @@ function Tonight({
     );
     const next = (k: "rise" | "set") =>
       mt.map((m) => m[k]).find((t) => t && t > at) ?? null;
-    return { n, ill, rise: next("rise"), set: next("set") };
+    return { at, n, ill, rise: next("rise"), set: next("set") };
   }, [place.lat, place.lon]);
   const { best, peak } = nightOf(hours, place);
   const band = peak ? bandOf(peak.score) : null;
@@ -370,6 +371,22 @@ function Tonight({
           ))}
         </div>
       )}
+      <div className={s.moonRow}>
+        <MoonSphere
+          at={sky.at}
+          illum={sky.ill.fraction}
+          waxing={sky.ill.waxing}
+          size={96}
+          label={`The moon tonight: ${sky.ill.name}, ${Math.round(sky.ill.fraction * 100)}% lit`}
+        />
+        <p>
+          <b>{sky.ill.name}</b>
+          <span>
+            {Math.round(sky.ill.fraction * 100)}% lit, shown as it looks from
+            Earth right now.
+          </span>
+        </p>
+      </div>
       <dl className={s.times}>
         <div>
           <dt>Dark from</dt>
