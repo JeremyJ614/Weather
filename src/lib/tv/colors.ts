@@ -52,6 +52,37 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-ace",
+    label: "TV · Hurricane season race",
+    entries: [
+      ["tv:ace:now", "This season", "#ffcc4d"],
+      ["tv:ace:past", "Past seasons", "#4fa8ff"],
+      ["tv:ace:avg", "Average season", "#9aa3b2"],
+    ],
+  },
+  {
+    id: "tv-stripes",
+    label: "TV · Warming stripes (coolest to warmest)",
+    entries: [
+      ["tv:stripes:0", "Step 1 of 16", "#08306b"],
+      ["tv:stripes:1", "Step 2 of 16", "#08519c"],
+      ["tv:stripes:2", "Step 3 of 16", "#2171b5"],
+      ["tv:stripes:3", "Step 4 of 16", "#4292c6"],
+      ["tv:stripes:4", "Step 5 of 16", "#6baed6"],
+      ["tv:stripes:5", "Step 6 of 16", "#9ecae1"],
+      ["tv:stripes:6", "Step 7 of 16", "#c6dbef"],
+      ["tv:stripes:7", "Step 8 of 16", "#deebf7"],
+      ["tv:stripes:8", "Step 9 of 16", "#fee0d2"],
+      ["tv:stripes:9", "Step 10 of 16", "#fcbba1"],
+      ["tv:stripes:10", "Step 11 of 16", "#fc9272"],
+      ["tv:stripes:11", "Step 12 of 16", "#fb6a4a"],
+      ["tv:stripes:12", "Step 13 of 16", "#ef3b2c"],
+      ["tv:stripes:13", "Step 14 of 16", "#cb181d"],
+      ["tv:stripes:14", "Step 15 of 16", "#a50f15"],
+      ["tv:stripes:15", "Step 16 of 16", "#67000d"],
+    ],
+  },
+  {
     id: "tv-season",
     label: "TV · Season so far",
     entries: [

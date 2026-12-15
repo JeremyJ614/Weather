@@ -47,7 +47,7 @@ const TROPICAL = new Set(["TD", "TS", "HU", "TY", "ST", "TC", "SD", "SS"]);
  * (NHC counts them too). "ST" in a deck is a super typhoon, which this app's decks (Atlantic and
  * eastern Pacific) never carry, so it is not listed.
  */
-const ACE_TYPES = new Set(["TS", "HU", "TY", "SS"]);
+export const ACE_TYPES = new Set(["TS", "HU", "TY", "SS"]);
 
 /** The 2004 decks carry no names; these are NHC's (HURDAT2) for that season's numbered systems. */
 const NAMES_2004: Record<string, string> = {

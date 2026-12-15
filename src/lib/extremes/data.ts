@@ -52,7 +52,7 @@ export type Row = {
 };
 
 /** The lower 48 and DC (offshore platforms report as "GM" and are left out). */
-const LOWER48 = new Set(
+export const LOWER48 = new Set(
   "AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(
     " ",
   ),
@@ -201,8 +201,8 @@ export function rank(rows: Row[], now = Date.now()): Extremes["scopes"] {
   };
 }
 
-/** Right now, at every ASOS station in the country (about 2,600). */
-export async function liveExtremes(): Promise<Extremes | null> {
+/** The latest observation at every ASOS station in the country (about 2,600). */
+export async function currentRows(): Promise<Row[] | null> {
   const r = await fetch(IEM, {
     headers: UA,
     // About 3 MB: too big for the data cache; the page itself is rebuilt every 10 minutes.
@@ -211,6 +211,13 @@ export async function liveExtremes(): Promise<Extremes | null> {
   }).catch(() => null);
   if (!r?.ok) return null;
   const { data } = (await r.json()) as { data: Row[] };
+  return data;
+}
+
+/** Right now, at every ASOS station in the country (about 2,600). */
+export async function liveExtremes(): Promise<Extremes | null> {
+  const data = await currentRows();
+  if (!data) return null;
   return {
     scopes: rank(data),
     stations: data.length,
