@@ -267,3 +267,152 @@ export function whatToExpect(a: Analysis): Expect {
             : "Thunderstorms possible, mainly lightning, gusty wind and brief heavy rain.";
   return { headline, items, motion: storms ? heading(a.rm) : null };
 }
+
+/* ---------- The explainer video's tour (N2): one plain sentence per part, from the numbers. */
+
+const ft = (m: number) => Math.round((m * 3.281) / 100) * 100;
+const thousands = (n: number) => n.toLocaleString("en-US");
+
+export type SkewStop = {
+  key: "cape" | "cin" | "base" | "frz" | "pw";
+  /** The chip on the chart. */
+  chip: string;
+  /** What it means today, in one sentence. */
+  text: string;
+};
+
+/** The Skew-T tour: fuel, the cap, cloud base and the level of free convection, freezing, moisture. */
+export function skewTour(a: Analysis): SkewStop[] {
+  const p = a.ml;
+  const cape = Math.round(p.cape);
+  const cin = Math.round(p.cin);
+  const out: SkewStop[] = [];
+  out.push({
+    key: "cape",
+    chip: `CAPE ${thousands(cape)} J/kg`,
+    text:
+      cape < 100
+        ? "Little instability: rising air barely outpaces its surroundings, so storms struggle to grow."
+        : cape < 1000
+          ? "Modest instability: storms can grow, but their updrafts stay moderate."
+          : cape < 2500
+            ? "Strong instability: rising air can surge upward fast enough for strong storms."
+            : "Extreme instability: updrafts could be explosive.",
+  });
+  out.push({
+    key: "cin",
+    chip: `CIN ${cin} J/kg`,
+    text:
+      cin <= -100
+        ? "A strong cap, a lid of warm air aloft, holds storms down unless a front, dryline or outflow forces air up."
+        : cin <= -25
+          ? "A weaker cap that daytime heating or a boundary can break."
+          : "Almost no cap: nothing stops air from rising once it gets going.",
+  });
+  const lcl = ft(p.lclM);
+  out.push({
+    key: "base",
+    chip:
+      p.lfcM != null
+        ? `LCL ${thousands(lcl)} ft · LFC ${thousands(ft(p.lfcM))} ft`
+        : `LCL ${thousands(lcl)} ft`,
+    text: `Clouds form about ${thousands(lcl)} ft up${p.lclM < 1000 ? ", low bases that help tornadoes" : p.lclM > 2000 ? ", high bases that make tornadoes less likely" : ""}. ${
+      p.lfcM != null
+        ? `From about ${thousands(ft(p.lfcM))} ft the air rises on its own.`
+        : "The rising air never gets warmer than its surroundings, so it never takes off on its own."
+    }`,
+  });
+  const frz = a.frzFt;
+  out.push({
+    key: "frz",
+    chip:
+      frz == null
+        ? "Below freezing"
+        : `Freezing ${thousands(Math.round(frz / 100) * 100)} ft`,
+    text:
+      frz == null || frz < 1500
+        ? "Freezing air reaches nearly to the ground, so precipitation can fall as snow or ice."
+        : cape >= 1000 && frz < 12000
+          ? `Ice forms above about ${thousands(Math.round(frz / 100) * 100)} ft, low enough that hail can survive the fall.`
+          : `Ice forms above about ${thousands(Math.round(frz / 100) * 100)} ft; small hail melts on the way down.`,
+  });
+  const pw = Math.round(a.pwatIn * 100) / 100;
+  out.push({
+    key: "pw",
+    chip: `Precipitable water ${pw} in`,
+    text:
+      pw >= 1.75
+        ? "A very moist column: heavy rain and flooding where storms repeat."
+        : pw >= 1.25
+          ? "A moist column: storms can drop heavy downpours."
+          : pw >= 0.75
+            ? "About average moisture for storms."
+            : "Dry air: little rain even where storms form.",
+  });
+  return out;
+}
+
+export type HodoTour = { shear: string; spin: string; motion: string };
+
+/** The hodograph tour: how much the wind changes with height, how it curls, where storms go. */
+export function hodoTour(a: Analysis): HodoTour {
+  const s6 = Math.round(a.shear6 ?? 0);
+  const srh = Math.round(a.srh1 ?? 0);
+  const go = heading(a.rm);
+  return {
+    shear: `The wind changes ${s6} kt from the ground to 6 km: ${
+      s6 >= 40
+        ? "plenty to keep storms rotating for hours"
+        : s6 >= 30
+          ? "enough for rotating storms"
+          : s6 >= 20
+            ? "enough to organize storms into lines and clusters"
+            : "too little to organize storms"
+    }.`,
+    spin: `0 to 1 km helicity is ${srh} m²/s²: ${
+      srh >= 150
+        ? "strong spin near the ground, a tornado ingredient"
+        : srh >= 100
+          ? "some spin near the ground"
+          : "little spin near the ground"
+    }.`,
+    motion: go
+      ? `Storms would move ${go}.`
+      : "Storm motion can't be worked out.",
+  };
+}
+
+export type Mode = { name: string; why: string[] };
+
+/** The storm mode the numbers point to (the same thresholds as `whatToExpect`) and why. */
+export function stormMode(a: Analysis): Mode {
+  const cape = Math.round(Math.max(a.ml.cape, a.mu.cape));
+  const s6 = Math.round(a.shear6 ?? 0);
+  const srh = Math.round(a.srh1 ?? 0);
+  const cin = Math.round(a.ml.cin);
+  if (a.mu.cape < 100)
+    return {
+      name: "Storms unlikely",
+      why: [
+        `CAPE only ${cape} J/kg: too little fuel`,
+        `Shear ${s6} kt has nothing to organize`,
+      ],
+    };
+  const name =
+    s6 >= 40
+      ? "Supercells"
+      : s6 >= 30
+        ? "Supercells and clusters"
+        : s6 >= 20
+          ? "Lines and clusters"
+          : "Pulse storms";
+  const why = [
+    `Shear ${s6} kt ${s6 >= 30 ? "tilts updrafts so they can rotate" : s6 >= 20 ? "keeps new cells forming along outflow" : "is too weak, so storms rain into their own updraft"}`,
+    `CAPE ${thousands(cape)} J/kg ${cape >= 2500 ? "for explosive updrafts" : cape >= 1000 ? "for strong updrafts" : "for modest updrafts"}`,
+  ];
+  if (s6 >= 30 && srh >= 100)
+    why.push(`0 to 1 km helicity ${srh} for low level spin`);
+  else if (cin <= -100)
+    why.push(`A cap of ${cin} J/kg that has to break first`);
+  return { name, why };
+}

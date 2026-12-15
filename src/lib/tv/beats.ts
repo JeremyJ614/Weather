@@ -220,3 +220,52 @@ export function weekPart(t: number, B: WeekBeats, kinds: number) {
   const i = Math.min(Math.max(1, kinds) - 1, Math.floor(t / B.per));
   return { i, lt: t - i * B.per };
 }
+
+/* ---------- Sounding explained (N2) */
+
+export type SoundBeats = {
+  intro: Beat;
+  screens: Beat;
+  skew: Beat;
+  /** Each Skew-T stop (fuel, cap, cloud base, freezing, moisture). */
+  stops: Beat[];
+  hodo: Beat;
+  mode: Beat;
+  read: Beat;
+  end: Beat;
+  total: number;
+};
+type Beat = { at: number; len: number };
+
+export function soundBeats(pace: Pace): SoundBeats {
+  const k = PACE[pace];
+  let t = 0;
+  const next = (len: number): Beat => {
+    const b = { at: round(t), len: round(len * k) };
+    t += len * k;
+    return b;
+  };
+  const intro = next(3.2);
+  const screens = next(3.4);
+  const skewAt = t;
+  next(0.5);
+  const stops = Array.from({ length: 5 }, () => next(2.3));
+  const skew = { at: round(skewAt), len: round(t - skewAt) };
+  const hodo = next(5.4);
+  const mode = next(3.6);
+  const read = next(5.6);
+  const end = next(2.2);
+  return {
+    intro,
+    screens,
+    skew,
+    stops,
+    hodo,
+    mode,
+    read,
+    end,
+    total: round(t),
+  };
+}
+
+export const soundClip = (pace: unknown) => soundBeats(asPace(pace)).total;

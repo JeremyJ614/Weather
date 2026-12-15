@@ -9,6 +9,7 @@ import {
   cityClip,
   lightningClip,
   stripeClip,
+  soundClip,
   weekClip,
 } from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
@@ -1245,6 +1246,45 @@ const VIDEO_SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./ForecastReality"),
+  },
+  {
+    id: "vid-sounding-explained",
+    group: "Social videos",
+    name: "Sounding: Today's Setup, Explained (video)",
+    kick: "3D Soundings",
+    title: "Today's Setup|Explained",
+    sub: "The sounding at today's highest risk taken apart: the Skew-T, the hodograph, the storm mode and what to expect",
+    secs: 35,
+    clip: (o) => soundClip(o.speed),
+    map: "none",
+    heavy: true,
+    off: true,
+    social: true,
+    opt: { src: "hrrr", speed: "normal" },
+    opts: [
+      {
+        key: "src",
+        label: "Data",
+        type: "select",
+        choices: [
+          ["hrrr", "HRRR model"],
+          ["raob", "Weather balloon"],
+        ],
+        def: "hrrr",
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+    ],
+    load: () => import("./SoundingExplained"),
   },
   {
     id: "vid-7day",
