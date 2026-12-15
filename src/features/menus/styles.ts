@@ -227,6 +227,18 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     FLOAT_RIGHT,
     lazy(() => import("./RippleGrid").then((m) => m.RippleGrid)),
   ),
+  rail: S(
+    "rail",
+    "Rail to Drawer",
+    EDGE_LEFT,
+    lazy(() => import("./Rail").then((m) => m.Rail)),
+  ),
+  finder: S(
+    "finder",
+    "Filter Sidebar",
+    EDGE_LEFT,
+    lazy(() => import("./Finder").then((m) => m.Finder)),
+  ),
 };
 
 /** The owner's offered lists (docs/04-DECISIONS.md), limited to styles already built. */
