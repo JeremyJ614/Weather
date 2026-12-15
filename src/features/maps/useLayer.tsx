@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { WarnKind } from "@/lib/warnfx";
 import type { Swatch } from "./UsMap";
 
 export type Layer = {
   title: string;
   valid: string | null;
-  polys: { c: string; d: string }[];
+  polys: { c: string; d: string; k?: WarnKind }[];
   legend: Swatch[];
 };
 const cache = new Map<string, Promise<Layer>>();

@@ -50,7 +50,7 @@ export default async function DashboardPage() {
         <ModuleOff label="The dashboard" />
       ) : (
         <HomeTabs
-          variant="segment"
+          variant="vortex"
           label="Dashboard"
           tabs={[
             {

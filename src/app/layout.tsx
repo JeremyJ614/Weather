@@ -9,6 +9,8 @@ import { Notices } from "@/features/notify/Notices";
 import { Suspense } from "react";
 import { MenuHost } from "@/features/menus/MenuHost";
 import { AppHeader } from "@/components/AppHeader";
+import { FrontShell } from "@/features/motion/FrontShell";
+import { getWarnFx } from "@/lib/warnfx-server";
 import { introBootScript } from "@/features/intro/schedule";
 import { decodeBootScript } from "@/features/motion/decode";
 import { pullBootScript } from "@/features/motion/pull";
@@ -97,10 +99,11 @@ const css = themeCss();
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [defaults, mapConfig, uiLabels] = await Promise.all([
+  const [defaults, mapConfig, uiLabels, fx] = await Promise.all([
     getSiteDefaults(),
     getMapConfig(),
     getUiLabels(),
+    getWarnFx(),
   ]);
   // Extras items with pages of their own join the main menu as an "Extras" section.
   const extra = extrasGroup(defaults.extras);
@@ -130,7 +133,7 @@ export default async function RootLayout({
         <ErrorReporter />
         <LaunchIntro />
         <AppHeader />
-        <div id="app-content" className="pt-16">
+        <FrontShell site={fx.fronts}>
           <SiteBanner
             text={defaults.banner.text}
             until={defaults.banner.until}
@@ -143,7 +146,7 @@ export default async function RootLayout({
               __html: JSON.stringify(mapConfig).replace(/</g, "\\u003c"),
             }}
           />
-        </div>
+        </FrontShell>
         <ViewAsBar />
         <Suspense>
           <GuestGate />

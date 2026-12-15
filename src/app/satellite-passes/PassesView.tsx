@@ -1,9 +1,11 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { LocateFixed, Orbit, Sparkles } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
+import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { compassPoint } from "@/lib/sky/astro";
@@ -60,8 +62,9 @@ function countdown(ms: number) {
 function useNow(every = 1000) {
   const [t, setT] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setT(Date.now()), every);
-    return () => clearInterval(id);
+    return pollWhileVisible(() => setT(Date.now()), every, {
+      immediate: false,
+    });
   }, [every]);
   return t;
 }
@@ -113,11 +116,11 @@ export function PassesView({ colors }: { colors: Colors }) {
       SAT_COLORS.find((x) => x.key === k)?.color ?? "#ffffff",
     );
   const { active } = usePlaces();
-  const [mine, setMine] = useState<Place | null>(null);
-  const [locating, setLocating] = useState(false);
-  const place: Place =
-    mine ??
-    (active ? { lat: active.lat, lon: active.lon, label: active.label } : OKC);
+  // The saved place is the one place for the whole site; the header chip and this button change it.
+  const [sheet, setSheet] = useState(false);
+  const place: Place = active
+    ? { lat: active.lat, lon: active.lon, label: active.label }
+    : OKC;
 
   const [tles, setTles] = useState<Tle[] | "error" | null>(null);
   useEffect(() => {
@@ -214,23 +217,6 @@ export function PassesView({ colors }: { colors: Colors }) {
   const live = orb && rec ? orb.under(rec, now) : null;
   const speed = orb && rec ? orb.speedOf(rec, now) : null;
 
-  const locate = () => {
-    if (!navigator.geolocation) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        setMine({
-          lat: p.coords.latitude,
-          lon: p.coords.longitude,
-          label: "Your location",
-        });
-        setLocating(false);
-      },
-      () => setLocating(false),
-      { maximumAge: 600_000, timeout: 10_000 },
-    );
-  };
-
   const badge = (p: Pass) => {
     if (!p.seen) return null;
     const cloud = cloudAt(clouds, p.seen.from);
@@ -301,12 +287,11 @@ export function PassesView({ colors }: { colors: Colors }) {
           <button
             type="button"
             className={s.locate}
-            onClick={locate}
-            disabled={locating}
+            onClick={() => setSheet(true)}
           >
-            <LocateFixed aria-hidden size={14} />{" "}
-            {locating ? "Finding you…" : "Use my location"}
+            <LocateFixed aria-hidden size={14} /> Change place
           </button>
+          <LocationSheet open={sheet} onClose={() => setSheet(false)} />
         </div>
         {tles === "error" ? (
           <p className={s.note}>

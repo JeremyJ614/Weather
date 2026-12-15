@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+import { nextWatch } from "@/lib/ui/nextWatch";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -195,10 +197,9 @@ export function TropicalView({
                     dots={dots}
                   />
                 ) : (
-                  <p className={s.empty}>
-                    No active storms in the Atlantic, East Pacific or Central
-                    Pacific right now.
-                  </p>
+                  <EmptyState
+                    next={nextWatch("tropical", new Date().getMonth())}
+                  />
                 )}
                 <WorldStrip
                   world={world}

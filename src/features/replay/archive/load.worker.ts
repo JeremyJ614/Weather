@@ -1,0 +1,38 @@
+/**
+ * Fetches, parses and prepares one archive day off the main thread (W4B-2).
+ *
+ * The biggest days are a megabyte of JSON. Parsing it, working out the
+ * distances along every path and simplifying every polygon for low zoom used to
+ * happen on the page's own thread, and the page froze for as long as that took.
+ * Here the page only receives the finished day.
+ */
+import type { ArchiveEvent } from "./types";
+import { failureText, prepareDay } from "./prepareDay";
+import type { Replayable } from "@/features/replay/map/replayable";
+
+export type LoadRequest = { url: string };
+export type LoadReply =
+  { ok: true; replay: Replayable } | { ok: false; message: string };
+
+self.onmessage = async (e: MessageEvent<LoadRequest>) => {
+  try {
+    const r = await fetch(e.data.url);
+    if (!r.ok) {
+      self.postMessage({
+        ok: false,
+        message: failureText(r.status),
+      } satisfies LoadReply);
+      return;
+    }
+    const event = (await r.json()) as ArchiveEvent;
+    self.postMessage({
+      ok: true,
+      replay: prepareDay(event),
+    } satisfies LoadReply);
+  } catch (err) {
+    self.postMessage({
+      ok: false,
+      message: err instanceof Error ? err.message : String(err),
+    } satisfies LoadReply);
+  }
+};

@@ -133,7 +133,7 @@ export function ArchiveView({
       <HomeTabs
         label="Tornado Archive"
         onChange={setTab}
-        variant="segment"
+        variant="vortex"
         tabs={[
           {
             id: "famous",

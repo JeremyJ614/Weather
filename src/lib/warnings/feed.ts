@@ -4,7 +4,9 @@ import { pick } from "@/lib/colors/pick";
 import { getColors } from "@/lib/colors/server";
 import { activeAlerts } from "@/lib/nws/active";
 import { classify, type Report } from "./reports";
+import { kindOf, type WarnKind } from "@/lib/warnfx";
 import { colorOf, isMarine, rankOf, statesOf, tags } from "./style";
+import { centroid, zoneAt } from "@/lib/time/zones";
 
 const SEV: Record<string, number> = {
   Extreme: 0,
@@ -43,6 +45,11 @@ export async function warningsList() {
         }),
         pds: /PARTICULARLY DANGEROUS SITUATION/i.test(p.description ?? ""),
         d: f.geometry ? geoPath(f.geometry, 0.8) : "",
+        // The time zone the warning is local to: its first zone's state, and the polygon's middle where it has one.
+        zone: (() => {
+          const mid = f.geometry ? centroid(f.geometry) : null;
+          return zoneAt(mid?.[1], mid?.[0], p.geocode?.UGC?.[0]?.slice(0, 2));
+        })(),
       };
     })
     .sort(
@@ -153,7 +160,7 @@ const WWA =
 // The national layer is over Next's 2 MB fetch-cache limit, so keep the built map briefly here.
 const built = new Map<string, { at: number; v: Promise<WarnMap> }>();
 type WarnMap = {
-  polys: { c: string; d: string }[];
+  polys: { c: string; d: string; k?: WarnKind }[];
   legend: { label: string; color: string }[];
 };
 
@@ -189,12 +196,21 @@ async function buildWarningMap(only?: "flood"): Promise<WarnMap> {
   const polys = feats
     .map((f) => {
       const ev = String(f.properties.prod_type ?? "");
-      return { ev, r: rankOf(ev), c: col(ev), d: geoPath(f.geometry) };
+      return {
+        ev,
+        r: rankOf(ev),
+        c: col(ev),
+        d: geoPath(f.geometry),
+        k: kindOf(ev),
+      };
     })
     .filter((p) => p.d && p.ev && !isMarine(p.ev))
     .sort((a, b) => b.r - a.r);
   const legend = [...new Set(polys.map((p) => p.ev))]
     .sort((a, b) => rankOf(a) - rankOf(b))
     .map((label) => ({ label, color: col(label) }));
-  return { polys: polys.map(({ c, d }) => ({ c, d })), legend };
+  return {
+    polys: polys.map(({ c, d, k }) => (k ? { c, d, k } : { c, d })),
+    legend,
+  };
 }

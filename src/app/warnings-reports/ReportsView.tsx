@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap } from "@/features/maps/UsMap";
 import { project } from "@/lib/map/usAlbers";
+import { HailBadge, HailScale } from "@/components/fx/HailBadge";
+import { dropDelay, markerRadius, reportKey } from "@/lib/warnings/reportDrop";
 import {
   KIND,
   magnitude,
@@ -39,14 +41,38 @@ export function ReportsView({
   const [kind, setKind] = useState<ReportKind | "">("");
   const { active } = usePlaces();
 
+  // Keys already on the map, so a refresh only animates what is new.
+  const seen = useRef<{ hours: number; keys: Set<string> } | null>(null);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+
   useEffect(() => {
     let live = true;
-    fetch(`/api/reports?hours=${hours}`)
-      .then((r) => (r.ok ? r.json() : "err"))
-      .then((d) => live && setRes(d === "err" ? d : { ...d, at: Date.now() }))
-      .catch(() => live && setRes("err"));
+    const load = (first: boolean) =>
+      fetch(`/api/reports?hours=${hours}`)
+        .then((r) => (r.ok ? r.json() : "err"))
+        .then((d) => {
+          if (!live) return;
+          if (d === "err") {
+            if (first) setRes("err");
+            return;
+          }
+          const keys = new Set<string>((d.reports as Report[]).map(reportKey));
+          const prev = seen.current?.hours === hours ? seen.current.keys : null;
+          setFresh(
+            prev ? new Set([...keys].filter((k) => !prev.has(k))) : new Set(),
+          );
+          seen.current = { hours, keys };
+          setRes({ ...d, at: Date.now() });
+        })
+        .catch(() => live && first && setRes("err"));
+    load(true);
+    // New reports land on the map as they arrive; the feed itself is cached for ten minutes.
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") load(false);
+    }, 180_000);
     return () => {
       live = false;
+      clearInterval(t);
     };
   }, [hours]);
 
@@ -128,22 +154,41 @@ export function ReportsView({
         zoomable
         overlay={
           <g>
-            {shown.map(({ r }, i) => {
-              const { x, y } = project(r.lon, r.lat);
-              const big =
-                r.kind === "tornado" ||
-                (r.kind === "hail" && (r.mag ?? 0) >= 2);
-              return (
-                <circle
-                  key={i}
-                  cx={x}
-                  cy={y}
-                  r={big ? 7 : 4.5}
-                  fill={colors[r.kind]}
-                  className={big ? s.dotBig : s.dot}
-                />
-              );
-            })}
+            {[...shown]
+              .sort((x, y) => Date.parse(x.r.valid) - Date.parse(y.r.valid))
+              .map(({ r }, i, all) => {
+                const { x, y } = project(r.lon, r.lat);
+                const k = reportKey(r);
+                const rad = markerRadius(r);
+                const isNew = fresh.has(k);
+                const delay = isNew ? 0 : dropDelay(i, all.length);
+                return (
+                  <g
+                    key={k + i}
+                    className={isNew ? s.pinNew : s.pin}
+                    style={{ ["--d" as string]: `${delay}ms` }}
+                  >
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={rad}
+                      fill="none"
+                      stroke={colors[r.kind]}
+                      strokeWidth={1.6}
+                      className={s.ripple}
+                    />
+                    <circle
+                      cx={x}
+                      cy={y}
+                      r={rad}
+                      fill={colors[r.kind]}
+                      className={
+                        r.kind === "tornado" || rad >= 6.4 ? s.dotBig : s.dot
+                      }
+                    />
+                  </g>
+                );
+              })}
           </g>
         }
       />
@@ -172,6 +217,9 @@ export function ReportsView({
                 <b>
                   {[r.city, r.st].filter(Boolean).join(", ")}
                   {magnitude(r) && <em>{magnitude(r)}</em>}
+                  {r.kind === "hail" && r.mag !== null && r.mag > 0 && (
+                    <HailBadge inches={r.mag} compact />
+                  )}
                 </b>
                 {r.remark && <span>{r.remark}</span>}
                 <small>
@@ -183,6 +231,7 @@ export function ReportsView({
           ))}
         </ol>
       )}
+      <HailScale />
       <p className={s.muted}>
         Reports via the Iowa Environmental Mesonet, from NWS Local Storm
         Reports.

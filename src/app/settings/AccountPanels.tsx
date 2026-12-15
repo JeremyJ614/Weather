@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { StormButton } from "@/components/fx/StormButton";
 import {
   Crown,
   Download,
@@ -100,9 +101,13 @@ function PlanCard({ plan }: { plan: PlanSummary }) {
         <p className={s.note}>Add-ons: {plan.addons.join(", ")}</p>
       )}
       <div className={s.actions}>
-        <Link href="/join" className={s.button}>
-          {plan.status === "free" ? "See plans" : "Change plan or add pages"}
-        </Link>
+        {plan.status === "free" ? (
+          <StormButton href="/join">See plans</StormButton>
+        ) : (
+          <Link href="/join" className={s.button}>
+            Change plan or add pages
+          </Link>
+        )}
         {plan.billable && (
           <button
             type="button"

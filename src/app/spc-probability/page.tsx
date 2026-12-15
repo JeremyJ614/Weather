@@ -46,7 +46,7 @@ export default async function SpcProbability() {
         <div className="grid gap-5">
           <PlaceStrip steps={steps} days={days} />
           <HomeTabs
-            variant="segment"
+            variant="vortex"
             label="SPC"
             tabs={[
               {

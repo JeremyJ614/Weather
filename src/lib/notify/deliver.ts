@@ -9,6 +9,9 @@ import { BANDS, bandFor } from "@/lib/sswxcon/score";
 import { gameDate } from "@/lib/game/score";
 import { getSiteDefaults } from "@/lib/settings";
 import { isQuiet, topicOf, type TopicId } from "./topics";
+import { inWarnedArea, inside, type Geometry } from "@/lib/nws/area";
+
+export { edgeKm, inWarnedArea, inside } from "@/lib/nws/area";
 
 type Pref = {
   user_id: string;
@@ -28,34 +31,12 @@ export type Note = {
   body: string;
   url: string;
 };
-type Geometry =
-  | { type: "Polygon"; coordinates: number[][][] }
-  | { type: "MultiPolygon"; coordinates: number[][][][] };
-
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
 const SPC_ORDER = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
 const SIGNIFICANT = BANDS.findIndex((b) => b.label === "Significant");
 const cut = (s: string, n: number) =>
   s.length > n ? `${s.slice(0, n - 1)}…` : s;
 const place = (p: Pref) => p.label || "your place";
-
-/** Odd-even ray test across every ring, so holes count as outside. */
-export function inside(g: Geometry, lon: number, lat: number) {
-  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
-  let hit = false;
-  for (const rings of polys)
-    for (const ring of rings)
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i];
-        const [xj, yj] = ring[j];
-        if (
-          yi > lat !== yj > lat &&
-          lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi
-        )
-          hit = !hit;
-      }
-  return hit;
-}
 
 /** One NWS event across its updates: office, phenomenon, significance and number from VTEC. */
 export function eventKey(f: NwsFeature) {
@@ -65,6 +46,44 @@ export function eventKey(f: NwsFeature) {
     : { key: f.properties.id.slice(-60), action: "NEW" };
 }
 
+/** The warnings and watches that are in force, with the topic each one belongs to. */
+export function inForce(alerts: NwsFeature[]) {
+  const out: {
+    f: NwsFeature;
+    topic: "warnings" | "watches";
+    key: string;
+  }[] = [];
+  for (const f of alerts) {
+    const ev = f.properties.event;
+    const topic = /Warning$/.test(ev)
+      ? "warnings"
+      : /Watch$/.test(ev)
+        ? "watches"
+        : null;
+    const { key, action } = eventKey(f);
+    if (topic && action !== "CAN" && action !== "EXP")
+      out.push({ f, topic, key });
+  }
+  return out;
+}
+
+/** An alert's polygon, when it carries one NWS drew (the rest are zone based). */
+const polygonOf = (f: NwsFeature): Geometry | null => {
+  const g = f.geometry;
+  return g && (g.type === "Polygon" || g.type === "MultiPolygon")
+    ? (g as Geometry)
+    : null;
+};
+
+/**
+ * Warnings and watches for each member's own point.
+ *
+ * Storm based warnings (tornado, severe thunderstorm, flash flood and more) are polygons, so a member
+ * is told only when their point is in the polygon, not when their county is merely mentioned. NWS
+ * asks the county question for us with ?point=, and a county can be fifty miles across. Alerts that
+ * carry no polygon (many watches, winter and heat products) are zone based, so for those, and only
+ * those, the zone lookup still decides.
+ */
 async function local(prefs: Pref[], notes: Note[]) {
   const subs = prefs.filter(
     (p) =>
@@ -73,7 +92,40 @@ async function local(prefs: Pref[], notes: Note[]) {
       (p.topics.includes("warnings") || p.topics.includes("watches")),
   );
   if (!subs.length) return;
-  const byId = new Map((await activeAlerts()).map((f) => [f.properties.id, f]));
+  const live = inForce(await activeAlerts());
+  if (!live.length) return;
+
+  const tell = (p: Pref, x: (typeof live)[number], polygon: boolean) => {
+    if (!p.topics.includes(x.topic)) return;
+    const ev = x.f.properties.event;
+    const head = x.f.properties.headline ?? ev;
+    notes.push({
+      user_id: p.user_id,
+      topic: x.topic,
+      key: x.key,
+      title: ev,
+      body: cut(
+        polygon
+          ? `${place(p)} is inside the warned area. ${head}`
+          : `${place(p)}: ${head}`,
+        300,
+      ),
+      url: "/warnings-reports",
+    });
+  };
+
+  // Polygons: each member's own point, no NWS request at all.
+  for (const x of live) {
+    const g = polygonOf(x.f);
+    if (!g) continue;
+    for (const p of subs) if (inWarnedArea(g, p.lon!, p.lat!)) tell(p, x, true);
+  }
+
+  // Zone based alerts: ask NWS which cover a spot, once per spot, only when any exist.
+  const zoned = new Map(
+    live.filter((x) => !polygonOf(x.f)).map((x) => [x.f.properties.id, x]),
+  );
+  if (!zoned.size) return;
   // Members in the same spot share one NWS point request.
   const spots = new Map<string, Pref[]>();
   for (const p of subs) {
@@ -88,26 +140,8 @@ async function local(prefs: Pref[], notes: Note[]) {
           () => [],
         );
         for (const id of ids) {
-          const f = byId.get(id);
-          if (!f) continue;
-          const ev = f.properties.event;
-          const topic = /Warning$/.test(ev)
-            ? "warnings"
-            : /Watch$/.test(ev)
-              ? "watches"
-              : null;
-          const { key, action } = eventKey(f);
-          if (!topic || action === "CAN" || action === "EXP") continue;
-          for (const p of group)
-            if (p.topics.includes(topic))
-              notes.push({
-                user_id: p.user_id,
-                topic,
-                key,
-                title: ev,
-                body: cut(`${place(p)}: ${f.properties.headline ?? ev}`, 300),
-                url: "/warnings-reports",
-              });
+          const x = zoned.get(id);
+          if (x) for (const p of group) tell(p, x, false);
         }
       }),
     );

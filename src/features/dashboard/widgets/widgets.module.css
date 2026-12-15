@@ -157,6 +157,13 @@
     0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)
   );
 }
+/* The wide soft glow under the temperature ribbon (W6-6). */
+.ribbonGlow {
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+  opacity: 0.45;
+}
 .popBar {
   fill: #5ac8fa;
   opacity: 0.45;

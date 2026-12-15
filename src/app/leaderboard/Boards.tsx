@@ -1,3 +1,4 @@
+import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { Crown, Medal, Sparkles } from "lucide-react";
 import { AwardBadge } from "@/components/ui/award-badge";
 import s from "./Leaderboard.module.css";
@@ -55,7 +56,9 @@ export function Podium({ board, me }: { board: Board; me: string | null }) {
             >
               {i === 1 ? <Crown aria-hidden /> : <Medal aria-hidden />}
               <b>{r.name}</b>
-              <span>{r.points.toLocaleString()}</span>
+              <span>
+                <CountUp value={r.points} grouped />
+              </span>
               <i />
             </div>
           ) : (
@@ -74,7 +77,9 @@ export function Podium({ board, me }: { board: Board; me: string | null }) {
               <span className={s.rank}>{ord(i + 4)}</span>
               <span className={s.who}>{r.name}</span>
               <span className={s.games}>{r.games} plays</span>
-              <b>{r.points.toLocaleString()}</b>
+              <b>
+                <CountUp value={r.points} grouped />
+              </b>
             </li>
           ))}
         </ol>
@@ -140,7 +145,9 @@ export function Hall({ titles }: { titles: Title[] }) {
                 <span className={s.month}>{monthLabel(t.period)}</span>
                 <b>{t.name}</b>
                 {t.points !== null && (
-                  <span className={s.pts}>{t.points.toLocaleString()}</span>
+                  <span className={s.pts}>
+                    <CountUp value={t.points} grouped />
+                  </span>
                 )}
               </li>
             ))}

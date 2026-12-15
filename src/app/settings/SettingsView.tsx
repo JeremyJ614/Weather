@@ -10,11 +10,27 @@ import {
   Menu,
   Palette,
   Play,
+  Ruler,
+  Snowflake,
+  Sparkles,
+  Wind,
 } from "lucide-react";
 import { MENU_NAMES, OFFERED, pickMenus } from "@/features/menus/catalog";
 import { savePrefs } from "@/features/account/PrefsSync";
 import { parsePref, type IntroPref } from "@/features/intro/schedule";
 import { KEYS } from "@/lib/prefs-keys";
+import { setUnits, useUnits } from "@/features/units/store";
+import {
+  setAllFx,
+  setPageFx,
+  useSiteFx,
+  useViewerFx,
+} from "@/features/maps/warnfxStore";
+import { PAGES, effectOn } from "@/lib/warnfx";
+import { setFrontsOff, useFrontsOff } from "@/features/motion/fronts";
+import { AlertLines } from "./AlertLines";
+import { setSwitch, useSwitch } from "@/features/fx/deviceSwitch";
+import { degree, fmtRain, fmtWind, type Units } from "@/lib/units";
 import { FONT_SETS, PALETTES, TEMPLATES } from "@/lib/theme/registry";
 import dynamic from "next/dynamic";
 import s from "./Settings.module.css";
@@ -95,6 +111,16 @@ export function SettingsView({
     setTheme(t);
     save({ theme: t });
   };
+  const units = useUnits();
+  const pickUnits = (u: Units) => {
+    setUnits(u);
+    save({ units: u });
+  };
+  const frontsOff = useFrontsOff();
+  const spcMeter = useSwitch("spcMeter");
+  const snowPile = useSwitch("snowPile");
+  const siteFx = useSiteFx();
+  const viewerFx = useViewerFx();
   const pickIntro = (v: IntroPref) => {
     setIntro(v);
     save({ intro: v });
@@ -252,6 +278,187 @@ export function SettingsView({
           <p className={s.sMono}>
             0123456789 · 29.92 inHg · 12:45 PM · 0.42″ · 68% · UV 7
           </p>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="units-h">
+        <header>
+          <Ruler aria-hidden />
+          <h2 id="units-h">Units</h2>
+        </header>
+        <p className={s.muted}>
+          Every temperature, wind speed, rain total and distance on the site
+          shows in one system, so you never see a mix.
+        </p>
+        <div className={s.radios} role="radiogroup" aria-labelledby="units-h">
+          {(["us", "metric"] as const).map((u) => (
+            <button
+              key={u}
+              type="button"
+              role="radio"
+              aria-checked={units === u}
+              onClick={() => pickUnits(u)}
+            >
+              <i aria-hidden />
+              <span>
+                <b>{u === "us" ? "US customary" : "Metric"}</b>
+                <small>
+                  {degree(u)}, {fmtWind(10, u)}, {fmtRain(0.5, u)}
+                </small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="fronts-h">
+        <header>
+          <Wind aria-hidden />
+          <h2 id="fronts-h">Page transitions</h2>
+        </header>
+        <p className={s.muted}>
+          Moving between pages sweeps a soft weather front, with its blue
+          triangles, across the screen. It never plays if your device asks for
+          reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={siteFx.fronts && !frontsOff}
+            disabled={!siteFx.fronts}
+            onClick={() => setFrontsOff(!frontsOff)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Weather front sweep</b>
+              <small>
+                {!siteFx.fronts
+                  ? "Switched off for the whole site"
+                  : frontsOff
+                    ? "Off. Pages change instantly"
+                    : "On"}
+              </small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="lines-h">
+        <header>
+          <Ruler aria-hidden />
+          <h2 id="lines-h">Your alert lines</h2>
+        </header>
+        <p className={s.muted}>
+          Set a temperature and a wind speed that matter to you. Your Daily
+          Brief tells you the first hour of the day that crosses each line. The
+          lines stay on this device.
+        </p>
+        <AlertLines />
+      </section>
+
+      <section className={s.card} aria-labelledby="live-h">
+        <header>
+          <Snowflake aria-hidden />
+          <h2 id="live-h">Live components</h2>
+        </header>
+        <p className={s.muted}>
+          Small animated pieces you can turn off on this device. Each one also
+          stays still if your device asks for reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spcMeter}
+            onClick={() => setSwitch("spcMeter", !spcMeter)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Severe risk meter</b>
+              <small>
+                {spcMeter
+                  ? "On. A needle swings to today's SPC risk"
+                  : "Off. A plain gauge instead"}
+              </small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={snowPile}
+            onClick={() => setSwitch("snowPile", !snowPile)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>Snow that piles up</b>
+              <small>
+                {snowPile
+                  ? "On. Flakes settle on the Winter Center card"
+                  : "Off. The card stays clear"}
+              </small>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <section className={s.card} aria-labelledby="warnfx-h">
+        <header>
+          <Sparkles aria-hidden />
+          <h2 id="warnfx-h">Warning map glow</h2>
+        </header>
+        <p className={s.muted}>
+          Tornado, severe thunderstorm and flash flood warnings glow and shimmer
+          on the warning maps so they read at a glance. It always pauses if your
+          device asks for reduced motion.
+        </p>
+        <div className={s.radios}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!viewerFx.off}
+            disabled={!siteFx.on}
+            onClick={() => setAllFx(!viewerFx.off)}
+          >
+            <i aria-hidden />
+            <span>
+              <b>All warning maps</b>
+              <small>
+                {!siteFx.on
+                  ? "Switched off for the whole site"
+                  : viewerFx.off
+                    ? "Off. Tap to turn the glow back on"
+                    : "On. Tap to turn it off everywhere"}
+              </small>
+            </span>
+          </button>
+          {PAGES.map((p) => {
+            const owner = siteFx.on && !siteFx.offPages.includes(p.id);
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="switch"
+                aria-checked={effectOn(siteFx, viewerFx, p.id)}
+                disabled={!owner}
+                onClick={() =>
+                  setPageFx(p.id, effectOn(siteFx, viewerFx, p.id))
+                }
+              >
+                <i aria-hidden />
+                <span>
+                  <b>{p.label}</b>
+                  <small>
+                    {owner
+                      ? effectOn(siteFx, viewerFx, p.id)
+                        ? "Glow on"
+                        : "Glow off"
+                      : "Switched off for this page"}
+                  </small>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

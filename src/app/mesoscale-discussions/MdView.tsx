@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+import { nextWatch } from "@/lib/ui/nextWatch";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
@@ -12,6 +14,7 @@ import {
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap } from "@/features/maps/UsMap";
 import type { Md } from "@/lib/spc/md";
+import { PlaceTimeRange } from "@/components/ui/PlaceTime";
 import s from "./Md.module.css";
 
 const HZ = {
@@ -19,14 +22,6 @@ const HZ = {
   hail: { label: "Hail", icon: <CloudHail aria-hidden /> },
   wind: { label: "Wind", icon: <Wind aria-hidden /> },
 };
-const time = (iso: string) =>
-  new Date(iso).toLocaleString("en-US", {
-    timeZone: "America/Chicago",
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-
 /** The watch-probability ring: a stroke drawn once, number counted in. */
 function Ring({ prob }: { prob: number | null }) {
   const r = 26;
@@ -65,7 +60,7 @@ function Card({ md, active, i }: { md: Md; active: boolean; i: number }) {
           <span className={s.num}>MD {md.num}</span>
           <b>{md.concerning || "Severe weather potential"}</b>
           <span className={s.when}>
-            {time(md.issue)} – {time(md.expire)} CT
+            <PlaceTimeRange from={md.issue} to={md.expire} zone={md.zone} />
             {!active && " · expired"}
           </span>
         </div>
@@ -154,6 +149,7 @@ export function MdView({
             : "No active mesoscale discussions. Showing the last three days."}
         </p>
       </section>
+      {!active && <EmptyState next={nextWatch("mds", new Date().getMonth())} />}
       <UsMap
         title={
           active

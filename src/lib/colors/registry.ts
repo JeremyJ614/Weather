@@ -21,6 +21,7 @@ import {
   WARN_TAGS,
 } from "@/lib/warnings/style";
 import { RARITY } from "@/lib/badges";
+import { KINDS as WARN_FX } from "@/lib/warnfx";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
 import { SHELTER_COLORS } from "@/lib/disaster/style";
 import { SND_BANDS, SND_LINES } from "@/lib/soundings/style";
@@ -173,6 +174,16 @@ export const GROUPS: Group[] = [
       key: `warn:${k}`,
       label: k,
       def: v,
+    })),
+  },
+  {
+    id: "warnfx",
+    label: "Warning map effects",
+    note: "The glow inside tornado, severe thunderstorm and flash flood warnings. Pace, strength and the on and off switches are in the card below.",
+    entries: WARN_FX.map((k) => ({
+      key: `warnfx:${k.id}`,
+      label: k.label,
+      def: k.def,
     })),
   },
   {

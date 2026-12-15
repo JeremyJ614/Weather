@@ -190,7 +190,11 @@ export function ModePanel({
               <div>
                 <Clock aria-hidden />
                 <small>Peak</small>
-                <b>{ct(t.peak).replace(":00", "").replace(" CT", "")}</b>
+                <b>
+                  {ct(t.peak, t)
+                    .replace(":00", "")
+                    .replace(/ [A-Z]{2,4}$/, "")}
+                </b>
                 <span>
                   {t.hoursToSunset > 0
                     ? `${t.hoursToSunset} h light`

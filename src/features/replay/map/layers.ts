@@ -17,6 +17,7 @@ import { EF_ORDER } from "@/features/replay/core/chase";
 import { haversine } from "@/features/replay/core/geo";
 import { proximityOf } from "./funnels/lifecycle";
 import { lookAt } from "./warnings";
+import { lodBand, type LodBand } from "./lod";
 import { Reveal } from "./reveal";
 import type { Replayable } from "./replayable";
 
@@ -186,13 +187,17 @@ export function swathsGeoJson(r: Replayable): FeatureCollection {
  * contain them — a survey nests an EF3 core inside an EF2 inside an EF1, and
  * drawing them in payload order would bury the part that matters.
  */
-export function contoursGeoJson(r: Replayable): FeatureCollection {
-  const ordered = [...r.contours].sort(
-    (a, b) => (EF_ORDER[a.ef] ?? -1) - (EF_ORDER[b.ef] ?? -1),
-  );
+export function contoursGeoJson(
+  r: Replayable,
+  band: LodBand = 2,
+): FeatureCollection {
+  const rings = band === 2 ? undefined : r.lod?.contours[band];
+  const ordered = r.contours
+    .map((c, i) => ({ c, ring: rings?.[i] ?? c.ring }))
+    .sort((a, b) => (EF_ORDER[a.c.ef] ?? -1) - (EF_ORDER[b.c.ef] ?? -1));
   return {
     type: "FeatureCollection",
-    features: ordered.map((c) => ({
+    features: ordered.map(({ c, ring }) => ({
       type: "Feature" as const,
       properties: {
         ef: c.ef,
@@ -200,7 +205,7 @@ export function contoursGeoJson(r: Replayable): FeatureCollection {
         colour: PAL.ef[c.ef] ?? PAL.ef.EFU,
         rank: EF_ORDER[c.ef] ?? -1,
       },
-      geometry: { type: "Polygon" as const, coordinates: [c.ring] },
+      geometry: { type: "Polygon" as const, coordinates: [ring] },
     })),
   };
 }
@@ -547,7 +552,11 @@ export function fieldStrength(
  * and the collection itself never moves. The colour is the kind's and never
  * changes, so it rides along as a property.
  */
-export function warningsCollection(r: Replayable): FeatureCollection {
+export function warningsCollection(
+  r: Replayable,
+  band: LodBand = 2,
+): FeatureCollection {
+  const rings = band === 2 ? undefined : r.lod?.warnings[band];
   return {
     type: "FeatureCollection",
     features: r.warnings.map((w, id) => ({
@@ -560,7 +569,10 @@ export function warningsCollection(r: Replayable): FeatureCollection {
         where: w.where ?? "",
         colour: lookAt(w.from, w).colour,
       },
-      geometry: { type: "Polygon" as const, coordinates: [w.ring] },
+      geometry: {
+        type: "Polygon" as const,
+        coordinates: [rings?.[id] ?? w.ring],
+      },
     })),
   };
 }
@@ -1294,6 +1306,8 @@ export class ReplayLayers {
   private fieldWritten: Int16Array = new Int16Array(0);
   private lastAt = Number.NaN;
   private lastZoom = Number.NaN;
+  /** The level of detail the contours and warnings are drawn at. */
+  private band: LodBand = 2;
   /** Sources last given an empty collection: giving them another is skipped. */
   private empty = new Set<string>();
   private geoTime = -Infinity;
@@ -1320,9 +1334,10 @@ export class ReplayLayers {
     this.replay = r;
 
     setSource(m, SRC.swaths, swathsGeoJson(r));
-    setSource(m, SRC.contours, contoursGeoJson(r));
+    this.band = r.lod ? lodBand(m.getZoom()) : 2;
+    setSource(m, SRC.contours, contoursGeoJson(r, this.band));
     setSource(m, SRC.paths, pathsGeoJson(r));
-    setSource(m, SRC.warns, warningsCollection(r));
+    setSource(m, SRC.warns, warningsCollection(r, this.band));
     setSource(m, SRC.fields, fieldsCollection(r));
     this.fieldWritten = new Int16Array((r.fields ?? []).length).fill(-1);
 
@@ -1390,7 +1405,17 @@ export class ReplayLayers {
     if (!moved && !zoomed) return;
 
     // The full route only changes with the level of detail.
-    if (zoomed) setSource(m, SRC.track, trackFullGeoJson(r, zoomBucket));
+    if (zoomed) {
+      setSource(m, SRC.track, trackFullGeoJson(r, zoomBucket));
+      const band = r.lod ? lodBand(zoomBucket, this.band) : 2;
+      if (band !== this.band) {
+        // Same polygons, same ids and order: only the vertex count changes,
+        // so feature state and the live warnings carry straight over.
+        this.band = band;
+        setSource(m, SRC.contours, contoursGeoJson(r, band));
+        setSource(m, SRC.warns, warningsCollection(r, band));
+      }
+    }
     this.geometry(r, at, zoomBucket);
 
     if (moved) {

@@ -1,5 +1,8 @@
 "use client";
 
+import { useUnits } from "@/features/units/store";
+import { degree, delta, fmtTempU } from "@/lib/units";
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState } from "react";
 import { Camera, Check, MapPin, Star } from "lucide-react";
 import { read as readPlaces } from "@/features/location/store";
@@ -68,6 +71,7 @@ export function PlacePanel({
   data: PlaceData | "error" | null;
   color: (v: number) => string;
 }) {
+  const u = useUnits();
   if (data === null) return <p className={s.small}>Reading the forecast…</p>;
   if (data === "error")
     return (
@@ -149,9 +153,9 @@ export function PlacePanel({
           {data.colder != null && (
             <li>
               {data.colder > 2
-                ? `${data.colder}°F colder than the past week: deer tend to move more.`
+                ? `${delta(data.colder, u)}${degree(u)} colder than the past week: deer tend to move more.`
                 : data.colder < -2
-                  ? `${-data.colder}°F warmer than the past week: expect less daytime movement.`
+                  ? `${delta(-data.colder, u)}${degree(u)} warmer than the past week: expect less daytime movement.`
                   : "About as warm as the past week."}
               {data.rut && RUT(data.rut) ? ` It's the ${RUT(data.rut)}.` : ""}
             </li>
@@ -182,7 +186,7 @@ export function PlacePanel({
           )}
           {data.water && (
             <li>
-              <b>Water:</b> {data.water.f}°F, {data.water.from}
+              <b>Water:</b> {fmtTempU(data.water.f, u)}, {data.water.from}
             </li>
           )}
           {data.flow && (
@@ -333,10 +337,10 @@ export function useJustSet() {
       setOn(ago >= 0 && ago <= 90 * 60_000);
     };
     const first = setTimeout(tick, 0);
-    const every = setInterval(tick, 60_000);
+    const stop = pollWhileVisible(tick, 60_000, { immediate: false });
     return () => {
       clearTimeout(first);
-      clearInterval(every);
+      stop();
     };
   }, []);
   return on;
@@ -379,20 +383,13 @@ export function ReportBox({
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
 
+  // The one saved place, the same everywhere on the site; no separate location prompt here.
   const where = () =>
     new Promise<{ lat: number; lon: number }>((ok, no) => {
-      const fallback = () => {
-        const p = readPlaces();
-        const a = p.list.find((x) => x.id === p.active) ?? p.list[0];
-        if (a) ok({ lat: a.lat, lon: a.lon });
-        else no(new Error("place"));
-      };
-      if (!navigator.geolocation) return fallback();
-      navigator.geolocation.getCurrentPosition(
-        (pos) => ok({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-        fallback,
-        { timeout: 8000, maximumAge: 600_000 },
-      );
+      const p = readPlaces();
+      const a = p.list.find((x) => x.id === p.active) ?? p.list[0];
+      if (a) ok({ lat: a.lat, lon: a.lon });
+      else no(new Error("place"));
     });
 
   const send = async () => {
@@ -404,7 +401,7 @@ export function ReportBox({
       if (!at) {
         setState("idle");
         return setError(
-          "We need your location (or a saved place) to place the report.",
+          "Set your location with the place button at the top of the page, then send the report.",
         );
       }
       let path: string | null = null;

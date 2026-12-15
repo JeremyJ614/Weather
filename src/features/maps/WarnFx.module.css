@@ -1,0 +1,75 @@
+/* Warning polygons that breathe (W6-4). Only opacity moves. The pace and strength are the owner's. */
+.glow,
+.edgeA,
+.edgeB {
+  --wfx-amp: 0.7;
+  --wfx-dur: 4s;
+  will-change: opacity;
+}
+.tor {
+  animation: breathe var(--wfx-dur) ease-in-out infinite;
+}
+.ffw {
+  animation: breathe calc(var(--wfx-dur) * 1.3) ease-in-out infinite;
+}
+.svr {
+  animation: shimmer calc(var(--wfx-dur) * 0.45) ease-in-out infinite;
+}
+/* Two dashed edges, half a dash apart, trading brightness: the dashes seem to march. */
+.edgeA {
+  animation: march var(--wfx-dur) linear infinite;
+}
+.edgeB {
+  animation: march var(--wfx-dur) linear infinite;
+  animation-delay: calc(var(--wfx-dur) / -2);
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: calc(var(--wfx-amp) * 0.3);
+  }
+  50% {
+    opacity: var(--wfx-amp);
+  }
+}
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: calc(var(--wfx-amp) * 0.4);
+  }
+  35% {
+    opacity: var(--wfx-amp);
+  }
+  60% {
+    opacity: calc(var(--wfx-amp) * 0.55);
+  }
+}
+@keyframes march {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tor,
+  .ffw,
+  .svr,
+  .edgeA,
+  .edgeB {
+    animation: none;
+  }
+  .tor,
+  .ffw,
+  .svr {
+    opacity: calc(var(--wfx-amp) * 0.6);
+  }
+  .edgeA {
+    opacity: 0.8;
+  }
+  .edgeB {
+    opacity: 0;
+  }
+}

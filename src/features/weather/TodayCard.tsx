@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
+import { useUnits } from "@/features/units/store";
+import { convertText, fmtTemp, temp, degree } from "@/lib/units";
 import { useWeather } from "./useWeather";
 import { WeatherIcon } from "./WeatherIcon";
 import s from "./TodayCard.module.css";
@@ -19,6 +21,7 @@ import s from "./TodayCard.module.css";
 /** Today at the active place: now, high/low, rain chance, and the next few periods. */
 export function TodayCard() {
   const { active } = usePlaces();
+  const u = useUnits();
   const [sheet, setSheet] = useState(false);
   const [retry, setRetry] = useState(0);
   const { data: w, error, loading } = useWeather(active, retry);
@@ -88,8 +91,8 @@ export function TodayCard() {
             </span>
             <div>
               <p className={s.temp}>
-                {now.temp}
-                <sup>°F</sup>
+                {temp(now.temp, u)}
+                <sup>{degree(u)}</sup>
               </p>
               <p className={s.short}>{now.short}</p>
             </div>
@@ -100,7 +103,7 @@ export function TodayCard() {
                 <ArrowUpDown aria-hidden /> High / Low
               </dt>
               <dd>
-                {high ?? "–"}° / {low ?? "–"}°
+                {fmtTemp(high, u)} / {fmtTemp(low, u)}
               </dd>
             </div>
             <div>
@@ -113,13 +116,13 @@ export function TodayCard() {
               <dt>
                 <Wind aria-hidden /> Wind
               </dt>
-              <dd>{now.wind}</dd>
+              <dd>{convertText(now.wind, u)}</dd>
             </div>
             <div>
               <dt>
                 <Droplet aria-hidden /> Dew point
               </dt>
-              <dd>{now.dewF != null ? `${now.dewF}°` : "–"}</dd>
+              <dd>{fmtTemp(now.dewF, u)}</dd>
             </div>
           </dl>
           <ol className={s.strip} aria-label="Coming up">
@@ -135,7 +138,7 @@ export function TodayCard() {
                   isDay={p.isDay}
                   className="size-5 text-accent"
                 />
-                <span className={s.ptemp}>{p.temp}°</span>
+                <span className={s.ptemp}>{fmtTemp(p.temp, u)}</span>
                 <span className={s.ppop}>{p.pop ? `${p.pop}%` : " "}</span>
               </li>
             ))}

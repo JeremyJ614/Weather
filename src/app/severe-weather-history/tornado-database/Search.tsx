@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LocateFixed, MapPin, Search as SearchIcon, X } from "lucide-react";
+import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
 import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";
@@ -90,32 +91,11 @@ export function Search({
   }, [q]);
 
   const go = (slug: string) => router.push(`${TDB}/${slug}`);
+  // The one saved place answers "my area"; with none saved, the shared location sheet sets it.
+  const [sheet, setSheet] = useState(false);
   const locate = () => {
     if (mine) return go(mine.slug);
-    if (!navigator.geolocation)
-      return setMsg(
-        "This device can't share its location. Type a town or ZIP code instead.",
-      );
-    setBusy(true);
-    setMsg("Finding you…");
-    navigator.geolocation.getCurrentPosition(
-      async (p) => {
-        const r = await whereIs(p.coords.latitude, p.coords.longitude);
-        setBusy(false);
-        if (r?.county) go(r.county.slug);
-        else
-          setMsg(
-            "That spot isn't in a US county. Type a town or ZIP code instead.",
-          );
-      },
-      () => {
-        setBusy(false);
-        setMsg(
-          "Location is off for this site. Type a town or ZIP code instead.",
-        );
-      },
-      { timeout: 12000, maximumAge: 600000 },
-    );
+    setSheet(true);
   };
   const shown = q.trim().length >= 2 ? hits : null;
 
@@ -197,7 +177,7 @@ export function Search({
               Your area: <b>{mine.label}</b> ({mine.n})
             </span>
           ) : (
-            <span>Use my location</span>
+            <span>Set my location</span>
           )}
         </button>
       </div>
@@ -244,6 +224,7 @@ export function Search({
       <p className={s.msg} aria-live="polite">
         {busy && !msg ? "Searching…" : msg}
       </p>
+      <LocationSheet open={sheet} onClose={() => setSheet(false)} />
     </div>
   );
 }

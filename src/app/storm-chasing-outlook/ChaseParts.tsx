@@ -1,5 +1,6 @@
 "use client";
 
+import { inZone, zoneAt } from "@/lib/time/zones";
 import {
   Brain,
   ChevronRight,
@@ -22,14 +23,20 @@ export type Ledger = {
 }[];
 
 export type Tone = (t: Target) => string;
-export const ct = (iso: string | null) =>
-  iso
-    ? new Date(iso).toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: "America/Chicago",
-      }) + " CT"
-    : "–";
+/** The pieces of a target's time: "4:00 PM" and "MDT". */
+export const ctParts = (
+  iso: string | null,
+  at?: { lat: number; lon: number } | null,
+) => (iso ? inZone(iso, zoneAt(at?.lat, at?.lon)) : null);
+
+/** A time in the target's own zone, with the zone's name ("4:00 PM MDT"). */
+export const ct = (
+  iso: string | null,
+  at?: { lat: number; lon: number } | null,
+) => {
+  const t = iso ? inZone(iso, zoneAt(at?.lat, at?.lon)) : null;
+  return t ? `${t.text} ${t.abbr}` : "–";
+};
 export const COMPASS =
   "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW".split(" ");
 export const toward = (deg: number) => COMPASS[Math.round(deg / 22.5) % 16];
@@ -100,7 +107,7 @@ export function OverviewPanel({ day, tone }: { day: ChaseDay; tone: Tone }) {
             <div className={s.meta}>
               <span>SPC {CAT_NAMES[t.spc.cat]}</span>
               <span>
-                <Clock aria-hidden /> peak {ct(t.peak)}
+                <Clock aria-hidden /> peak {ct(t.peak, t)}
               </span>
               <span>
                 <Sun aria-hidden />

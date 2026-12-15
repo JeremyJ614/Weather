@@ -1,3 +1,10 @@
+"use client";
+
+import { useUnits } from "@/features/units/store";
+import { temp as tempIn } from "@/lib/units";
+import { highColor, HIGH_STEPS } from "@/lib/map/highs";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
+import { tvc } from "@/lib/tv/colors";
 import type { Hour } from "@/lib/weather/types";
 import s from "./widgets/widgets.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
@@ -14,20 +21,22 @@ export function HourlyChart({
   hours: Hour[];
   timeZone: string;
 }) {
+  const u = useUnits();
+  const own = useOwnColors();
   const h = hours.slice(0, 24);
   if (h.length < 2) return null;
   const W = 340;
   const H = 150;
   const top = 24;
   const bottom = 24;
-  const temps = h.map((x) => x.temp);
+  const temps = h.map((x) => tempIn(x.temp, u));
   const lo = Math.min(...temps) - 2;
   const hi = Math.max(...temps) + 2;
   const x = (i: number) => (i / (h.length - 1)) * W;
   const y = (t: number) =>
     top + (1 - (t - lo) / (hi - lo)) * (H - top - bottom);
   // Catmull-Rom → cubic Bézier for a smooth curve through every hour.
-  const pts = h.map((p, i) => [x(i), y(p.temp)] as const);
+  const pts = h.map((p, i) => [x(i), y(tempIn(p.temp, u))] as const);
   let line = `M${pts[0][0]},${pts[0][1]}`;
   for (let i = 0; i < pts.length - 1; i++) {
     const p0 = pts[i - 1] ?? pts[i];
@@ -44,6 +53,9 @@ export function HourlyChart({
       .toLocaleTimeString("en-US", { hour: "numeric", timeZone })
       .replace(" ", "")
       .toLowerCase();
+  // The ribbon takes the color of the temperature under it: cool blue to hot red, the owner's scale.
+  const ramp = HIGH_STEPS.map((_, i) => tvc(own ?? {}, `tv:highs:${i}`));
+  const hue = (i: number) => highColor(h[i].temp, ramp);
   const peak = temps.indexOf(Math.max(...temps));
   const low = temps.indexOf(Math.min(...temps));
   return (
@@ -58,11 +70,21 @@ export function HourlyChart({
           <stop offset="0" stopColor="var(--accent)" stopOpacity="0.45" />
           <stop offset="1" stopColor="var(--accent)" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="hc-line" x1="0" x2="1">
-          <stop offset="0" stopColor="#5ac8fa" />
-          <stop offset="0.5" stopColor="var(--accent)" />
-          <stop offset="1" stopColor="#ff7a45" />
+        <linearGradient
+          id="hc-line"
+          gradientUnits="userSpaceOnUse"
+          x1="0"
+          x2={W}
+          y1="0"
+          y2="0"
+        >
+          {h.map((_, i) => (
+            <stop key={i} offset={i / (h.length - 1)} stopColor={hue(i)} />
+          ))}
         </linearGradient>
+        <filter id="hc-glow" x="-5%" y="-30%" width="110%" height="160%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
         <clipPath id="hc-reveal">
           <rect className={s.reveal} x="0" y="0" width={W} height={H} />
         </clipPath>
@@ -93,13 +115,38 @@ export function HourlyChart({
       )}
       <g clipPath="url(#hc-reveal)">
         <path d={area} fill="url(#hc-fill)" />
-        <path d={line} className={s.line} stroke="url(#hc-line)" />
+        <path
+          d={line}
+          className={s.ribbonGlow}
+          stroke="url(#hc-line)"
+          filter="url(#hc-glow)"
+        />
+        <path
+          d={line}
+          className={s.line}
+          stroke="url(#hc-line)"
+          style={{ strokeWidth: 5.5 }}
+        />
       </g>
       <circle cx={x(0)} cy={y(temps[0])} r={5} className={s.nowPulse} />
-      <circle cx={x(0)} cy={y(temps[0])} r={3.5} fill="#fff" />
+      <circle
+        cx={x(0)}
+        cy={y(temps[0])}
+        r={5}
+        fill="#fff"
+        stroke={hue(0)}
+        strokeWidth={2.5}
+      />
       {[peak, low].map((i) => (
         <g key={i} className={s.fadeIn}>
-          <circle cx={x(i)} cy={y(temps[i])} r={3.5} fill="var(--accent)" />
+          <circle
+            cx={x(i)}
+            cy={y(temps[i])}
+            r={4}
+            fill="#fff"
+            stroke={hue(i)}
+            strokeWidth={2.5}
+          />
           <text
             x={Math.min(Math.max(x(i), 12), W - 12)}
             y={y(temps[i]) - 9}

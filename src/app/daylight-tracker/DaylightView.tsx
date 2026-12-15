@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -29,6 +30,7 @@ import {
 } from "@/lib/weather/daylight";
 import s from "./Daylight.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
+import { SunDome } from "./SunDome";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
@@ -278,10 +280,10 @@ export function DaylightView() {
   useEffect(() => {
     const tick = () => setNow(Date.now());
     const t0 = setTimeout(tick, 0);
-    const iv = setInterval(tick, 60_000);
+    const stop = pollWhileVisible(tick, 60_000, { immediate: false });
     return () => {
       clearTimeout(t0);
-      clearInterval(iv);
+      stop();
     };
   }, []);
   const tz = w?.place.timeZone ?? null;
@@ -393,6 +395,11 @@ export function DaylightView() {
             {fmtT(d.set, tz)} <Sunset aria-hidden />
           </span>
         </div>
+      </section>
+
+      <section className={s.hero} aria-label="The sun's path across your sky">
+        <p className="eyebrow">The sun&apos;s path over you</p>
+        <SunDome lat={active.lat} lon={active.lon} today={today} now={now} />
       </section>
 
       <section className={s.countdown}>

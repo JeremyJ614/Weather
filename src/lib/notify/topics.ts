@@ -29,7 +29,7 @@ export const TOPICS: Topic[] = [
     id: "warnings",
     group: "Severe weather",
     label: "Warnings",
-    note: "Tornado, severe thunderstorm, flash flood and every other NWS warning for your place.",
+    note: "Tornado, severe thunderstorm, flash flood and every other NWS warning, only when your place is inside the warned area, not just the same county.",
     urgent: true,
     local: true,
   },

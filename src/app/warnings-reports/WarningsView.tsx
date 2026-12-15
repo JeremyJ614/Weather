@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/ui/EmptyState";
+import { nextWatch } from "@/lib/ui/nextWatch";
 import { useEffect, useMemo, useState, useRef } from "react";
 import {
   ChevronDown,
@@ -16,8 +18,9 @@ import { Chip } from "@/components/ui/Chip";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
-import { Polys } from "@/features/maps/useLayer";
+import { WarnFxChip, WarnPolys } from "@/features/maps/WarnPolys";
 import type { Warning } from "@/lib/warnings/feed";
+import { PlaceTime } from "@/components/ui/PlaceTime";
 import s from "./Warn.module.css";
 
 type MapData = { polys: { c: string; d: string }[]; legend: Swatch[] };
@@ -68,10 +71,13 @@ const TYPES: {
   { id: "heat", label: "Heat", icon: <Sun aria-hidden />, re: /heat/i },
 ];
 
-const until = (iso: string) =>
-  iso
-    ? `until ${new Date(iso).toLocaleString("en-US", { timeZone: "America/Chicago", weekday: "short", hour: "numeric", minute: "2-digit" })} CT`
-    : "";
+/** "until Tue, 4:45 PM CDT": the warning's own zone, with the viewer's time when they are elsewhere. */
+const Until = ({ w }: { w: Warning }) =>
+  w.expires ? (
+    <>
+      until <PlaceTime iso={w.expires} zone={w.zone} weekday />
+    </>
+  ) : null;
 
 function Card({
   w,
@@ -126,7 +132,7 @@ function Card({
           )}
           <span className={s.area}>{w.area}</span>
           <span className={s.meta}>
-            {w.sender} · {until(w.expires)}
+            {w.sender} · <Until w={w} />
           </span>
         </span>
         <ChevronDown className={open ? s.chevOpen : s.chev} aria-hidden />
@@ -137,7 +143,7 @@ function Card({
             <p className={s.muted}>Loading the full text…</p>
           ) : text === "err" ? (
             <p>
-              {w.event} for {w.area}. Issued by {w.sender}, {until(w.expires)}.{" "}
+              {w.event} for {w.area}. Issued by {w.sender}, <Until w={w} />.{" "}
               <span className={s.muted}>
                 The National Weather Service didn&apos;t send the full text just
                 now; open this again in a minute.
@@ -304,8 +310,11 @@ export function WarningsView({
         file="sswx-warnings"
         zoomable
       >
-        {map && map !== "err" && <Polys polys={map.polys} />}
+        {map && map !== "err" && (
+          <WarnPolys polys={map.polys} page="warnings" />
+        )}
       </UsMap>
+      <WarnFxChip page="warnings" />
 
       {top.length > 0 && (
         <section className="grid gap-2">
@@ -345,7 +354,11 @@ export function WarningsView({
           {state && ` in ${state}`}
         </p>
         {shown.length === 0 ? (
-          <p className={s.empty}>Nothing active for this filter.</p>
+          type || state ? (
+            <p className={s.empty}>Nothing active for this filter.</p>
+          ) : (
+            <EmptyState next={nextWatch("warnings", new Date().getMonth())} />
+          )
         ) : (
           shown
             .slice(0, 150)

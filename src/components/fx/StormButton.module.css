@@ -1,0 +1,144 @@
+@property --sb-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.btn {
+  --sb-1: #34d6ff;
+  --sb-2: #7a5cff;
+  --sb-3: #ff5a43;
+  --sb-4: #ffd166;
+  position: relative;
+  display: inline-flex;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.spin {
+  position: absolute;
+  inset: -2.5px;
+  border-radius: 22px;
+  background: conic-gradient(
+    from var(--sb-a),
+    var(--sb-1),
+    var(--sb-2) 25%,
+    var(--sb-3) 45%,
+    var(--sb-4) 60%,
+    var(--sb-1) 80%,
+    var(--sb-1)
+  );
+  animation: sb-turn 3.2s linear infinite;
+}
+.glow {
+  filter: blur(16px);
+  opacity: 0.65;
+}
+.face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 100%;
+  padding: 0 26px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 7%, var(--bg)),
+    var(--bg)
+  );
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: transform 150ms var(--ease);
+}
+.btn:active .face {
+  transform: scale(0.97);
+}
+.content {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.content svg {
+  width: 20px;
+  height: 20px;
+  color: var(--sb-4);
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--x, 50%) var(--y, 50%),
+    #fff,
+    #bfe9ff 20%,
+    transparent 60%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+.hit .flash {
+  animation: sb-flash 500ms ease-out;
+}
+.ring {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--sb-1);
+  border-radius: 50%;
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: none;
+  animation: sb-ring 900ms ease-out forwards;
+}
+@keyframes sb-turn {
+  to {
+    --sb-a: 360deg;
+  }
+}
+@keyframes sb-flash {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes sb-ring {
+  to {
+    transform: translate(-50%, -50%) scale(22);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+  .hit .flash,
+  .ring {
+    animation: none;
+  }
+}

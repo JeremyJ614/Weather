@@ -12,7 +12,7 @@ import {
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
-import { Polys } from "@/features/maps/useLayer";
+import { WarnFxChip, WarnPolys } from "@/features/maps/WarnPolys";
 import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -395,8 +395,9 @@ function ActiveAlerts({
         file="sswx-active-alerts"
         view={view}
       >
-        {ok && <Polys polys={ok.polys} />}
+        {ok && <WarnPolys polys={ok.polys} page="hazards" />}
       </UsMap>
+      <WarnFxChip page="hazards" />
       <p className={s.muted}>
         Every National Weather Service watch, warning and advisory in effect,
         colored as weather.gov colors them. Tap Zoom &amp; pan to look closer;

@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { EVENTS } from "@/features/stormscope/events";
@@ -47,11 +48,10 @@ export function ScopeView({ scan }: { scan?: string }) {
         .then((r) => r.json())
         .then((d: { volumes: Vol[] }) => on && setVols(d.volumes))
         .catch(() => on && setVols([]));
-    pull();
-    const t = setInterval(pull, 60_000);
+    const stop = pollWhileVisible(pull, 60_000);
     return () => {
       on = false;
-      clearInterval(t);
+      stop();
     };
   }, []);
   const kept = (vols ?? []).filter((v) => v.keep);

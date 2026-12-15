@@ -1,0 +1,72 @@
+.wrap {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.dome {
+  width: 100%;
+  overflow: visible;
+}
+.shell {
+  stroke: color-mix(in srgb, var(--accent) 35%, transparent);
+  stroke-width: 1;
+}
+.floor {
+  fill: color-mix(in srgb, var(--bg) 70%, transparent);
+  stroke: color-mix(in srgb, var(--accent) 40%, transparent);
+  stroke-width: 1;
+}
+.ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line) 80%, transparent);
+  stroke-dasharray: 2 4;
+}
+.meridian {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line) 90%, transparent);
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+}
+.cardinal {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+/* The sun glides to its new place when the minute turns. Transform only. */
+.sun {
+  transition: transform 1s linear;
+}
+.halo {
+  fill: #ffd66b;
+  opacity: 0.35;
+}
+.legend {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.legend span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.legend i {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+}
+.legend small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.legend p {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun {
+    transition: none;
+  }
+}

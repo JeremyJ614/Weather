@@ -11,6 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import { NavIcon } from "@/components/NavIcon";
+import { StormButton } from "@/components/fx/StormButton";
 import { savePrefs } from "@/features/account/PrefsSync";
 import { MENU_NAMES, OFFERED, pickMenus } from "@/features/menus/catalog";
 import { MENU_STYLES } from "@/features/menus/styles";
@@ -621,9 +622,9 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
           )}
           {step.end === "cta" && (
             <div className={s.cta}>
-              <Link href="/join" className={s.primary} onClick={close}>
-                See plans
-              </Link>
+              <StormButton href="/join" onClick={close}>
+                <Zap aria-hidden /> See plans
+              </StormButton>
               <Link href="/signup" className={s.ghost} onClick={close}>
                 Sign up free
               </Link>

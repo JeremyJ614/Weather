@@ -6,7 +6,7 @@
      Only when there is no connection at all is the copy from the last visit shown, and the
      page reloads by itself as soon as the connection is back. Warnings, alerts, account and
      payment calls are never answered from a saved copy. */
-const SHELL = "sswx-shell-v2";
+const SHELL = "sswx-shell-v3";
 const STATIC = "sswx-static-v1";
 const LAST = "sswx-last-v2";
 /** Archived radar tiles for the replays (Z4 c13): a past scan never changes. */

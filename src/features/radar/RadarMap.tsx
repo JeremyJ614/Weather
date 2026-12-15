@@ -1,5 +1,6 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
 import {
   useEffect,
   useMemo,
@@ -200,11 +201,12 @@ export function RadarMap() {
   }, [ready, loops, playing, prod, bust, frameKey]);
 
   useEffect(() => {
-    const t = setInterval(
+    // The cache buster only moves while the radar can be seen; coming back refreshes it at once.
+    return pollWhileVisible(
       () => setBust(Math.floor(Date.now() / 240000)),
       60000,
+      { immediate: false },
     );
-    return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
