@@ -2121,6 +2121,56 @@ export const SCENES: SceneDef[] = [
     load: () => import("./LakeEffect"),
   },
   {
+    id: "spaghetti",
+    group: "Social videos",
+    name: "Spaghetti Storm Track",
+    kick: "Models",
+    title: "Spaghetti Storm Track",
+    sub: "Every GEFS member's path, then the consensus",
+    secs: 22,
+    clip: (o) =>
+      Math.ceil(
+        (800 +
+          31 * 170 * Number(o.pace ?? 1) +
+          420 +
+          700 +
+          1800 * Number(o.pace ?? 1) +
+          1200 +
+          4800) /
+          1000,
+      ) + 5,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { kind: "auto", pace: "1" },
+    opts: [
+      {
+        key: "kind",
+        label: "Storm",
+        type: "select",
+        choices: [
+          ["auto", "A tropical storm when one is active, else the winter low"],
+          ["winter", "The winter low to watch"],
+          ["tropical", "The strongest tropical storm"],
+        ],
+        def: "auto",
+      },
+      {
+        key: "pace",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["0.7", "Quick"],
+          ["1", "Normal"],
+          ["1.4", "Slow"],
+        ],
+        def: "1",
+      },
+    ],
+    load: () => import("./Spaghetti"),
+  },
+  {
     id: "break-wall",
     group: "Social videos",
     name: "Breaking Coverage Wall",

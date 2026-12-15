@@ -64,6 +64,9 @@ jobs:
       - name: Earth in 24 Hours lightning (GOES GLM)
         continue-on-error: true
         run: python3 scripts/earth24.py --out site/earth24
+      - name: Spaghetti storm track (GEFS member lows)
+        continue-on-error: true
+        run: python3 scripts/gefs_lows.py --out site/gefs
       - name: Publish to the data branch
         run: |
           python3 scripts/publish-data.py site prev

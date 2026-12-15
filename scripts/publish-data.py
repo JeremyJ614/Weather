@@ -28,6 +28,7 @@ PRODUCTS = {
     "thermal": ("thermal.json", lambda m: {"built": m["built"], "run": m["run"]}),
     "hail": ("hail.json", lambda m: {"built": m["built"], "day": m["day"]}),
     "earth24": ("earth.json", lambda m: {"built": m["built"], "end": m["end"]}),
+    "gefs": ("lows.json", lambda m: {"built": m["built"], "cycle": m["cycle"]}),
 }
 
 

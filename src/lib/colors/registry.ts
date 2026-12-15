@@ -75,6 +75,7 @@ import { THERMAL_COLORS } from "@/lib/thermal/style";
 import { HAIL_COLORS } from "@/lib/hail/style";
 import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { LAKEFX_COLORS } from "@/lib/lakefx/style";
+import { SPAG_COLORS } from "@/lib/spaghetti/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -392,6 +393,16 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "spag",
+    label: "Spaghetti Storm Track",
+    note: "The member line colors, the consensus track and its ribbon on the Spaghetti Storm Track video.",
+    entries: SPAG_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "lakefx",
