@@ -269,3 +269,55 @@ export function soundBeats(pace: Pace): SoundBeats {
 }
 
 export const soundClip = (pace: unknown) => soundBeats(asPace(pace)).total;
+
+/* ---------- Sounding Morph (W4-26) */
+
+export type MorphBeats = {
+  intro: Beat;
+  morph: Beat;
+  verdict: Beat;
+  end: Beat;
+  total: number;
+};
+export function morphBeats(pace: Pace): MorphBeats {
+  const k = PACE[pace];
+  let t = 0;
+  const next = (len: number): Beat => {
+    const b = { at: round(t), len: round(len * k) };
+    t += len * k;
+    return b;
+  };
+  const intro = next(2.8);
+  const morph = next(15);
+  const verdict = next(5.4);
+  const end = next(2.4);
+  return { intro, morph, verdict, end, total: round(t) };
+}
+export const morphClip = (pace: unknown) =>
+  Math.ceil(morphBeats(asPace(pace)).total + 1);
+
+/* ---------- Tornado Alley Through the Year (W4-30) */
+
+export type AlleyBeats = {
+  intro: Beat;
+  year: Beat;
+  here: Beat;
+  end: Beat;
+  total: number;
+};
+export function alleyBeats(pace: Pace): AlleyBeats {
+  const k = PACE[pace];
+  let t = 0;
+  const next = (len: number): Beat => {
+    const b = { at: round(t), len: round(len * k) };
+    t += len * k;
+    return b;
+  };
+  const intro = next(2.4);
+  const year = next(19);
+  const here = next(5);
+  const end = next(2.4);
+  return { intro, year, here, end, total: round(t) };
+}
+export const alleyClip = (pace: unknown) =>
+  Math.ceil(alleyBeats(asPace(pace)).total + 1);

@@ -73,6 +73,7 @@ import { CARD_COLORS } from "@/lib/stormcard/style";
 import { SD_COLORS } from "@/lib/models/showdown-style";
 import { THERMAL_COLORS } from "@/lib/thermal/style";
 import { HAIL_COLORS } from "@/lib/hail/style";
+import { ALLEY_COLORS } from "@/lib/tornado/alleyStyle";
 import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { LAKEFX_COLORS } from "@/lib/lakefx/style";
 import { SPAG_COLORS } from "@/lib/spaghetti/style";
@@ -441,6 +442,16 @@ export const GROUPS: Group[] = [
     label: "Earth in 24 Hours",
     note: "The night side shade, the glowing day and night line and the lightning dots on the Earth in 24 Hours globe.",
     entries: EARTH24_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "talley",
+    label: "Tornado Alley Through the Year",
+    note: 'The weekly tornado odds ramp, the hot zone, your state\'s outline and the "we are here" marker on the Tornado Alley Through the Year video.',
+    entries: ALLEY_COLORS.map((c) => ({
       key: c.key,
       label: c.label,
       def: c.def,

@@ -1,5 +1,5 @@
 import type { SceneDef } from "../core";
-import { AREA_CHOICES } from "@/lib/map/areas";
+import { AREA_CHOICES, STATE_NAME } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
 import { WARN_DAYS, WARN_SPEEDS, warnClip } from "./warnClip";
 import { VIEW_CHOICES, asView, threeDayClip } from "./video/outlookViews";
@@ -10,9 +10,16 @@ import {
   lightningClip,
   stripeClip,
   soundClip,
+  morphClip,
+  alleyClip,
   weekClip,
 } from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
+
+/** The lower 48 states, by name, for "your state" pickers. */
+const ALLEY_STATES: [string, string][] = Object.entries(STATE_NAME)
+  .filter(([k]) => k !== "AK" && k !== "HI" && k !== "DC" && k.length === 2)
+  .sort((a, b) => a[1].localeCompare(b[1]));
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -2263,6 +2270,121 @@ export const SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./ChaseDayReplay"),
+  },
+  {
+    id: "sounding-morph",
+    group: "Social videos",
+    name: "Sounding Morph: Morning to Evening (video)",
+    kick: "Morning to evening",
+    title: "The Sounding|Morph",
+    sub: "Today's best setup played hour by hour: the cap eroding, the fuel filling in red, the hodograph curling, then the verdict",
+    secs: 26,
+    clip: (o) => morphClip(o.speed),
+    map: "none",
+    heavy: true,
+    off: true,
+    social: true,
+    opt: { parcel: "ml", speed: "normal", trail: "on", labels: "plain" },
+    opts: [
+      {
+        key: "parcel",
+        label: "Parcel",
+        type: "select",
+        choices: [
+          ["ml", "Mixed layer"],
+          ["sb", "Surface"],
+          ["mu", "Most unstable"],
+        ],
+        def: "ml",
+      },
+      {
+        key: "labels",
+        label: "Labels",
+        type: "select",
+        choices: [
+          ["plain", "Plain words (fuel, cap, spin)"],
+          ["numbers", "Weather terms (CAPE, CIN, SRH)"],
+        ],
+        def: "plain",
+      },
+      {
+        key: "trail",
+        label: "Earlier hours",
+        type: "select",
+        choices: [
+          ["on", "Leave faint trails"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+    ],
+    load: () => import("./SoundingMorph"),
+  },
+  {
+    id: "tornado-alley",
+    group: "Social videos",
+    name: "Tornado Alley Through the Year (video)",
+    kick: "Tornado climatology",
+    title: "Tornado Alley|Through the Year",
+    sub: "Where tornadoes happen each week on average: the hot zone sliding from Dixie to the Plains and back, your state's peak week and where we are now",
+    secs: 30,
+    clip: (o) => alleyClip(o.speed),
+    map: "none",
+    off: true,
+    social: true,
+    opt: { state: "OK", start: "jan", zone: "on", speed: "normal" },
+    opts: [
+      {
+        key: "state",
+        label: "Your state",
+        type: "select",
+        choices: ALLEY_STATES,
+        def: "OK",
+      },
+      {
+        key: "start",
+        label: "Start the year",
+        type: "select",
+        choices: [
+          ["jan", "In January, then rewind to this week"],
+          ["today", "This week, around to this week again"],
+        ],
+        def: "jan",
+      },
+      {
+        key: "zone",
+        label: "Hot zone label",
+        type: "select",
+        choices: [
+          ["on", "Show"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+    ],
+    load: () => import("./TornadoAlley"),
   },
   {
     id: "break-wall",
