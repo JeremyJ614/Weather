@@ -1,0 +1,8 @@
+/* Hold Button (Session 2, Z4-45): the fill follows the hold and drains back on an early release. */
+.hb { position: relative; overflow: hidden; touch-action: none; -webkit-touch-callout: none; user-select: none; }
+.hb-fill { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: color-mix(in srgb, currentColor 22%, transparent); pointer-events: none; }
+.hb-in { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.hb-ck { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26; stroke-dashoffset: 26; animation: hb-draw 0.45s 0.05s ease-out forwards; }
+@keyframes hb-draw { to { stroke-dashoffset: 0; } }
+.hb[data-state="hold"] { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) { .hb-ck { animation-duration: 0.01ms; } }

@@ -1,8 +1,15 @@
 "use client";
 
-import { useActionState, useEffect, useState, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Link from "next/link";
 import { StormButton } from "@/components/fx/StormButton";
+import { HoldButton } from "@/components/HoldButton";
 import {
   Crown,
   Download,
@@ -300,6 +307,7 @@ function DataCard({ pinSet }: { pinSet: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const [st, act, pending] = useActionState<AccState, FormData>(
     deleteMyAccount,
     null,
@@ -347,7 +355,7 @@ function DataCard({ pinSet }: { pinSet: boolean }) {
       </div>
       {err && <p className={s.err}>{err}</p>}
       {open && (
-        <form action={act} className={s.form}>
+        <form ref={form} action={act} className={s.form}>
           <h3>Delete my account</h3>
           <p className={s.note}>
             This removes your account, profile, points, badges, chases and alert
@@ -378,9 +386,16 @@ function DataCard({ pinSet }: { pinSet: boolean }) {
             <input name="confirm" autoComplete="off" required />
           </label>
           <div className={s.actions}>
-            <button type="submit" className={s.danger} disabled={pending}>
-              {pending ? "Deleting…" : "Delete forever"}
-            </button>
+            <HoldButton
+              className={s.danger}
+              disabled={pending}
+              ms={1400}
+              holdLabel="Keep holding to delete"
+              doneLabel="Deleting…"
+              onHold={() => form.current?.requestSubmit()}
+            >
+              {pending ? "Deleting…" : "Hold to delete forever"}
+            </HoldButton>
             <button
               type="button"
               className={s.button}
