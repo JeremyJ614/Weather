@@ -155,3 +155,15 @@
   font-weight: 700;
   color: var(--accent);
 }
+
+/* W5-16: a term with a diagram puts it beside the words (below on phones). */
+.withFig {
+  display: grid;
+  gap: 10px;
+}
+@media (min-width: 560px) {
+  .withFig {
+    grid-template-columns: 1fr 200px;
+    align-items: start;
+  }
+}
