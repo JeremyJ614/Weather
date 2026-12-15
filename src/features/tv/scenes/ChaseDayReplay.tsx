@@ -1,0 +1,490 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { tileTemplate } from "@/features/replay/radar/source";
+import { pick } from "@/lib/colors/pick";
+import type { Fix, Meet } from "@/lib/chasereplay/core";
+import { chaseRDef } from "@/lib/chasereplay/style";
+import { tvc } from "@/lib/tv/colors";
+import { useColors, useFeed, useMapScene, useScene } from "../core";
+import s from "./ChaseDayReplay.module.css";
+
+type Chase = {
+  title: string;
+  day: string;
+  tz: string;
+  T0: number;
+  miles: number;
+  tornadoes: number;
+  strongest: string | null;
+  track: Fix[];
+  torn: {
+    name: string;
+    ef: string;
+    start: number;
+    end: number;
+    coords: [number, number][];
+  }[];
+  meets: Meet[];
+};
+
+const RUN: Record<string, number> = {
+  short: 14000,
+  normal: 19000,
+  long: 25000,
+};
+const LEAD = 900;
+
+/** A small glowing car seen from above, for the head of the route. */
+function carImage(body: string, glass: string) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  g.translate(32, 32);
+  g.shadowColor = body;
+  g.shadowBlur = 14;
+  g.fillStyle = body;
+  g.beginPath();
+  g.roundRect(-11, -20, 22, 40, 8);
+  g.fill();
+  g.shadowBlur = 0;
+  g.fillStyle = glass;
+  g.beginPath();
+  g.roundRect(-8, -12, 16, 9, 3);
+  g.fill();
+  g.beginPath();
+  g.roundRect(-8, 8, 16, 6, 3);
+  g.fill();
+  return g.getImageData(0, 0, 64, 64);
+}
+
+/**
+ * Chase Day Replay (W4-25): the owner's chase from their Chase Log. The route draws across the
+ * map behind a car, archived radar plays in step with the drive, tornadoes of the day trace in as
+ * they touched down, each intercept pops a picture in picture radar view of the storm, the clock
+ * slows near the intercepts, and a stats card ends it. Home never shows: the first and last five
+ * miles of the drive are cut on the server.
+ */
+export default function ChaseDayReplay() {
+  const ctx = useScene();
+  const colors = useColors();
+  const day = String(ctx.opt.day ?? "");
+  const run = RUN[String(ctx.opt.pace ?? "normal")] ?? RUN.normal;
+  const follow = ctx.opt.camera === "follow";
+  const { data } = useFeed<{ chase: Chase | null }>(
+    `/api/tv/chase-replay${day ? `?day=${day}` : ""}`,
+    900_000,
+  );
+  const c = data?.chase ?? null;
+  const [at, setAt] = useState(0);
+  const [meet, setMeet] = useState<Meet | null>(null);
+  const [end, setEnd] = useState(false);
+
+  // Video time to chase time, slowed around each intercept.
+  const warp = useMemo(() => {
+    if (!c || c.track.length < 2) return null;
+    const a = c.track[0][0];
+    const z = c.track[c.track.length - 1][0];
+    const N = 400;
+    const ts = Array.from({ length: N + 1 }, (_, i) => a + ((z - a) * i) / N);
+    const wt = ts.map(
+      (t) =>
+        1 +
+        c.meets.reduce(
+          (s2, m) => s2 + 3 * Math.exp(-(((t - m.at) / 1500) ** 2)),
+          0,
+        ),
+    );
+    const cum = [0];
+    for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + (wt[i] + wt[i - 1]) / 2);
+    const tot = cum[N];
+    return (f: number) => {
+      const goal = f * tot;
+      let i = 0;
+      while (i < N && cum[i + 1] < goal) i++;
+      const fr =
+        cum[i + 1] > cum[i] ? (goal - cum[i]) / (cum[i + 1] - cum[i]) : 0;
+      return ts[i] + (ts[Math.min(N, i + 1)] - ts[i]) * fr;
+    };
+  }, [c]);
+
+  useMapScene(
+    (kit) => {
+      if (!c || !warp || c.track.length < 2) return;
+      const m = kit.m as unknown as {
+        setPaintProperty: (id: string, k: string, v: unknown) => void;
+        getSource: (id: string) => { setData: (d: object) => void } | undefined;
+        jumpTo: (o: object) => void;
+      };
+      const route = pick(colors, "chaser:route", chaseRDef("chaser:route"));
+      const torn = pick(colors, "chaser:torn", chaseRDef("chaser:torn"));
+      const ring = pick(colors, "chaser:meet", chaseRDef("chaser:meet"));
+      const a = c.track[0][0];
+      const z = c.track[c.track.length - 1][0];
+
+      // Radar frames through the drive (at most 24), each its own layer.
+      const step = Math.max(1200, Math.ceil((z - a) / 24 / 300) * 300);
+      const frames: number[] = [];
+      for (let t = a; t <= z + 1; t += step) frames.push(t);
+      const radar = frames.map((t, j) => {
+        const id = `cdr-r${j}`;
+        kit.src(id, {
+          type: "raster",
+          tiles: [tileTemplate(c.T0 + t)],
+          tileSize: 256,
+          maxzoom: 10,
+        });
+        kit.layer({
+          id,
+          type: "raster",
+          source: id,
+          paint: { "raster-opacity": 0, "raster-fade-duration": 0 },
+        });
+        return id;
+      });
+
+      const line = (pts: [number, number][]) => ({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "LineString", coordinates: pts },
+      });
+      kit.src("cdr-all", {
+        type: "geojson",
+        data: line(c.track.map((f) => [f[2], f[1]])),
+      });
+      kit.layer({
+        id: "cdr-all",
+        type: "line",
+        source: "cdr-all",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": route,
+          "line-width": 2,
+          "line-opacity": 0.22,
+          "line-dasharray": [1, 2],
+        },
+      });
+      kit.src("cdr-torn", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      kit.layer({
+        id: "cdr-torn-glow",
+        type: "line",
+        source: "cdr-torn",
+        layout: { "line-cap": "round" },
+        paint: {
+          "line-color": torn,
+          "line-width": 12,
+          "line-blur": 8,
+          "line-opacity": 0.6,
+        },
+      });
+      kit.layer({
+        id: "cdr-torn",
+        type: "line",
+        source: "cdr-torn",
+        layout: { "line-cap": "round" },
+        paint: { "line-color": torn, "line-width": 3.5 },
+      });
+      kit.src("cdr-done", { type: "geojson", data: line([]) });
+      kit.layer({
+        id: "cdr-glow",
+        type: "line",
+        source: "cdr-done",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": route,
+          "line-width": 12,
+          "line-blur": 9,
+          "line-opacity": 0.55,
+        },
+      });
+      kit.layer({
+        id: "cdr-done",
+        type: "line",
+        source: "cdr-done",
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": route, "line-width": 4 },
+      });
+      kit.src("cdr-meet", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      kit.layer({
+        id: "cdr-meet",
+        type: "circle",
+        source: "cdr-meet",
+        paint: {
+          "circle-radius": ["get", "r"],
+          "circle-color": ring,
+          "circle-opacity": 0,
+          "circle-stroke-color": ring,
+          "circle-stroke-width": 3,
+          "circle-stroke-opacity": ["get", "o"],
+        },
+      });
+      kit.image("cdr-car", carImage(route, tvc(colors, "tv:ink")));
+      kit.src("cdr-car", { type: "geojson", data: line([]) });
+      kit.layer({
+        id: "cdr-car",
+        type: "symbol",
+        source: "cdr-car",
+        layout: {
+          "icon-image": "cdr-car",
+          "icon-size": ctx.portrait ? 0.55 : 0.65,
+          "icon-rotate": ["get", "b"],
+          "icon-rotation-alignment": "map",
+          "icon-allow-overlap": true,
+        },
+      });
+
+      let w = 180;
+      let so = 90;
+      let e = -180;
+      let n = -90;
+      for (const f of c.track) {
+        w = Math.min(w, f[2]);
+        e = Math.max(e, f[2]);
+        so = Math.min(so, f[1]);
+        n = Math.max(n, f[1]);
+      }
+      const cam = kit.fit(
+        [w - 0.25, so - 0.2, e + 0.25, n + 0.2],
+        ctx.portrait
+          ? { top: 0.2, bottom: 0.3 }
+          : { top: 0.16, bottom: 0.14, right: 0.3 },
+      );
+      if (!follow) kit.shot(cam, { ...cam, zoom: cam.zoom + 0.2 });
+
+      const pos = (t: number) => {
+        let i = 0;
+        while (i < c.track.length - 2 && c.track[i + 1][0] < t) i++;
+        const p = c.track[i];
+        const q = c.track[i + 1];
+        const f =
+          q[0] > p[0]
+            ? Math.max(0, Math.min(1, (t - p[0]) / (q[0] - p[0])))
+            : 0;
+        const lat = p[1] + (q[1] - p[1]) * f;
+        const lon = p[2] + (q[2] - p[2]) * f;
+        const b =
+          (Math.atan2(
+            (q[2] - p[2]) * Math.cos((p[1] * Math.PI) / 180),
+            q[1] - p[1],
+          ) *
+            180) /
+          Math.PI;
+        return { i, lat, lon, b };
+      };
+      const shown = new Map<string, number>();
+      let lastMeet = -1;
+      let lastAt = -1;
+      let ended = false;
+      const t0 = performance.now();
+      const tick = setInterval(
+        () => {
+          const el = performance.now() - t0 - LEAD;
+          const f = Math.max(0, Math.min(1, el / run));
+          const t = warp(f);
+          const p = pos(t);
+          m.getSource("cdr-done")?.setData(
+            line([
+              ...c.track
+                .slice(0, p.i + 1)
+                .map((x) => [x[2], x[1]] as [number, number]),
+              [p.lon, p.lat],
+            ]),
+          );
+          m.getSource("cdr-car")?.setData({
+            type: "Feature",
+            properties: { b: p.b },
+            geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+          });
+          if (follow && !ctx.calm)
+            m.jumpTo({
+              center: [p.lon, p.lat],
+              zoom: Math.max(cam.zoom + 1.6, 8.5),
+              pitch: 45,
+              bearing: 0,
+            });
+          // Tornadoes trace in while they are on the ground.
+          m.getSource("cdr-torn")?.setData({
+            type: "FeatureCollection",
+            features: c.torn
+              .filter((x) => x.start <= t && x.coords.length > 1)
+              .map((x) => {
+                const k = Math.max(
+                  2,
+                  Math.ceil(
+                    x.coords.length *
+                      Math.min(
+                        1,
+                        (t - x.start) / Math.max(60, x.end - x.start),
+                      ),
+                  ),
+                );
+                return line(x.coords.slice(0, k));
+              }),
+          });
+          // Rings pulse at each intercept for a moment of video time.
+          m.getSource("cdr-meet")?.setData({
+            type: "FeatureCollection",
+            features: c.meets
+              .filter((x) => t >= x.at && t - x.at < 2400)
+              .map((x) => {
+                const g = (t - x.at) / 2400;
+                return {
+                  type: "Feature",
+                  properties: { r: 8 + g * 40, o: 1 - g },
+                  geometry: { type: "Point", coordinates: [x.lon, x.lat] },
+                };
+              }),
+          });
+          // Radar in step with the drive.
+          const fr = (t - a) / step;
+          const j0 = Math.floor(fr);
+          radar.forEach((id, j) => {
+            const o =
+              j === j0
+                ? 0.78
+                : j === j0 + 1
+                  ? Math.min(1, (fr - j0) * 2) * 0.78
+                  : 0;
+            const v = Math.round(o * 20) / 20;
+            if (shown.get(id) === v) return;
+            shown.set(id, v);
+            m.setPaintProperty(id, "raster-opacity", v);
+          });
+          const mi = c.meets.findIndex((x) => t >= x.at && t - x.at < 3600);
+          if (mi !== lastMeet) {
+            lastMeet = mi;
+            setMeet(mi >= 0 ? c.meets[mi] : null);
+          }
+          const rounded = Math.round(t / 60) * 60;
+          if (rounded !== lastAt) {
+            lastAt = rounded;
+            setAt(t);
+          }
+          if (!ended && el > run + 1200) {
+            ended = true;
+            setEnd(true);
+          }
+        },
+        ctx.tier === "low" ? 110 : 60,
+      );
+      const done = setTimeout(() => ctx.done(), 900);
+      return () => {
+        clearInterval(tick);
+        clearTimeout(done);
+      };
+    },
+    [c, warp, colors, run, follow],
+  );
+
+  if (!data) return <div className={s.root} />;
+  if (!c || c.track.length < 2)
+    return (
+      <div className={s.root}>
+        <p className={s.empty}>
+          No chase to replay yet. Add one in your Chase Log.
+        </p>
+      </div>
+    );
+
+  const clock = (
+    sec: number,
+    o: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" },
+  ) =>
+    new Date((c.T0 + sec) * 1000).toLocaleString("en-US", {
+      timeZone: c.tz,
+      ...o,
+    });
+  const a = c.track[0][0];
+  const done = Math.max(
+    0,
+    Math.min(1, (at - a) / Math.max(1, c.track[c.track.length - 1][0] - a)),
+  );
+  const seen = c.meets.filter((x) => x.at <= at).length;
+  const best = c.meets.reduce<Meet | null>(
+    (b, x) => (!b || x.mi < b.mi ? x : b),
+    null,
+  );
+  const stamp = (sec: number) => {
+    const d = new Date(Math.floor(((c.T0 + sec) * 1000) / 300_000) * 300_000);
+    const p = (k: number) => String(k).padStart(2, "0");
+    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
+  };
+
+  return (
+    <div className={s.root} data-portrait={ctx.portrait || undefined}>
+      <header className={s.head}>
+        <span>Chase Day Replay</span>
+        <b>{c.title}</b>
+        <em>
+          {new Date(`${c.day}T12:00:00Z`).toLocaleDateString("en-US", {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          })}
+        </em>
+      </header>
+      <section className={s.clock}>
+        <b>{clock(at)}</b>
+        <i style={{ transform: `scaleX(${done})` }} />
+      </section>
+      <section className={s.stats}>
+        <div>
+          <b>{Math.round(c.miles * done)}</b>
+          <span>miles</span>
+        </div>
+        <div>
+          <b>{seen}</b>
+          <span>{seen === 1 ? "tornado seen" : "tornadoes seen"}</span>
+        </div>
+      </section>
+      {meet && !end && (
+        <figure className={s.pip} key={meet.at}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- same origin radar picture for the capture */}
+          <img
+            alt=""
+            src={`/api/tv/stormcard/radar?ts=${stamp(meet.at)}&bbox=${(meet.lon - 0.9).toFixed(2)},${(meet.lat - 0.6).toFixed(2)},${(meet.lon + 0.9).toFixed(2)},${(meet.lat + 0.6).toFixed(2)}&w=480&h=320`}
+          />
+          <i className={s.cross} />
+          <figcaption>
+            <b>
+              Intercept: {meet.ef} {meet.name}
+            </b>
+            <span>
+              {meet.mi} miles away at {clock(meet.at)}
+            </span>
+          </figcaption>
+        </figure>
+      )}
+      {end && (
+        <div className={s.end}>
+          <span>{c.title}</span>
+          <ul>
+            <li>
+              <strong>{c.miles.toLocaleString("en-US")}</strong> miles driven
+            </li>
+            <li>
+              <strong>{c.tornadoes}</strong>{" "}
+              {c.tornadoes === 1 ? "tornado" : "tornadoes"}
+              {c.strongest ? `, strongest ${c.strongest}` : ""}
+            </li>
+            {best && (
+              <li>
+                Best moment: {best.ef} {best.name} from {best.mi} miles at{" "}
+                {clock(best.at)}
+              </li>
+            )}
+          </ul>
+          <em>Log your chases at weather.sswx.space</em>
+        </div>
+      )}
+    </div>
+  );
+}

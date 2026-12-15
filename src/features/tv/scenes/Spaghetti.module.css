@@ -1,0 +1,219 @@
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  font-size: calc(var(--u) * 22);
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 30);
+  text-align: center;
+  padding: calc(var(--u) * 80);
+}
+.head {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  gap: calc(var(--u) * 4);
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.head span {
+  font-size: calc(var(--u) * 20);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    90deg,
+    #4fb4ff,
+    #47e6c4,
+    #f5e663,
+    #ffa337,
+    #ff6b9a,
+    #b18cff
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.head b {
+  font-size: calc(var(--u) * 50);
+  line-height: 1.02;
+  text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 18) #000c;
+}
+.head em {
+  font-style: normal;
+  font-size: calc(var(--u) * 17);
+  opacity: 0.75;
+}
+.count {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  justify-items: end;
+  padding: calc(var(--u) * 12) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 16);
+  background: #060a14cc;
+  box-shadow: 0 0 0 1px #ffffff1f inset;
+}
+.count b {
+  font-size: calc(var(--u) * 56);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.count span {
+  font-size: calc(var(--u) * 15);
+  opacity: 0.8;
+}
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 60);
+  translate: -50% 0;
+  max-width: 86%;
+  padding: calc(var(--u) * 12) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 16);
+  background: #060a14d9;
+  font-size: calc(var(--u) * 21);
+  text-align: center;
+  animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.odds {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: calc(var(--u) * 170);
+  width: calc(var(--u) * 470);
+  padding: calc(var(--u) * 18) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 20);
+  background: #060a14eb;
+  box-shadow:
+    0 0 0 1px #ffffff22 inset,
+    0 calc(var(--u) * 16) calc(var(--u) * 50) #000a;
+  animation: slide 650ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.odds[data-out] {
+  opacity: 0;
+  transition: opacity 400ms;
+}
+.odds h3 {
+  margin: 0 0 calc(var(--u) * 12);
+  font-size: calc(var(--u) * 21);
+}
+.odds ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: calc(var(--u) * 10);
+}
+.odds li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "name pct" "bar bar" "when when";
+  row-gap: calc(var(--u) * 4);
+  animation: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.odds li span {
+  grid-area: name;
+  font-weight: 700;
+}
+.odds li b {
+  grid-area: pct;
+  font-variant-numeric: tabular-nums;
+  color: #ff8a96;
+}
+.odds li i {
+  grid-area: bar;
+  height: calc(var(--u) * 8);
+  border-radius: 999px;
+  background: #ffffff18;
+  overflow: hidden;
+}
+.odds li u {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff4b5c, #ffa337);
+  transform-origin: left;
+  animation: grow 900ms 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.odds li em {
+  grid-area: when;
+  font-style: normal;
+  font-size: calc(var(--u) * 15);
+  opacity: 0.72;
+}
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 14);
+  text-align: center;
+  padding: calc(var(--u) * 40);
+  background: radial-gradient(circle at 50% 45%, #0b1222f0, #04060cfa 70%);
+  animation: fade 700ms ease-out both;
+}
+.end span {
+  font-size: calc(var(--u) * 20);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.end b {
+  font-size: calc(var(--u) * 48);
+}
+.end em {
+  font-style: normal;
+  font-size: calc(var(--u) * 26);
+}
+.end small {
+  font-size: calc(var(--u) * 18);
+  opacity: 0.7;
+}
+.root[data-portrait] .odds {
+  top: auto;
+  bottom: calc(var(--u) * 170);
+  right: 50%;
+  translate: 50% 0;
+  width: 88%;
+}
+.root[data-portrait] .count {
+  top: calc(var(--u) * 190);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 14));
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--u) * 40));
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .caption,
+  .odds,
+  .odds li,
+  .odds li u,
+  .end {
+    animation: none;
+  }
+}

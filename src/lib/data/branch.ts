@@ -18,6 +18,7 @@ export type Latest = {
   thermal?: { built: string; run: string };
   hail?: { built: string; day: string };
   earth24?: { built: string; end: string };
+  gefs?: { built: string; cycle: string };
 };
 
 async function get(url: string, ms: number) {

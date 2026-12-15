@@ -2062,6 +2062,209 @@ export const SCENES: SceneDef[] = [
     load: () => import("./EarthDay"),
   },
   {
+    id: "lake-effect",
+    group: "Social videos",
+    name: "Lake Effect From Space",
+    kick: "Winter",
+    title: "Lake Effect From Space",
+    sub: "GOES visible, radar and snow totals",
+    secs: 28,
+    clip: (o) =>
+      Math.ceil(
+        2.2 +
+          Number(o.pace ?? 1) * (11 * 0.65 + 13 * 0.43 + 5.2) +
+          (o.card === "off" ? 0 : 5.2) +
+          4,
+      ),
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { lake: "all", pace: "1", card: "on" },
+    opts: [
+      {
+        key: "lake",
+        label: "Lake",
+        type: "select",
+        choices: [
+          ["all", "All the Great Lakes"],
+          ["superior", "Lake Superior"],
+          ["michigan", "Lake Michigan"],
+          ["huron", "Lake Huron"],
+          ["erie", "Lake Erie"],
+          ["ontario", "Lake Ontario"],
+        ],
+        def: "all",
+      },
+      {
+        key: "pace",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["0.75", "Quick"],
+          ["1", "Normal"],
+          ["1.3", "Slow"],
+        ],
+        def: "1",
+      },
+      {
+        key: "card",
+        label: "Lake and air temperature card",
+        type: "select",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+        def: "on",
+      },
+    ],
+    load: () => import("./LakeEffect"),
+  },
+  {
+    id: "spaghetti",
+    group: "Social videos",
+    name: "Spaghetti Storm Track",
+    kick: "Models",
+    title: "Spaghetti Storm Track",
+    sub: "Every GEFS member's path, then the consensus",
+    secs: 22,
+    clip: (o) =>
+      Math.ceil(
+        (800 +
+          31 * 170 * Number(o.pace ?? 1) +
+          420 +
+          700 +
+          1800 * Number(o.pace ?? 1) +
+          1200 +
+          4800) /
+          1000,
+      ) + 5,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { kind: "auto", pace: "1" },
+    opts: [
+      {
+        key: "kind",
+        label: "Storm",
+        type: "select",
+        choices: [
+          ["auto", "A tropical storm when one is active, else the winter low"],
+          ["winter", "The winter low to watch"],
+          ["tropical", "The strongest tropical storm"],
+        ],
+        def: "auto",
+      },
+      {
+        key: "pace",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["0.7", "Quick"],
+          ["1", "Normal"],
+          ["1.4", "Slow"],
+        ],
+        def: "1",
+      },
+    ],
+    load: () => import("./Spaghetti"),
+  },
+  {
+    id: "fire-growth",
+    group: "Social videos",
+    name: "Wildfire Growth Map",
+    kick: "Fire",
+    title: "Wildfire Growth Map",
+    sub: "A week of growth from satellite fire detections",
+    secs: 22,
+    clip: (o) =>
+      Math.ceil((900 + 8 * Number(o.speed ?? 1800) + 4800) / 1000) + 5,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { pick: "largest", name: "", speed: "1800" },
+    opts: [
+      {
+        key: "pick",
+        label: "Which fire",
+        type: "select",
+        choices: [
+          ["largest", "The largest active fire"],
+          ["newest", "The largest fire that started in the last 10 days"],
+        ],
+        def: "largest",
+      },
+      { key: "name", label: "Or a fire by name", type: "text", def: "" },
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["1200", "Quick (1.2 s a day)"],
+          ["1800", "Normal"],
+          ["2600", "Slow (2.6 s a day)"],
+        ],
+        def: "1800",
+      },
+    ],
+    load: () => import("./FireGrowth"),
+  },
+  {
+    id: "chase-replay",
+    group: "Social videos",
+    name: "Chase Day Replay",
+    kick: "Chasing",
+    title: "Chase Day Replay",
+    sub: "My chase from the Chase Log, with the radar in step",
+    secs: 24,
+    clip: (o) =>
+      Math.ceil(
+        (900 +
+          ({ short: 14000, normal: 19000, long: 25000 }[String(o.pace)] ??
+            19000) +
+          1200) /
+          1000,
+      ) + 6,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { day: "", pace: "normal", camera: "whole" },
+    opts: [
+      {
+        key: "day",
+        label: "Chase day (my Chase Log)",
+        type: "day",
+        list: "/api/tv/chase-replay?days=1",
+        def: "",
+      },
+      {
+        key: "pace",
+        label: "Length",
+        type: "select",
+        choices: [
+          ["short", "Short (14 s drive)"],
+          ["normal", "Normal (19 s)"],
+          ["long", "Long (25 s)"],
+        ],
+        def: "normal",
+      },
+      {
+        key: "camera",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["whole", "The whole route"],
+          ["follow", "Follow the car"],
+        ],
+        def: "whole",
+      },
+    ],
+    load: () => import("./ChaseDayReplay"),
+  },
+  {
     id: "break-wall",
     group: "Social videos",
     name: "Breaking Coverage Wall",

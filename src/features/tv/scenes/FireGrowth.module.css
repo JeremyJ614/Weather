@@ -1,0 +1,203 @@
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #fff;
+  font-size: calc(var(--u) * 22);
+}
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--u) * 30);
+  text-align: center;
+  padding: calc(var(--u) * 80);
+}
+.head {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  gap: calc(var(--u) * 4);
+  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.head span {
+  font-size: calc(var(--u) * 20);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ffb02e;
+  text-shadow: 0 0 calc(var(--u) * 16) #ff6a00;
+}
+.head b {
+  font-size: calc(var(--u) * 52);
+  line-height: 1;
+  text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 18) #000d;
+}
+.head em {
+  font-style: normal;
+  font-size: calc(var(--u) * 18);
+  opacity: 0.8;
+}
+.stats {
+  position: absolute;
+  right: calc(var(--u) * 44);
+  top: calc(var(--u) * 40);
+  display: grid;
+  gap: calc(var(--u) * 10);
+  justify-items: end;
+}
+.stats > div {
+  display: grid;
+  justify-items: end;
+  padding: calc(var(--u) * 10) calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 14);
+  background: #0a0604cc;
+  box-shadow: 0 0 0 1px #ffb02e33 inset;
+}
+.stats span {
+  font-size: calc(var(--u) * 15);
+  opacity: 0.8;
+}
+.stats b {
+  font-size: calc(var(--u) * 40);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+.day {
+  animation: flip 500ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.wind {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+}
+.wind i {
+  font-style: normal;
+  font-size: calc(var(--u) * 30);
+  color: #9fd8ff;
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.key {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  bottom: calc(var(--u) * 54);
+  margin: 0;
+  padding: calc(var(--u) * 10) calc(var(--u) * 14);
+  list-style: none;
+  display: grid;
+  gap: calc(var(--u) * 6);
+  border-radius: calc(var(--u) * 12);
+  background: #0a0604b8;
+  font-size: calc(var(--u) * 16);
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+}
+.key li::before {
+  content: "";
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  border-radius: 50%;
+}
+.key li[data-k="front"]::before {
+  background: #ffb02e;
+  box-shadow: 0 0 calc(var(--u) * 10) #ff6a00;
+}
+.key li[data-k="scar"]::before {
+  background: #7a1d12;
+}
+.key li[data-k="edge"]::before {
+  border-radius: 2px;
+  height: calc(var(--u) * 4);
+  background: #ff5a36;
+}
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 64);
+  translate: -50% 0;
+  padding: calc(var(--u) * 12) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 16);
+  background: #0a0604d9;
+  box-shadow: 0 0 0 1px #ff5a3655 inset;
+  font-size: calc(var(--u) * 22);
+  white-space: nowrap;
+  animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 14);
+  text-align: center;
+  padding: calc(var(--u) * 40);
+  background: radial-gradient(circle at 50% 45%, #1a0a05f0, #060303fa 70%);
+  animation: fade 700ms ease-out both;
+}
+.end span {
+  font-size: calc(var(--u) * 22);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #ffb02e;
+}
+.end b {
+  font-size: calc(var(--u) * 64);
+  text-shadow: 0 0 calc(var(--u) * 30) #ff6a0080;
+}
+.end em {
+  font-style: normal;
+  font-size: calc(var(--u) * 24);
+}
+.end small {
+  font-size: calc(var(--u) * 17);
+  opacity: 0.7;
+}
+.note {
+  position: absolute;
+  left: calc(var(--u) * 44);
+  bottom: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 13);
+  opacity: 0.6;
+}
+.root[data-portrait] .stats {
+  top: auto;
+  bottom: calc(var(--u) * 180);
+}
+.root[data-portrait] .caption {
+  white-space: normal;
+  width: 86%;
+  text-align: center;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 14));
+  }
+}
+@keyframes flip {
+  from {
+    opacity: 0;
+    transform: rotateX(80deg);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .day,
+  .caption,
+  .end {
+    animation: none;
+  }
+  .wind i {
+    transition: none;
+  }
+}

@@ -74,6 +74,10 @@ import { SD_COLORS } from "@/lib/models/showdown-style";
 import { THERMAL_COLORS } from "@/lib/thermal/style";
 import { HAIL_COLORS } from "@/lib/hail/style";
 import { EARTH24_COLORS } from "@/lib/earth24/style";
+import { LAKEFX_COLORS } from "@/lib/lakefx/style";
+import { SPAG_COLORS } from "@/lib/spaghetti/style";
+import { FIREGROW_COLORS } from "@/lib/firegrow/style";
+import { CHASER_COLORS } from "@/lib/chasereplay/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -391,6 +395,46 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "chaser",
+    label: "Chase Day Replay",
+    note: "The route and car, the tornado tracks and the intercept rings on the Chase Day Replay video.",
+    entries: CHASER_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "firegrow",
+    label: "Wildfire Growth Map",
+    note: "The active front, the burn scar and the official perimeter on the Wildfire Growth Map video.",
+    entries: FIREGROW_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "spag",
+    label: "Spaghetti Storm Track",
+    note: "The member line colors, the consensus track and its ribbon on the Spaghetti Storm Track video.",
+    entries: SPAG_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "lakefx",
+    label: "Lake Effect From Space",
+    note: "The snow total bars and the lake and air temperature card on the Lake Effect From Space video.",
+    entries: LAKEFX_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "earth24",
