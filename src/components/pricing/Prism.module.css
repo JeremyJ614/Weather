@@ -1,0 +1,151 @@
+/* Prism Monolith Pricing (Z4-29). Transform and opacity animate; the rest is static paint. */
+.prism {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 0.5;
+  --my: 0.3;
+  --tone: var(--accent);
+  --cut: 16px;
+  perspective: 900px;
+}
+.body {
+  position: relative;
+  display: grid;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--spring, cubic-bezier(0.3, 1.25, 0.5, 1));
+  clip-path: polygon(
+    var(--cut) 0,
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    var(--cut) 100%,
+    0 calc(100% - var(--cut)),
+    0 var(--cut)
+  );
+}
+.body > :not(span) {
+  border-radius: 0;
+}
+.facetA,
+.facetB,
+.sheen,
+.edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Two cut faces: a cool one from the top left, a warm one along the bottom right. */
+.facetA {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tone) 16%, transparent),
+    transparent 38%
+  );
+  clip-path: polygon(0 0, 62% 0, 0 58%);
+}
+.facetB {
+  background: linear-gradient(
+    315deg,
+    color-mix(in srgb, #ff7ad9 10%, transparent),
+    transparent 42%
+  );
+  clip-path: polygon(100% 100%, 30% 100%, 100% 34%);
+}
+/* A band of light that slides across as the pointer moves. */
+.sheen {
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgb(255 255 255 / 0.1) 47%,
+    rgb(255 255 255 / 0.03) 53%,
+    transparent 62%
+  );
+  transform: translateX(calc((var(--mx) - 0.5) * 70%));
+  transition: transform 0.4s ease-out;
+}
+/* The refracting rim: a spectrum ring drawn only on the beveled edge. */
+.edge {
+  padding: 1.5px;
+  background: conic-gradient(
+    from calc(var(--mx) * 360deg),
+    #7cf3ff,
+    #8b7bff,
+    #ff7ad9,
+    #ffd36a,
+    #7cf3ff
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.22;
+  transition: opacity 0.35s;
+}
+.prism:hover .edge,
+.prism[data-active] .edge {
+  opacity: 0.9;
+}
+.prism[data-active] .body {
+  filter: drop-shadow(
+    0 0 22px color-mix(in srgb, var(--tone) 38%, transparent)
+  );
+}
+
+.toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  isolation: isolate;
+}
+.thumb {
+  position: absolute;
+  z-index: -1;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / var(--n));
+  border-radius: 999px;
+  border: 1px solid var(--lit-line, var(--line));
+  background: var(--lit, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 30%, transparent);
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 0.55s var(--spring, cubic-bezier(0.3, 1.25, 0.5, 1));
+}
+.toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: var(--muted);
+  transition: color 0.25s;
+}
+.toggle button[aria-pressed="true"] {
+  color: var(--accent);
+}
+.toggle em {
+  font-style: normal;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--lit-line, var(--line));
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .sheen,
+  .thumb {
+    transition: none;
+  }
+}

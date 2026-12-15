@@ -663,3 +663,44 @@
     display: none;
   }
 }
+
+/* Vitra Glass (Z4-30): the three plan panes and the chosen plan, over the storm photo. */
+.panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+}
+.paneName {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.panePrice {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.panePrice small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.planGlass {
+  padding: 18px 4px 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.planGlass h3,
+.planGlass .price b {
+  color: #fff;
+}
+.planGlass .tag,
+.planGlass .price {
+  color: rgb(255 255 255 / 0.78);
+}
+.planGlass .ribbon {
+  top: -4px;
+  left: 4px;
+  background: rgb(3 6 14 / 0.55);
+}

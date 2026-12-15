@@ -22,6 +22,7 @@ import {
   savePlan,
   type PlanResult,
 } from "./actions";
+import { BillingToggle, PrismCard } from "@/components/pricing/Prism";
 import s from "./Join.module.css";
 
 type Page = { slug: string; label: string; icon: string; phase: string };
@@ -218,38 +219,40 @@ export function JoinView({
         : t.pages.filter((p) => label.has(p)).length;
     return (
       <li key={t.id} style={{ ["--i" as string]: i }}>
-        <button
-          type="button"
-          aria-pressed={on}
-          onClick={() => set({ tier: t.id as TierId, pages: [] })}
-          className={`${s.card} ${t.id === "vip" ? s.vip : ""}`}
-          data-holo
-        >
-          <span className={s.cardTop}>
-            <span className={s.cardName}>
-              {t.id === "vip" ? (
-                <Crown aria-hidden />
-              ) : t.id === "chasers" ? (
-                <Zap aria-hidden />
-              ) : null}
-              {t.name}
+        <PrismCard active={on}>
+          <button
+            type="button"
+            aria-pressed={on}
+            onClick={() => set({ tier: t.id as TierId, pages: [] })}
+            className={`${s.card} ${t.id === "vip" ? s.vip : ""}`}
+            data-holo
+          >
+            <span className={s.cardTop}>
+              <span className={s.cardName}>
+                {t.id === "vip" ? (
+                  <Crown aria-hidden />
+                ) : t.id === "chasers" ? (
+                  <Zap aria-hidden />
+                ) : null}
+                {t.name}
+              </span>
+              <span className={s.price}>
+                {price === 0 ? "Free" : money(price)}
+                {price > 0 && <small>/{per}</small>}
+              </span>
             </span>
-            <span className={s.price}>
-              {price === 0 ? "Free" : money(price)}
-              {price > 0 && <small>/{per}</small>}
+            <span className={s.tag}>{t.tagline}</span>
+            <span className={s.meta}>
+              {count} pages
+              {choice.cycle === "year" &&
+                price > 0 &&
+                ` · ${money(Math.round(price / 12))}/mo`}
             </span>
-          </span>
-          <span className={s.tag}>{t.tagline}</span>
-          <span className={s.meta}>
-            {count} pages
-            {choice.cycle === "year" &&
-              price > 0 &&
-              ` · ${money(Math.round(price / 12))}/mo`}
-          </span>
-          <span className={s.check} aria-hidden>
-            <Check />
-          </span>
-        </button>
+            <span className={s.check} aria-hidden>
+              <Check />
+            </span>
+          </button>
+        </PrismCard>
         {fresh.length > 0 && (
           <details
             className={s.more}
@@ -377,21 +380,18 @@ export function JoinView({
         </aside>
       )}
 
-      <div className={s.cycle} role="group" aria-label="Billing">
-        {(["month", "year"] as const).map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={choice.cycle === c}
-            onClick={() => set({ cycle: c })}
-          >
-            {c === "month" ? "Monthly" : "Yearly"}
-            {c === "year" && bestYear > 0 && (
-              <small>save up to {bestYear}%</small>
-            )}
-          </button>
-        ))}
-      </div>
+      <BillingToggle
+        value={choice.cycle}
+        onChange={(c) => set({ cycle: c })}
+        options={[
+          { id: "month", label: "Monthly" },
+          {
+            id: "year",
+            label: "Yearly",
+            note: bestYear > 0 ? `save up to ${bestYear}%` : undefined,
+          },
+        ]}
+      />
 
       <ol className={s.cards}>{billing.tiers.map(tierCard)}</ol>
 

@@ -20,6 +20,8 @@ import { addPlace, read, write } from "@/features/location/store";
 import { snap } from "@/lib/weather/geo";
 import { savePlan, startTrial, type PlanResult } from "./actions";
 import { PaySheet } from "./PaySheet";
+import { BillingToggle } from "@/components/pricing/Prism";
+import { VitraCard, VitraStage } from "@/components/pricing/Vitra";
 import s from "./JoinFlow.module.css";
 
 export type FlowTier = {
@@ -240,59 +242,71 @@ export function JoinFlow({
                 <ArrowLeft aria-hidden /> Back
               </button>
               <h2 className={s.h}>Your plan</h2>
-              <div className={s.seg} role="group" aria-label="Billing">
-                {(["month", "year"] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={cycle === c}
-                    onClick={() => setCycle(c)}
-                  >
-                    {c === "month" ? "Monthly" : "Yearly"}
-                    {c === "year" && saves > 0 && <em>Save {saves}%</em>}
-                  </button>
-                ))}
-              </div>
-              <article className={s.plan}>
-                <span className={s.ribbon}>Picked for you</span>
-                <h3>{tier.name}</h3>
-                <p className={s.tag}>{tier.tagline}</p>
-                <p className={s.price}>
-                  <b>
-                    <Roll cents={perMonth} />
-                  </b>
-                  <small>
-                    {cycle === "year"
-                      ? ` a month, ${money(tier.year)} billed yearly`
-                      : " a month"}
-                  </small>
-                </p>
-                {isTrial && (
-                  <p className={s.trialTag}>
-                    Free for {trial!.days} days, then {money(tier.month)} a
-                    month
-                  </p>
-                )}
-                <ul className={s.outs}>
-                  {tier.outcomes.map((o) => (
-                    <li key={o}>
-                      <Check aria-hidden /> {o}
-                    </li>
-                  ))}
-                </ul>
-                <div className={s.others} role="group" aria-label="Plans">
+              <VitraStage
+                photo="/extras/slides/mothership.webp"
+                credit="Sean Waugh, NOAA/NSSL"
+              >
+                <BillingToggle
+                  value={cycle}
+                  onChange={setCycle}
+                  options={[
+                    { id: "month", label: "Monthly" },
+                    {
+                      id: "year",
+                      label: "Yearly",
+                      note: saves > 0 ? `Save ${saves}%` : undefined,
+                    },
+                  ]}
+                />
+                <div className={s.panes} role="group" aria-label="Plans">
                   {paidTiers.map((t) => (
-                    <button
+                    <VitraCard
                       key={t.id}
-                      type="button"
-                      aria-pressed={t.id === tier.id}
+                      active={t.id === tier.id}
                       onClick={() => setTier(t)}
+                      label={`${t.name}, ${money(cycle === "year" ? Math.round(t.year / 12) : t.month)} a month`}
                     >
-                      {t.name}
-                    </button>
+                      <b className={s.paneName}>{t.name}</b>
+                      <span className={s.panePrice}>
+                        {money(
+                          cycle === "year" ? Math.round(t.year / 12) : t.month,
+                        )}
+                        <small>/mo</small>
+                      </span>
+                    </VitraCard>
                   ))}
                 </div>
-              </article>
+                <VitraCard active>
+                  <article className={`${s.plan} ${s.planGlass}`}>
+                    <span className={s.ribbon}>Picked for you</span>
+                    <h3>{tier.name}</h3>
+                    <p className={s.tag}>{tier.tagline}</p>
+                    <p className={s.price}>
+                      <b>
+                        <Roll cents={perMonth} />
+                      </b>
+                      <small>
+                        {cycle === "year"
+                          ? ` a month, ${money(tier.year)} billed yearly`
+                          : " a month"}
+                      </small>
+                    </p>
+                    {isTrial && (
+                      <p className={s.trialTag}>
+                        Free for {trial!.days} days, then {money(tier.month)} a
+                        month
+                      </p>
+                    )}
+                    <ul className={s.outs}>
+                      {tier.outcomes.map((o) => (
+                        <li key={o}>
+                          <Check aria-hidden /> {o}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                </VitraCard>
+              </VitraStage>
               <ul className={s.trust}>
                 <li>
                   <ShieldCheck aria-hidden /> Cancel in two taps

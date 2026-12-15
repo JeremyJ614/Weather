@@ -1,0 +1,157 @@
+/* Vitra Glass Pricing (Z4-30). Transform and opacity animate; the glass is static paint. */
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  padding: 18px 14px 30px;
+}
+.photo {
+  position: absolute;
+  inset: -6%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center 40%;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {
+    transform: scale(1.04) translate3d(-1.5%, 0, 0);
+  }
+  to {
+    transform: scale(1.12) translate3d(1.5%, -1.5%, 0);
+  }
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgb(3 6 14 / 0.35), transparent 60%),
+    linear-gradient(180deg, rgb(3 6 14 / 0.45), rgb(3 6 14 / 0.78));
+}
+.inner {
+  display: grid;
+  gap: 12px;
+}
+.credit {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 10px;
+  color: rgb(255 255 255 / 0.6);
+}
+.tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 0.5;
+  --my: 0.3;
+  perspective: 800px;
+  min-width: 0;
+}
+.pane {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 14px;
+  border-radius: 20px;
+  text-align: left;
+  color: #fff;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.14),
+    rgb(255 255 255 / 0.04) 55%,
+    rgb(255 255 255 / 0.08)
+  );
+  backdrop-filter: blur(16px) saturate(1.45) brightness(1.08);
+  -webkit-backdrop-filter: blur(16px) saturate(1.45) brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    inset 0 -1px 0 rgb(255 255 255 / 0.08),
+    0 18px 40px -18px rgb(0 0 0 / 0.7);
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.55);
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 0.5s var(--spring, cubic-bezier(0.3, 1.25, 0.5, 1));
+}
+.pane > :not(span) {
+  position: relative;
+  z-index: 1;
+}
+/* The glare: a soft disc of light that follows the pointer. */
+.glare {
+  position: absolute;
+  z-index: 0;
+  width: 160%;
+  aspect-ratio: 1;
+  left: -30%;
+  top: -80%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.22), transparent 45%);
+  transform: translate(
+    calc((var(--mx) - 0.5) * 60%),
+    calc((var(--my) - 0.3) * 60%)
+  );
+  transition: transform 0.4s ease-out;
+}
+/* The iridescent rim. */
+.rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1.2px;
+  pointer-events: none;
+  background: conic-gradient(
+    from calc(var(--mx) * 360deg + 40deg),
+    rgb(124 243 255 / 0.9),
+    rgb(255 255 255 / 0.25),
+    rgb(255 122 217 / 0.85),
+    rgb(255 211 106 / 0.7),
+    rgb(255 255 255 / 0.25),
+    rgb(124 243 255 / 0.9)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  transition: opacity 0.35s;
+}
+.tilt:hover .rim,
+.tilt[data-active] .rim {
+  opacity: 1;
+}
+.tilt[data-active] .pane {
+  background: linear-gradient(
+    160deg,
+    rgb(255 255 255 / 0.22),
+    rgb(255 255 255 / 0.07) 55%,
+    rgb(255 255 255 / 0.12)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 0 34px -8px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 18px 40px -18px rgb(0 0 0 / 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo {
+    animation: none;
+  }
+  .pane,
+  .glare {
+    transition: none;
+  }
+}
+:global(html[data-tier="low"]) .photo {
+  animation: none;
+}
+:global(html[data-tier="low"]) .pane {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: rgb(10 14 24 / 0.72);
+}
