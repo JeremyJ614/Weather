@@ -25,6 +25,7 @@ PRODUCTS = {
     "rain": ("meta.json", lambda m: {"built": m["built"], "end": m["end"]}),
     "snow": ("meta.json", lambda m: {"built": m["built"], "end": m["end"]}),
     "globe": ("winds.json", lambda m: {"built": m["built"], "valid": m["jet"]["valid"]}),
+    "thermal": ("thermal.json", lambda m: {"built": m["built"], "run": m["run"]}),
 }
 
 

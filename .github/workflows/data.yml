@@ -55,6 +55,9 @@ jobs:
       - name: Jet Stream globe winds (GFS)
         continue-on-error: true
         run: python3 scripts/globe_winds.py --out site/globe
+      - name: Polar Plunge and Heat Dome fields (GFS)
+        continue-on-error: true
+        run: python3 scripts/thermal.py --out site/thermal
       - name: Publish to the data branch
         run: |
           python3 scripts/publish-data.py site prev

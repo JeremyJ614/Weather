@@ -15,6 +15,7 @@ export type Latest = {
   rain?: { built: string; end: string };
   snow?: { built: string; end: string };
   globe?: { built: string; valid: string };
+  thermal?: { built: string; run: string };
 };
 
 async function get(url: string, ms: number) {
