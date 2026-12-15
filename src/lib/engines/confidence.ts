@@ -33,6 +33,7 @@ export const DEFAULT_LEVELS: Record<string, number> = {
   longtrack: 0,
   night: 1,
   ri: 1,
+  structure: 1,
   first: 2,
   stp: 0,
   scp: 0,

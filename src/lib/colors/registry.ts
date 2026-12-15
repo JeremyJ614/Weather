@@ -609,6 +609,7 @@ export const GROUPS: Group[] = [
       ["bound", "Boundary Collision Analyzer (boundaries)"],
       ["longtrack", "Long Track Tornadoes (path length)"],
       ["night", "Night Tornado Danger (impact)"],
+      ["structure", "Storm Structure Score"],
     ] as const
   ).map(([id, label]) => ({
     id: `engine-${id}`,

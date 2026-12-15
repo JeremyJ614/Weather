@@ -37,6 +37,7 @@ import { pathMiles, rangeOf, levelOf } from "./longtrack";
 import LONG_TRACKS from "@/data/long-tracks.json";
 import COUNTIES from "@/data/county-housing.json";
 import { impactOf, nightFactor, vulnerability } from "./night";
+import { lpOf, structureScore } from "./structure";
 import {
   glowFactors,
   glowScore,
@@ -1372,6 +1373,108 @@ async function night(cycle: string): Promise<Computed> {
           ? `${rows[c][5]}, ${rows[c][6]}: ${rows[c][2]}% mobile homes, ${rows[c][3].toLocaleString()} people`
           : "",
         `STP ${stpAtPeak![i].toFixed(1)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    },
+  };
+}
+
+/**
+ * Storm Structure Score (W2-24): at 21Z, 00Z and 03Z, how spectacular storms could look if
+ * they form: CAPE and 0–6 km shear to build them, cloud base, precipitable water and column
+ * smoke to see them, the sun's height to light them; the best hour is kept, with where to
+ * stand so the sun is at your back.
+ */
+type StPart = {
+  lp: number;
+  at: number;
+  az: number;
+  pw: number;
+  lcl: number;
+  smoke: number;
+};
+async function structure(cycle: string): Promise<Computed> {
+  const times = eveningTimes(cycle);
+  if (!times.length) throw new Error("This HRRR run doesn't reach the evening");
+  let grid: Field["grid"] | null = null;
+  let best: Float32Array | null = null;
+  const parts = new Map<number, StPart>();
+  for (const t of times) {
+    const [cape, cin, lcl, zs, us, vs, pw, smoke] = await grab(
+      cycle,
+      fhAt(cycle, t),
+      [
+        ":CAPE:90-0 mb above ground:",
+        ":CIN:90-0 mb above ground:",
+        ":HGT:level of adiabatic condensation from sfc:",
+        ":HGT:surface:",
+        ":VUCSH:0-6000 m above ground:",
+        ":VVCSH:0-6000 m above ground:",
+        ":PWAT:entire atmosphere (considered as a single layer):",
+        ":COLMD:entire atmosphere (considered as a single layer):",
+      ],
+    );
+    grid ??= cape.grid;
+    best ??= new Float32Array(cape.values.length);
+    const [w] = gridSize(grid);
+    const ll = latLonOf(grid);
+    const sunAt = new Map<number, { alt: number; az: number }>();
+    const when = new Date(t);
+    for (let i = 0; i < cape.values.length; i++) {
+      if (cape.values[i] < 300) continue;
+      const [la, lo] = ll(i % w, Math.floor(i / w));
+      const key = Math.round(lo * 2) * 1000 + Math.round(la * 2);
+      let sp = sunAt.get(key);
+      if (!sp) {
+        const p = sunPosition(when, la, lo);
+        sp = { alt: p.altitude, az: p.azimuth };
+        sunAt.set(key, sp);
+      }
+      const x = {
+        cape: cape.values[i],
+        cin: cin.values[i],
+        shear: bulk(us.values[i], vs.values[i]) * KT,
+        lcl: lcl.values[i] - zs.values[i],
+        pw: pw.values[i],
+        smoke: smoke.values[i] * 1e6,
+        sun: sp.alt,
+      };
+      const v = structureScore(x);
+      if (v > best[i]) {
+        best[i] = v;
+        parts.set(i, {
+          lp: lpOf(x),
+          at: t,
+          az: sp.az,
+          pw: x.pw,
+          lcl: x.lcl,
+          smoke: x.smoke,
+        });
+      }
+    }
+  }
+  const cell = cellOf(grid!);
+  return {
+    field: { grid: grid!, values: best! },
+    cycle,
+    fh: fhAt(cycle, times[0]),
+    when: (lat, lon) => parts.get(cell(lat, lon))?.at,
+    detail: (lat, lon) => {
+      const p = parts.get(cell(lat, lon));
+      if (!p) return undefined;
+      const from = COMPASS[Math.round(p.az / 22.5) % 16];
+      const look = COMPASS[Math.round(((p.az + 180) % 360) / 22.5) % 16];
+      return [
+        `Stand ${from} of the storms looking ${look}, sun at your back`,
+        `low precipitation supercell odds ${Math.round(p.lp * 100)}%`,
+        `cloud base ${Math.round(p.lcl * 3.281).toLocaleString()} ft`,
+        p.pw < 25
+          ? "dry, crisp air"
+          : p.pw > 40
+            ? "juicy air, rain may hide structure"
+            : "",
+        p.smoke > 60 ? "smoky haze" : "",
       ]
         .filter(Boolean)
         .join(" · ");
@@ -3092,6 +3195,7 @@ const COMPUTE: Record<FieldId, (cycle: string) => Promise<Computed>> = {
   bound,
   longtrack,
   night,
+  structure,
 };
 
 export type Spot = {

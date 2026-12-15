@@ -83,7 +83,8 @@ export type FieldId =
   | "sunset"
   | "bound"
   | "longtrack"
-  | "night";
+  | "night"
+  | "structure";
 export const FIELD_BANDS: Record<
   FieldId,
   { levels: number[]; labels: string[]; colors: string[] }
@@ -132,6 +133,11 @@ export const FIELD_BANDS: Record<
     levels: [1, 35, 55, 75],
     labels: ["Visible (LP)", "Classic", "Heavy rain (HP)", "Rain-wrapped"],
     colors: ["#a3e635", "#facc15", "#38bdf8", "#a855f7"],
+  },
+  structure: {
+    levels: [25, 45, 65, 82],
+    labels: ["Hazy", "Visible", "Photogenic", "Mothership"],
+    colors: ["#94a3b8", "#38bdf8", "#facc15", "#f472b6"],
   },
   night: {
     levels: [0.25, 0.75, 1.5, 3],

@@ -130,3 +130,5 @@ Stripe: STRIPE_SECRET_KEY set in Vercel (Production). Owner adds the webhook (ST
 **Resume:** `git -C /home/user/Weather log --oneline -5`; lab test: `node <scratchpad>/test-lab.js design-lab/section-a <outdir>`.
 
 **Commands:** `npm run verify` (typecheck, lint, format, test, build, budget). Dev: `npm run dev`.
+
+**Opus session 1 order note (2026-12-15):** W2-26 SSWX Machine Learning Outlook (difficulty 24/25, needs days of reforecast training) is moved to the end of Phase 2, after W3, W4 and W6, so the rest of the phase is not held up.

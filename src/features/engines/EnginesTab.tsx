@@ -39,6 +39,7 @@ import {
   Wind,
   Zap,
   Moon,
+  Camera,
   AlarmClock,
 } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
@@ -99,6 +100,9 @@ const OutbreakPanel = dynamic(() => import("./OutbreakPanel"), {
   ssr: false,
 });
 const RiPanel = dynamic(() => import("./RiPanel"), { ssr: false });
+const StructureExamples = dynamic(() => import("./StructureExamples"), {
+  ssr: false,
+});
 import {
   FineLineFact,
   RadarFlags,
@@ -132,6 +136,7 @@ const FIELDS: FieldId[] = [
   "bound",
   "longtrack",
   "night",
+  "structure",
 ];
 const isField = (e: Engine): e is FieldId => FIELDS.includes(e as FieldId);
 const isPlace = (e: Engine): e is OutdoorId =>
@@ -274,7 +279,10 @@ const SECTIONS: { name: string; ids: Engine[] }[] = [
   },
   { name: "Winter", ids: ["blizz", "ice", "lake"] },
   { name: "Tropical", ids: ["ri", "coast", "tctor"] },
-  { name: "Outdoors", ids: ["sunset", "rainbow", "deer", "fish"] },
+  {
+    name: "Outdoors",
+    ids: ["structure", "sunset", "rainbow", "deer", "fish"],
+  },
   { name: "Tools", ids: ["blind"] },
 ];
 
@@ -403,6 +411,12 @@ const ENGINES: {
     name: "Lake Effect Snow Bands",
     sub: "Inches off the lakes, 17 h",
     icon: <CloudSnow aria-hidden />,
+  },
+  {
+    id: "structure",
+    name: "Storm Structure Score",
+    sub: "Photogenic storms, this evening",
+    icon: <Camera aria-hidden />,
   },
   {
     id: "sunset",
@@ -653,6 +667,14 @@ const HOW: Record<Engine, { lead: string; body: string[] }> = {
       "When cold air crosses a much warmer lake, the lake heats and moistens it from below and it rises into narrow bands of heavy snow that come ashore on the downwind side: Buffalo off Lake Erie, Tug Hill off Lake Ontario, western Michigan off Lake Michigan, the Upper Peninsula off Lake Superior, and also off the Great Salt Lake and Lake Champlain.",
       "For every shore point within reach, this follows the wind about a mile up (850 mb) backward across the water. Lake effect is on where that path crosses at least 25 miles of open, ice free water (the fetch) and the lake is at least 13 °C warmer than the air a mile up, the classic threshold. There the HRRR's own snowfall, which draws the bands, is added up over the next 17 hours at 10 to 20 inches of snow per inch of water, fluffier in colder air.",
       "Each top spot says which lake feeds it, its heaviest hour and how strong the lake to air contrast is. A small shift in the wind moves a band a whole county, so check again before you travel.",
+    ],
+  },
+  structure: {
+    lead: "A guide for photographers; beauty is in the eye of the chaser.",
+    body: [
+      "Chasers and photographers want structure, not just danger: striated supercells, stacked plates, shelf clouds and the mothership look. Those need three things at once: storms that can rotate, air clear enough to see them and low sun to light them.",
+      "At 21Z, 00Z and 03Z of the newest HRRR run this scores CAPE and 0–6 km shear (storms that build and rotate), cloud base height, precipitable water and wildfire smoke (how much of the storm you can actually see), and the sun's height where you are (golden hour is best, after sunset nothing). Dry air with strong instability, strong shear and high bases is the low precipitation supercell recipe, and it adds a bonus. The best hour is kept.",
+      "Levels run Hazy, Visible, Photogenic and Mothership. Each spot says where to stand so the sun is behind you, the low precipitation supercell odds, the cloud base and whether rain or smoke may hide the view. It scores the look if storms form; it is not a storm forecast.",
     ],
   },
   sunset: {
@@ -2205,6 +2227,7 @@ export function EnginesTab({
       {engine === "coast" && <CoastPanel map={map} colors={colors} />}
       {engine === "outbreak" && <OutbreakPanel map={map} colors={colors} />}
       {engine === "ri" && <RiPanel map={map} colors={colors} />}
+      {engine === "structure" && <StructureExamples colors={colors} />}
       {engine === "night" && (
         <p className={s.wake}>
           <AlarmClock aria-hidden />

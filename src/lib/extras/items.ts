@@ -85,6 +85,13 @@ export const EXTRAS_ITEMS = [
     "The odds a tropical storm jumps 35 mph or more in 24 hours, with the recipe along its track.",
   ),
   e(
+    "structure",
+    "Storm Structure Score",
+    "storm-structure",
+    "Camera",
+    "The odds of a photogenic storm tonight: striated supercells, shelf clouds and mothership structure.",
+  ),
+  e(
     "longtrack",
     "Long Track Tornadoes",
     "long-track-tornadoes",
