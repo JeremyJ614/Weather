@@ -228,3 +228,4 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 ## Social Corner video redesigns and combined warning counter (owner, 2026-12-15)
 - Four redesigned videos (rows 312): no new dependency, cron, poll or stored file. `/api/tv/cities` and `/api/tv/ace` read the same sources as before; a finished ACE season is read from the bundled history, so it costs no outside fetch.
 - Combined warning counter (N5, row 313): `/api/history/warnlog` takes several kinds at once (`kind=TO,SV,FF`) and filters the same filed month, so a mix makes one request per month instead of one per kind. No new dependency, cron, poll or stored file.
+- Rain and Snow, Last 7 Days video (N3, row 314): reads the daily build's existing files (meta, the 28 rain or 7 snow step files) from the CDN in the viewer's browser, as the 7 day pages already do. No new dependency, cron, poll, server route or stored file; nothing runs on Vercel or Supabase.

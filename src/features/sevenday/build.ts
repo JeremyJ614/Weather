@@ -28,6 +28,8 @@ export type BuildJob =
       scale: number;
       /** Hand back the last step's codes too (builds without a total file). */
       codes?: boolean;
+      /** Paint only these steps (every step is still added up). */
+      only?: number[];
     };
 export type Built = { k: number; png: Blob; codes?: Uint8Array };
 
@@ -145,6 +147,7 @@ export async function* buildFrames(
       }
     }
     const last = k === job.urls.length - 1;
+    if (job.only && !job.only.includes(k)) continue;
     yield {
       k,
       png: await paint(codes, w, step),

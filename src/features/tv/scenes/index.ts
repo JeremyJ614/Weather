@@ -9,6 +9,7 @@ import {
   cityClip,
   lightningClip,
   stripeClip,
+  weekClip,
 } from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
 
@@ -1244,6 +1245,55 @@ const VIDEO_SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./ForecastReality"),
+  },
+  {
+    id: "vid-7day",
+    group: "Social videos",
+    name: "Rain and Snow, Last 7 Days (video)",
+    kick: "Last 7 Days",
+    title: "Rain|This Week",
+    sub: "The week's rain or snow building up day by day on the map, the wettest or snowiest spot, the top five places and the reports as they came in",
+    secs: 16,
+    clip: (o) => weekClip(o.kind, o.speed),
+    map: "full",
+    off: true,
+    social: true,
+    opt: { kind: "rain", speed: "normal", cam: "lock" },
+    opts: [
+      {
+        key: "kind",
+        label: "Show",
+        type: "select",
+        choices: [
+          ["rain", "Rain"],
+          ["snow", "Snow"],
+          ["both", "Both (rain, then snow)"],
+        ],
+        def: "rain",
+      },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+      {
+        key: "cam",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["lock", "Locked to my view"],
+          ["push", "Slow push in to the top spot"],
+        ],
+        def: "lock",
+      },
+    ],
+    load: () => import("./SevenDayVideo"),
   },
   {
     id: "vid-chase-verify",

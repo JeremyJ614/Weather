@@ -179,3 +179,44 @@ export function stripeBeats(pace: Pace, grid: boolean): StripeBeats {
 
 export const stripeClip = (pace: unknown, grid: unknown) =>
   stripeBeats(asPace(pace), grid !== "off").total;
+
+/* ---------- Rain and Snow, Last 7 Days */
+
+export type WeekKind = "rain" | "snow";
+/** Which weeks a 7 day video plays: rain, snow, or both (rain first). */
+export const asWeek = (v: unknown): WeekKind[] =>
+  v === "snow" ? ["snow"] : v === "both" ? ["rain", "snow"] : ["rain"];
+
+export type WeekBeats = {
+  /** Each kind's part: the map and legend come in, the week builds day by day, the top spot is
+   * ringed, the top five are called. */
+  intro: number;
+  build: number;
+  peak: number;
+  list: number;
+  per: number;
+  /** The end card, after every kind's part. */
+  end: number;
+  total: number;
+};
+
+export function weekBeats(kinds: number, pace: Pace): WeekBeats {
+  const k = PACE[pace];
+  const intro = 1 * k;
+  const build = 6.4 * k;
+  const peak = 2.6 * k;
+  const list = 3.4 * k;
+  const per = intro + build + peak + list;
+  const end = Math.max(1, kinds) * per;
+  return { intro, build, peak, list, per, end, total: round(end + 2.6 * k) };
+}
+
+export const weekClip = (kind: unknown, pace: unknown) =>
+  weekBeats(asWeek(kind).length, asPace(pace)).total;
+
+/** Which part of a 7 day video `t` is in: kind `i` and the time into it, or the end card (-1). */
+export function weekPart(t: number, B: WeekBeats, kinds: number) {
+  if (t >= B.end) return { i: -1, lt: t - B.end };
+  const i = Math.min(Math.max(1, kinds) - 1, Math.floor(t / B.per));
+  return { i, lt: t - i * B.per };
+}
