@@ -9,7 +9,7 @@ import type { Colors } from "@/lib/colors/pick";
 import type { MapView } from "@/lib/map/settings";
 import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
-import type { StyleId, StyleOpts } from "./styles/types";
+import { isOpenStyle, type StyleId, type StyleOpts } from "./styles/types";
 import type { Basemap } from "./basemap";
 
 type Runtime = typeof import("./runtime");
@@ -285,6 +285,7 @@ export function WeatherMap({
         !low && first !== "classic" && (v.terrain ?? R.terrainByDefault(first));
       o = {
         terrain: t3d,
+        sun: first === "golden-hour" ? await R.liveSun(...center) : undefined,
         readable: true,
         accent: cfg.settings.accent[first] ? R.themeAccent() : undefined,
         phone: window.matchMedia("(max-width: 639px)").matches,
@@ -294,6 +295,7 @@ export function WeatherMap({
       const useMapbox =
         prefer !== "maplibre" &&
         params.get("maplibre") !== "1" &&
+        !isOpenStyle(first) &&
         (await claimMapbox(
           token,
           process.env.NEXT_PUBLIC_SUPABASE_URL,

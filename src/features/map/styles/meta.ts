@@ -50,4 +50,29 @@ export const STYLE_META: Record<
     desc: "The plain dark map",
     terrain: false,
   },
+  "storm-glass": {
+    label: STYLE_LABEL["storm-glass"],
+    desc: "Deep blue black land lit from the edges, cyan rivers, ember roads and glowing state lines",
+    terrain: true,
+  },
+  "true-earth": {
+    label: STYLE_LABEL["true-earth"],
+    desc: "Real satellite color on 3D terrain, with sharp US imagery up close",
+    terrain: true,
+  },
+  "paper-relief": {
+    label: STYLE_LABEL["paper-relief"],
+    desc: "A warm paper map with clean relief, red roads, blue water and named peaks",
+    terrain: true,
+  },
+  blueprint: {
+    label: STYLE_LABEL.blueprint,
+    desc: "An architect's blueprint: white linework and every building raised in 3D",
+    terrain: false,
+  },
+  "golden-hour": {
+    label: STYLE_LABEL["golden-hour"],
+    desc: "Sunset light raking across 3D terrain under a glowing orange horizon",
+    terrain: true,
+  },
 };

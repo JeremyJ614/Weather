@@ -4,6 +4,7 @@ import type { MapProvider } from "./provider";
 import {
   DATA_ANCHOR,
   TERRAIN_SOURCE,
+  TERRAIN_STRETCH,
   attachStyle,
   buildStyle,
   type Layer,
@@ -199,7 +200,14 @@ export function setTerrain(
   const m = map as LooseMap;
   if (style === "classic") return;
   try {
-    m.setTerrain(on ? { source: TERRAIN_SOURCE, exaggeration: 1.45 } : null);
+    m.setTerrain(
+      on
+        ? {
+            source: TERRAIN_SOURCE,
+            exaggeration: TERRAIN_STRETCH[style] ?? 1.45,
+          }
+        : null,
+    );
     if (keepPitch !== undefined) return;
     if (on && m.getPitch() < 30) m.easeTo({ pitch: 52, duration: 900 });
     if (!on && m.getPitch() > 0) m.easeTo({ pitch: 0, duration: 600 });

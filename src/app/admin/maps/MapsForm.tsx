@@ -25,6 +25,11 @@ const COLOR_GROUP: Partial<Record<StyleId, string>> = {
   "dot-matrix": "Map · Dot Matrix",
   "night-lights": "Map · Night Lights",
   goes: "Map · GOES-19 satellite",
+  "storm-glass": "Map · Storm Glass",
+  "true-earth": "Map · True Earth",
+  "paper-relief": "Map · Paper Relief",
+  blueprint: "Map · Blueprint",
+  "golden-hour": "Map · Golden Hour",
 };
 
 export function MapsForm({ settings }: { settings: MapSettings }) {
