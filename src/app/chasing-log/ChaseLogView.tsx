@@ -2,14 +2,17 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Plus, Trash2 } from "lucide-react";
+import { Map as MapIcon, Plus, Trash2 } from "lucide-react";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { ReplayEntry } from "@/features/replay/entries";
 import { DEFAULTS as REPLAY } from "@/features/replay/palette";
 import { KIND, type ReportKind } from "@/lib/warnings/reports";
+import type { ChaseFacts } from "./stats";
+import { RouteSketch } from "./RouteSketch";
+import { useChaseSummaries } from "./useChaseSummaries";
 import s from "./ChaseLog.module.css";
 
 const loading = () => <p className={s.small}>Loading…</p>;
@@ -21,6 +24,14 @@ const ChaseImport = dynamic(
 const SeasonWrapped = dynamic(
   () => import("./SeasonWrapped").then((m) => m.SeasonWrapped),
   { ssr: false },
+);
+// Every route on one map; the map library loads only when the card is opened.
+const SeasonMap = dynamic(
+  () => import("./SeasonMap").then((m) => m.SeasonMap),
+  {
+    ssr: false,
+    loading: () => <p className={s.small}>Loading the map…</p>,
+  },
 );
 const ChaseReplay = dynamic(
   () => import("@/features/replay/hosts/ChaseReplay"),
@@ -37,6 +48,11 @@ export type ChaseRow = {
   miles: number;
   tornadoes: number;
   strongest: string | null;
+  /** The summary saved with the chase (W4B-17); absent on chases saved before it, measured once on open. */
+  duration_min?: number | null;
+  bbox?: number[] | null;
+  sketch?: string | null;
+  facts?: ChaseFacts | null;
 };
 
 export const LIMIT = 30;
@@ -55,10 +71,34 @@ export function ChaseLogView({
   const open = useSearchParams().get("c");
   const [chases, setChases] = useState(initial);
   const [adding, setAdding] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const routeColor = pick(colors, "replay:track:done", REPLAY.track.done);
   const ef = (k: string) =>
     pick(colors, `ef:${k}`, EF_COLORS[k] ?? EF_COLORS.EFU);
 
+  const { sums, failed } = useChaseSummaries(chases);
+  const sketches = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(sums).map(([id, v]) => [id, v.sketch])),
+    [sums],
+  );
+  const colorOf = useCallback(
+    (c: ChaseRow) =>
+      c.strongest
+        ? pick(
+            colors,
+            `ef:${c.strongest}`,
+            EF_COLORS[c.strongest] ?? EF_COLORS.EFU,
+          )
+        : pick(colors, "replay:track:done", REPLAY.track.done),
+    [colors],
+  );
+  const facts = useMemo(
+    () =>
+      Object.fromEntries(Object.entries(sums).map(([id, v]) => [id, v.facts])),
+    [sums],
+  );
   const entries = useMemo<ReplayEntry[]>(
     () =>
       chases.map((c) => ({
@@ -104,7 +144,31 @@ export function ChaseLogView({
   return (
     <div className={s.wrap}>
       {chases.length > 0 && !adding && (
-        <SeasonWrapped chases={chases} ef={ef} />
+        <SeasonWrapped chases={chases} facts={facts} failed={failed} ef={ef} />
+      )}
+      {chases.length > 0 && !adding && (
+        <section className={s.mapCard}>
+          <button
+            type="button"
+            className={s.mapToggle}
+            aria-expanded={mapOpen}
+            onClick={() => setMapOpen((v) => !v)}
+          >
+            <MapIcon className="size-5" aria-hidden />
+            <span>
+              <b>Season map</b>
+              <small>Every chase route on one map</small>
+            </span>
+          </button>
+          {mapOpen && (
+            <SeasonMap
+              chases={chases}
+              sketches={sketches}
+              colorOf={colorOf}
+              onPick={go}
+            />
+          )}
+        </section>
       )}
       {adding ? (
         <ChaseImport
@@ -172,6 +236,10 @@ export function ChaseLogView({
                   {c.tornadoes === 1 ? "tornado" : "tornadoes"}
                 </small>
               </span>
+              <RouteSketch
+                sketch={sums[c.id]?.sketch ?? c.sketch}
+                color={c.strongest ? ef(c.strongest) : routeColor}
+              />
             </button>
             {confirm === c.id ? (
               <span className={s.confirm}>

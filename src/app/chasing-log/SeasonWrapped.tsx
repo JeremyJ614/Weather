@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
-import {
-  decodeTrack,
-  type StoredChase,
-} from "@/features/replay/chaselog/codec";
 import type { ChaseRow } from "./ChaseLogView";
 import {
-  chaseFacts,
   NEAR_MI,
   season,
   seasonsOf,
@@ -19,7 +14,6 @@ import {
 } from "./stats";
 import s from "./ChaseLog.module.css";
 
-const KEY = "sswx-chase-facts-v1";
 const fmtDay = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
@@ -29,79 +23,26 @@ const fmtDay = (d: string) =>
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
-function readCache(): Record<string, ChaseFacts> {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}");
-  } catch {
-    return {};
-  }
-}
-
 /**
  * Chase stats and the season Wrapped card (Document 4 A11). The log rows give miles and
- * reports at once; storms intercepted and tornadoes seen need each chase's track, which is
- * read once per chase and remembered on this device, since a saved chase never changes.
+ * reports at once; storms intercepted and tornadoes seen come from the summary saved with each chase
+ * (older chases are measured once in a worker, see useChaseSummaries).
  */
 export function SeasonWrapped({
   chases,
+  facts,
+  failed,
   ef,
 }: {
   chases: ChaseRow[];
+  /** Each chase's measured facts (the log's summaries). */
+  facts: Record<string, ChaseFacts>;
+  failed: boolean;
   ef: (k: string) => string;
 }) {
   const years = useMemo(() => seasonsOf(chases), [chases]);
   const [year, setYear] = useState(years[0] ?? "");
-  // Rendered only in the browser (ssr: false), so the device cache can seed the first paint.
-  const [facts, setFacts] = useState<Record<string, ChaseFacts>>(readCache);
-  const [failed, setFailed] = useState(false);
-  const busy = useRef(false);
   const shown = years.includes(year) ? year : (years[0] ?? "");
-
-  useEffect(() => {
-    const cache = readCache();
-    const ids = new Set(chases.map((c) => c.id));
-    for (const id of Object.keys(cache)) if (!ids.has(id)) delete cache[id];
-    const missing = chases.filter((c) => !cache[c.id]).map((c) => c.id);
-    if (!missing.length || busy.current) return;
-    busy.current = true;
-    let live = true;
-    (async () => {
-      const { supabaseBrowser } = await import("@/lib/supabase/browser");
-      const db = supabaseBrowser();
-      // A few at a time, so a full log never pulls megabytes in one request.
-      for (let i = 0; i < missing.length && live; i += 5) {
-        const { data, error } = await db
-          .from("chases")
-          .select("id,payload")
-          .in("id", missing.slice(i, i + 5));
-        if (error || !data) {
-          setFailed(true);
-          break;
-        }
-        for (const row of data as { id: string; payload: StoredChase }[]) {
-          try {
-            cache[row.id] = chaseFacts(
-              decodeTrack(row.payload.track),
-              row.payload.torn ?? [],
-            );
-          } catch {
-            // A chase that cannot be read keeps its log numbers only.
-          }
-        }
-        if (live) setFacts({ ...cache });
-      }
-      try {
-        localStorage.setItem(KEY, JSON.stringify(cache));
-      } catch {
-        // Storage full or blocked: the numbers are simply measured again next visit.
-      }
-      busy.current = false;
-    })();
-    return () => {
-      live = false;
-      busy.current = false;
-    };
-  }, [chases]);
 
   if (!shown) return null;
   const sum = season(chases, facts, shown);
