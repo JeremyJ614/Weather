@@ -108,7 +108,10 @@ def get(url, tries=4, rng=None, timeout=60):
             if rng:
                 h["Range"] = f"bytes={rng[0]}-{rng[1]}"
             with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
-                return r.read()
+                data = r.read()
+            if rng and len(data) < rng[1] - rng[0] + 1:
+                raise OSError("short read")  # a cut off range: try again
+            return data
         except Exception as e:  # noqa: BLE001
             code = getattr(e, "code", None)
             if code == 404:
@@ -154,15 +157,18 @@ def gfs_fields(run: date, lead: int):
 
         for s, e, parts in spans:
             blob = get(base, rng=(s, e))
-            if not blob:
-                return None
+            if not blob or len(blob) < e - s + 1:
+                return None  # missing or cut short: skip this run rather than fail training
             for ps, pe, key in parts:
                 path = os.path.join(tmp, key)
                 with open(path, "wb") as f:
                     f.write(blob[ps - s : pe - s + 1])
-                g = pygrib.open(path)
-                vals = g.message(1).values
-                g.close()
+                try:
+                    g = pygrib.open(path)
+                    vals = g.message(1).values
+                    g.close()
+                except (RuntimeError, OSError, ValueError):
+                    return None  # a damaged message: skip this run
                 out[key] = np.asarray(vals, dtype=np.float32)[GI, GJ]
     return out
 
@@ -345,8 +351,11 @@ def train(args):
     for day in (1, 2, 3):
         X, Y, D = [], {k: [] for k in HAZARDS}, []
         def build(run):
-            f = day_features(run, day, clim)
-            return run, f
+            try:
+                return run, day_features(run, day, clim)
+            except Exception as err:  # noqa: BLE001  one bad file must not end a month of training
+                print(f"skip {run} day {day}: {err}", flush=True)
+                return run, None
         runs = [d - timedelta(days=day - 1) for d in days]
         t0 = time.time()
         with cf.ThreadPoolExecutor(args.workers) as ex:
