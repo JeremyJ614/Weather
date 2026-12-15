@@ -137,6 +137,17 @@ export async function makeFile(
         throw new Error(
           "The map did not draw on this device, so the clip would be empty. Try Standard quality, close other tabs and try again.",
         );
+      // A screen that should move (a globe) but drew the same picture for a second and a half
+      // would make a frozen file (bug 309): stop and say so instead.
+      if (
+        mo.fixed &&
+        b.live > 0 &&
+        b.live === Math.max(12, Math.round(fps * 1.5)) &&
+        b.moved === 0
+      )
+        throw new Error(
+          "The globe stopped moving, so the clip was not made (it would come out frozen). Try again, and if it happens twice, tell the developer which screen and device.",
+        );
       o.progress(
         Math.min(
           0.95,

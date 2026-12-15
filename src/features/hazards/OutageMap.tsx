@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { X } from "lucide-react";
 import type { ReadyMap } from "@/features/map/WeatherMap";
-import { OUT_BANDS, scaleFor, type OutScale } from "@/lib/hazards/outages";
+import { OUT_BANDS, type OutUtility } from "@/lib/hazards/outages";
 import { pick, type Colors } from "@/lib/colors/pick";
 
 const WeatherMap = dynamic(
@@ -19,8 +19,9 @@ type Feat = {
 };
 type Fc = { type: string; features: Feat[] };
 type Data = {
-  scale: OutScale;
   updated: string;
+  stale?: boolean;
+  note?: string;
   reporting: number;
   total: number;
   areas: Fc;
@@ -28,7 +29,7 @@ type Data = {
 type Area = {
   name: string;
   out: number;
-  utilities: { name: string; out: number; served: number | null }[];
+  utilities: Partial<OutUtility>[];
   precision: string;
 };
 type M = {
@@ -53,47 +54,44 @@ const areaOf = (p: Props): Area => ({
   precision: String(p.precision),
 });
 // Read once per load (in the fetch handler, never during a render).
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 const ago = (iso: string) =>
   Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
 
 /**
- * Power Outages (Fix list #43 spec §6): DOE ODIN areas filled by customers out,
- * outlined and glowing; finer H3 areas as the map zooms in; tap one for its numbers.
+ * Power Outages (Fix list #43 spec §6): DOE ODIN counties filled by customers out, outlined and
+ * glowing; tap one for its numbers. Says plainly when the feed has gone quiet (bug 308).
  */
 export function OutageMap({ colors }: { colors?: Colors }) {
   const [res, setRes] = useState<{ d: Data; age: number } | "error" | null>(
     null,
   );
-  const [scale, setScale] = useState<OutScale>("COUNTY");
   const [sel, setSel] = useState<Area | null>(null);
   const map = useRef<M | null>(null);
-  const cache = useRef(new Map<OutScale, Data>());
-  // The national picture (totals, top counties) always comes from the county scale.
-  const [nation, setNation] = useState<Data | null>(null);
 
   useEffect(() => {
     let live = true;
-    const have = cache.current.get(scale);
-    const use = (d: Data) => {
-      if (!live) return;
-      cache.current.set(scale, d);
-      if (d.scale === "COUNTY") setNation(d);
-      setRes({ d, age: ago(d.updated) });
-      map.current?.getSource("outages")?.setData(d.areas);
-    };
-    if (have) queueMicrotask(() => use(have));
-    else
-      fetch(`/api/outages?scale=${scale}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then(use)
-        .catch(() => live && !cache.current.size && setRes("error"));
+    fetch("/api/outages")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: Data) => {
+        if (!live) return;
+        setRes({ d, age: ago(d.updated) });
+        map.current?.getSource("outages")?.setData(d.areas);
+      })
+      .catch(() => live && setRes("error"));
     return () => {
       live = false;
     };
-  }, [scale]);
+  }, []);
 
   const ok = res && res !== "error" ? res : null;
-  const nat = nation ?? (ok?.d.scale === "COUNTY" ? ok.d : null);
+  const nat = ok?.d ?? null;
   const top = [...(nat?.areas.features ?? [])]
     .sort((a, b) => Number(b.properties.out) - Number(a.properties.out))
     .slice(0, 5);
@@ -132,7 +130,6 @@ export function OutageMap({ colors }: { colors?: Colors }) {
       const f = e.features?.[0];
       if (f) setSel(areaOf(f.properties));
     });
-    m.on("zoomend", () => setScale(scaleFor(m.getZoom())));
   };
   const centroid = (f: Feat) => {
     const ring = (
@@ -171,12 +168,35 @@ export function OutageMap({ colors }: { colors?: Colors }) {
           </p>
         </div>
         <div className="panel p-3">
-          <p className="text-xs text-muted">Utilities reporting</p>
+          <p className="text-xs text-muted">Utilities with outages</p>
           <p className="text-xl font-bold text-accent sm:text-2xl">
             {ok ? n(ok.d.reporting) : "…"}
           </p>
         </div>
       </div>
+      {ok?.d.stale && (
+        <p
+          role="status"
+          className="panel flex items-start gap-2 p-3 text-sm"
+          style={{
+            borderColor: `color-mix(in srgb, ${swatch("100", "#d9a43a")} 55%, transparent)`,
+          }}
+        >
+          <span
+            aria-hidden
+            className="mt-1.5 size-2 shrink-0 rounded-full"
+            style={{
+              background: swatch("100", "#d9a43a"),
+              boxShadow: `0 0 10px ${swatch("100", "#d9a43a")}`,
+            }}
+          />
+          <span>
+            <b>Numbers as of {when(ok.d.updated)}.</b>{" "}
+            {ok.d.note ??
+              "ODIN hasn't sent new numbers since then, so these may be out of date."}
+          </span>
+        </p>
+      )}
       {ok && (
         <div className="relative">
           <WeatherMap
@@ -211,16 +231,32 @@ export function OutageMap({ colors }: { colors?: Colors }) {
                 <b>{n(sel.out)}</b> customers without power
               </p>
               {sel.utilities.map((u) => (
-                <p key={u.name} className="text-xs text-muted">
-                  {u.name}: {n(u.out)} out
-                  {u.served
-                    ? ` (${((u.out / u.served) * 100).toFixed(u.out / u.served < 0.001 ? 2 : 1)}% of its ${n(u.served)} customers)`
-                    : ""}
-                </p>
+                <div key={u.name} className="grid text-xs text-muted">
+                  <span>
+                    <b className="text-text">{u.name}</b>: {n(u.out ?? 0)} out
+                    {u.served
+                      ? ` (${(((u.out ?? 0) / u.served) * 100).toFixed(1)}% of its ${n(u.served)} customers)`
+                      : ""}
+                  </span>
+                  {(u.since || u.ert || u.cause) && (
+                    <span>
+                      {[
+                        u.since && `Out since ${when(u.since)}`,
+                        u.ert && `back by ${when(u.ert)} (utility's estimate)`,
+                        u.cause && `cause: ${u.cause.toLowerCase()}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  )}
+                </div>
               ))}
               <p className="text-xs text-muted">
-                {sel.precision ? `${sel.precision} · ` : ""}Updated{" "}
-                {ok.age < 1 ? "just now" : `${ok.age} min ago`} · DOE ODIN
+                {sel.precision ? `${sel.precision} · ` : ""}
+                {ok.d.stale
+                  ? `As of ${when(ok.d.updated)}`
+                  : `Updated ${ok.age < 1 ? "just now" : `${ok.age} min ago`}`}{" "}
+                · DOE ODIN
               </p>
             </section>
           )}
@@ -240,8 +276,8 @@ export function OutageMap({ colors }: { colors?: Colors }) {
       </div>
       <p className="text-xs text-muted">
         Only utilities that report to ODIN are shown
-        {ok ? ` (${n(ok.d.reporting)} right now)` : ""}. Others show no data,
-        not zero. Zoom in for neighborhood detail where a utility reports it.
+        {ok ? ` (${n(ok.d.reporting)} with customers out)` : ""}. Others show no
+        data, not zero. ODIN publishes county totals only.
       </p>
       {top.length > 0 && (
         <section className="grid gap-1">
@@ -271,7 +307,8 @@ export function OutageMap({ colors }: { colors?: Colors }) {
       )}
       <p className="text-xs text-muted">
         From the Department of Energy&apos;s ODIN feed (Oak Ridge National
-        Laboratory), refreshed every 10 minutes.
+        Laboratory open data), checked every 10 minutes
+        {ok ? `; last sent ${when(ok.d.updated)}` : ""}.
       </p>
     </div>
   );

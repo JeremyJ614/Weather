@@ -1,0 +1,160 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-118.603375, 33.478098],
+              [-118.598783, 33.477939],
+              [-118.585936, 33.473819],
+              [-118.54453, 33.474119],
+              [-118.530702, 33.468071],
+              [-118.500212, 33.449592],
+              [-118.603375, 33.478098]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "county": "Los Angeles",
+        "state": "California",
+        "name": "SOUTHERN CALIFORNIA EDISON CO,17609",
+        "utility_id": "17609",
+        "metersaffected": 1,
+        "reportedstarttime": "2026-12-08T12:19:50+00:00",
+        "estimatedrestorationtime": "{\"ert\": \"2026-12-08T22:30:00Z\"}",
+        "cause": "Transformer Upgrade",
+        "causekind": "other",
+        "communitydescriptor": "06037"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-118.603375, 33.478098],
+              [-118.598783, 33.477939],
+              [-118.585936, 33.473819],
+              [-118.54453, 33.474119],
+              [-118.530702, 33.468071],
+              [-118.500212, 33.449592],
+              [-118.603375, 33.478098]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "county": "Los Angeles",
+        "state": "California",
+        "name": "SOUTHERN CALIFORNIA EDISON CO,17609",
+        "utility_id": "17609",
+        "metersaffected": 1980,
+        "reportedstarttime": "2026-12-07T18:41:40+00:00",
+        "estimatedrestorationtime": "{\"ert\": \"2026-12-08T17:00:00Z\"}",
+        "cause": "Equipment Problems",
+        "causekind": "other",
+        "communitydescriptor": "06037"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-118.603375, 33.478098],
+              [-118.598783, 33.477939],
+              [-118.585936, 33.473819],
+              [-118.54453, 33.474119],
+              [-118.530702, 33.468071],
+              [-118.500212, 33.449592],
+              [-118.603375, 33.478098]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "county": "Los Angeles",
+        "state": "California",
+        "name": "SOUTHERN CALIFORNIA EDISON CO,17609",
+        "utility_id": "17609",
+        "metersaffected": 22,
+        "reportedstarttime": "2026-12-08T02:06:43+00:00",
+        "estimatedrestorationtime": null,
+        "cause": "Equipment Problems",
+        "causekind": "other",
+        "communitydescriptor": "06037"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-119.060024, 33.491647],
+              [-119.030314, 33.497593],
+              [-119.020807, 33.481736],
+              [-119.02556, 33.461909],
+              [-119.052893, 33.455961],
+              [-119.065966, 33.467858],
+              [-119.060024, 33.491647]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "county": "Santa Barbara",
+        "state": "California",
+        "name": "SOUTHERN CALIFORNIA EDISON CO,17609",
+        "utility_id": "17609",
+        "metersaffected": 60,
+        "reportedstarttime": "2026-12-08T04:10:17+00:00",
+        "estimatedrestorationtime": "{\"ert\": \"2026-12-08T15:00:00Z\"}",
+        "cause": "Pole Upgrade",
+        "causekind": "other",
+        "communitydescriptor": "06083"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-112.999965, 42.327427],
+              [-112.654028, 42.328872],
+              [-112.653989, 42.416169],
+              [-112.497849, 42.415998],
+              [-112.498139, 42.502967],
+              [-112.419825, 42.503038],
+              [-112.999965, 42.327427]
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "county": "Oneida",
+        "state": "Idaho",
+        "name": "PACIFICORP,14354",
+        "utility_id": "14354",
+        "metersaffected": 1,
+        "reportedstarttime": "2026-12-07T14:16:07+00:00",
+        "estimatedrestorationtime": "{\"ert\": \"2026-12-08T23:30:00Z\"}",
+        "cause": "Investigating",
+        "causekind": null,
+        "communitydescriptor": "16071"
+      }
+    }
+  ]
+}

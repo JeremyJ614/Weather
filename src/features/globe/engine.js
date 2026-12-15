@@ -71,8 +71,11 @@ export function createGlobe(three, el, o) {
   renderer.setPixelRatio(
     o.pixelRatio || Math.min(devicePixelRatio || 1, mobile ? 1.5 : 2),
   );
+  // A clip lays the globe on every frame, under the page's cards (Social Corner, bug 309).
+  renderer.domElement.dataset.live = "under";
   el.appendChild(renderer.domElement);
   const lab = document.createElement("div");
+  lab.dataset.liveLabels = "1";
   lab.style.cssText =
     "position:absolute;inset:0;pointer-events:none;overflow:hidden";
   el.appendChild(lab);
@@ -566,7 +569,10 @@ export function createGlobe(three, el, o) {
   const ro = new ResizeObserver(size);
   ro.observe(el);
   size();
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A clip's page (`?clean=1`, the clock driven frame by frame) is the motion itself: it turns and
+  // flows even where the device asks for less motion, and even while scrolled out of view.
+  const clip = () => !!window.__sswxClock?.running();
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let raf = 0,
     last = performance.now(),
     visible = true;
@@ -628,7 +634,7 @@ export function createGlobe(three, el, o) {
   }
   function frame(dt) {
     if (!drag) {
-      if (auto && !reduce) rotY += dt * 0.1 * (o.spin ?? 1);
+      if (auto && (!still || clip())) rotY += dt * 0.1 * (o.spin ?? 1);
       else {
         rotY += vy;
         rotX = Math.max(-1.3, Math.min(1.3, rotX + vx));
@@ -639,7 +645,7 @@ export function createGlobe(three, el, o) {
     earth.rotation.set(rotX, rotY, 0, "XYZ");
     camera.position.set(0, 0, dist);
     camera.lookAt(0, 0, 0);
-    if (!reduce) U.time.value += dt;
+    if (!still || clip()) U.time.value += dt;
     tick();
     for (let i = 0; i < trackObjs.length; i++)
       trackObjs[i].line.geometry.setDrawRange(
@@ -657,7 +663,7 @@ export function createGlobe(three, el, o) {
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
-    if (!visible) return;
+    if (!visible && !clip()) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     frame(dt);
@@ -667,7 +673,9 @@ export function createGlobe(three, el, o) {
     cancelAnimationFrame(raf);
     ro.disconnect();
     renderer.dispose();
-    el.querySelectorAll("canvas").forEach((c) => c.remove());
+    // Only this globe's own canvas: a globe mounted again in the same box (a screen shown twice, or
+    // React mounting twice) must keep its picture (bug 309: labels with no globe under them).
+    renderer.domElement.remove();
     lab.remove();
   };
   api.renderOnce = () => {
