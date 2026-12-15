@@ -7,6 +7,7 @@ import { useViewer } from "@/features/account/useViewer";
 import { KEYS } from "@/lib/prefs-keys";
 import { MAIN_NAV, ALL_PAGES } from "@/lib/nav/registry";
 import { PINNABLE, QUICK_FIXED, QUICK_MAX, cleanQuick } from "@/lib/nav/quick";
+import { flyIcon, sparks } from "@/features/menus/pinFx";
 import s from "./Settings.module.css";
 
 /** Account Settings → Quick Menu: pin up to eight pages next to the storm chasing pages. */
@@ -30,6 +31,21 @@ export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
   const fixed = QUICK_FIXED.map(page).filter(
     (p) => !locked.includes(p.slug) && (isAdmin || !p.adminOnly),
   );
+  const pin = (slug: string, from: Element) => {
+    set([...pins, slug]);
+    requestAnimationFrame(() => {
+      const to = document.querySelector(
+        `[data-pin="${CSS.escape(slug)}"] > svg`,
+      );
+      const src = from.querySelector("svg") ?? from;
+      if (to) flyIcon(src, to);
+    });
+  };
+  const unpin = (slug: string) => {
+    const ic = document.querySelector(`[data-pin="${CSS.escape(slug)}"]`);
+    if (ic) sparks(ic);
+    set(pins.filter((x) => x !== slug));
+  };
   const move = (i: number, d: number) => {
     const next = [...pins];
     [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -67,7 +83,7 @@ export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
         {pins.length ? (
           <ol className={s.pins}>
             {pins.map((slug, i) => (
-              <li key={slug}>
+              <li key={slug} data-pin={slug}>
                 <NavIcon name={page(slug).icon} className="size-4" />
                 <span>{page(slug).label}</span>
                 <button
@@ -89,7 +105,7 @@ export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
                 <button
                   type="button"
                   aria-label={`Unpin ${page(slug).label}`}
-                  onClick={() => set(pins.filter((x) => x !== slug))}
+                  onClick={() => unpin(slug)}
                 >
                   <X aria-hidden />
                 </button>
@@ -117,12 +133,8 @@ export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
                     type="button"
                     aria-pressed={on}
                     disabled={!on && full}
-                    onClick={() =>
-                      set(
-                        on
-                          ? pins.filter((x) => x !== p.slug)
-                          : [...pins, p.slug],
-                      )
+                    onClick={(e) =>
+                      on ? unpin(p.slug) : pin(p.slug, e.currentTarget)
                     }
                   >
                     {on ? <Check aria-hidden /> : <NavIcon name={p.icon} />}
