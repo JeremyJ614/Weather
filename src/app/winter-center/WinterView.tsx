@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
+  BadgeCheck,
   BellRing,
   Building2,
   Clock,
@@ -23,6 +24,10 @@ import { PROB, PROB_KINDS, type ProbKind } from "@/lib/winter/style";
 import s from "./Winter.module.css";
 
 // The last 7 days of snow (daily data job), loaded when its tab opens.
+const SnowVerify = dynamic(
+  () => import("@/features/winter/SnowVerify").then((m) => m.SnowVerify),
+  { ssr: false },
+);
 const SevenDayMap = dynamic(
   () => import("@/features/sevenday/SevenDayMap").then((m) => m.SevenDayMap),
   { ssr: false },
@@ -91,6 +96,12 @@ export function WinterView({
             panel: <SevenDayMap kind="snow" colors={colors} />,
           },
           {
+            id: "w-verify",
+            label: "How We Did",
+            icon: <BadgeCheck aria-hidden />,
+            panel: <SnowVerify colors={colors} />,
+          },
+          {
             id: "w-index",
             label: "US Index",
             icon: <Building2 aria-hidden />,
@@ -126,8 +137,8 @@ export function WinterView({
       <p className={s.foot}>
         Sources: NWS Winter Storm Severity Index and probabilistic winter
         forecasts (Weather Prediction Center), NOHRSC National Snow Analysis and
-        National Snowfall Analysis (the last 7 days), NWS alerts, and Open-Meteo
-        hourly and city forecasts.
+        National Snowfall Analysis (the last 7 days), NWS Local Storm Reports
+        (How We Did), NWS alerts, and Open-Meteo hourly and city forecasts.
       </p>
     </div>
   );

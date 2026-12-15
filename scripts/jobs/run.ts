@@ -35,7 +35,13 @@ async function main() {
       const card = await (
         await import("../../src/lib/engines/forecast-verify")
       ).forecastVerify();
-      return { checks, card };
+      // Winter Center snow totals that verify (W5-6): snapshot today, grade yesterday.
+      const snow = await (
+        await import("../../src/lib/winter/verify")
+      )
+        .snowVerifyTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { checks, card, snow };
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();

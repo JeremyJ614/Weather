@@ -108,8 +108,25 @@ export function GeoMap({
       source: "geo",
       paint: { "line-color": ["get", "color"], "line-width": 1.2 },
     });
+    // Point features (observed reports) as glowing dots sized by `r`.
+    m.addLayer({
+      id: "geo-dot",
+      type: "circle",
+      source: "geo",
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": ["coalesce", ["get", "r"], 4],
+        "circle-opacity": 0.9,
+        "circle-blur": 0.15,
+        "circle-stroke-width": 0.8,
+        "circle-stroke-color": "rgba(0,0,0,0.6)",
+      },
+    });
     m.on("click", (e) => {
-      const f = m.queryRenderedFeatures(e.point, { layers: ["geo-fill"] });
+      const f = m.queryRenderedFeatures(e.point, {
+        layers: ["geo-fill", "geo-dot"],
+      });
       pickRef.current?.(
         f.length
           ? (f[f.length - 1].properties as Record<string, unknown>)
