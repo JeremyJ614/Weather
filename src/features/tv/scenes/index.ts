@@ -1841,6 +1841,8 @@ export const SCENES: SceneDef[] = [
     title: "Polar Plunge",
     sub: "The week's cold air at 850 mb, GFS",
     secs: 17,
+    clip: (o) =>
+      Math.ceil((1200 + 6 * Number(o.speed ?? 1600) + 1600) / 1000) + 6,
     map: "full",
     heavy: true,
     off: true,
@@ -1920,6 +1922,8 @@ export const SCENES: SceneDef[] = [
     title: "Heat Dome",
     sub: "The week's 500 mb ridge, GFS",
     secs: 17,
+    clip: (o) =>
+      Math.ceil((1000 + 6 * Number(o.speed ?? 1700) + 1600) / 1000) + 6,
     map: "full",
     heavy: true,
     off: true,
@@ -1939,6 +1943,123 @@ export const SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./HeatDome"),
+  },
+  {
+    id: "hail-swath",
+    group: "Social videos",
+    name: "Hail Swath Reveal",
+    kick: "Hail",
+    title: "Hail Swath Reveal",
+    sub: "The last hail day, radar estimated (MRMS) with SPC reports",
+    secs: 20,
+    clip: (o) =>
+      Math.ceil(
+        (1200 +
+          24 * Number(o.speed ?? 450) +
+          (o.finale === "off" ? 1800 : 6000)) /
+          1000,
+      ) + 5,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { speed: "450", floor: "0.5", finale: "on" },
+    opts: [
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["300", "Quick (0.3 s an hour)"],
+          ["450", "Normal"],
+          ["700", "Slow (0.7 s an hour)"],
+        ],
+        def: "450",
+      },
+      {
+        key: "floor",
+        label: "Smallest hail drawn",
+        type: "select",
+        choices: [
+          ["0.5", "Half an inch (marble)"],
+          ["1", "One inch (quarter, severe)"],
+          ["1.75", "Golf ball and up"],
+        ],
+        def: "0.5",
+      },
+      {
+        key: "finale",
+        label: "Fly in to the biggest stone",
+        type: "select",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+        def: "on",
+      },
+    ],
+    load: () => import("./HailSwath"),
+  },
+  {
+    id: "earth-24",
+    group: "Social videos",
+    name: "Earth in 24 Hours",
+    kick: "Planet",
+    title: "Earth in 24 Hours",
+    sub: "GOES GeoColor, city lights and lightning",
+    secs: 20,
+    clip: (o) =>
+      Math.ceil((1500 + 23 * Number(o.speed ?? 650) + 2200) / 1000) + 5,
+    map: "full",
+    heavy: true,
+    own: true,
+    off: true,
+    social: true,
+    opt: { speed: "650", frames: "2", spin: "on", lightning: "on" },
+    opts: [
+      {
+        key: "speed",
+        label: "Pace",
+        type: "select",
+        choices: [
+          ["450", "Quick (0.45 s an hour)"],
+          ["650", "Normal"],
+          ["950", "Slow (0.95 s an hour)"],
+        ],
+        def: "650",
+      },
+      {
+        key: "frames",
+        label: "Cloud frames",
+        type: "select",
+        choices: [
+          ["2", "Every 2 hours (loads faster)"],
+          ["1", "Every hour (smoothest)"],
+        ],
+        def: "2",
+      },
+      {
+        key: "spin",
+        label: "Turn the globe",
+        type: "select",
+        choices: [
+          ["on", "On"],
+          ["off", "Hold still"],
+        ],
+        def: "on",
+      },
+      {
+        key: "lightning",
+        label: "Lightning dots",
+        type: "select",
+        choices: [
+          ["on", "On"],
+          ["off", "Off"],
+        ],
+        def: "on",
+      },
+    ],
+    load: () => import("./EarthDay"),
   },
   {
     id: "break-wall",

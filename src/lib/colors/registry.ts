@@ -72,6 +72,8 @@ import { COW_COLORS } from "@/lib/cow/style";
 import { CARD_COLORS } from "@/lib/stormcard/style";
 import { SD_COLORS } from "@/lib/models/showdown-style";
 import { THERMAL_COLORS } from "@/lib/thermal/style";
+import { HAIL_COLORS } from "@/lib/hail/style";
+import { EARTH24_COLORS } from "@/lib/earth24/style";
 import { PROB_RAMP, SPAG_FAMS } from "@/lib/tropical/spaghetti-colors";
 import {
   CONE,
@@ -389,6 +391,26 @@ export const GROUPS: Group[] = [
         def: "#4fe0ff",
       },
     ],
+  },
+  {
+    id: "earth24",
+    label: "Earth in 24 Hours",
+    note: "The night side shade, the glowing day and night line and the lightning dots on the Earth in 24 Hours globe.",
+    entries: EARTH24_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
+  },
+  {
+    id: "hail",
+    label: "Hail Swath Reveal",
+    note: "The swath colors by hail size, the report pins and the glow of each new hour on the Hail Swath Reveal video.",
+    entries: HAIL_COLORS.map((c) => ({
+      key: c.key,
+      label: c.label,
+      def: c.def,
+    })),
   },
   {
     id: "thermal",
