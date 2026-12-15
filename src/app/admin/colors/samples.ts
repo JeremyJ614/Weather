@@ -437,6 +437,63 @@ async function tropical(): Promise<Sample> {
   };
 }
 
+/**
+ * The chase check video's colors (N1) on 17 May 2026, the outlook's A+ day: both targets with
+ * their 50 mile rings, every tornado, wind and hail report, every warning by kind and the
+ * surveyed tornado tracks, read through the video's own day feed (cached for good).
+ */
+async function chaseCheck(): Promise<Sample> {
+  const d = await json<{
+    targets: { lat: number; lon: number; place: string }[];
+    reports: { la: number; lo: number; k: "t" | "w" | "h" }[];
+    warnings: { k: "TO" | "SV" | "FF"; ring: [number, number][] }[];
+    tracks: { pts: [number, number][] }[];
+  }>("/api/tv/chase?day=2026-05-17");
+  const KEY = { t: "tv:cv:tor", w: "tv:cv:wind", h: "tv:cv:hail" } as const;
+  const WK = { TO: "tv:cv:wTO", SV: "tv:cv:wSV", FF: "tv:cv:wFF" } as const;
+  const over: Shape[] = [];
+  for (const w of [...d.warnings].sort(
+    (a, b) => Number(a.k === "TO") - Number(b.k === "TO"),
+  )) {
+    const path = pathOf(w.ring.map(([x, y]) => project(x, y)));
+    over.push({ k: WK[w.k], d: path, o: 0.18 }, { k: WK[w.k], d: path, w: 1 });
+  }
+  for (const tr of d.tracks)
+    over.push({
+      k: "tv:cv:survey",
+      d: pathOf(
+        tr.pts.map(([x, y]) => project(x, y)),
+        false,
+      ),
+      w: 2.5,
+    });
+  d.targets.slice(0, 2).forEach((t, i) =>
+    over.push({
+      k: i ? "tv:cv:t2" : "tv:cv:t1",
+      d: pathOf(circle(t.lat, t.lon, 43.4)),
+      w: 2,
+    }),
+  );
+  const marks = d.targets.slice(0, 2).map((t, i) => ({
+    k: i ? "tv:cv:t2" : "tv:cv:t1",
+    label: `Target ${i + 1} · ${t.place.replace(/^near /i, "")}`,
+    ...project(t.lon, t.lat),
+  }));
+  return {
+    title:
+      "Example: 17 May 2026, both targets and their 50 mile rings, the reports, warnings and surveyed tracks",
+    view: { x: 470, y: 170, w: 420 },
+    under: [],
+    over,
+    dots: d.reports.map((r) => ({
+      k: KEY[r.k],
+      ...project(r.lo, r.la),
+      r: r.k === "t" ? 3 : 2,
+    })),
+    marks,
+  };
+}
+
 /** The example map for a group, or null when it has none. */
 /**
  * The history globe's colors on the US map: the 2005 Atlantic season's real tracks (from the
@@ -532,6 +589,8 @@ export function sampleFor(id: string): (() => Promise<Sample>) | null {
       return () => engineAreas("prob", 5);
     case "trop-globe":
       return tropGlobe;
+    case "tv-video-chase":
+      return chaseCheck;
     case "engine-boundpt":
       return () => engineAreas(id.slice(7), 4);
     default:

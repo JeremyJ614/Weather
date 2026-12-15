@@ -3,6 +3,7 @@ import { AREA_CHOICES } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
 import { WARN_DAYS, WARN_SPEEDS, warnClip } from "./warnClip";
 import { VIEW_CHOICES, asView, threeDayClip } from "./video/outlookViews";
+import { verifyClip } from "@/lib/chase/verify";
 
 /**
  * Every Weather Center TV screen. The owner turns each on or off, orders them and sets how long
@@ -993,6 +994,52 @@ const VIDEO_SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./ForecastReality"),
+  },
+  {
+    id: "vid-chase-verify",
+    group: "Social videos",
+    name: "Storm Chasing Outlook: How Close Was It? (video)",
+    kick: "Storm Chasing Outlook",
+    title: "How Close|Was It?",
+    sub: "A past day's chase targets one by one on the map, then the storm reports, warnings and damage surveys that really came, and how close the outlook was",
+    secs: 21,
+    clip: (o) => verifyClip(o.n, o.speed),
+    map: "full",
+    off: true,
+    social: true,
+    opt: { day: "auto", n: 2, speed: "normal", cam: "lock" },
+    opts: [
+      {
+        key: "day",
+        label: "Day",
+        type: "day",
+        list: "/api/tv/chase?days=1",
+        def: "auto",
+      },
+      { key: "n", label: "Targets", type: "hidden", def: 2 },
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["slow", "Slow"],
+          ["normal", "Normal"],
+          ["fast", "Fast"],
+        ],
+        def: "normal",
+      },
+      {
+        key: "cam",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["lock", "Locked to my view"],
+          ["glide", "Glide to each target"],
+        ],
+        def: "lock",
+      },
+    ],
+    load: () => import("./ChaseVerify"),
   },
   {
     id: "vid-lightning-night",

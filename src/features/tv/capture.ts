@@ -73,6 +73,17 @@ export type TvHandle = {
 declare global {
   interface Window {
     __sswxTv?: TvHandle;
+    /**
+     * The owner's view while a screen moves the camera itself (the chase check's "Glide to each
+     * target"): `view`, `jump` and `pan` read and move this instead of the camera of the moment,
+     * so what the owner sets is what the clip starts from and comes back to.
+     */
+    __sswxHome?: {
+      center: [number, number];
+      zoom: number;
+      pitch: number;
+      bearing: number;
+    };
   }
 }
 
@@ -678,6 +689,8 @@ export function installCapture(o: {
       await idle();
     },
     view: () => {
+      const home = window.__sswxHome;
+      if (home) return { ...home, center: [home.center[0], home.center[1]] };
       const c = o.map.getCenter();
       return {
         center: [c.lng, c.lat],
@@ -691,18 +704,27 @@ export function installCapture(o: {
       const { w, h } = handle.size();
       const deg = 360 / (512 * 2 ** v.zoom);
       const lat = v.center[1];
+      const center: [number, number] = [
+        v.center[0] + dx * w * deg,
+        Math.max(
+          -84,
+          Math.min(84, lat - dy * h * deg * Math.cos((lat * Math.PI) / 180)),
+        ),
+      ];
+      if (window.__sswxHome)
+        window.__sswxHome = { ...window.__sswxHome, center };
       o.map.stop();
-      o.map.jumpTo({
-        center: [
-          v.center[0] + dx * w * deg,
-          Math.max(
-            -84,
-            Math.min(84, lat - dy * h * deg * Math.cos((lat * Math.PI) / 180)),
-          ),
-        ],
-      });
+      o.map.jumpTo({ center });
     },
     jump: (v) => {
+      const home = window.__sswxHome;
+      if (home)
+        window.__sswxHome = {
+          center: v.center ?? home.center,
+          zoom: v.zoom ?? home.zoom,
+          pitch: v.pitch ?? home.pitch,
+          bearing: v.bearing ?? home.bearing,
+        };
       o.map.stop();
       o.map.jumpTo({
         ...(v.center ? { center: v.center } : {}),
