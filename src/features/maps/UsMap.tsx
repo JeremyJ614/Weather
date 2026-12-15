@@ -272,6 +272,7 @@ export function UsMap({
   towns = false,
   cityNames = true,
   onView,
+  onBasemap,
   tools,
   details,
   basemaps = true,
@@ -292,6 +293,9 @@ export function UsMap({
   cityNames?: boolean;
   /** Hears the visible part of the canvas (zoom and pan) and the map's width on screen. */
   onView?: (v: { x: number; y: number; w: number; cssW: number }) => void;
+  /** Hears whether the data sits on a real basemap (true) or the flat map (false), so a page can
+   * draw light amounts more faintly where a satellite or terrain map shows through (bug 310). */
+  onBasemap?: (on: boolean) => void;
   /** Deepest zoom (10× by default; tornado tracks go to 60×). */
   maxZoom?: number;
   /** Glides here whenever `key` changes (a picked track, say). */
@@ -344,6 +348,7 @@ export function UsMap({
     saveLook(page, v);
   };
   const gl = look !== "flat" && basemaps;
+  useEffect(() => onBasemap?.(gl), [gl, onBasemap]);
   const native = gl && geo !== undefined;
   const [pic, setPic] = useState<Warped | null>(null);
   const relief = useSyncExternalStore(

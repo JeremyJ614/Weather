@@ -85,10 +85,15 @@ const hex = (c: string) => {
 /** Where a value sits on the color ramp (log-like, so light amounts get room). */
 const pos = (v: number) => Math.log1p(v * 4);
 
-/** Color of a value in inches: [r, g, b, a 0–255]. */
+/**
+ * Color of a value in inches: [r, g, b, a 0–255]. `onMap`: laid over a real basemap (satellite,
+ * terrain, city lights), where the flat map's veil over every trace would bury the map under a
+ * dark wash (N4, bug 310): light amounts start as a faint tint and turn solid by the same amount.
+ */
 export function colorAt(
   v: number,
   s: { at: number; color: string }[],
+  onMap = false,
 ): [number, number, number, number] {
   if (v < s[0].at) return [0, 0, 0, 0];
   let i = 0;
@@ -101,8 +106,9 @@ export function colorAt(
   const cb = hex(b.color);
   // Light amounts are veils; an inch of rain (or a few of snow) and up is solid.
   const solid = s[2].at;
+  const k = Math.min(1, pos(v) / pos(solid));
   const alpha = Math.round(
-    255 * Math.min(0.95, 0.42 + 0.53 * (pos(v) / pos(solid))),
+    255 * Math.min(0.95, onMap ? 0.08 + 0.87 * k ** 1.25 : 0.42 + 0.53 * k),
   );
   return [
     Math.round(ca[0] + (cb[0] - ca[0]) * f),
@@ -113,11 +119,15 @@ export function colorAt(
 }
 
 /** Code → RGBA, packed for an ImageData Uint32 view (little-endian ABGR). */
-export function lut(table: CodeTable, s: { at: number; color: string }[]) {
+export function lut(
+  table: CodeTable,
+  s: { at: number; color: string }[],
+  onMap = false,
+) {
   const vals = codeValues(table);
   const out = new Uint32Array(256);
   for (let c = 1; c < 256; c++) {
-    const [r, g, b, a] = colorAt(vals[c], s);
+    const [r, g, b, a] = colorAt(vals[c], s, onMap);
     out[c] = ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
   }
   return out;
