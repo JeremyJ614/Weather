@@ -26,7 +26,7 @@ export async function generateMetadata({
   return a
     ? pageMeta(
         `/free-content-library/${slug}`,
-        `${a.title} · Free Content Library`,
+        `${a.title} · Weather School`,
         a.summary,
         { type: "article" },
       )
