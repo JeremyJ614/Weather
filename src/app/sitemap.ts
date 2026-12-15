@@ -77,6 +77,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         !FRONT_DOOR.includes(p.slug),
     ).map((p) => page(`/${p.slug}`, "weekly", 0.7)),
     page("/join", "monthly", 0.8),
+    page("/gift", "monthly", 0.6),
     page("/faq", "monthly", 0.6),
     page("/widgets", "monthly", 0.6),
     page("/open-data", "monthly", 0.6),

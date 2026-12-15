@@ -1,3 +1,13 @@
+import {
+  cleanGiftCode,
+  getGift,
+  giftForSession,
+  markGiftSession,
+  newGiftCode,
+  saveGift,
+  sendGiftCard,
+  type Gift,
+} from "@/lib/billing/gifts";
 import { sendReceipt } from "@/lib/billing/receipt";
 import { recordDonation } from "@/lib/billing/donations";
 import { planStatus, verifySignature } from "@/lib/billing/stripe";
@@ -70,6 +80,38 @@ export async function POST(req: Request) {
           (typeof o.customer_email === "string" ? o.customer_email : null),
         first: true,
       }).catch(() => null);
+  } else if (ev.type === "checkout.session.completed" && meta.kind === "gift") {
+    // Gift a plan (W9-11): make the code once per paid checkout and email the card.
+    const session = String(o.id ?? "");
+    if (
+      o.payment_status === "paid" &&
+      session &&
+      !(await giftForSession(session).catch(() => null))
+    ) {
+      const g: Gift = {
+        code: newGiftCode(),
+        tier: String(meta.tier ?? ""),
+        months: meta.months === "12" ? 12 : 1,
+        cents: Number(o.amount_total ?? 0),
+        to: String(meta.to ?? ""),
+        toName: String(meta.to_name ?? ""),
+        fromName: String(meta.from_name ?? ""),
+        message: String(meta.message ?? ""),
+        buyer: meta.user_id ?? null,
+        session,
+        at: now,
+      };
+      await saveGift(g);
+      await markGiftSession(session, g.code);
+      const plan =
+        (await getBilling()).tiers.find((t) => t.id === g.tier)?.name ??
+        "StormSync";
+      await sendGiftCard(
+        g,
+        plan,
+        (o.customer_details as { email?: string } | undefined)?.email,
+      );
+    }
   } else if (
     ev.type === "checkout.session.completed" &&
     meta.kind === "daypass"
@@ -100,6 +142,13 @@ export async function POST(req: Request) {
         .eq("user_id", user);
     if (/^[0-9a-f-]{36}$/.test(user) && meta.trial === "1")
       await markTrial(user).catch(() => null);
+    // A redeemed gift is used once its plan has started (W9-11).
+    const gift = cleanGiftCode(meta.gift);
+    if (gift && /^[0-9a-f-]{36}$/.test(user)) {
+      const g = await getGift(gift).catch(() => null);
+      if (g && !g.redeemedBy)
+        await saveGift({ ...g, redeemedBy: user, redeemedAt: now });
+    }
     // Fix It List #36, 4: the Academy VIP code is spent once its two free months have started.
     const wx = cleanWxCode(meta.wxvip);
     if (wx) await redeemWxCode(wx);

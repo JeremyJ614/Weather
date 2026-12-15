@@ -1,0 +1,168 @@
+.main {
+  display: grid;
+  place-items: start center;
+  padding: 5.5rem 1rem 7rem;
+}
+.card {
+  display: grid;
+  gap: 0.9rem;
+  width: min(100%, 32rem);
+  padding: 2rem 1.25rem 1.5rem;
+  border: 1px solid var(--lit-line);
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 0 60px -24px color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bow {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--lit-line);
+  color: var(--accent);
+  box-shadow: 0 0 40px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: wobble 2.8s ease-in-out infinite;
+}
+.bow svg {
+  width: 32px;
+  height: 32px;
+}
+.eyebrow {
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.h {
+  text-align: center;
+  font-size: clamp(1.9rem, 7vw, 2.5rem);
+  line-height: 1.05;
+  color: var(--text);
+}
+.sub {
+  text-align: center;
+  color: var(--muted);
+}
+.form {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+.form label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.form input,
+.form textarea {
+  min-height: 46px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1rem;
+}
+.tiers,
+.len {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.tiers legend,
+.len legend {
+  margin-bottom: 0.35rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.tiers button,
+.len button {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.tiers button[aria-pressed="true"],
+.len button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  color: var(--accent);
+  box-shadow: 0 0 18px -6px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 52px;
+  border: 1px solid var(--lit-line);
+  border-radius: 1rem;
+  background: var(--lit);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 0 30px -8px color-mix(in srgb, var(--accent) 65%, transparent);
+}
+.cta svg {
+  width: 18px;
+  height: 18px;
+}
+.cta:disabled {
+  opacity: 0.6;
+}
+.err {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.fine {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+.code {
+  min-height: 52px;
+  text-align: center;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10% {
+    transform: rotate(-8deg) scale(1.04);
+  }
+  20% {
+    transform: rotate(6deg);
+  }
+  30% {
+    transform: rotate(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .bow {
+    animation: none;
+  }
+}

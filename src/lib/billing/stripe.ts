@@ -93,7 +93,20 @@ export async function checkoutUrl(o: {
   embedded?: boolean;
   /** Where Embedded Checkout comes back to (a locked page unlocked in place, W9-2). */
   back?: string;
+  /** A redeemed gift (W9-11): this many months free, and no card needed to start. */
+  giftMonths?: number;
 }) {
+  if (o.giftMonths)
+    return checkoutWith(
+      o,
+      o.cycle === "year"
+        ? { percent_off: 100, duration: "once" }
+        : {
+            percent_off: 100,
+            duration: "repeating",
+            duration_in_months: o.giftMonths,
+          },
+    );
   const firstPrice = o.first[0] ?? o.regular;
   const off = o.regular - firstPrice;
   if (o.forever) {
@@ -127,9 +140,11 @@ async function checkoutWith(
     ? await stripe<{ id: string }>("coupons", {
         ...couponSpec,
         max_redemptions: 1,
-        name: couponSpec.percent_off
-          ? "StormSync responder discount"
-          : "StormSync first-period price",
+        name: o.giftMonths
+          ? "StormSync gift"
+          : couponSpec.percent_off
+            ? "StormSync responder discount"
+            : "StormSync first-period price",
       })
     : null;
   const session = await stripe<{ url?: string; client_secret?: string }>(
@@ -179,6 +194,40 @@ async function checkoutWith(
   if (o.embedded && session.client_secret)
     return `secret:${session.client_secret}`;
   return session.url ?? "";
+}
+
+/** Buying a gift (W9-11): one payment; the webhook makes and emails the code. */
+export async function giftCheckoutUrl(o: {
+  user: string | null;
+  email?: string | null;
+  cents: number;
+  name: string;
+  origin: string;
+  meta: Record<string, string>;
+}) {
+  const session = await stripe<{ url: string }>("checkout/sessions", {
+    mode: "payment",
+    ...(o.user ? { client_reference_id: o.user } : {}),
+    ...(o.email ? { customer_email: o.email } : {}),
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: o.cents,
+          product_data: { name: `StormSync Weather gift · ${o.name}` },
+        },
+      },
+    ],
+    metadata: {
+      ...o.meta,
+      kind: "gift",
+      ...(o.user ? { user_id: o.user } : {}),
+    },
+    success_url: `${o.origin}/gift?sent=1`,
+    cancel_url: `${o.origin}/gift`,
+  });
+  return session.url;
 }
 
 /** The Storm Day Pass: one payment, 24 hours of everything. */
