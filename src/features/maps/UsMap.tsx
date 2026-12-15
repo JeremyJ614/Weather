@@ -294,7 +294,7 @@ export function UsMap({
   /** Hears the visible part of the canvas (zoom and pan) and the map's width on screen. */
   onView?: (v: { x: number; y: number; w: number; cssW: number }) => void;
   /** Hears whether the data sits on a real basemap (true) or the flat map (false), so a page can
-   * draw light amounts more faintly where a satellite or terrain map shows through (bug 310). */
+   * draw light amounts more faintly where a satellite or terrain map shows through (bug 317). */
   onBasemap?: (on: boolean) => void;
   /** Deepest zoom (10× by default; tornado tracks go to 60×). */
   maxZoom?: number;

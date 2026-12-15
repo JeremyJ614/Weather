@@ -149,7 +149,7 @@ async function loadWeek(
   if (!l?.[kind]) return null;
   const meta = (await (await dataFetch(l, `${kind}/meta.json`)).json()) as Meta;
   const b = await import("@/features/sevenday/build");
-  // Always over a real basemap: light amounts as a tint (bug 310).
+  // Always over a real basemap: light amounts as a tint (bug 317).
   const table = lut(meta.codes, ramp, true);
   const w = 975 * meta.scale;
   const h = 610 * meta.scale;

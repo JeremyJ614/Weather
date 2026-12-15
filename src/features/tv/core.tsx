@@ -375,7 +375,7 @@ export function useMapScene(
       }
     };
     // A basemap being swapped in (Social Corner, the render server) refuses new sources until its
-    // style has loaded: wait for it, so the screen's data is never dropped (N4, bug 310).
+    // style has loaded: wait for it, so the screen's data is never dropped (N4, bug 317).
     // `isStyleLoaded()` also waits for every tile; only the style itself matters here (both
     // libraries keep it as `style._loaded`, false while a new style loads).
     const m = ctx.map as unknown as { style?: { _loaded?: boolean } };

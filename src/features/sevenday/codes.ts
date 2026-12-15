@@ -88,7 +88,7 @@ const pos = (v: number) => Math.log1p(v * 4);
 /**
  * Color of a value in inches: [r, g, b, a 0–255]. `onMap`: laid over a real basemap (satellite,
  * terrain, city lights), where the flat map's veil over every trace would bury the map under a
- * dark wash (N4, bug 310): light amounts start as a faint tint and turn solid by the same amount.
+ * dark wash (N4, bug 317): light amounts start as a faint tint and turn solid by the same amount.
  */
 export function colorAt(
   v: number,

@@ -179,7 +179,7 @@ export function SevenDayMap({
     (async () => {
       const l = await latest();
       if (!l) throw new Error("no build");
-      // On a real basemap light amounts are a faint tint, so the map shows through (bug 310).
+      // On a real basemap light amounts are a faint tint, so the map shows through (bug 317).
       const table = lut(meta.codes, ramp, onMap);
       const w = W * meta.scale;
       const h = H * meta.scale;
