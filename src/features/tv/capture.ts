@@ -33,8 +33,12 @@ export type TvMotion = {
    * of a clip). Only where the clock is ours (`fixed`).
    */
   seek: (n: number, every: number) => Promise<void>;
-  /** Frames so far where the map came out one flat color (it never drew, or the device ran out of graphics memory). */
-  blank: () => { frames: number; flat: number };
+  /**
+   * Frames so far where the map came out one flat color (it never drew, or the device ran out of
+   * graphics memory); and for screens with a moving canvas (a globe), how many frames were drawn and
+   * how many of them differed from the first (`moved`), so a frozen clip is caught (bug 309).
+   */
+  blank: () => { frames: number; flat: number; live: number; moved: number };
   end: () => void;
 };
 
@@ -61,6 +65,9 @@ export type TvHandle = {
   pan: (dx: number, dy: number) => void;
   /** True where the page has a map under it. */
   hasMap: () => boolean;
+  /** Shows or hides one of the screen's own map layers (the basemap regression check compares the
+   * picture with and without the data); false when the map has no such layer. */
+  show: (layer: string, on: boolean) => boolean;
 };
 
 declare global {
@@ -78,6 +85,93 @@ const CLEAR =
  * which a canvas normally is not once the frame has been shown. Called before the page's own
  * canvases are made; costs a little speed, so it only runs on `?clean=1` pages.
  */
+
+/** Place names laid over a moving canvas (a globe's), drawn from their live spots each frame. */
+function liveLabels(
+  g: CanvasRenderingContext2D,
+  box: HTMLElement,
+  b: DOMRect,
+  scale: number,
+) {
+  for (const d of box.children) {
+    const e = d as HTMLElement;
+    if (e.style.display === "none" || !e.textContent) continue;
+    const r = e.getBoundingClientRect();
+    if (r.width < 1) continue;
+    const cs = getComputedStyle(e);
+    const a = Number(e.style.opacity || cs.opacity || 1);
+    if (a <= 0.02) continue;
+    const dot = e.firstElementChild as HTMLElement | null;
+    const dr = dot?.getBoundingClientRect();
+    g.save();
+    g.globalAlpha = a;
+    g.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * scale}px ${cs.fontFamily}`;
+    // `letter-spacing` where the browser's canvas has it (the state names are spaced out).
+    (g as unknown as { letterSpacing?: string }).letterSpacing =
+      `${(parseFloat(cs.letterSpacing) || 0) * scale}px`;
+    g.textBaseline = "middle";
+    g.shadowColor = "#000";
+    g.shadowBlur = 5 * scale;
+    g.fillStyle = cs.color;
+    const y = (r.top + r.height / 2 - b.top) * scale;
+    let x = (r.left - b.left) * scale;
+    if (dot && dr && dr.width > 0) {
+      g.beginPath();
+      g.arc(
+        (dr.left + dr.width / 2 - b.left) * scale,
+        (dr.top + dr.height / 2 - b.top) * scale,
+        (dr.width / 2 + 1.5) * scale,
+        0,
+        Math.PI * 2,
+      );
+      g.fillStyle = "#000";
+      g.fill();
+      g.beginPath();
+      g.arc(
+        (dr.left + dr.width / 2 - b.left) * scale,
+        (dr.top + dr.height / 2 - b.top) * scale,
+        (dr.width / 2) * scale,
+        0,
+        Math.PI * 2,
+      );
+      g.fillStyle = "#fff";
+      g.fill();
+      g.fillStyle = cs.color;
+      x = (dr.right + 4 - b.left) * scale;
+    }
+    for (let i = 0; i < 2; i++) g.fillText(e.textContent.trim(), x, y);
+    g.restore();
+  }
+}
+
+/** Watches moving canvases for a clip that stopped moving: a tiny thumbnail of each frame. */
+function stillness() {
+  const t = document.createElement("canvas");
+  t.width = t.height = 24;
+  const tg = t.getContext("2d", { willReadFrequently: true });
+  let first: Uint8ClampedArray | null = null;
+  let live = 0;
+  let moved = 0;
+  return {
+    see(cs: HTMLCanvasElement[]) {
+      if (!tg) return;
+      tg.clearRect(0, 0, 24, 24);
+      for (const c of cs) tg.drawImage(c, 0, 0, 24, 24);
+      const d = tg.getImageData(0, 0, 24, 24).data;
+      live++;
+      if (!first) {
+        first = d.slice();
+        return;
+      }
+      let diff = 0;
+      for (let i = 0; i < d.length; i += 4)
+        diff += Math.abs(d[i] - first[i]) + Math.abs(d[i + 1] - first[i + 1]);
+      if (diff > 24) moved++;
+    },
+    read: () => ({ live, moved }),
+  };
+}
+
 export function armCapture() {
   if (typeof window === "undefined" || !/[?&]clean=1/.test(location.search))
     return;
@@ -200,30 +294,51 @@ export function installCapture(o: {
    * Clips lay the live map UNDER the page's overlay, so for the overlay every background from the
    * page down to the map has to be see-through (they are solid near-black, which hid the map).
    */
-  function seeThrough(root: HTMLElement) {
+  function seeThrough(root: HTMLElement, under = false) {
     const done: [HTMLElement, string | null][] = [];
-    for (let e: HTMLElement | null = cv.parentElement; e; e = e.parentElement) {
-      done.push([e, e.getAttribute("style")]);
-      // `!important`: the page's surface colors are set that way and a plain inline value lost.
-      e.style.setProperty("background-color", "transparent", "important");
-      e.style.setProperty("background-image", "none", "important");
-      if (e === root) break;
-    }
+    const seen = new Set<HTMLElement>();
+    // The map, and (`under`) any canvas the clip lays under the cards itself (a globe).
+    const from: HTMLElement[] = [
+      cv,
+      ...(under
+        ? root.querySelectorAll<HTMLElement>('canvas[data-live="under"]')
+        : []),
+    ];
+    for (const start of from)
+      for (let e = start.parentElement; e; e = e.parentElement) {
+        if (seen.has(e)) break;
+        seen.add(e);
+        done.push([e, e.getAttribute("style")]);
+        // `!important`: the page's surface colors are set that way and a plain inline value lost.
+        e.style.setProperty("background-color", "transparent", "important");
+        e.style.setProperty("background-image", "none", "important");
+        if (e === root) break;
+      }
     return () =>
       done.forEach(([e, was]) =>
         was == null ? e.removeAttribute("style") : e.setAttribute("style", was),
       );
   }
 
-  /** The page's HTML on a canvas, the map canvas swapped for `mapUrl` (`over`: only the overlay, map and its backgrounds left out). */
-  async function dom(scale: number, mapUrl: string, over = false) {
+  /**
+   * The page's HTML on a canvas, the map canvas swapped for `mapUrl` (`over`: only the overlay, map
+   * and its backgrounds left out). Screens with a canvas that moves under the cards (a globe,
+   * `data-live="under"`) are drawn in two parts around it: `back` is only the backgrounds on the
+   * way down to that canvas (the globe's dark sky), `front` is everything else, see-through there.
+   */
+  async function dom(
+    scale: number,
+    mapUrl: string,
+    over = false,
+    part: "all" | "back" | "front" = "all",
+  ) {
     const { toCanvas, getFontEmbedCSS } = await import("html-to-image");
     const el = pic();
     fonts ??= await getFontEmbedCSS(el).catch(() => "");
     const own = cv as unknown as { toDataURL: () => string };
     own.toDataURL = () => mapUrl;
     const undoSvg = inlineSvg(el);
-    const undoBg = over ? seeThrough(el) : () => {};
+    const undoBg = over ? seeThrough(el, part === "front") : () => {};
     // Canvases the page draws itself and keeps moving (`data-live`) are laid on every frame by
     // `begin`, so the overlay leaves them out.
     const live = over
@@ -231,6 +346,11 @@ export function installCapture(o: {
       : [];
     for (const c of live)
       (c as unknown as { toDataURL: () => string }).toDataURL = () => CLEAR;
+    const boxes = [
+      ...el.querySelectorAll<HTMLElement>('canvas[data-live="under"]'),
+    ].map((c) => c.parentElement!);
+    const inBox = (n: Node) => boxes.some((b) => b.contains(n));
+    const onPath = (n: Node) => boxes.some((b) => n.contains(b));
     try {
       return await toCanvas(el, {
         pixelRatio: scale,
@@ -238,12 +358,24 @@ export function installCapture(o: {
         cacheBust: false,
         width: el.clientWidth,
         height: el.clientHeight,
-        // The tiny "i" credit is replaced by the footer line the file carries.
-        filter: (n) =>
-          !(
+        filter: (n) => {
+          // The tiny "i" credit is replaced by the footer line the file carries.
+          if (
             n instanceof Element &&
             /maplibregl-ctrl|mapboxgl-ctrl/.test(n.getAttribute("class") ?? "")
-          ),
+          )
+            return false;
+          // Labels that follow a moving canvas (`data-live-labels`) are drawn on each frame instead.
+          if (
+            over &&
+            n instanceof Element &&
+            n.hasAttribute("data-live-labels")
+          )
+            return false;
+          if (part === "back") return onPath(n) || inBox(n);
+          if (part === "front") return !inBox(n) || onPath(n);
+          return true;
+        },
       });
     } finally {
       for (const c of live)
@@ -343,7 +475,9 @@ export function installCapture(o: {
         undoMap();
         restore();
       };
-      let over = await dom(scale, CLEAR, true);
+      const layered = !!el.querySelector('canvas[data-live="under"]');
+      let over = await dom(scale, CLEAR, true, layered ? "front" : "all");
+      let back = layered ? await dom(scale, CLEAR, true, "back") : null;
       // From here the page's time only moves when a frame is asked for.
       clock?.start();
       // Screens that play a story (a rain build-up, a warning count) start it over, so frame one is second zero.
@@ -355,6 +489,7 @@ export function installCapture(o: {
       const bg = getComputedStyle(o.root).backgroundColor || "#04060c";
       let frames = 0;
       let flats = 0;
+      const motion = stillness();
       // With the page's clock held, every map render is kept as it draws (a WebGL picture only
       // lasts until the next one), so a frame reads the last picture instead of forcing a fresh
       // software repaint: a still map costs nothing and a moving one draws once a frame, not twice.
@@ -447,11 +582,8 @@ export function installCapture(o: {
           });
           if (!drew) flats++;
         }
-        g.drawImage(over, 0, 0, w, h);
         const b = el.getBoundingClientRect();
-        for (const c of el.querySelectorAll<HTMLCanvasElement>(
-          "canvas[data-live]",
-        )) {
+        const lay = (c: HTMLCanvasElement) => {
           const r = c.getBoundingClientRect();
           if (r.width > 1 && c.width > 1)
             g.drawImage(
@@ -461,12 +593,31 @@ export function installCapture(o: {
               r.width * scale,
               r.height * scale,
             );
-        }
+        };
+        // A globe and its place names move every frame under the page's cards (bug 309).
+        if (back) g.drawImage(back, 0, 0, w, h);
+        const under = [
+          ...el.querySelectorAll<HTMLCanvasElement>(
+            'canvas[data-live="under"]',
+          ),
+        ];
+        under.forEach(lay);
+        for (const box of el.querySelectorAll<HTMLElement>(
+          "[data-live-labels]",
+        ))
+          liveLabels(g, box, b, scale);
+        g.drawImage(over, 0, 0, w, h);
+        for (const c of el.querySelectorAll<HTMLCanvasElement>(
+          'canvas[data-live]:not([data-live="under"])',
+        ))
+          lay(c);
+        if (under.length) motion.see(under);
         if (withBrand) brand(out, scale);
         return out;
       };
       const redraw = async () => {
-        over = await dom(scale, CLEAR, true);
+        over = await dom(scale, CLEAR, true, layered ? "front" : "all");
+        if (layered) back = await dom(scale, CLEAR, true, "back");
       };
       // A moved map asks for new tiles: give them a moment (the page's clock is held still) so the
       // frame is never half-drawn.
@@ -498,7 +649,7 @@ export function installCapture(o: {
           if (base > 0) await clock.hold(redraw);
           clock.advance(step * (n - base));
         },
-        blank: () => ({ frames, flat: flats }),
+        blank: () => ({ frames, flat: flats, ...motion.read() }),
         end: () => {
           if (keep) {
             ev.off("render", onRender);
@@ -510,6 +661,17 @@ export function installCapture(o: {
           void holder;
         },
       };
+    },
+    show: (layer, on) => {
+      const mm = o.map as unknown as {
+        getLayer: (id: string) => unknown;
+        setLayoutProperty: (id: string, k: string, v: string) => void;
+        triggerRepaint: () => void;
+      };
+      if (!mm.getLayer(layer)) return false;
+      mm.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
+      mm.triggerRepaint();
+      return true;
     },
     basemap: async (style) => {
       await o.ctl.swap(style);

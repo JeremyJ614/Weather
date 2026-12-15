@@ -204,3 +204,6 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 ## A11 embeds, open data and chase stats (2026-12-14)
 - `/embed/history` and `/api/public/tornadoes`: no new dependency, cron or stored file. Both read the same NWS DAT query the archive already caches (finished years a week, this year an hour), answer with CDN cache headers for the same times, and sit behind the heavy rate limit (90 a minute per address). The proxy skips `/api/public/`, so no session refresh runs on them. Embed HTML is about the size of one year's tracks at one decimal (state outlines rounded to whole units).
 - Chase Log Season Wrapped: reads each saved chase's payload once (five at a time, only on the signed in log, only for chases not measured before) and remembers the numbers in the browser (`sswx-chase-facts-v1`), so a returning visit costs no extra database reads. The share card is drawn in the browser; nothing is uploaded or stored.
+
+## Power outages source move (N6, 2026-12-15)
+- `/api/outages` fetches ODIN's county GeoJSON export from ORNL's open data portal (about 3 MB raw, about 370 kB after it is summed per county and rounded) plus the dataset's metadata, at most once per 10 minutes per edge region (`s-maxage=600`, `stale-if-error`). No new dependency, cron, poll or stored file. `no-store` on the fetch, so no Runtime Cache writes.

@@ -1,7 +1,7 @@
 "use client";
 
 import { lit } from "@/lib/colors/lit";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   CONUS,
   ago,
@@ -25,6 +25,7 @@ type Area = {
 };
 type Out = {
   updated: string;
+  stale?: boolean;
   areas: { type: "FeatureCollection"; features: Area[] };
 };
 
@@ -33,7 +34,14 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 /** Power outages by county (DOE ODIN) with the five hardest-hit places. */
 export default function Outages() {
   const ctx = useScene();
-  const { data } = useFeed<Out>("/api/outages", 600_000);
+  const { data, failed } = useFeed<Out>("/api/outages", 600_000);
+  // A feed that fails must still finish the clip, with an honest card (bug 308).
+  useEffect(() => {
+    if (failed && !data) {
+      ctx.title({ title: "Power Outages" });
+      ctx.done();
+    }
+  }, [failed, data, ctx]);
   const top = useMemo(
     () =>
       [...(data?.areas.features ?? [])]
@@ -99,7 +107,15 @@ export default function Outages() {
     [data],
   );
 
-  if (!data) return null;
+  if (!data)
+    return failed ? (
+      <div className={`${t.card} ${s.side}`}>
+        <div className={t.cardHead}>Power outages</div>
+        <p style={{ fontSize: "calc(var(--u) * 22)" }}>
+          DOE&apos;s outage feed (ODIN) isn&apos;t answering right now.
+        </p>
+      </div>
+    ) : null;
   return (
     <div className={`${t.card} ${s.side}`}>
       <div className={t.cardHead}>Most customers out</div>
@@ -128,7 +144,11 @@ export default function Outages() {
         )}
       </div>
       <div className={s.foot}>
-        DOE ODIN · updated {ago(data.updated)} · only reporting utilities
+        DOE ODIN ·{" "}
+        {data.stale
+          ? `feed quiet since ${new Date(data.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+          : `updated ${ago(data.updated)}`}{" "}
+        · only reporting utilities
       </div>
     </div>
   );
