@@ -1,0 +1,81 @@
+.wrap {
+  position: relative;
+  display: grid;
+  gap: 10px;
+}
+.map {
+  height: min(72vh, 620px);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--lit-line);
+  background: radial-gradient(circle at 50% 45%, #0b1430, #02030a 70%);
+}
+.mark {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgb(0 0 0 / 0.6));
+}
+.markName {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid var(--lit-line);
+  color: var(--text);
+  font: 800 11px / 1.4 var(--font-mono);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: spin 2.6s linear infinite;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--lit);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 14px;
+  transition:
+    border-color var(--t-fast),
+    box-shadow var(--t-fast);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  box-shadow: var(--glow);
+}
+.chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.chip small {
+  color: var(--muted);
+  font-weight: 600;
+}
+.quiet {
+  color: var(--muted);
+  font-size: 14px;
+}
+@keyframes spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

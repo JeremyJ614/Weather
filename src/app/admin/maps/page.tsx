@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { cleanMapSettings } from "@/lib/map/settings";
 import { cleanGlobes } from "@/lib/map/globes";
@@ -28,6 +29,12 @@ export default async function MapsAdmin() {
           Only you choose the maps: visitors see the map, 3D and Globe View you
           set here. Each map&apos;s colors are in Map &amp; data colors.
         </p>
+        <Link
+          href="/admin/maps/tropics-globe"
+          className="text-sm font-bold text-accent"
+        >
+          Example for your approval: the live 3D tropics globe →
+        </Link>
       </section>
       <AdminTabs
         tabs={[

@@ -1,0 +1,344 @@
+/* The moving forecast icons (W6-5). Colors are the theme's weather tokens (globals.css,
+   --wx-*); every motion is transform or opacity, and reduced motion leaves each part at rest. */
+.icon {
+  display: inline-block;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+/* Only the parts that turn or pulse spin about their own middle; placed groups keep the
+   SVG's own origin, so their translate and scale land where they are drawn. */
+.spin,
+.spinSlow,
+.sunGlow,
+.moonGlow,
+.twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Sun and moon */
+.sun,
+.hotSun {
+  stroke: var(--wx-sun);
+}
+.hotSun {
+  stroke: var(--wx-hot);
+}
+.sunCore {
+  fill: color-mix(in srgb, var(--wx-sun) 30%, transparent);
+  filter: drop-shadow(0 0 3px var(--wx-sun));
+}
+.hotSun .sunCore {
+  fill: color-mix(in srgb, var(--wx-hot) 40%, transparent);
+  filter: drop-shadow(0 0 4px var(--wx-hot));
+}
+.sunGlow {
+  stroke: none;
+  fill: color-mix(in srgb, var(--wx-sun) 16%, transparent);
+  animation: breathe 4s ease-in-out infinite;
+}
+.hotSun .sunGlow {
+  fill: color-mix(in srgb, var(--wx-hot) 26%, transparent);
+  animation-duration: 2.2s;
+}
+.spin {
+  animation: spin 16s linear infinite;
+}
+.hotSun .spin {
+  animation-duration: 9s;
+}
+.spinSlow {
+  animation: spin 7s linear infinite;
+}
+.moon {
+  stroke: var(--wx-moon);
+  fill: color-mix(in srgb, var(--wx-moon) 22%, transparent);
+}
+.moonGlow {
+  stroke: none;
+  fill: color-mix(in srgb, var(--wx-moon) 22%, transparent);
+  transform-origin: center;
+  animation: glow 5s ease-in-out infinite;
+}
+.stars {
+  stroke: none;
+  fill: var(--wx-moon);
+}
+.twinkle {
+  animation: twinkle 2.8s ease-in-out infinite;
+}
+
+/* Clouds */
+.cloud {
+  stroke: var(--wx-cloud);
+  fill: color-mix(in srgb, var(--wx-cloud) 20%, var(--bg, #05070f));
+}
+.cloudDark {
+  stroke: var(--wx-cloud-dark);
+  fill: color-mix(in srgb, var(--wx-cloud-dark) 30%, var(--bg, #05070f));
+}
+.drift {
+  animation: drift 7s ease-in-out infinite;
+}
+.driftBack {
+  animation: drift 9s ease-in-out infinite reverse;
+  opacity: 0.85;
+}
+
+/* Rain, snow, ice */
+.rain {
+  stroke: var(--wx-rain);
+  fill: var(--wx-rain);
+}
+.ice {
+  stroke: var(--wx-ice);
+  fill: color-mix(in srgb, var(--wx-ice) 55%, transparent);
+}
+.fall {
+  animation: fall 1.1s linear infinite;
+}
+.fallFast {
+  animation: fall 0.7s linear infinite;
+}
+.fallDot {
+  stroke: none;
+  animation: fall 1.4s linear infinite;
+}
+.snow {
+  stroke: var(--wx-snow);
+  stroke-width: 2;
+}
+.flake {
+  animation: flutter 2.4s ease-in infinite;
+}
+.bounce {
+  animation: bounce 1.2s cubic-bezier(0.5, 0, 0.75, 0) infinite;
+}
+.glaze {
+  stroke: var(--wx-ice);
+  opacity: 0.8;
+}
+
+/* Lightning */
+.bolt {
+  stroke: color-mix(in srgb, var(--wx-bolt) 70%, white);
+  stroke-width: 1.4;
+  fill: var(--wx-bolt);
+  filter: drop-shadow(0 0 4px var(--wx-bolt));
+  animation: flicker 3.2s steps(1, end) infinite;
+}
+
+/* Fog, haze, smoke, dust, heat */
+.fog {
+  stroke: var(--wx-fog);
+}
+.haze {
+  stroke: color-mix(in srgb, var(--wx-sun) 55%, var(--wx-fog));
+}
+.smoke {
+  stroke: var(--wx-smoke);
+}
+.smokeSun {
+  stroke: none;
+  fill: color-mix(in srgb, var(--wx-hot) 55%, transparent);
+}
+.dust {
+  stroke: var(--wx-dust);
+  fill: var(--wx-dust);
+}
+.heat {
+  stroke: color-mix(in srgb, var(--wx-hot) 70%, transparent);
+  stroke-width: 2;
+}
+.heat .slide,
+.heat .slideBack {
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+.slide {
+  animation: slide 5s ease-in-out infinite;
+}
+.slideBack {
+  animation: slide 6s ease-in-out infinite reverse;
+}
+.blow {
+  stroke: none;
+  animation: blow 2.2s linear infinite;
+}
+
+/* Wind, cold, tornado */
+.wind {
+  stroke: var(--wx-wind);
+}
+.gust {
+  stroke-dasharray: 46 14;
+  animation: gust 2.4s ease-in-out infinite;
+}
+.cold {
+  stroke: var(--wx-ice);
+  stroke-width: 2.4;
+  filter: drop-shadow(0 0 3px var(--wx-ice));
+}
+.funnel {
+  stroke: var(--wx-cloud);
+  stroke-width: 3;
+}
+.sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: sway 2.6s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.6;
+  }
+}
+@keyframes glow {
+  50% {
+    transform: scale(1.08);
+    opacity: 0.45;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translateX(2px);
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(7px);
+    opacity: 0;
+  }
+}
+@keyframes flutter {
+  0% {
+    transform: translate(0, -3px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  60% {
+    transform: translate(1.5px, 4px);
+  }
+  100% {
+    transform: translate(-1px, 9px);
+    opacity: 0;
+  }
+}
+@keyframes bounce {
+  0% {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(6px);
+  }
+  85% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+@keyframes flicker {
+  0%,
+  58%,
+  64%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.15;
+  }
+  62% {
+    opacity: 0.85;
+  }
+  63% {
+    opacity: 0.2;
+  }
+  80% {
+    opacity: 0.9;
+  }
+}
+@keyframes slide {
+  50% {
+    transform: translateX(3px);
+  }
+}
+@keyframes shimmer {
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.45;
+  }
+}
+@keyframes blow {
+  0% {
+    transform: translateX(-4px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+}
+@keyframes gust {
+  0% {
+    stroke-dashoffset: 60;
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.4;
+  }
+}
+@keyframes sway {
+  50% {
+    transform: rotate(4deg) translateX(1.5px);
+  }
+}
+
+/* Still versions: every part at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .icon *,
+  .icon {
+    animation: none !important;
+  }
+}

@@ -109,6 +109,20 @@ html[data-bottom-bar] body {
   --lit: color-mix(in srgb, var(--accent) 9%, var(--bg));
   --lit-line: color-mix(in srgb, var(--accent) 65%, transparent);
   --glow: 0 0 18px -6px var(--accent);
+  /* The moving forecast icons (W6-5): one color per kind of weather. */
+  --wx-sun: #ffc94a;
+  --wx-hot: #ff7a45;
+  --wx-moon: #e6e1ff;
+  --wx-cloud: #c9d6ea;
+  --wx-cloud-dark: #8293ad;
+  --wx-rain: #5ab8ff;
+  --wx-snow: #eef7ff;
+  --wx-ice: #9fdcff;
+  --wx-bolt: #ffe14d;
+  --wx-fog: #a9b6c9;
+  --wx-wind: #9fe3ff;
+  --wx-smoke: #9aa0a8;
+  --wx-dust: #d9b37c;
 }
 
 /* Map controls follow the house style (both map libraries). */
