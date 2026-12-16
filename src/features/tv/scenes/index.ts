@@ -1268,8 +1268,29 @@ const VIDEO_SCENES: SceneDef[] = [
     heavy: true,
     off: true,
     social: true,
-    opt: { src: "hrrr", speed: "normal" },
+    opt: { where: "auto", src: "hrrr", speed: "normal" },
     opts: [
+      {
+        key: "where",
+        label: "Location",
+        type: "select",
+        choices: [
+          [
+            "auto",
+            "Today's best setup (chase target #1 or the highest SPC risk)",
+          ],
+          ["place", "A place I choose (below)"],
+        ],
+        def: "auto",
+      },
+      {
+        key: "label",
+        label: "Place name (when Location is a place I choose)",
+        type: "text",
+        def: "Oklahoma City, OK",
+      },
+      { key: "lat", label: "Latitude", type: "number", def: 35.47 },
+      { key: "lon", label: "Longitude", type: "number", def: -97.52 },
       {
         key: "src",
         label: "Data",
@@ -1285,6 +1306,8 @@ const VIDEO_SCENES: SceneDef[] = [
         label: "Speed",
         type: "select",
         choices: [
+          ["slowest", "Slowest (twice as long to read)"],
+          ["slower", "Slower"],
           ["slow", "Slow"],
           ["normal", "Normal"],
           ["fast", "Fast"],
@@ -2297,8 +2320,35 @@ export const SCENES: SceneDef[] = [
     heavy: true,
     off: true,
     social: true,
-    opt: { parcel: "ml", speed: "normal", trail: "on", labels: "plain" },
+    opt: {
+      where: "auto",
+      parcel: "ml",
+      speed: "normal",
+      trail: "on",
+      labels: "plain",
+    },
     opts: [
+      {
+        key: "where",
+        label: "Location",
+        type: "select",
+        choices: [
+          [
+            "auto",
+            "Today's best setup (chase target #1 or the highest SPC risk)",
+          ],
+          ["place", "A place I choose (below)"],
+        ],
+        def: "auto",
+      },
+      {
+        key: "label",
+        label: "Place name (when Location is a place I choose)",
+        type: "text",
+        def: "Oklahoma City, OK",
+      },
+      { key: "lat", label: "Latitude", type: "number", def: 35.47 },
+      { key: "lon", label: "Longitude", type: "number", def: -97.52 },
       {
         key: "parcel",
         label: "Parcel",
@@ -2335,6 +2385,8 @@ export const SCENES: SceneDef[] = [
         label: "Speed",
         type: "select",
         choices: [
+          ["slowest", "Slowest (twice as long to read)"],
+          ["slower", "Slower"],
           ["slow", "Slow"],
           ["normal", "Normal"],
           ["fast", "Fast"],

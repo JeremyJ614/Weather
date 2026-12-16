@@ -45,7 +45,8 @@ export function useRiskSounding(o: { ad: boolean; balloon: boolean }) {
   useEffect(() => {
     let live = true;
     (async (): Promise<Where> => {
-      if (ad)
+      // The ad, or a video the owner pointed at a place (Location: a place I choose).
+      if (ad || ctx.opt.where === "place")
         return {
           lat: Number(ctx.opt.lat ?? 35.47),
           lon: Number(ctx.opt.lon ?? -97.52),

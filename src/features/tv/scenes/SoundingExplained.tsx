@@ -192,8 +192,8 @@ function hodoArt(
     if (!b.d || bk <= 0) return;
     g.strokeStyle = c(b.key);
     g.shadowColor = c(b.key);
-    g.shadowBlur = 10;
-    g.lineWidth = 3.2;
+    g.shadowBlur = 6;
+    g.lineWidth = 1.7;
     // Drawn along: a dash as long as the line, slid in.
     g.setLineDash([900, 900]);
     g.lineDashOffset = 900 * (1 - bk);
@@ -223,8 +223,8 @@ function hodoArt(
     const ty = geo.C + (geo.rm.y - geo.C) * e;
     g.strokeStyle = st;
     g.shadowColor = st;
-    g.shadowBlur = 12;
-    g.lineWidth = 2.4;
+    g.shadowBlur = 8;
+    g.lineWidth = 1.6;
     g.beginPath();
     g.moveTo(geo.C, geo.C);
     g.lineTo(tx, ty);

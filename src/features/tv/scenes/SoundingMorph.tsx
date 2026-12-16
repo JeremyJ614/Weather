@@ -484,9 +484,12 @@ export default function SoundingMorph() {
 
       // The clock with the sun crossing its arc.
       {
-        const cx = skR.x + skR.w - 120 * u;
-        const cy = skR.y + 92 * u;
-        const r = 62 * u;
+        // Out of the chart: above it in the header's free corner on a tall screen, else a small
+        // dial in the chart's top left, clear of the profile lines and the wind barbs (fix list 7).
+        const above = tall && skR.y > 200 * u;
+        const r = (above ? 44 : 38) * u;
+        const cx = above ? skR.x + skR.w - 96 * u : skR.x + 150 * u;
+        const cy = above ? skR.y - 118 * u : skR.y + 96 * u;
         g.save();
         g.strokeStyle = alpha(ink, 0.22);
         g.lineWidth = 2 * u;
@@ -501,27 +504,27 @@ export default function SoundingMorph() {
         const syp = cy + Math.sin(ang) * r;
         const late = clamp01((sun - 15) / 5);
         const sunCol = `rgb(255,${Math.round(225 - 90 * late)},${Math.round(120 - 80 * late)})`;
-        const rg = g.createRadialGradient(sxp, syp, 0, sxp, syp, 30 * u);
+        const rg = g.createRadialGradient(sxp, syp, 0, sxp, syp, 22 * u);
         rg.addColorStop(0, sunCol);
         rg.addColorStop(0.35, alpha("#ffb347", 0.5));
         rg.addColorStop(1, "rgba(255,180,70,0)");
         g.fillStyle = rg;
         g.beginPath();
-        g.arc(sxp, syp, 30 * u, 0, Math.PI * 2);
+        g.arc(sxp, syp, 22 * u, 0, Math.PI * 2);
         g.fill();
         g.fillStyle = sunCol;
         g.beginPath();
-        g.arc(sxp, syp, 9 * u, 0, Math.PI * 2);
+        g.arc(sxp, syp, 7 * u, 0, Math.PI * 2);
         g.fill();
         g.restore();
         text(h, clock.time, cx, cy + 8 * u, {
-          size: 46,
+          size: above ? 38 : 30,
           color: ink,
           align: "center",
           glow: alpha(edge, 0.5),
         });
-        text(h, `${clock.day} ${clock.zone}`, cx, cy + 36 * u, {
-          size: 17,
+        text(h, `${clock.day} ${clock.zone}`, cx, cy + (above ? 32 : 28) * u, {
+          size: above ? 15 : 13,
           color: alpha(ink, 0.65),
           face: "mono",
           weight: 700,
@@ -934,8 +937,18 @@ export default function SoundingMorph() {
       items.forEach((it, j) => {
         const kk = smooth(clamp01(span(lt, 1.8 + j * 0.2, 0.4)));
         const lab = `${it.label.toUpperCase()} · ${RISK[it.risk].toUpperCase()}`;
-        g.font = `800 ${19 * u}px ${h.font.display}`;
-        const tw = g.measureText(lab).width + 34 * u;
+        // Measured with the same letter spacing it is drawn with, and shrunk to fit the card, so a
+        // long hazard ("FLOODING RAIN · HIGH") stays inside its chip (fix list 7).
+        const room = cw - 70 * u;
+        let fs = 19;
+        let tw = 0;
+        for (; fs >= 13; fs--) {
+          g.font = `800 ${fs * u}px ${h.font.display}`;
+          g.letterSpacing = `${u}px`;
+          tw = g.measureText(lab).width + 34 * u;
+          if (tw <= room) break;
+        }
+        g.letterSpacing = "0px";
         if (xx + tw > cx + cw - 30 * u) {
           xx = cx + 40 * u;
           yy += 54 * u;
@@ -948,8 +961,8 @@ export default function SoundingMorph() {
         g.strokeStyle = alpha(edge, 0.35 + 0.2 * it.risk);
         g.lineWidth = 1.5 * u;
         g.stroke();
-        text(h, lab, xx + 17 * u, yy + 27 * u, {
-          size: 19,
+        text(h, lab, xx + 17 * u, yy + (21 + fs * 0.32) * u, {
+          size: fs,
           color: ink,
           track: 1,
         });

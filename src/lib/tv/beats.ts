@@ -3,10 +3,16 @@
  * the story starts, so the scene, the clip length in Social Corner and the tests agree. Pure.
  */
 
-export const PACE = { slow: 1.25, normal: 1, fast: 0.8 } as const;
+export const PACE = {
+  slowest: 2,
+  slower: 1.6,
+  slow: 1.25,
+  normal: 1,
+  fast: 0.8,
+} as const;
 export type Pace = keyof typeof PACE;
 export const asPace = (v: unknown): Pace =>
-  v === "slow" || v === "fast" ? v : "normal";
+  typeof v === "string" && v in PACE ? (v as Pace) : "normal";
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
