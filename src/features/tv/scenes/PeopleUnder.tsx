@@ -21,6 +21,12 @@ type Data = {
   colors: Record<Kind, string>;
   geo: GeoJSON.FeatureCollection;
 };
+type Every = {
+  total: number;
+  groups: { event: string; people: number; warnings: number; color: string }[];
+  cities: { name: string; st: string; pop: number; event: string; color: string }[];
+  geo: GeoJSON.FeatureCollection;
+};
 const LABEL: Record<Kind, string> = {
   tor: "Tornado",
   svr: "Severe Thunderstorm",
@@ -82,14 +88,24 @@ function boxOf(
 export default function PeopleUnder() {
   const ctx = useScene();
   const colors = useColors();
-  const focus = String(ctx.opt.focus ?? "all") as Kind | "all";
+  const pickFocus = String(ctx.opt.focus ?? "auto") as Kind | "all" | "auto" | "every";
   const zoom = String(ctx.opt.zoom ?? "fit");
   const { data } = useFeed<Data>("/api/tv/people", 60_000);
-  const main = data
-    ? focus === "all"
-      ? data.total
-      : data.kinds[focus].people
-    : 0;
+  const { data: all } = useFeed<Every>("/api/tv/people?set=every", 120_000);
+  // Every NWS warning (winter, flood, wind and more) when picked, or by itself on a day with
+  // no one under a tornado, severe or flash flood warning (owner fix list, 2026-12-16).
+  const every =
+    pickFocus === "every" ||
+    (pickFocus === "auto" && !!data && data.total === 0 && !!all?.total);
+  const focus: Kind | "all" =
+    pickFocus === "auto" || pickFocus === "every" ? "all" : pickFocus;
+  const main = every
+    ? (all?.total ?? 0)
+    : data
+      ? focus === "all"
+        ? data.total
+        : data.kinds[focus].people
+      : 0;
   const shown = useGlide(main);
   const tor = useGlide(data?.kinds.tor.people ?? 0, 2200);
   const svr = useGlide(data?.kinds.svr.people ?? 0, 2200);
@@ -106,23 +122,32 @@ export default function PeopleUnder() {
     : null;
   const diff = ago === null ? null : main - ago;
   const geoKey = useMemo(
-    () => (data ? data.geo.features.length + ":" + data.total : ""),
-    [data],
+    () =>
+      every
+        ? all
+          ? "e" + all.geo.features.length + ":" + all.total
+          : ""
+        : data
+          ? data.geo.features.length + ":" + data.total
+          : "",
+    [data, all, every],
   );
-  const lit =
-    focus === "all"
+  const lit = every
+    ? (all?.groups[0]?.color ?? tvc(colors, "tv:alert"))
+    : focus === "all"
       ? tvc(colors, "tv:alert")
       : (data?.colors[focus] ?? tvc(colors, "tv:alert"));
 
   useMapScene(
     (kit) => {
-      if (!data) return;
-      const geo =
-        focus === "all"
-          ? data.geo
+      if (every ? !all : !data) return;
+      const geo = every
+        ? all!.geo
+        : focus === "all"
+          ? data!.geo
           : {
-              ...data.geo,
-              features: data.geo.features.filter(
+              ...data!.geo,
+              features: data!.geo.features.filter(
                 (f) => f.properties?.kind === focus,
               ),
             };
@@ -182,7 +207,7 @@ export default function PeopleUnder() {
       );
       ctx.done();
     },
-    [geoKey, focus, zoom, colors],
+    [geoKey, focus, zoom, colors, every],
   );
 
   const since = data?.hourAgo
@@ -191,8 +216,9 @@ export default function PeopleUnder() {
         minute: "2-digit",
       })
     : "";
-  const head =
-    focus === "all"
+  const head = every
+    ? "people are under an NWS warning right now"
+    : focus === "all"
       ? "people are under a warning right now"
       : `people are under a ${LABEL[focus].toLowerCase()} warning right now`;
 
@@ -204,15 +230,15 @@ export default function PeopleUnder() {
     >
       <section className={s.panel}>
         <span className={s.eyebrow}>
-          <i /> Live · People under warnings
+          <i /> Live · People under {every ? "every warning" : "warnings"}
         </span>
-        <b className={s.big}>{data ? fmt(shown) : "…"}</b>
+        <b className={s.big}>{(every ? all : data) ? fmt(shown) : "…"}</b>
         <span className={s.head}>
-          {data && main === 0
+          {(every ? all : data) && main === 0
             ? "No one is under a severe warning right now"
             : head}
         </span>
-        {diff !== null && (
+        {!every && diff !== null && (
           <span
             className={s.diff}
             data-up={diff > 0 || undefined}
@@ -222,6 +248,9 @@ export default function PeopleUnder() {
             {since}
           </span>
         )}
+        {every && all ? (
+          <EveryRows all={all} />
+        ) : (
         <div className={s.kinds}>
           {(["tor", "svr", "ffw"] as Kind[]).map((k, i) => (
             <div
@@ -249,7 +278,29 @@ export default function PeopleUnder() {
             </div>
           ))}
         </div>
-        {!!data?.cities.length && (
+        )}
+        {every && !!all?.cities.length && (
+          <div className={s.cities}>
+            <span className={s.sub}>Biggest cities inside a warning</span>
+            {all.cities.map((c, i) => (
+              <span
+                key={c.name + c.st}
+                className={s.city}
+                style={{
+                  ["--c" as string]: c.color,
+                  ["--d" as string]: `${0.9 + i * 0.12}s`,
+                }}
+              >
+                <i>{i + 1}</i>
+                <b>
+                  {c.name}, {c.st}
+                </b>
+                <em>{c.event.replace(/ Warning$/, "")}</em>
+              </span>
+            ))}
+          </div>
+        )}
+        {!every && !!data?.cities.length && (
           <div className={s.cities}>
             <span className={s.sub}>Biggest cities inside a warning</span>
             {data.cities.map((c, i) => (
@@ -279,6 +330,47 @@ export default function PeopleUnder() {
           <em>2020 Census population inside active NWS warning polygons</em>
         </span>
       </footer>
+    </div>
+  );
+}
+
+/** Every warning type with people inside it (up to five), each a glowing bar in its own color. */
+function EveryRows({ all }: { all: Every }) {
+  const rows = all.groups.slice(0, 5);
+  const max = Math.max(1, ...rows.map((g) => g.people));
+  return (
+    <div className={s.kinds}>
+      {rows.map((g, i) => (
+        <EveryRow key={g.event} g={g} i={i} max={max} />
+      ))}
+    </div>
+  );
+}
+
+function EveryRow({
+  g,
+  i,
+  max,
+}: {
+  g: Every["groups"][number];
+  i: number;
+  max: number;
+}) {
+  const v = useGlide(g.people, 2200);
+  return (
+    <div
+      className={s.kind}
+      style={{ ["--c" as string]: g.color, ["--d" as string]: `${0.4 + i * 0.15}s` }}
+    >
+      <span className={s.kl}>
+        <i />
+        {g.event.replace(/ Warning$/, "")}
+        <em>{`${g.warnings} warning${g.warnings === 1 ? "" : "s"}`}</em>
+      </span>
+      <b>{fmt(v)}</b>
+      <span className={s.bar}>
+        <span style={{ transform: `scaleX(${g.people / max})` }} />
+      </span>
     </div>
   );
 }

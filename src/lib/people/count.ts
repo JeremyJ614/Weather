@@ -194,3 +194,62 @@ export function hourAgo(hist: Sample[], now: number): Sample | null {
       best = h;
   return best;
 }
+
+export type EventCount = {
+  total: number;
+  /** Each warning type with people inside, biggest first. */
+  groups: { event: string; people: number; warnings: number }[];
+  cities: { name: string; st: string; pop: number; event: string }[];
+  people: Map<string, number>;
+};
+
+/**
+ * Every kind of NWS warning at once (owner fix list, 2026-12-16): winter storm, blizzard,
+ * flood, high wind, freeze and the rest, so the video has a real number on quiet severe days.
+ * The worse of two overlapping warnings names a city (the order in `rank`, most serious first).
+ */
+export function countByEvent(
+  list: Warn[],
+  rank: (event: string) => number,
+  c: Cells = popCells(),
+): EventCount {
+  const per = new Map<string, Set<number>>();
+  const count = new Map<string, number>();
+  const people = new Map<string, number>();
+  const all = new Set<number>();
+  const shapes: { event: string; polys: Poly[] }[] = [];
+  for (const w of list) {
+    const polys = polysOf(w.geometry);
+    if (!polys.length) continue;
+    const ids = cellsIn(polys, c);
+    let n = 0;
+    const set = per.get(w.event) ?? new Set<number>();
+    for (const i of ids) {
+      n += c.pop[i];
+      set.add(i);
+      all.add(i);
+    }
+    per.set(w.event, set);
+    count.set(w.event, (count.get(w.event) ?? 0) + 1);
+    people.set(w.id, n);
+    shapes.push({ event: w.event, polys });
+  }
+  let total = 0;
+  for (const i of all) total += c.pop[i];
+  const groups = [...per].map(([event, set]) => {
+    let p = 0;
+    for (const i of set) p += c.pop[i];
+    return { event, people: p, warnings: count.get(event) ?? 0 };
+  });
+  groups.sort((a, b) => b.people - a.people || rank(a.event) - rank(b.event));
+  const cities: EventCount["cities"] = [];
+  for (const [y, x, pop, name, st] of CITIES) {
+    let best: string | null = null;
+    for (const s of shapes)
+      if ((best === null || rank(s.event) < rank(best)) && inPolys(x, y, s.polys))
+        best = s.event;
+    if (best) cities.push({ name, st, pop, event: best });
+    if (cities.length >= 5) break;
+  }
+  return { total, groups, cities, people };
+}

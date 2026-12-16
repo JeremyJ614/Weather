@@ -1,11 +1,12 @@
 import { serviceLayer } from "@/lib/map/geo";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
-import { colorOf } from "@/lib/warnings/style";
+import { COLOR, colorOf, isMarine, rankOf } from "@/lib/warnings/style";
 import { readJson, writeJson } from "@/lib/ops/store";
 import { LIMITS, limited } from "@/lib/ratelimit";
 import {
   KINDS,
+  countByEvent,
   addSample,
   countPeople,
   hourAgo,
@@ -25,6 +26,7 @@ const HIST = "people/history.json";
 export async function GET(req: Request) {
   const slow = limited(req, "tv/people", LIMITS.normal);
   if (slow) return slow;
+  if (new URL(req.url).searchParams.get("set") === "every") return every();
   try {
     const where = `prod_type IN (${KINDS.map((k) => `'${k.event}'`).join(",")})`;
     const feats = await serviceLayer<{
@@ -88,6 +90,73 @@ export async function GET(req: Request) {
       {
         headers: {
           "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+        },
+      },
+    );
+  } catch {
+    return Response.json(
+      { error: "Warnings are unavailable right now." },
+      { status: 502 },
+    );
+  }
+}
+
+/**
+ * `?set=every`: people inside any NWS warning on land (winter storm, blizzard, flood, high wind,
+ * freeze and the rest, not marine ones), per warning type, for quiet severe days (owner fix
+ * list, 2026-12-16).
+ */
+const LAND_WARNINGS = Object.keys(COLOR).filter(
+  (e) => e.endsWith("Warning") && !isMarine(e),
+);
+
+async function every() {
+  try {
+    const feats = await serviceLayer<{
+      prod_type?: string;
+      warnid?: string;
+      objectid?: number;
+    }>(
+      WWA,
+      90,
+      false,
+      `prod_type IN (${LAND_WARNINGS.map((e) => `'${e}'`).join(",")})`,
+      0.01,
+    );
+    const list = feats
+      .map((f, i) => ({
+        id: String(f.properties.warnid ?? f.properties.objectid ?? i),
+        event: String(f.properties.prod_type ?? ""),
+        geometry: f.geometry,
+      }))
+      .filter((w) => w.geometry && w.event.endsWith("Warning") && !isMarine(w.event));
+    const c = countByEvent(list, rankOf);
+    const colors = await getColors();
+    const col = (e: string) => pick(colors, `warn:${e}`, colorOf(e));
+    return Response.json(
+      {
+        total: c.total,
+        at: new Date().toISOString(),
+        groups: c.groups.map((g) => ({ ...g, color: col(g.event) })),
+        cities: c.cities.map((x) => ({ ...x, color: col(x.event) })),
+        geo: {
+          type: "FeatureCollection",
+          features: list
+            .sort((a, b) => rankOf(b.event) - rankOf(a.event))
+            .map((w) => ({
+              type: "Feature",
+              properties: {
+                event: w.event,
+                people: c.people.get(w.id) ?? 0,
+                fill: col(w.event),
+              },
+              geometry: w.geometry,
+            })),
+        },
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
         },
       },
     );
