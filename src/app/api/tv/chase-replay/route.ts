@@ -6,6 +6,10 @@ import {
   trimEnds,
   type Fix,
 } from "@/lib/chasereplay/core";
+import {
+  unpackChase,
+  type StoredChase,
+} from "@/features/replay/chaselog/codec";
 
 type Payload = {
   title: string;
@@ -74,7 +78,8 @@ export async function GET(req: Request) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(day)) sel = sel.eq("day", day);
   const { data } = await sel.maybeSingle();
   if (!data) return Response.json({ chase: null }, { headers });
-  const p = data.payload as Payload;
+  // Stored packed (the track is an encoded string); unpack it before cutting the ends.
+  const p = unpackChase(data.payload as StoredChase) as unknown as Payload;
   const track = thin(trimEnds(p.track ?? []));
   const torn = (p.torn ?? []).map((t) => ({
     name: t.name,

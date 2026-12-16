@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { StoredChase } from "@/features/replay/chaselog/codec";
+import {
+  decodeTrack,
+  type StoredChase,
+} from "@/features/replay/chaselog/codec";
 import type { ChaseRow } from "./ChaseLogView";
-import type { ChaseSummary } from "./summary";
+import { summarize, type ChaseSummary } from "./summary";
 import type { StatsIn, StatsOut } from "./stats.worker";
 
 /** Summaries by chase id: from the saved row, else this device's cache, else measured in a worker. */
@@ -103,20 +106,39 @@ export function useChaseSummaries(chases: ChaseRow[]) {
             break;
           }
           for (const row of data as { id: string; payload: StoredChase }[]) {
-            const done = await new Promise<ChaseSummary | null>((ok) => {
+            let done = await new Promise<ChaseSummary | null>((ok) => {
               if (!worker) return ok(null);
               const w = worker;
+              const off = () => {
+                w.removeEventListener("message", on);
+                w.removeEventListener("error", fail);
+              };
               const on = (e: MessageEvent<StatsOut>) => {
                 if (e.data.id !== row.id) return;
-                w.removeEventListener("message", on);
+                off();
                 ok(e.data.summary);
               };
+              // A worker that fails to start or throws must not leave the season map empty.
+              const fail = () => {
+                off();
+                ok(null);
+              };
               w.addEventListener("message", on);
+              w.addEventListener("error", fail);
               w.postMessage({
                 id: row.id,
                 payload: row.payload,
               } satisfies StatsIn);
             });
+            if (!done) {
+              try {
+                const track = decodeTrack(row.payload.track);
+                if (track.length >= 2)
+                  done = summarize(track, row.payload.torn ?? []);
+              } catch {
+                /* unreadable: keeps its log numbers only */
+              }
+            }
             if (!done || !live) continue;
             setSums((m) => ({ ...m, [row.id]: done }));
             if (db) put(db, row.id, done);
