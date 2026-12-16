@@ -86,8 +86,8 @@ export const EXTRAS_ITEMS = [
   ),
   e(
     "ml",
-    "SSWX AI Outlook",
-    "sswx-ai-outlook",
+    "SSWX Probability",
+    "sswx-probability",
     "Brain",
     "Our experimental machine learning severe outlook for days 1 to 3, side by side with SPC, with what drove it and a daily scoreboard.",
   ),
@@ -397,6 +397,12 @@ export const forTabs = (s: ExtrasStates): ExtrasStates =>
   Object.fromEntries(
     Object.entries(s).map(([k, v]) => [k, v === "page" ? "hidden" : v]),
   );
+
+/** Where SSWX Probability shows (fix list 15): a tab on SPC & Probability, the Extras engines, or both. */
+export type MlSpot = "both" | "spc" | "extras";
+export const ML_SPOTS: MlSpot[] = ["both", "spc", "extras"];
+export const cleanMlSpot = (v: unknown): MlSpot =>
+  ML_SPOTS.includes(v as MlSpot) ? (v as MlSpot) : "both";
 
 /** Items moved onto pages of their own. */
 export const onPages = (s: ExtrasStates) =>

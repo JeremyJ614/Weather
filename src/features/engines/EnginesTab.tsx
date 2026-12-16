@@ -428,7 +428,7 @@ const ENGINES: {
   },
   {
     id: "ml",
-    name: "SSWX AI Outlook",
+    name: "SSWX Probability",
     sub: "Machine learning severe outlook, days 1 to 3",
     icon: <Brain aria-hidden />,
   },

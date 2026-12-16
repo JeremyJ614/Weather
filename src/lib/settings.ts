@@ -8,7 +8,12 @@ import { DEFAULT_THEME, FONT_SETS, PALETTES } from "@/lib/theme/registry";
 import { ICON_NAMES } from "@/components/NavIcon";
 import { cleanLayout, type MenuLayout } from "@/lib/nav/layout";
 import { EVERY_PAGE } from "@/lib/nav/extras";
-import { cleanItems, type ExtrasStates } from "@/lib/extras/items";
+import {
+  cleanItems,
+  cleanMlSpot,
+  type ExtrasStates,
+  type MlSpot,
+} from "@/lib/extras/items";
 import {
   cleanLightning,
   DEFAULT_LIGHTNING,
@@ -33,6 +38,8 @@ export type SiteDefaults = {
   confidence: Confidence;
   /** Pages whose top banner shows the Lightning Storm (admin → Extras). */
   lightning: LightningBackdrop;
+  /** Where SSWX Probability shows (admin → Extras). */
+  mlSpot: MlSpot;
 };
 
 export const FALLBACK: SiteDefaults = {
@@ -44,6 +51,7 @@ export const FALLBACK: SiteDefaults = {
   extras: {},
   confidence: DEFAULT_CONFIDENCE,
   lightning: DEFAULT_LIGHTNING,
+  mlSpot: "both",
 };
 
 /** Keeps only valid, offered values; anything else falls back to the built-in default. */
@@ -98,6 +106,7 @@ export function cleanDefaults(
     extras,
     confidence,
     lightning,
+    mlSpot: cleanMlSpot((ex as { _mlSpot?: unknown } | undefined)?._mlSpot),
   };
 }
 

@@ -44,7 +44,10 @@ export default async function ExtrasAdminPage() {
         same plans as the Extras page. <b>On</b> moves it back into its Extras
         tab. Changes show within a few seconds.
       </p>
-      <ExtrasSwitches initial={cleanItems(data?.value)} />
+      <ExtrasSwitches
+        initial={cleanItems(data?.value)}
+        mlSpot={(data?.value as { _mlSpot?: unknown } | null)?._mlSpot}
+      />
       <ConfidenceEditor
         initial={cleanConfidence(
           (data?.value as { _confidence?: unknown } | null)?._confidence,

@@ -7,7 +7,9 @@ import {
   defaultState,
   EXTRAS_ITEMS,
   ITEM_STATES,
+  ML_SPOTS,
   type ItemState,
+  type MlSpot,
 } from "@/lib/extras/items";
 import { SITE_DEFAULTS_TAG } from "@/lib/settings";
 import { cleanConfidence, type Confidence } from "@/lib/engines/confidence";
@@ -62,6 +64,8 @@ export async function setExtrasItem(
   if (conf) next._confidence = conf;
   const lit = (data?.value as { _lightning?: unknown } | null)?._lightning;
   if (lit) next._lightning = lit;
+  const spot = (data?.value as { _mlSpot?: unknown } | null)?._mlSpot;
+  if (spot) next._mlSpot = spot;
   const was = next[id] ?? defaultState(id);
   if (state === defaultState(id)) delete next[id];
   else next[id] = state;
@@ -82,6 +86,35 @@ export async function setExtrasItem(
   revalidatePath(`/${item.slug}`);
   // The menus live in the root layout.
   if ((state === "page") !== (was === "page")) revalidatePath("/", "layout");
+  return {};
+}
+
+/** Where SSWX Probability shows: a tab on SPC & Probability, the Extras engines, or both. */
+export async function setMlSpot(spot: MlSpot): Promise<{ error?: string }> {
+  const { supabase } = await requireAdmin("extras");
+  if (!ML_SPOTS.includes(spot)) return { error: "Unknown place." };
+  const { data } = await supabase
+    .from("app_config")
+    .select("value")
+    .eq("key", "extras_items")
+    .maybeSingle();
+  const next = {
+    ...((data?.value as Record<string, unknown> | null) ?? {}),
+    _mlSpot: spot,
+  };
+  const { error } = await supabase
+    .from("app_config")
+    .update({ value: next, updated_at: new Date().toISOString() })
+    .eq("key", "extras_items");
+  if (error) return { error: "Couldn't save. Try again." };
+  await supabase.rpc("log_admin", {
+    p_action: "extras_ml_spot",
+    p_target: "ml",
+    p_detail: { spot },
+  });
+  updateTag(SITE_DEFAULTS_TAG);
+  revalidatePath("/extras");
+  revalidatePath("/spc-probability");
   return {};
 }
 

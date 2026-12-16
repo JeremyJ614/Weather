@@ -4,11 +4,20 @@ import { useState, useTransition } from "react";
 import {
   EXTRAS_ITEMS,
   ITEM_STATES,
+  ML_SPOTS,
+  cleanMlSpot,
   stateOf,
   type ExtrasStates,
   type ItemState,
+  type MlSpot,
 } from "@/lib/extras/items";
-import { setExtrasItem } from "./actions";
+import { setExtrasItem, setMlSpot } from "./actions";
+
+const SPOT: Record<MlSpot, string> = {
+  both: "SPC tab and Extras",
+  spc: "SPC & Probability tab only",
+  extras: "Extras engines only",
+};
 
 const LABEL: Record<ItemState, string> = {
   on: "On",
@@ -22,8 +31,24 @@ const GROUPS = [
 ] as const;
 
 /** Admin → Extras: every engine and Random, each On, Off (listed, greyed), Hidden or on its Own page. */
-export function ExtrasSwitches({ initial }: { initial: ExtrasStates }) {
+export function ExtrasSwitches({
+  initial,
+  mlSpot,
+}: {
+  initial: ExtrasStates;
+  mlSpot?: unknown;
+}) {
   const [items, setItems] = useState(initial);
+  const [spot, setSpot] = useState<MlSpot>(cleanMlSpot(mlSpot));
+  const moveMl = (to: MlSpot) =>
+    start(async () => {
+      const r = await setMlSpot(to);
+      if (r.error) setErr(r.error);
+      else {
+        setErr(null);
+        setSpot(to);
+      }
+    });
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const set = (id: string, state: ItemState) =>
@@ -83,6 +108,28 @@ export function ExtrasSwitches({ initial }: { initial: ExtrasStates }) {
                       </button>
                     ))}
                   </span>
+                  {i.id === "ml" && now !== "page" && (
+                    <span
+                      role="radiogroup"
+                      aria-label="Where SSWX Probability shows"
+                      className="flex w-full flex-wrap items-center gap-1"
+                    >
+                      <span className="mr-1 text-xs text-muted">Shows on</span>
+                      {ML_SPOTS.map((sp) => (
+                        <button
+                          key={sp}
+                          type="button"
+                          role="radio"
+                          aria-checked={spot === sp}
+                          disabled={pending}
+                          onClick={() => spot !== sp && moveMl(sp)}
+                          className={`min-h-9 rounded-full border px-3 text-sm font-bold ${spot === sp ? "border-[var(--lit-line)] bg-[var(--lit)] text-accent" : "border-line text-muted"}`}
+                        >
+                          {SPOT[sp]}
+                        </button>
+                      ))}
+                    </span>
+                  )}
                 </li>
               );
             })}

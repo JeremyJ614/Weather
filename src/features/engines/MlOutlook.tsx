@@ -130,7 +130,7 @@ export function MlOutlook({ colors }: { colors: Colors }) {
     return (
       <section className={s.wrap} aria-busy="true">
         {banner}
-        <p className={s.muted}>Loading the SSWX AI Outlook…</p>
+        <p className={s.muted}>Loading the SSWX Probability…</p>
       </section>
     );
   if (!data || !d)
@@ -138,7 +138,7 @@ export function MlOutlook({ colors }: { colors: Colors }) {
       <section className={s.wrap}>
         {banner}
         <p className={s.muted}>
-          The first SSWX AI Outlook arrives with the morning data run after the
+          The first SSWX Probability arrives with the morning data run after the
           model&apos;s first training finishes. It builds every morning after
           that.
         </p>
@@ -157,7 +157,7 @@ export function MlOutlook({ colors }: { colors: Colors }) {
   const most = drivers[0]?.[1] || 1;
 
   return (
-    <section className={s.wrap} aria-label="SSWX AI Outlook">
+    <section className={s.wrap} aria-label="SSWX Probability">
       {banner}
       <div className={s.pickers}>
         <div className={s.chips} role="group" aria-label="Day">
@@ -188,15 +188,15 @@ export function MlOutlook({ colors }: { colors: Colors }) {
       <div className={s.maps}>
         <div className={s.side}>
           <h3 className={s.h}>
-            <Brain aria-hidden /> SSWX AI
+            <Brain aria-hidden /> SSWX
             <span className={s.top}>{topWord}</span>
           </h3>
           <UsMap
-            title={`SSWX AI Outlook · Day ${day} · ${HAZARD_NAME[view]}`}
+            title={`SSWX Probability · Day ${day} · ${HAZARD_NAME[view]}`}
             sub={`${dayName(d.from)}, 12Z to 12Z · GFS ${data.o.run.slice(0, 10)} 00Z · Experimental`}
             legend={view === "cat" ? pal.slice(1) : pal}
             status={ours.length ? "ready" : "empty"}
-            file={`sswx-ai-outlook-day${day}-${view}`}
+            file={`sswx-probability-day${day}-${view}`}
             basemaps={false}
           >
             {ours.map((p, i) => (

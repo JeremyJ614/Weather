@@ -328,7 +328,7 @@ export function alleyBeats(pace: Pace): AlleyBeats {
 export const alleyClip = (pace: unknown) =>
   Math.ceil(alleyBeats(asPace(pace)).total + 1);
 
-/* ---------- SSWX AI vs SPC (W2-26) */
+/* ---------- SSWX Probability vs SPC (W2-26) */
 
 export type MlBeats = {
   intro: Beat;

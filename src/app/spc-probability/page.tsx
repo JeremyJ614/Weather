@@ -24,7 +24,7 @@ export const generateMetadata = (): Promise<Metadata> =>
 export const revalidate = 600;
 
 export default async function SpcProbability() {
-  const [{ disabled, extras }, colors] = await Promise.all([
+  const [{ disabled, extras, mlSpot }, colors] = await Promise.all([
     getSiteDefaults(),
     getColors(),
   ]);
@@ -33,8 +33,9 @@ export default async function SpcProbability() {
     color: pick(colors, `prob:${st.level}`, st.color),
   }));
   const days = dayTabs(Date.parse(`${gameDate()}T12:00:00Z`));
-  // The SSWX AI Outlook (Extras) sits here too while the owner has it on.
-  const ml = ["on", "page"].includes(stateOf(extras, "ml"));
+  // SSWX Probability sits here too while it's live, unless the owner keeps it to Extras.
+  const ml =
+    ["on", "page"].includes(stateOf(extras, "ml")) && mlSpot !== "extras";
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -69,7 +70,7 @@ export default async function SpcProbability() {
                 ? [
                     {
                       id: "spc-ai",
-                      label: "SSWX AI vs SPC",
+                      label: "SSWX Probability",
                       icon: <Brain aria-hidden />,
                       panel: <MlOutlook colors={colors} />,
                     },

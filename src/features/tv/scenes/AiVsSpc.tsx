@@ -119,7 +119,7 @@ export default function AiVsSpc() {
   useEffect(() => {
     ctx.title({
       kick: "Experimental · not official",
-      title: "SSWX AI|vs SPC",
+      title: "SSWX Probability|vs SPC",
       sub: d
         ? `Day ${day} · ${dayName(d.from)} · our machine learning outlook beside the Storm Prediction Center's`
         : "Our machine learning severe outlook beside the Storm Prediction Center's",
@@ -172,7 +172,7 @@ export default function AiVsSpc() {
   if ((!land && failed) || data === null || (data && !d))
     return (
       <Empty
-        title="The SSWX AI Outlook isn't built yet"
+        title="The SSWX Probability isn't built yet"
         text="It arrives with the morning data run after the model's first training, and every morning after that."
       />
     );
@@ -336,7 +336,7 @@ export default function AiVsSpc() {
       g.save();
       g.globalAlpha = out;
       const cy = H * 0.46;
-      riseText(h, "SSWX AI", w / 2 - 40 * u, cy, k, {
+      riseText(h, "SSWX", w / 2 - 40 * u, cy, k, {
         size: portrait ? 120 : 110,
         color: AI,
         align: "right",
@@ -404,7 +404,7 @@ export default function AiVsSpc() {
           : side.top
             ? `${STEP_PCT[view as MlHazard][side.top - 1]}%+ ${HAZARD_NAME[view].toUpperCase()}`
             : `UNDER ${STEP_PCT[view as MlHazard][0]}%`;
-      drawMap(h, A, m.ours, "SSWX AI", AI, word(m.ours, m.v), reveal, fade);
+      drawMap(h, A, m.ours, "SSWX", AI, word(m.ours, m.v), reveal, fade);
       drawMap(
         h,
         Bx,
@@ -706,7 +706,7 @@ export default function AiVsSpc() {
       g.globalAlpha = k;
       g.fillStyle = alpha(panel, 0.5);
       g.fillRect(0, 0, w, H);
-      riseText(h, "SSWX AI OUTLOOK", w / 2, H * 0.45, k, {
+      riseText(h, "SSWX PROBABILITY", w / 2, H * 0.45, k, {
         size: portrait ? 84 : 78,
         color: AI,
         align: "center",

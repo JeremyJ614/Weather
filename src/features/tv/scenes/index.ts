@@ -2555,9 +2555,9 @@ export const SCENES: SceneDef[] = [
   {
     id: "ai-vs-spc",
     group: "Social videos",
-    name: "SSWX AI vs SPC (video)",
+    name: "SSWX Probability vs SPC (video)",
     kick: "Experimental · not official",
-    title: "SSWX AI|vs SPC",
+    title: "SSWX Probability|vs SPC",
     sub: "Our machine learning severe outlook beside the Storm Prediction Center's: the maps, how much they agree, what drove ours and the running scoreboard",
     secs: 30,
     clip: (o) => mlClip(o),
