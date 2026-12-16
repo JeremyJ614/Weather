@@ -72,7 +72,7 @@ export async function chaseDayList(): Promise<{
     db
       .from("chase_days")
       .select(
-        "day, top_score, quiet:data->quiet, a:data->targets->0->>place, b:data->targets->1->>place",
+        "day, top_score, quiet:data->quiet, a:data->targets->0->>place, b:data->targets->1->>place, e:data->earlier->targets->0->>place, f:data->earlier->targets->1->>place",
       )
       .order("day", { ascending: false })
       .limit(1200),
@@ -85,11 +85,14 @@ export async function chaseDayList(): Promise<{
     quiet: boolean | null;
     a: string | null;
     b: string | null;
+    e: string | null;
+    f: string | null;
   };
   return {
     days: ((data ?? []) as unknown as Row[]).map((r) => [
       r.day,
-      (r.a ? 1 : 0) + (r.b ? 1 : 0),
+      // A retarget adds its morning picks (more than two means the day moved its targets).
+      (r.a ? 1 : 0) + (r.b ? 1 : 0) + (r.e ? 1 : 0) + (r.f ? 1 : 0),
       r.quiet ? 1 : 0,
       r.top_score,
     ]),
@@ -234,7 +237,7 @@ export async function verifyDay(
       3,
     ),
   }));
-  const targets: VTarget[] = (cd.targets ?? []).map((t) => ({
+  const slim = (t: (typeof cd.targets)[number]): VTarget => ({
     place: t.place,
     lat: t.lat,
     lon: t.lon,
@@ -248,7 +251,11 @@ export async function verifyDay(
     bust: { pct: Math.round(t.bust.pct), reasons: t.bust.reasons.slice(0, 2) },
     spc: { cat: t.spc.cat, torn: t.spc.torn },
     why: t.why.slice(0, 3),
-  }));
+  });
+  const targets: VTarget[] = (cd.targets ?? []).map(slim);
+  const earlier = cd.earlier?.targets?.length
+    ? cd.earlier.targets.slice(0, 2).map(slim)
+    : undefined;
   // The outlook's own grade: the stored one once it has settled, else graded here the same way
   // (warnings and surveys as evidence; radar cells only come with the stored grade).
   let grade: { grade: number; letter: string; tag: string } | null = null;
@@ -288,5 +295,16 @@ export async function verifyDay(
       ...(tracksRaw ? [] : (["surveys"] as const)),
     ],
     verdict: verdictOf(body, grade),
+    ...(earlier
+      ? {
+          earlier,
+          retarget: (() => {
+            const p = (grade as { parts?: { id: string; score: number | null; note: string }[] } | null)?.parts?.find(
+              (x) => x.id === "adjust",
+            );
+            return p ? { score: p.score, note: p.note } : null;
+          })(),
+        }
+      : {}),
   };
 }

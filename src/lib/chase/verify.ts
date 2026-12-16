@@ -82,6 +82,10 @@ export type VerifyDay = {
   /** Sources that did not answer (named on screen rather than shown as empty). */
   missing: ("reports" | "warnings" | "surveys")[];
   verdict: Verdict;
+  /** The morning's targets when a later scan moved them (owner fix list, 2026-12-16). */
+  earlier?: VTarget[];
+  /** How the retarget graded (the grade's Retarget part), once graded. */
+  retarget?: { score: number | null; note: string } | null;
 };
 
 /** Is the point inside the ring (even-odd rule)? */
@@ -223,6 +227,9 @@ export const asSpeed = (v: unknown): Speed =>
 export type Beat = { at: number; len: number };
 export type Beats = {
   title: Beat;
+  /** The morning picks, then the move to the final targets (zero long without a retarget). */
+  morning: Beat;
+  retarget: Beat;
   targets: Beat[];
   lit: Beat;
   reports: Beat;
@@ -236,7 +243,11 @@ export type Beats = {
  * When each part plays, for `n` targets at a speed: title, each target in turn, all targets lit,
  * reports, warnings, surveys, then the verdict held to the end. The clip is exactly `total` long.
  */
-export function beats(n: number, speed: Speed = "normal"): Beats {
+export function beats(
+  n: number,
+  speed: Speed = "normal",
+  re = false,
+): Beats {
   const k = SPEEDS[speed];
   let at = 0;
   const next = (len: number): Beat => {
@@ -245,6 +256,8 @@ export function beats(n: number, speed: Speed = "normal"): Beats {
     return b;
   };
   const title = next(2.6);
+  const morning = next(re ? 3 : 0);
+  const retarget = next(re ? 3 : 0);
   const targets = Array.from({ length: Math.max(0, Math.min(4, n)) }, () =>
     next(2.8),
   );
@@ -255,6 +268,8 @@ export function beats(n: number, speed: Speed = "normal"): Beats {
   const verdict = next(4);
   return {
     title,
+    morning,
+    retarget,
     targets,
     lit,
     reports,
@@ -265,12 +280,14 @@ export function beats(n: number, speed: Speed = "normal"): Beats {
   };
 }
 
-/** The clip's length in seconds for the Social Corner (`n` comes from the day picker). */
-export const verifyClip = (n: unknown, speed: unknown) =>
-  beats(
-    Math.max(0, Math.min(4, Math.round(Number(n ?? 2)) || 0)),
-    asSpeed(speed),
-  ).total;
+/**
+ * The clip's length in seconds for the Social Corner (`n` comes from the day picker: the day's
+ * targets, plus its morning picks when it retargeted, so more than two means a retarget).
+ */
+export const verifyClip = (n: unknown, speed: unknown, re?: unknown) => {
+  const all = Math.max(0, Math.min(4, Math.round(Number(n ?? 2)) || 0));
+  return beats(Math.min(2, all), asSpeed(speed), all > 2 && re !== "off").total;
+};
 
 /* ───────────────────────────── trimming the payload ───────────────────────────── */
 

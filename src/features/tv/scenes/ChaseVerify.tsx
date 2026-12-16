@@ -258,9 +258,11 @@ export default function ChaseVerify() {
     3_600_000,
   );
   const data = raw && "targets" in raw ? raw : null;
+  // The morning picks and the move to the final targets, when the outlook retargeted.
+  const early = ctx.opt.re !== "off" && data?.earlier?.length ? data.earlier : null;
   const B: Beats = useMemo(
-    () => beats(data?.targets.length ?? 0, speed),
-    [data, speed],
+    () => beats(data?.targets.length ?? 0, speed, !!early),
+    [data, speed, early],
   );
 
   // Each report's moment in the clip (its real time, spread over the reports beat) and which
@@ -310,7 +312,7 @@ export default function ChaseVerify() {
       const m = kit.m as unknown as MapLike;
       if (framed.current !== data.day) {
         framed.current = data.day;
-        const ts = data.targets;
+        const ts = [...data.targets, ...(early ?? [])];
         const b: [number, number, number, number] = ts.length
           ? [
               Math.min(...ts.map((t) => t.lon)) - 2.6,
@@ -345,7 +347,7 @@ export default function ChaseVerify() {
         if (glide) delete window.__sswxHome;
       };
     },
-    [data, glide],
+    [data, glide, early],
   );
   useEffect(() => {
     if (failed || (raw && !data)) ctx.done();
@@ -647,6 +649,104 @@ export default function ChaseVerify() {
         g.restore();
       }
 
+    // The morning picks (when the outlook retargeted): they land, then each one sweeps to its
+    // final target along a glowing arc with a comet head, and stays behind as a faded ghost.
+    if (early && t >= B.morning.at) {
+      const moveK = ease(clamp01((t - B.retarget.at - 0.3) / (B.retarget.len * 0.7)));
+      early.forEach((eg, i) => {
+        const c = tc(i);
+        const p = P(eg.lon, eg.lat);
+        const age = t - B.morning.at - i * 0.35;
+        if (age < 0) return;
+        const pin = ease(clamp01(age / 0.5));
+        const ghost = t >= B.retarget.at ? 1 - 0.6 * moveK : 1;
+        if (onScreen(p)) {
+          g.save();
+          g.globalAlpha = pin * ghost;
+          if (age < 1.2)
+            for (let j = 0; j < 2; j++) {
+              const q = ((age + j * 0.5) % 1) / 1;
+              g.beginPath();
+              g.arc(p.x, p.y, (12 + q * 54) * u, 0, Math.PI * 2);
+              g.lineWidth = 2 * u * (1 - q) + 0.5 * u;
+              g.strokeStyle = alpha(c, 1 - q);
+              g.stroke();
+            }
+          g.setLineDash([5 * u, 5 * u]);
+          g.beginPath();
+          g.arc(p.x, p.y, 15 * u, 0, Math.PI * 2);
+          g.fillStyle = alpha(panel, 0.85);
+          g.fill();
+          g.lineWidth = 2.2 * u;
+          g.strokeStyle = c;
+          g.shadowColor = c;
+          g.shadowBlur = 14 * u;
+          g.stroke();
+          g.restore();
+          text(h, `AM${i + 1}`, p.x, p.y + 5 * u, {
+            size: 12,
+            face: "mono",
+            weight: 700,
+            color: alpha(c, pin * ghost),
+            align: "center",
+          });
+        }
+        // The move: an arc from the morning pick to the final target of the same rank.
+        const to = ts[i];
+        if (!to || t < B.retarget.at) return;
+        const q = P(to.lon, to.lat);
+        const mx = (p.x + q.x) / 2;
+        const my = (p.y + q.y) / 2 - Math.hypot(q.x - p.x, q.y - p.y) * 0.28;
+        const at = (k: number) => ({
+          x: (1 - k) * (1 - k) * p.x + 2 * (1 - k) * k * mx + k * k * q.x,
+          y: (1 - k) * (1 - k) * p.y + 2 * (1 - k) * k * my + k * k * q.y,
+        });
+        const kk = clamp01((t - B.retarget.at - i * 0.25) / (B.retarget.len * 0.6));
+        const k = ease(kk);
+        if (k <= 0) return;
+        g.save();
+        g.beginPath();
+        for (let j = 0; j <= 40; j++) {
+          const pt = at((j / 40) * k);
+          if (j) g.lineTo(pt.x, pt.y);
+          else g.moveTo(pt.x, pt.y);
+        }
+        g.lineCap = "round";
+        g.lineWidth = 3 * u;
+        g.strokeStyle = alpha(c, 0.85);
+        g.shadowColor = c;
+        g.shadowBlur = 16 * u;
+        g.setLineDash([14 * u, 9 * u]);
+        g.lineDashOffset = -t * 40 * u;
+        g.stroke();
+        g.setLineDash([]);
+        const head = at(k);
+        const back = at(Math.max(0, k - 0.04));
+        const ang = Math.atan2(head.y - back.y, head.x - back.x);
+        if (kk < 1) {
+          const glow = g.createRadialGradient(head.x, head.y, 0, head.x, head.y, 26 * u);
+          glow.addColorStop(0, alpha("#ffffff", 0.95));
+          glow.addColorStop(0.3, alpha(c, 0.8));
+          glow.addColorStop(1, alpha(c, 0));
+          g.fillStyle = glow;
+          g.beginPath();
+          g.arc(head.x, head.y, 26 * u, 0, Math.PI * 2);
+          g.fill();
+        } else {
+          g.translate(head.x, head.y);
+          g.rotate(ang);
+          g.beginPath();
+          g.moveTo(-22 * u, -9 * u);
+          g.lineTo(-6 * u, 0);
+          g.lineTo(-22 * u, 9 * u);
+          g.lineWidth = 3 * u;
+          g.strokeStyle = c;
+          g.stroke();
+        }
+        g.restore();
+      });
+    }
+
     // The targets themselves: a pulse while each lands, a numbered badge after.
     ts.forEach((tg, i) => {
       const b = B.targets[i];
@@ -844,6 +944,12 @@ export default function ChaseVerify() {
       type Card = { id: string; at: number; len: number };
       const cards: Card[] = [
         { id: "title", ...B.title },
+        ...(B.morning.len
+          ? [
+              { id: "morning", ...B.morning },
+              { id: "retarget", ...B.retarget },
+            ]
+          : []),
         ...B.targets.map((b, i) => ({ id: `t${i}`, ...b })),
         ...(B.lit.len ? [{ id: "lit", ...B.lit }] : []),
         {
@@ -874,6 +980,8 @@ export default function ChaseVerify() {
       glass(h, X, Y, W, ht, { panel, edge: accent });
       const sec = t - c.at;
       if (c.id === "title") titleCard(X + pad, Y, inner, sec);
+      else if (c.id === "morning") morningCard(X + pad, Y, inner, sec);
+      else if (c.id === "retarget") retargetCard(X + pad, Y, inner, sec);
       else if (c.id.startsWith("t"))
         targetCard(Number(c.id.slice(1)), X + pad, Y, inner, sec);
       else if (c.id === "lit") litCard(X + pad, Y, inner, sec);
@@ -893,6 +1001,8 @@ export default function ChaseVerify() {
         );
       }
       if (id === "lit") return (96 + ts.length * 58) * u;
+      if (id === "morning") return (96 + (early?.length ?? 0) * 58) * u;
+      if (id === "retarget") return (data?.retarget ? 214 : 160) * u;
       if (id === "story") return 172 * u;
       if (id === "verdict") {
         const vp = verdictParts(L.cardW - 56 * u);
@@ -1183,6 +1293,92 @@ export default function ChaseVerify() {
         wy += 6 * u;
       }
       g.restore();
+    }
+
+    function morningCard(x: number, Y: number, W: number, sec: number) {
+      kicker("THE MORNING PICKS", x, Y + 44 * u, edge);
+      (early ?? []).forEach((tg, i) => {
+        const y = Y + 92 * u + i * 58 * u;
+        const k = ease(clamp01((sec - i * 0.35) / 0.4));
+        g.save();
+        g.globalAlpha *= k;
+        g.translate((1 - k) * 24 * u, 0);
+        g.beginPath();
+        g.arc(x + 14 * u, y - 10 * u, 14 * u, 0, Math.PI * 2);
+        g.setLineDash([4 * u, 4 * u]);
+        g.lineWidth = 2.4 * u;
+        g.strokeStyle = tc(i);
+        g.stroke();
+        g.setLineDash([]);
+        text(h, String(i + 1), x + 14 * u, y - 3 * u, {
+          size: 18,
+          color: tc(i),
+          align: "center",
+        });
+        text(h, shortPlace(tg.place), x + 40 * u, y, { size: 32, color: ink });
+        text(h, `${tg.score}`, x + W, y, {
+          size: 32,
+          color: band(tg.score).color,
+          align: "right",
+        });
+        g.restore();
+      });
+    }
+
+    function retargetCard(x: number, Y: number, W: number, sec: number) {
+      // A sweeping beam behind the word, then the verdict on the move once it is graded.
+      const k = ease(clamp01(sec / 0.6));
+      kicker("LATER THAT DAY", x, Y + 44 * u, edge);
+      g.save();
+      const sweep = (sec * 0.9) % 1.4;
+      const gx = x + (sweep - 0.2) * W;
+      const beam = g.createLinearGradient(gx - 120 * u, 0, gx + 120 * u, 0);
+      beam.addColorStop(0, alpha(edge, 0));
+      beam.addColorStop(0.5, alpha(edge, 0.35));
+      beam.addColorStop(1, alpha(edge, 0));
+      g.fillStyle = beam;
+      g.fillRect(x - 8 * u, Y + 64 * u, W + 16 * u, 64 * u);
+      g.restore();
+      text(h, "RETARGETING", x, Y + 112 * u, {
+        size: 56 * (0.92 + 0.08 * k),
+        color: ink,
+        glow: alpha(edge, 0.5),
+        track: 3,
+      });
+      const moves = (early ?? [])
+        .map((e, i) =>
+          ts[i]
+            ? `${shortPlace(e.place)} → ${shortPlace(ts[i].place)} (${Math.round(milesBetween(e.lat, e.lon, ts[i].lat, ts[i].lon))} mi)`
+            : "",
+        )
+        .filter(Boolean);
+      g.save();
+      g.font = `600 ${19 * u}px ${h.font.body}`;
+      const line = wrap(g, moves.join(" · "), W, 1)[0] ?? "";
+      g.restore();
+      text(h, line, x, Y + 146 * u, { size: 19, color: alpha(ink, 0.82) });
+      const rt = data?.retarget;
+      if (rt && sec > 1.2) {
+        const a = ease(clamp01((sec - 1.2) / 0.4));
+        const sc = rt.score ?? 0;
+        const col = sc >= 80 ? hit : sc >= 60 ? edge : miss;
+        g.save();
+        g.globalAlpha *= a;
+        const label =
+          sc >= 90
+            ? "THE MOVE PAID OFF"
+            : sc >= 65
+              ? "ABOUT THE SAME EITHER WAY"
+              : "THE MORNING PICKS WOULD HAVE DONE BETTER";
+        text(h, `RETARGET GRADE ${Math.round(sc)} · ${label}`, x, Y + 188 * u, {
+          size: 16,
+          face: "mono",
+          weight: 700,
+          color: col,
+          track: 1.5,
+        });
+        g.restore();
+      }
     }
 
     function litCard(x: number, Y: number, W: number, sec: number) {

@@ -1351,11 +1351,11 @@ const VIDEO_SCENES: SceneDef[] = [
     title: "How Close|Was It?",
     sub: "A past day's chase targets one by one on the map, then the storm reports, warnings and damage surveys that really came, and how close the outlook was",
     secs: 21,
-    clip: (o) => verifyClip(o.n, o.speed),
+    clip: (o) => verifyClip(o.n, o.speed, o.re),
     map: "full",
     off: true,
     social: true,
-    opt: { day: "auto", n: 2, speed: "normal", cam: "lock" },
+    opt: { day: "auto", n: 2, speed: "normal", cam: "lock", re: "on" },
     opts: [
       {
         key: "day",
@@ -1365,6 +1365,16 @@ const VIDEO_SCENES: SceneDef[] = [
         def: "auto",
       },
       { key: "n", label: "Targets", type: "hidden", def: 2 },
+      {
+        key: "re",
+        label: "Retarget",
+        type: "select",
+        choices: [
+          ["on", "Show the morning picks and the move (when it retargeted)"],
+          ["off", "Final targets only"],
+        ],
+        def: "on",
+      },
       {
         key: "speed",
         label: "Speed",
