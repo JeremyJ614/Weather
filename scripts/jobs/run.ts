@@ -63,6 +63,28 @@ async function main() {
     }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();
+    case "firstrun": {
+      // Owner fix list (2026-12-16): fill the new pieces now instead of waiting for their
+      // schedules. Warning Scorecard takes every missing year (two per pass), Storm Systems
+      // builds, Model Showdown saves today's picks, Winter How We Did takes its snapshot.
+      const cow = await import("../../src/lib/cow/data");
+      const passes: unknown[] = [];
+      for (let i = 0; i < 12; i++) {
+        const r = await cow.scorecardTick().catch((e: Error) => ({ error: e.message, changed: [] }));
+        passes.push(r);
+        if (!("changed" in r) || !r.changed.length) break;
+      }
+      const systems = await (await import("../../src/lib/systems/data"))
+        .systemsTick()
+        .catch((e: Error) => ({ error: e.message }));
+      const models = await (await import("../../src/lib/models/scorecard"))
+        .modelScorecardTick()
+        .catch((e: Error) => ({ error: e.message }));
+      const snow = await (await import("../../src/lib/winter/verify"))
+        .snowVerifyTick()
+        .catch((e: Error) => ({ error: e.message }));
+      return { scorecard: passes, systems, models, snow };
+    }
     case "indexnow": {
       // B7: once a day every page in the sitemap goes to IndexNow (Bing, Yandex, Seznam,
       // Naver), so new and changed pages are crawled within hours without Webmaster Tools.

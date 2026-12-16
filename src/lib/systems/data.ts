@@ -99,6 +99,34 @@ export type SystemsData = {
   next: number;
 };
 
+/**
+ * The pressure grid from NOAA's own GFS run on AWS (no rate limit), the same files the Model
+ * Runs page reads: sea-level pressure every 6 hours for 7 days, sampled on the tracker's grid.
+ */
+async function noaaGrid(): Promise<Grid | null> {
+  const { fieldFor, latestCycle, paramOf, sampleAt } = await import(
+    "@/lib/models/render"
+  );
+  const p = paramOf("gfs", "mslp");
+  const cycle = await latestCycle("gfs");
+  if (!p || !cycle) return null;
+  const t0 = Date.UTC(+cycle.slice(0, 4), +cycle.slice(4, 6) - 1, +cycle.slice(6, 8), +cycle.slice(8, 10));
+  const hours = Array.from({ length: 29 }, (_, i) => i * 6);
+  const times: string[] = [];
+  const out: number[][][] = [];
+  for (let k = 0; k < hours.length; k += 4) {
+    const got = await Promise.all(
+      hours.slice(k, k + 4).map((fh) => fieldFor("gfs", cycle, fh, p).catch(() => null)),
+    );
+    got.forEach((f, j) => {
+      if (!f) return;
+      times.push(new Date(t0 + hours[k + j] * 3600_000).toISOString().slice(0, 19) + "Z");
+      out.push(LATS.map((la) => LONS.map((lo) => sampleAt(f, la, lo) ?? Number.NaN)));
+    });
+  }
+  return times.length >= 8 ? { lats: LATS, lons: LONS, times, p: out } : null;
+}
+
 async function grid(model: string): Promise<Grid | null> {
   const pts = LATS.flatMap((la) => LONS.map((lo) => [la, lo] as const));
   const r = await fetch(
@@ -201,11 +229,13 @@ export async function systemsTick(now = new Date()) {
       .then((r) => (r.ok ? r.text() : ""))
       .then(parseBulletin)
       .catch(() => ({ valid: null, centers: [], fronts: [] }) as Bulletin),
-    grid("gfs_seamless"),
+    noaaGrid()
+      .catch(() => null)
+      .then((g) => g ?? grid("gfs_seamless").catch(() => null)),
     grid("ecmwf_ifs025").catch(() => null),
   ]);
   if (!gfs?.times.length)
-    throw new Error("Open-Meteo GFS pressure unavailable");
+    throw new Error("GFS pressure unavailable (NOAA and Open-Meteo)");
   const gTracks = trackLows(gfs, STEP);
   const eTracks = ec?.times.length ? trackLows(ec, STEP) : [];
   const registry = [...(old?.registry ?? [])].filter(

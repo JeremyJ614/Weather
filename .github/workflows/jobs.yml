@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "engines, outdoor, verify, surge, indexnow, sizes, usage, cron or export"
+        description: "engines, outdoor, verify, surge, firstrun, indexnow, sizes, usage, cron or export"
         required: true
         default: engines
       arg:
