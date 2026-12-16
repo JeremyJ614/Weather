@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
   // Off until measured against the performance budget (it adds shared JS).
   reactCompiler: false,
   poweredByHeader: false,
+  // Vercel limits (owner, 2026-12-16): Next's data cache lives in each instance's memory, so
+  // fetch caching never writes to Vercel's Runtime Cache (cache-handler.cjs).
+  cacheHandler: require.resolve("./cache-handler.cjs"),
+  cacheMaxMemorySize: 0,
   // Free-limit guard (docs/11-FREE-TIER-AUDIT.md): Vercel serves /_next/image itself, so no
   // function needs sharp. Its native libraries (~45 MB) were packed into every function bundle,
   // and each retained deployment counts its bundles against Vercel's Functions Storage
