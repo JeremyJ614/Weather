@@ -447,7 +447,13 @@
 .totalRow {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
+}
+/* The button keeps its own width so it never sits over the total (owner, 2026-12-16). */
+.ctaWrap {
+  flex: none;
+  margin-left: auto;
 }
 .label {
   font-size: 11px;
@@ -459,7 +465,7 @@
 .total {
   display: grid;
   flex: 1;
-  min-width: 0;
+  min-width: 9rem;
 }
 .now {
   font-family: var(--font-mono);

@@ -53,17 +53,17 @@ export const STYLE_META: Record<
   "storm-glass": {
     label: STYLE_LABEL["storm-glass"],
     desc: "Deep blue black land lit from the edges, cyan rivers, ember roads and glowing state lines",
-    terrain: true,
+    terrain: false,
   },
   "true-earth": {
     label: STYLE_LABEL["true-earth"],
     desc: "Real satellite color on 3D terrain, with sharp US imagery up close",
-    terrain: true,
+    terrain: false,
   },
   "paper-relief": {
     label: STYLE_LABEL["paper-relief"],
     desc: "A warm paper map with clean relief, red roads, blue water and named peaks",
-    terrain: true,
+    terrain: false,
   },
   blueprint: {
     label: STYLE_LABEL.blueprint,
@@ -73,6 +73,6 @@ export const STYLE_META: Record<
   "golden-hour": {
     label: STYLE_LABEL["golden-hour"],
     desc: "Sunset light raking across 3D terrain under a glowing orange horizon",
-    terrain: true,
+    terrain: false,
   },
 };

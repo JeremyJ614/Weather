@@ -513,7 +513,7 @@ export function JoinView({
               </span>
             )}
           </div>
-          <StarBorder block>
+          <StarBorder className={s.ctaWrap}>
             <button
               type="button"
               onClick={go}
