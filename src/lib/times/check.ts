@@ -34,7 +34,33 @@ export type Edition = {
   image: { ts: string; caption: string };
   by: "ai" | "desk";
   built: string;
+  /** The inside pages' facts (fix list 13); older editions gain them on their next read. */
+  x?: Sections;
 };
+
+/** Facts for the inside sections of the paper, all straight from the data. */
+export type Sections = {
+  reports: { torn: number; hail: number; wind: number } | null;
+  states: [string, number][];
+  hail: { in: number; where: string } | null;
+  gust: { mph: number; where: string } | null;
+  warn: { TO: number; SV: number; FF: number } | null;
+  hot: { v: number; where: string }[];
+  cold: { v: number; where: string }[];
+  records: { label: string; value: string; where: string }[];
+  recordCount: number;
+  risk: string | null;
+};
+
+export const SECTION_KINDS = [
+  "storms",
+  "warnings",
+  "extremes",
+  "records",
+  "outlook",
+  "radar",
+] as const;
+export type SectionKind = (typeof SECTION_KINDS)[number];
 
 export function cleanEdition(
   text: string,

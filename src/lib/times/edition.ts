@@ -5,7 +5,7 @@ import { readJson, writeJson } from "@/lib/ops/store";
 import { reportsFor } from "@/lib/patterns/data";
 import { liveExtremes, weekRecords } from "@/lib/extremes/data";
 import { RECORD_LABEL } from "@/lib/extremes/records";
-import { cleanEdition, type Edition, type Story } from "./check";
+import { cleanEdition, type Edition, type Sections, type Story } from "./check";
 
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
 const iso = (t: number) => new Date(t).toISOString().slice(0, 16) + "Z";
@@ -195,7 +195,33 @@ async function gather(day: string) {
     lines.push(
       `Today's Storm Prediction Center outlook tops out at ${RISK[risk]}.`,
     );
-  return { lines, nums, box, rep, warn, risk, when };
+  const x: Sections = {
+    reports: rep ? { torn: rep.torn, hail: rep.hail, wind: rep.wind } : null,
+    states: rep
+      ? Object.entries(rep.states)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+      : [],
+    hail: rep?.bigHail ?? null,
+    gust: rep?.bigGust ?? null,
+    warn,
+    hot: (l48?.hot ?? []).slice(0, 5).map((h) => ({
+      v: Math.round(h.value),
+      where: `${h.name}, ${h.st}`,
+    })),
+    cold: (l48?.cold ?? []).slice(0, 5).map((h) => ({
+      v: Math.round(h.value),
+      where: `${h.name}, ${h.st}`,
+    })),
+    records: mine.slice(0, 8).map((r) => ({
+      label: RECORD_LABEL[r.type],
+      value: `${r.value}${r.unit}`,
+      where: `${r.place}, ${r.st}`,
+    })),
+    recordCount: mine.length,
+    risk,
+  };
+  return { lines, nums, box, rep, warn, risk, when, x };
 }
 
 function deskEdition(
@@ -251,7 +277,13 @@ export async function edition(now = Date.now()): Promise<Edition> {
   const day = yesterday(now);
   const path = `times/${day}.json`;
   const had = await readJson<(Edition & { retry?: number }) | null>(path, null);
-  if (had && (had.by === "ai" || (had.retry ?? 0) > now)) return had;
+  if (had && (had.by === "ai" || (had.retry ?? 0) > now)) {
+    if (had.x) return had;
+    // Editions printed before the inside pages existed gain them once.
+    const more = { ...had, x: (await gather(day)).x };
+    await writeJson(path, more).catch(() => undefined);
+    return more;
+  }
   const g = await gather(day);
   const prompt = `You are the front page editor of The SSWX Times, a weather newspaper. Write yesterday's front page from these facts.
 
@@ -307,6 +339,7 @@ ${g.lines.join("\n")}`;
       caption: `The national radar at 6 PM Central on ${g.when}.`,
     },
     by: ai ? "ai" : "desk",
+    x: g.x,
     built: new Date(now).toISOString(),
     ...(ai ? {} : { retry: now + 3600_000 }),
   };
