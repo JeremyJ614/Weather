@@ -255,8 +255,10 @@ export function WeatherMap({
         maxPitch: 80,
         antialias: !low,
         fadeDuration: low ? 0 : 300,
-        attributionControl: true,
+        // The credits fold into a small "i" (fix list 9); the Mapbox logo stays, as its terms ask.
+        attributionControl: false,
       });
+      m.addControl(new mb.AttributionControl({ compact: true }));
       map = m;
       let loaded = false;
       m.once("load", () => {

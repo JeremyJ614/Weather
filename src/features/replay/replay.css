@@ -67,6 +67,26 @@
   }
   .map-gl .maplibregl-ctrl-attrib-button {
     filter: invert(1) opacity(0.5);
+    width: 20px;
+    height: 20px;
+    background-size: 16px;
+  }
+  /* Folded into a faint "i" until hovered or tapped (owner, fix list 9). */
+  .map-gl .maplibregl-ctrl-attrib {
+    opacity: 0.32;
+  }
+  .map-gl .maplibregl-ctrl-attrib:is(:hover, :focus-within) {
+    opacity: 0.9;
+  }
+  .map-gl
+    .maplibregl-compact:not(:hover):not(:focus-within)
+    .maplibregl-ctrl-attrib-inner {
+    display: none;
+  }
+  .map-gl .maplibregl-compact:not(:hover):not(:focus-within) {
+    min-height: 20px;
+    padding: 0 0 0 20px;
+    background: transparent;
   }
   .map-loading,
   .map-error {

@@ -148,6 +148,36 @@ html[data-bottom-bar] body {
   ) {
   filter: invert(1) hue-rotate(180deg);
 }
+/* The map credits sit folded into a faint "i" (owner, fix list 9): the text opens only while the
+   button is hovered or tapped, and the closed button is small and barely there. */
+[data-map] :is(.maplibregl-ctrl-attrib, .mapboxgl-ctrl-attrib) {
+  font-size: 10px;
+  opacity: 0.32;
+  transition: opacity 200ms ease;
+}
+[data-map]
+  :is(.maplibregl-ctrl-attrib, .mapboxgl-ctrl-attrib):is(
+    :hover,
+    :focus-within
+  ) {
+  opacity: 0.9;
+}
+[data-map]
+  :is(.maplibregl-compact, .mapboxgl-compact):not(:hover):not(:focus-within)
+  :is(.maplibregl-ctrl-attrib-inner, .mapboxgl-ctrl-attrib-inner) {
+  display: none;
+}
+[data-map]
+  :is(.maplibregl-compact, .mapboxgl-compact):not(:hover):not(:focus-within) {
+  min-height: 20px;
+  padding: 0 0 0 20px;
+  background: transparent;
+}
+[data-map] :is(.maplibregl-ctrl-attrib-button, .mapboxgl-ctrl-attrib-button) {
+  width: 20px;
+  height: 20px;
+  background-size: 16px;
+}
 /* The credit "i" button is 24 px; its tap area is 44 px (invisible, no layout change). */
 [data-map]
   :is(.maplibregl-ctrl-attrib-button, .mapboxgl-ctrl-attrib-button)::after {

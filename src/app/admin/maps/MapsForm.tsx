@@ -5,7 +5,13 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/Button";
-import { MAP_PAGES, type MapSettings } from "@/lib/map/settings";
+import {
+  MAP_PAGES,
+  NATIONAL_PAGES,
+  REPLAY_BASES,
+  type MapSettings,
+} from "@/lib/map/settings";
+import { STYLE_LABELS } from "@/features/replay/map/styles";
 import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
 import { saveMaps } from "./actions";
 
@@ -94,6 +100,62 @@ export function MapsForm({ settings }: { settings: MapSettings }) {
         <Button type="submit" name="reset" value="1" disabled={pending}>
           Reset every page to the default
         </Button>
+      </section>
+
+      <section className="panel grid gap-3 p-4">
+        <h2 className="text-lg font-semibold text-accent">National maps</h2>
+        <p className="text-xs text-muted">
+          The US maps on these pages show the flat US map or sit on a basemap.
+          Viewers no longer choose; every viewer sees what you set here.
+        </p>
+        {[{ id: "*", label: "Every national map" }, ...NATIONAL_PAGES].map(
+          (p) => (
+            <label
+              key={p.id}
+              className="grid grid-cols-[minmax(0,1fr)_minmax(0,11rem)] items-center gap-3 text-sm"
+            >
+              <span className={p.id === "*" ? "font-semibold" : ""}>
+                {p.label}
+              </span>
+              <select
+                name={`national:${p.id}`}
+                defaultValue={
+                  settings.national?.[p.id] ??
+                  (p.id === "*" ? "flat" : "default")
+                }
+                className={select}
+              >
+                {p.id !== "*" && (
+                  <option value="default">Use every national map</option>
+                )}
+                <option value="flat">Flat US map</option>
+                {STYLE_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {STYLE_META[id].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ),
+        )}
+      </section>
+
+      <section className="panel grid gap-3 p-4">
+        <h2 className="text-lg font-semibold text-accent">Storm Replay maps</h2>
+        <label className="grid grid-cols-[minmax(0,1fr)_minmax(0,11rem)] items-center gap-3 text-sm">
+          <span>Chasing Log and tornado archive replays</span>
+          <select
+            name="replay"
+            defaultValue={settings.replay ?? "dark"}
+            className={select}
+          >
+            {REPLAY_BASES.map((id) => (
+              <option key={id} value={id}>
+                {STYLE_LABELS[id]}
+              </option>
+            ))}
+          </select>
+        </label>
       </section>
 
       <section className="panel grid gap-3 p-4">

@@ -14,12 +14,9 @@ import { Check, Download, Hand, Minus, Plus, Scan, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { pickCities, type City } from "@/lib/map/cityLabels";
 import type { Warped } from "@/lib/map/albersWarp";
-import {
-  STYLE_IDS,
-  STYLE_LABEL,
-  isStyleId,
-  type StyleId,
-} from "@/features/map/styles/types";
+import { type StyleId } from "@/features/map/styles/types";
+import { readMapConfig } from "@/features/map/config";
+import { nationalFor } from "@/lib/map/settings";
 import { useZoom } from "./useZoom";
 import type { GlHandle } from "./UsGl";
 import type { GeoIn } from "./geoWork";
@@ -29,28 +26,10 @@ import s from "./UsMap.module.css";
 const UsGl = dynamic(() => import("./UsGl"), { ssr: false });
 /** "flat" is the app's own Albers drawing; anything else is a basemap the map sits on. */
 type Look = "flat" | StyleId;
-const LOOK_KEY = "sswx.usmap.look.";
-const mem = new Map<string, Look>();
 const heard = new Set<() => void>();
+/** The owner's look for this page's national map (Admin → Maps → National maps, fix list 9). */
 function readLook(page: string): Look {
-  const m = mem.get(page);
-  if (m) return m;
-  try {
-    const v = localStorage.getItem(LOOK_KEY + page);
-    return v && isStyleId(v) ? v : "flat";
-  } catch {
-    return "flat";
-  }
-}
-function saveLook(page: string, v: Look) {
-  mem.set(page, v);
-  try {
-    if (v === "flat") localStorage.removeItem(LOOK_KEY + page);
-    else localStorage.setItem(LOOK_KEY + page, v);
-  } catch {
-    /* private mode: kept until the page closes */
-  }
-  heard.forEach((f) => f());
+  return nationalFor(readMapConfig().settings, page);
 }
 function watchLook(f: () => void) {
   heard.add(f);
@@ -338,7 +317,7 @@ export function UsMap({
   const [busy, setBusy] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState(false);
-  // The viewer's pick of basemap, remembered per page (Admin → Maps lists the basemaps).
+  // The owner's look for this page (Admin → Maps → National maps); viewers no longer pick.
   const path = usePathname();
   const page = path.split("/")[1] || "home";
   const look = useSyncExternalStore(
@@ -346,10 +325,6 @@ export function UsMap({
     () => (basemaps ? readLook(page) : "flat"),
     () => "flat",
   );
-  const pick = (v: Look) => {
-    setLive(false);
-    saveLook(page, v);
-  };
   const gl = look !== "flat" && basemaps;
   useEffect(() => onBasemap?.(gl), [gl, onBasemap]);
   const native = gl && geo !== undefined;
@@ -571,26 +546,6 @@ export function UsMap({
         <span className={s.title}>{title}</span>
         {sub && <span className={s.sub}>Valid {sub}</span>}
       </figcaption>
-      {basemaps && (
-        <label className={s.looks}>
-          <span>Basemap</span>
-          <select
-            value={look}
-            onChange={(e) =>
-              pick(
-                isStyleId(e.target.value) ? e.target.value : ("flat" as Look),
-              )
-            }
-          >
-            <option value="flat">Flat US map</option>
-            {STYLE_IDS.map((id) => (
-              <option key={id} value={id}>
-                {STYLE_LABEL[id]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {native && (
         <div className={s.looks}>
           <label className={s.looks}>
@@ -774,7 +729,9 @@ export function UsMap({
           </p>
         )}
         {status === "empty" && (
-          <p className={s.note}>{emptyNote || "Nothing in effect on this map."}</p>
+          <p className={s.note}>
+            {emptyNote || "Nothing in effect on this map."}
+          </p>
         )}
       </div>
       {legend.length > 0 && (

@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import {
   MAP_PAGES,
+  NATIONAL_PAGES,
   cleanView,
   MAP_SETTINGS_TAG,
   cleanMapSettings,
@@ -36,7 +37,21 @@ export async function saveMaps(_: MapsState, fd: FormData): Promise<MapsState> {
     .eq("key", "map_settings")
     .maybeSingle();
   const views = cleanMapSettings(cur?.value).views;
-  const value = cleanMapSettings({ v: 1, default: def, pages, accent, views });
+  // National maps: the "*" look for all of them, then any page's own ("default" = none).
+  const national: Record<string, unknown> = {};
+  for (const id of ["*", ...NATIONAL_PAGES.map((p) => p.id)]) {
+    const v = fd.get(`national:${id}`);
+    if (v && v !== "default" && !(reset && id !== "*")) national[id] = v;
+  }
+  const value = cleanMapSettings({
+    v: 1,
+    default: def,
+    pages,
+    accent,
+    views,
+    national,
+    replay: fd.get("replay"),
+  });
   const { error } = await supabase
     .from("app_config")
     .update({ value })

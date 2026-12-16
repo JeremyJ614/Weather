@@ -9,7 +9,8 @@ import {
   defaultLayers,
   type LayerId,
 } from "@/features/replay/map/layerToggles";
-import { STYLE_LABELS, type BaseStyleId } from "@/features/replay/map/styles";
+import type { BaseStyleId } from "@/features/replay/map/styles";
+import { readMapConfig } from "@/features/map/config";
 import { Switcher } from "@/features/replay/map/Switcher";
 import { activeAt, type Replayable } from "@/features/replay/map/replayable";
 import { insideSpans } from "@/features/replay/map/warnings";
@@ -99,7 +100,13 @@ export function Replay({
   // Archive days open on the overhead storm camera; a chase follows the car. Either way
   // a hand on the map frees the camera (onTakeover).
   const [camera, setCamera] = useState<CameraMode>(startCamera);
-  const [base, setBase] = useState<BaseStyleId>("dark");
+  // The owner sets the replay basemap (Admin → Maps → Storm Replay maps, fix list 9).
+  const [base] = useState<BaseStyleId>(
+    () =>
+      (typeof document === "undefined"
+        ? undefined
+        : readMapConfig().settings.replay) ?? "dark",
+  );
   const [pitch, setPitch] = useState(0);
   const [bearing, setBearing] = useState(0);
   const [sky, setSky] = useState<SkyGrade | null>(null);
@@ -403,21 +410,6 @@ export function Replay({
               Drag, pinch, twist or tilt the map at any time to take the camera;
               it stays where you leave it, in 3D too.
             </p>
-
-            <h3>Basemap</h3>
-            <div className="map-chips" role="group" aria-label="Basemap">
-              {(Object.keys(STYLE_LABELS) as BaseStyleId[]).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  data-on={base === s ? "" : undefined}
-                  aria-pressed={base === s}
-                  onClick={() => setBase(s)}
-                >
-                  {STYLE_LABELS[s]}
-                </button>
-              ))}
-            </div>
 
             <h3>3D</h3>
             <div className="map-chips" role="group" aria-label="3D">

@@ -28,7 +28,50 @@ export type MapSettings = {
   pages: Record<string, StyleId>;
   accent: Partial<Record<StyleId, boolean>>;
   views?: Record<string, MapView>;
+  /**
+   * The national maps (UsMap, fix list 9): "flat" (the app's own drawing) or a basemap, per page,
+   * with "*" for every national map without its own. Viewers no longer pick; the owner does.
+   */
+  national?: Record<string, NationalLook>;
+  /** The Storm Replay maps' basemap (Chasing Log, tornado archive), set by the owner. */
+  replay?: ReplayBase;
 };
+export type NationalLook = "flat" | StyleId;
+export const REPLAY_BASES = [
+  "dark",
+  "black",
+  "white",
+  "topo",
+  "satellite",
+  "plain",
+] as const;
+export type ReplayBase = (typeof REPLAY_BASES)[number];
+const isReplayBase = (v: unknown): v is ReplayBase =>
+  (REPLAY_BASES as readonly unknown[]).includes(v);
+const isLook = (v: unknown): v is NationalLook => v === "flat" || isStyleId(v);
+
+/** The pages with a national (US) map, for Admin → Maps. */
+export const NATIONAL_PAGES: { id: string; label: string }[] = [
+  { id: "spc-probability", label: "SPC Probability" },
+  { id: "storm-chasing-outlook", label: "Storm Chasing Outlook" },
+  { id: "mesoscale-discussions", label: "Mesoscale Discussions" },
+  { id: "warnings-reports", label: "Warnings & Reports" },
+  { id: "flooding-outlook", label: "Flooding Outlook" },
+  { id: "winter-center", label: "Winter Center" },
+  { id: "hazards-droughts", label: "Hazards & Droughts" },
+  { id: "river-flood-gauges", label: "River Flood Gauges" },
+  { id: "climatology", label: "Climatology" },
+  { id: "climate-extremes", label: "Climate Extremes" },
+  { id: "severe-weather-history", label: "Severe Weather History" },
+  { id: "on-this-day", label: "On This Day" },
+  { id: "star-gazing", label: "Star Gazing" },
+  { id: "extras", label: "Extras and Weather Engines" },
+  { id: "wx-games", label: "Weather Games" },
+];
+
+/** A national map's look: its page's own, else the "*" setting, else the flat map. */
+export const nationalFor = (s: MapSettings, page: string): NationalLook =>
+  s.national?.[page] ?? s.national?.["*"] ?? "flat";
 
 export const MAP_SETTINGS_TAG = "map-settings";
 
@@ -132,12 +175,18 @@ export function cleanMapSettings(raw: unknown): MapSettings {
       const cv = cleanView(v);
       if (Object.keys(cv).length) views[k] = cv;
     }
+  const national: Record<string, NationalLook> = {};
+  if (r.national && typeof r.national === "object")
+    for (const [k, v] of Object.entries(r.national as Record<string, unknown>))
+      if ((k === "*" || PAGE_ID.test(k)) && isLook(v)) national[k] = v;
   return {
     v: 1,
     default: isStyleId(r.default) ? r.default : DEFAULT_STYLE,
     pages,
     accent,
     ...(Object.keys(views).length ? { views } : {}),
+    ...(Object.keys(national).length ? { national } : {}),
+    ...(isReplayBase(r.replay) ? { replay: r.replay } : {}),
   };
 }
 
