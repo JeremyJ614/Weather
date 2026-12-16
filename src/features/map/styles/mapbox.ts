@@ -114,15 +114,16 @@ function topLayers(L: Layer[], k: Look, o: StyleOpts) {
     paint: k.rim
       ? {
           "line-color": k.accent,
-          "line-opacity": 0.22,
-          "line-width": 9,
+          "line-opacity": zoom(5, 0.22, 8, 0.1),
+          "line-width": zoom(5, 9, 8, 4),
           "line-blur": 5,
         }
       : {
           "line-color": k.accent,
-          "line-opacity": k.glowAlpha,
-          "line-width": zoom(2, 3, 4, 5, 8, 9),
-          "line-blur": zoom(2, 2.5, 4, 4, 8, 8),
+          // Thins and fades past zoom 5 so sounds and bays never read as a data band.
+          "line-opacity": zoom(5, k.glowAlpha, 8, k.glowAlpha * 0.35),
+          "line-width": zoom(2, 3, 4, 5, 6, 4, 8, 2),
+          "line-blur": zoom(2, 2.5, 4, 4, 6, 3, 8, 1.5),
         },
   });
   L.push({
@@ -136,8 +137,8 @@ function topLayers(L: Layer[], k: Look, o: StyleOpts) {
       ? { "line-color": k.accent, "line-opacity": 0.78, "line-width": 1.8 }
       : {
           "line-color": k.accent,
-          "line-width": zoom(2, 0.6, 4, 0.9, 10, 1.6),
-          "line-opacity": 0.95,
+          "line-width": zoom(2, 0.6, 4, 0.9, 10, 1.2),
+          "line-opacity": zoom(5, 0.95, 8, 0.6),
         },
   });
   const place = (rank: number) => [

@@ -3280,7 +3280,12 @@ function areasOf(c: Computed, levels: number[]) {
     }
   // Hot-Dry-Windy follows the terrain cell by cell; a second pass keeps its areas readable.
   const passes = c.rough ? 2 : 1;
-  return latticeAreas(soften(v, w, h, passes), w, h, W, N, STEP, levels);
+  // Softening alone shaves small peaks below their band, so a spot the list shows at Elevated
+  // drew gray or not at all; the higher of raw and softened keeps every listed spot's color.
+  const soft = soften(v, w, h, passes);
+  for (let k = 0; k < soft.length; k++)
+    if (Number.isFinite(v[k]) && !(soft[k] >= v[k])) soft[k] = v[k];
+  return latticeAreas(soft, w, h, W, N, STEP, levels, 0.5);
 }
 
 /**
