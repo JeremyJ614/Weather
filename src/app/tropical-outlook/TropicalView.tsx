@@ -91,7 +91,111 @@ export type WorldBrief = {
   kt: number;
   where: string;
   source: "jtwc" | "best-track";
+  lat: number;
+  lon: number;
+  gustKt: number | null;
+  pressure: number | null;
+  dir: number | null;
+  speedMph: number | null;
+  valid: string | null;
+  /** The strongest wind in JTWC's forecast (kt), when it has one. */
+  peakKt: number | null;
 };
+
+/** JTWC's product code ("sh0527") as an ATCF storm id ("sh052027") for the model decks. */
+const atcfId = (code: string) =>
+  `${code.slice(0, 4)}20${code.slice(4, 6)}`.toLowerCase();
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
+/** Storms outside NHC's basins as full cards (fix list 16): the Active Storms tab is never empty while one spins. */
+function WorldCards({
+  world,
+  colors,
+  onTrack,
+  onModels,
+}: {
+  world: WorldBrief[];
+  colors: Colors;
+  onTrack: (code: string) => void;
+  onModels: () => void;
+}) {
+  return (
+    <div className={s.worldCards}>
+      {world.map((w) => {
+        const k = tierOf(w.kt);
+        const pk =
+          w.peakKt != null && w.peakKt > w.kt ? tierOf(w.peakKt) : null;
+        return (
+          <article
+            key={w.code}
+            className={s.worldCard}
+            style={{
+              ["--c" as string]: pick(colors, `trop:${k.key}`, k.color),
+            }}
+          >
+            <header>
+              <small>
+                {w.where} ·{" "}
+                {w.source === "jtwc" ? "JTWC warning" : "JTWC best track"}
+              </small>
+              <h3>{w.title}</h3>
+              <b>{k.short}</b>
+            </header>
+            <dl>
+              <div>
+                <dt>Wind</dt>
+                <dd>{w.mph} mph</dd>
+              </div>
+              {w.gustKt != null && (
+                <div>
+                  <dt>Gusts</dt>
+                  <dd>{Math.round(w.gustKt * 1.15078)} mph</dd>
+                </div>
+              )}
+              {w.pressure != null && (
+                <div>
+                  <dt>Pressure</dt>
+                  <dd>{w.pressure} mb</dd>
+                </div>
+              )}
+              {w.dir != null && w.speedMph != null && (
+                <div>
+                  <dt>Moving</dt>
+                  <dd>
+                    {COMPASS[Math.round(w.dir / 45) % 8]} {w.speedMph} mph
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Center</dt>
+                <dd>
+                  {Math.abs(w.lat).toFixed(1)}°{w.lat < 0 ? "S" : "N"}{" "}
+                  {Math.abs(w.lon).toFixed(1)}°{w.lon < 0 ? "W" : "E"}
+                </dd>
+              </div>
+              {pk && w.peakKt != null && (
+                <div>
+                  <dt>Forecast peak</dt>
+                  <dd>
+                    {Math.round(w.peakKt * 1.15078)} mph, {pk.short}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            <footer>
+              <button type="button" onClick={() => onTrack(w.code)}>
+                Track and cone
+              </button>
+              <button type="button" onClick={onModels}>
+                Model tracks
+              </button>
+            </footer>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Tropical Outlook: the basin map, active storms, the text outlooks and satellite. */
 export function TropicalView({
@@ -185,7 +289,7 @@ export function TropicalView({
         tabs={[
           {
             id: "trop-storms",
-            label: `Active Storms${data.storms.length ? ` · ${data.storms.length}` : ""}`,
+            label: `Active Storms${data.storms.length + (world?.length ?? 0) ? ` · ${data.storms.length + (world?.length ?? 0)}` : ""}`,
             icon: <Tornado aria-hidden />,
             panel: (
               <>
@@ -196,6 +300,22 @@ export function TropicalView({
                     recon={recon}
                     dots={dots}
                   />
+                ) : world?.length ? (
+                  <>
+                    <p className={s.empty}>
+                      The Atlantic and eastern Pacific are quiet. These storms
+                      are spinning elsewhere in the world right now.
+                    </p>
+                    <WorldCards
+                      world={world}
+                      colors={colors}
+                      onTrack={(code) => {
+                        setWorldPick(code);
+                        setTab("trop-world");
+                      }}
+                      onModels={() => setTab("trop-models")}
+                    />
+                  </>
                 ) : (
                   <EmptyState
                     next={nextWatch("tropical", new Date().getMonth())}
@@ -227,12 +347,23 @@ export function TropicalView({
                     panel: (
                       <ModelBattle
                         colors={colors}
-                        storms={data.storms.map((x) => ({
-                          id: x.id,
-                          title: x.title,
-                          lat: x.lat,
-                          lon: x.lon,
-                        }))}
+                        storms={[
+                          ...data.storms.map((x) => ({
+                            id: x.id,
+                            title: x.title,
+                            lat: x.lat,
+                            lon: x.lon,
+                          })),
+                          // JTWC's storms too, from NCAR RAL's open model decks (fix list 16).
+                          ...(world ?? [])
+                            .filter((w) => /^(wp|io|sh)\d{4}$/.test(w.code))
+                            .map((w) => ({
+                              id: atcfId(w.code),
+                              title: w.title,
+                              lat: w.lat,
+                              lon: w.lon,
+                            })),
+                        ]}
                       />
                     ),
                   },

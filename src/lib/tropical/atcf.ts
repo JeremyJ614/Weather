@@ -60,6 +60,12 @@ export const ROSTER: Model[] = [
   },
   { tech: "NVGM", name: "NAVGEM", color: "#94a3b8", note: "Navy global model" },
   {
+    tech: "AC00",
+    name: "GEFS control",
+    color: "#fdba74",
+    note: "GFS ensemble control run (JTWC basins)",
+  },
+  {
     tech: "AEMN",
     name: "GEFS mean",
     color: "#fbbf24",
@@ -85,6 +91,8 @@ export const ROSTER: Model[] = [
   },
 ];
 const TECHS = new Set(ROSTER.map((m) => m.tech));
+/** The same models under the names JTWC's decks use. */
+const ALIAS: Record<string, string> = { UKM: "UKX", NGX: "NVGM" };
 export const LEADS = [24, 48, 72, 120] as const;
 
 export type Row = {
@@ -111,6 +119,7 @@ export function parseA(text: string): Row[] {
   const seen = new Set<string>();
   for (const line of text.split("\n")) {
     const c = line.split(",").map((x) => x.trim());
+    if (c.length >= 9) c[4] = ALIAS[c[4]] ?? c[4];
     if (c.length < 9 || !TECHS.has(c[4])) continue;
     const key = `${c[4]}|${c[2]}|${c[5]}`;
     if (seen.has(key)) continue;

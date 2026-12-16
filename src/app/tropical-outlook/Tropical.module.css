@@ -585,3 +585,86 @@
   text-align: left;
   line-height: 1.25;
 }
+
+/* Fix list 16: storms outside NHC's basins as full cards on Active Storms. */
+.worldCards {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 0.6rem;
+}
+.worldCard {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem;
+  border-radius: 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, var(--line));
+  background:
+    radial-gradient(
+      120% 80% at 0% 0%,
+      color-mix(in srgb, var(--c) 14%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+  box-shadow: 0 0 1.6rem color-mix(in srgb, var(--c) 18%, transparent);
+}
+.worldCard header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+.worldCard header small {
+  grid-column: 1 / -1;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.worldCard h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--c);
+  text-shadow: 0 0 0.8rem color-mix(in srgb, var(--c) 45%, transparent);
+}
+.worldCard header b {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--c);
+  color: var(--c);
+  font-size: 0.75rem;
+}
+.worldCard dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.worldCard dl div {
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.worldCard dt {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.worldCard dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.worldCard footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.worldCard footer button {
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--lit-line, var(--line));
+  color: var(--accent, var(--text));
+  font-weight: 700;
+}

@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const id = String(
     new URL(req.url).searchParams.get("storm") ?? "",
   ).toLowerCase();
-  if (!/^(al|ep|cp)\d{6}$/.test(id))
+  if (!/^(al|ep|cp|wp|io|sh)\d{6}$/.test(id))
     return Response.json({ error: "Pick a storm." }, { status: 400 });
   try {
     const { rows, best } = await loadDecks(id);

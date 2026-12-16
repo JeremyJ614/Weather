@@ -50,6 +50,16 @@ export default async function TropicalOutlook() {
               kt: w.kt,
               where: WORLD_BASINS[w.basin],
               source: w.source,
+              lat: w.lat,
+              lon: w.lon,
+              gustKt: w.gustKt,
+              pressure: w.pressure,
+              dir: w.dir,
+              speedMph: w.speedMph,
+              valid: w.valid,
+              peakKt: w.forecast.length
+                ? Math.max(...w.forecast.map((f) => f.kt))
+                : null,
             })) ?? null
           }
         />

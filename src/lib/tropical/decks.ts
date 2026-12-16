@@ -3,9 +3,29 @@ import { gunzipSync } from "node:zlib";
 import { parseA, parseB, type Best, type Row } from "./atcf";
 
 const ATCF = "https://ftp.nhc.noaa.gov/atcf";
+/** JTWC's basins (West Pacific, Indian Ocean, Southern Hemisphere) via NCAR RAL's open mirror. */
+const RAL = "https://hurricanes.ral.ucar.edu/repository/data";
+const WORLD = /^(sh|wp|io)\d{6}$/;
+
+async function worldDeck(id: string, kind: "a" | "b"): Promise<string | null> {
+  const year = id.slice(-4);
+  const dir = `${RAL}/${kind}decks_open`;
+  for (const url of [
+    `${dir}/${kind}${id}.dat`,
+    `${dir}/${year}/${kind}${id}.dat`,
+  ]) {
+    const r = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+    }).catch(() => null);
+    if (r?.ok) return r.text();
+  }
+  return null;
+}
 
 /** This season's decks sit in `aid_public` and `btk`; past seasons move to `archive/<year>/`. */
 async function deckText(id: string, kind: "a" | "b"): Promise<string | null> {
+  if (WORLD.test(id)) return worldDeck(id, kind);
   const year = id.slice(-4);
   const live =
     kind === "a"
