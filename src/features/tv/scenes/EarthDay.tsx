@@ -5,7 +5,8 @@ import { pick } from "@/lib/colors/pick";
 import { dataFetch, latest } from "@/lib/data/branch";
 import { earth24Def } from "@/lib/earth24/style";
 import { subsolar, sunHeight, terminator } from "@/lib/earth24/sun";
-import { useColors, useMapScene, useScene } from "../core";
+import { useColors, useMapScene, useScene, waitSources } from "../core";
+import { Preload } from "./Preload";
 import { rgb } from "./thermal";
 import s from "./EarthDay.module.css";
 
@@ -67,6 +68,7 @@ export default function EarthDay() {
   const bolts = ctx.opt.lightning !== "off";
   const [t, setT] = useState(0);
   const [end, setEnd] = useState(false);
+  const [pre, setPre] = useState({ n: 0, of: 0, up: false });
 
   useEffect(() => {
     if (!ctx.ctl) return;
@@ -357,38 +359,53 @@ export default function EarthDay() {
         bearing: 0,
       };
       kit.m.jumpTo(from);
-      if (spin && !ctx.calm)
-        kit.m.easeTo({
-          center: [-128, 22],
-          zoom: z + 0.08,
-          duration: LEAD + run,
-          easing: (q: number) => q,
-          essential: true,
-        });
-
-      const t0 = performance.now();
-      let lastT = -1;
-      let ended = false;
       draw(0);
-      const tick = setInterval(
-        () => {
-          const el = performance.now() - t0 - LEAD;
-          const tt = Math.max(0, Math.min(23, el / hourMs));
-          draw(tt);
-          const r = Math.round(tt * 4) / 4;
-          if (r !== lastT) {
-            lastT = r;
-            setT(r);
-          }
-          if (!ended && el > run + 2200) {
-            ended = true;
-            setEnd(true);
-          }
+      // Every frame's tiles fill behind the veil first, so the day plays smoothly from memory.
+      let tick = 0;
+      let done = 0;
+      const begin = () => {
+        if (spin && !ctx.calm)
+          kit.m.easeTo({
+            center: [-128, 22],
+            zoom: z + 0.08,
+            duration: LEAD + run,
+            easing: (q: number) => q,
+            essential: true,
+          });
+
+        const t0 = performance.now();
+        let lastT = -1;
+        let ended = false;
+        tick = window.setInterval(
+          () => {
+            const el = performance.now() - t0 - LEAD;
+            const tt = Math.max(0, Math.min(23, el / hourMs));
+            draw(tt);
+            const r = Math.round(tt * 4) / 4;
+            if (r !== lastT) {
+              lastT = r;
+              setT(r);
+            }
+            if (!ended && el > run + 2200) {
+              ended = true;
+              setEnd(true);
+            }
+          },
+          ctx.tier === "low" ? 120 : 60,
+        );
+        done = window.setTimeout(() => ctx.done(), 1200);
+      };
+      const stop = waitSources(
+        kit.m,
+        ["e24-day", ...ids.flat()],
+        ctx.tier === "low" ? 16000 : 12000,
+        (n, of, ready) => {
+          setPre({ n, of, up: ready });
+          if (ready) begin();
         },
-        ctx.tier === "low" ? 120 : 60,
       );
-      const done = setTimeout(() => ctx.done(), 1200);
       return () => {
+        stop();
         clearInterval(tick);
         clearTimeout(done);
       };
@@ -423,6 +440,7 @@ export default function EarthDay() {
 
   return (
     <div className={s.root} data-portrait={ctx.portrait || undefined}>
+      <Preload n={pre.n} of={pre.of} up={pre.up} label="Gathering the planet" />
       <header className={s.head}>
         <span>Earth in 24 Hours</span>
         <b>

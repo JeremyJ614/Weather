@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Preload } from "./Preload";
 import { pick } from "@/lib/colors/pick";
 import { tileTemplate } from "@/features/replay/radar/source";
 import {
@@ -13,7 +14,13 @@ import {
 } from "@/lib/lakefx/core";
 import { lakefxDef } from "@/lib/lakefx/style";
 import { tvc } from "@/lib/tv/colors";
-import { useColors, useFeed, useMapScene, useScene } from "../core";
+import {
+  useColors,
+  useFeed,
+  useMapScene,
+  useScene,
+  waitSources,
+} from "../core";
 import s from "./LakeEffect.module.css";
 
 type LakeFx = {
@@ -59,6 +66,7 @@ export default function LakeEffect() {
   const [stage, setStage] = useState<Stage>("sat");
   const [clock, setClock] = useState<number | null>(null);
   const [grow, setGrow] = useState(0);
+  const [pre, setPre] = useState({ n: 0, of: 0, up: false });
 
   const lake = LAKES.find((l) => l.id === lakeId);
   const box = lake?.box ?? ALL_BOX;
@@ -229,69 +237,84 @@ export default function LakeEffect() {
       let lastGrow = -1;
       let lastClock = 0;
       let pitched = false;
-      const t0 = performance.now();
-      const tick = setInterval(
-        () => {
-          const el = performance.now() - t0;
-          let st: Stage = "sat";
-          if (el < tRadar) {
-            const f = Math.max(0, ((el - tSat) / satMs) * (sats.length - 1));
-            loop(satIds, Math.min(sats.length - 1, f));
-            const c = sats[Math.min(sats.length - 1, Math.round(f))];
-            if (c !== lastClock) setClock((lastClock = c));
-          } else {
-            st =
-              el < tBars
-                ? "radar"
-                : el < tCard
-                  ? "bars"
-                  : el < tEnd
-                    ? "card"
-                    : "end";
-            const fade = Math.min(1, (el - tRadar) / fadeMs);
-            // The satellite dims under the radar but stays as the backdrop.
-            loop(satIds, sats.length - 1, 1 - fade * 0.55);
-            const f = Math.max(
-              0,
-              ((el - tRadar - fadeMs * 0.4) / radarMs) * (radars.length - 1),
-            );
-            loop(radarIds, Math.min(radars.length - 1, f), fade);
-            if (st === "radar") {
-              const c = radars[Math.min(radars.length - 1, Math.round(f))];
+      let tick = 0;
+      let done = 0;
+      const begin = () => {
+        const t0 = performance.now();
+        tick = window.setInterval(
+          () => {
+            const el = performance.now() - t0;
+            let st: Stage = "sat";
+            if (el < tRadar) {
+              const f = Math.max(0, ((el - tSat) / satMs) * (sats.length - 1));
+              loop(satIds, Math.min(sats.length - 1, f));
+              const c = sats[Math.min(sats.length - 1, Math.round(f))];
               if (c !== lastClock) setClock((lastClock = c));
+            } else {
+              st =
+                el < tBars
+                  ? "radar"
+                  : el < tCard
+                    ? "bars"
+                    : el < tEnd
+                      ? "card"
+                      : "end";
+              const fade = Math.min(1, (el - tRadar) / fadeMs);
+              // The satellite dims under the radar but stays as the backdrop.
+              loop(satIds, sats.length - 1, 1 - fade * 0.55);
+              const f = Math.max(
+                0,
+                ((el - tRadar - fadeMs * 0.4) / radarMs) * (radars.length - 1),
+              );
+              loop(radarIds, Math.min(radars.length - 1, f), fade);
+              if (st === "radar") {
+                const c = radars[Math.min(radars.length - 1, Math.round(f))];
+                if (c !== lastClock) setClock((lastClock = c));
+              }
             }
-          }
-          if (st === "bars" || st === "card" || st === "end") {
-            const g = Math.min(1, (el - tBars) / (barMs * 0.75));
-            const eased = 1 - Math.pow(1 - g, 3);
-            const r = Math.round(eased * 60) / 60;
-            if (r !== lastGrow) {
-              lastGrow = r;
-              m.getSource("lfx-bars")?.setData(bars(r));
-              m.setPaintProperty("lfx-lab", "text-opacity", r > 0.6 ? 1 : 0);
-              setGrow(r);
+            if (st === "bars" || st === "card" || st === "end") {
+              const g = Math.min(1, (el - tBars) / (barMs * 0.75));
+              const eased = 1 - Math.pow(1 - g, 3);
+              const r = Math.round(eased * 60) / 60;
+              if (r !== lastGrow) {
+                lastGrow = r;
+                m.getSource("lfx-bars")?.setData(bars(r));
+                m.setPaintProperty("lfx-lab", "text-opacity", r > 0.6 ? 1 : 0);
+                setGrow(r);
+              }
+              if (!pitched && !ctx.calm) {
+                pitched = true;
+                kit.m.easeTo({
+                  ...cam,
+                  zoom: cam.zoom + 0.35,
+                  pitch: ctx.tier === "high" ? 55 : 45,
+                  bearing: -14,
+                  duration: 2200,
+                  essential: true,
+                });
+              }
             }
-            if (!pitched && !ctx.calm) {
-              pitched = true;
-              kit.m.easeTo({
-                ...cam,
-                zoom: cam.zoom + 0.35,
-                pitch: ctx.tier === "high" ? 55 : 45,
-                bearing: -14,
-                duration: 2200,
-                essential: true,
-              });
+            if (st !== lastStage) {
+              lastStage = st;
+              setStage(st);
             }
-          }
-          if (st !== lastStage) {
-            lastStage = st;
-            setStage(st);
-          }
+          },
+          ctx.tier === "low" ? 110 : 60,
+        );
+        done = window.setTimeout(() => ctx.done(), 1000);
+      };
+      // Every satellite and radar frame fills behind the veil first, so the loop never pops in late.
+      const stop = waitSources(
+        kit.m,
+        [...satIds, ...radarIds],
+        ctx.tier === "low" ? 16000 : 12000,
+        (n, of, ready) => {
+          setPre({ n, of, up: ready });
+          if (ready) begin();
         },
-        ctx.tier === "low" ? 110 : 60,
       );
-      const done = setTimeout(() => ctx.done(), 1000);
       return () => {
+        stop();
         clearInterval(tick);
         clearTimeout(done);
       };
@@ -326,6 +349,12 @@ export default function LakeEffect() {
         ["--go" as string]: go,
       }}
     >
+      <Preload
+        n={pre.n}
+        of={pre.of}
+        up={pre.up}
+        label="Loading the view from space"
+      />
       <header className={s.head}>
         <span>Lake Effect From Space</span>
         <b>{lake ? lake.name : "The Great Lakes"}</b>

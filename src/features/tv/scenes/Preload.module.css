@@ -1,0 +1,65 @@
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, #050b18 0%, #010205 75%);
+  transition: opacity 900ms ease;
+}
+.veil[data-up] {
+  opacity: 0;
+}
+.box {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 10);
+  color: #fff;
+  text-align: center;
+}
+.ring {
+  width: calc(var(--u) * 150);
+  height: calc(var(--u) * 150);
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 calc(var(--u) * 14) #4fb4ff88);
+}
+.track,
+.fill {
+  fill: none;
+  stroke-width: 4;
+}
+.track {
+  stroke: #ffffff14;
+}
+.fill {
+  stroke: #9fd8ff;
+  stroke-linecap: round;
+  stroke-dasharray: 276.5;
+  transition: stroke-dashoffset 300ms ease;
+}
+.box b {
+  position: absolute;
+  top: calc(var(--u) * 52);
+  font-size: calc(var(--u) * 40);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.box span {
+  margin-top: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 18);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9fd8ff;
+}
+.box small {
+  font-size: calc(var(--u) * 15);
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .fill {
+    transition: none;
+  }
+}

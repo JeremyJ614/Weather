@@ -436,3 +436,43 @@ export function ago(iso?: string | null) {
       ? `${m} min ago`
       : `${Math.round(m / 60)} h ago`;
 }
+
+/**
+ * Waits until every listed source has its tiles for the current view (or `cap` ms pass), so a
+ * scene's frames all play from memory instead of popping in late (fix list 6). `on(n, of)`
+ * reports progress; the returned function cancels. MapLibre loads a raster's tiles even while its
+ * layer's opacity is 0, so a stack of hidden frames all fill at once.
+ */
+export function waitSources(
+  m: TvMap,
+  ids: string[],
+  cap: number,
+  on: (n: number, of: number, ready: boolean) => void,
+): () => void {
+  const mm = m as unknown as { isSourceLoaded: (id: string) => boolean };
+  const t0 = performance.now();
+  let steady = 0;
+  let stop = false;
+  const poll = () => {
+    if (stop) return;
+    let n = 0;
+    for (const id of ids)
+      try {
+        if (mm.isSourceLoaded(id)) n++;
+      } catch {
+        n++; // gone or refused: nothing to wait for
+      }
+    const el = performance.now() - t0;
+    // A source with no tiles requested yet also reads as loaded: hold for a moment, then ask for two
+    // quiet polls in a row.
+    steady = n === ids.length && el > 700 ? steady + 1 : 0;
+    const ready = steady >= 2 || el > cap;
+    on(Math.min(n, ids.length), ids.length, ready);
+    if (!ready) timer = window.setTimeout(poll, 150);
+  };
+  let timer = window.setTimeout(poll, 120);
+  return () => {
+    stop = true;
+    clearTimeout(timer);
+  };
+}

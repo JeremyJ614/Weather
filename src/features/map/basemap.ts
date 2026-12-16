@@ -104,13 +104,29 @@ export function swapBasemap(
   const cur = m.getStyle();
   const layers = cur.layers ?? [];
   const anchorAt = layers.findIndex((l) => l.id === DATA_ANCHOR);
+  // getStyle() drops a canvas source's canvas, and a canvas source carried over without one
+  // throws on every frame ("reading 'width'"): hand the live canvas back, or leave it out.
+  const lost = new Set<string>();
   const extraSources = Object.fromEntries(
-    Object.entries(cur.sources ?? {}).filter(([k]) => !b.baseSources.has(k)),
+    Object.entries(cur.sources ?? {})
+      .filter(([k]) => !b.baseSources.has(k))
+      .flatMap(([k, s]) => {
+        if ((s as { type?: string }).type !== "canvas") return [[k, s]];
+        const live = (
+          m as LooseMap & { getSource: (id: string) => unknown }
+        ).getSource(k) as { canvas?: HTMLCanvasElement | null } | undefined;
+        if (!live?.canvas) {
+          lost.add(k);
+          return [];
+        }
+        return [[k, { ...(s as object), canvas: live.canvas }]];
+      }),
   ) as Spec["sources"];
   const below: Layer[] = [];
   const above: Layer[] = [];
   layers.forEach((l, i) => {
     if (b.baseLayers.has(l.id)) return;
+    if (lost.has((l as { source?: string }).source ?? "")) return;
     const under = anchorAt >= 0 ? i < anchorAt : !ON_TOP.has(l.type);
     (under ? below : above).push(l);
   });
