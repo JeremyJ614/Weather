@@ -2509,8 +2509,25 @@ export const SCENES: SceneDef[] = [
     map: "none",
     off: true,
     social: true,
-    opt: { state: "OK", start: "jan", zone: "on", speed: "normal" },
+    opt: {
+      mode: "climo",
+      state: "OK",
+      start: "jan",
+      zone: "on",
+      speed: "normal",
+    },
     opts: [
+      {
+        key: "mode",
+        label: "Map",
+        type: "select",
+        choices: [
+          ["climo", "1. The average year (30 year climatology)"],
+          ["tornadoes", "2. This year's confirmed tornadoes (heatmap)"],
+          ["warnings", "3. This year's tornado warnings (heatmap)"],
+        ],
+        def: "climo",
+      },
       {
         key: "state",
         label: "Your state",
@@ -2520,7 +2537,7 @@ export const SCENES: SceneDef[] = [
       },
       {
         key: "start",
-        label: "Start the year",
+        label: "Start the year (average year only)",
         type: "select",
         choices: [
           ["jan", "In January, then rewind to this week"],
@@ -2530,7 +2547,7 @@ export const SCENES: SceneDef[] = [
       },
       {
         key: "zone",
-        label: "Hot zone label",
+        label: "Hot zone label (average year only)",
         type: "select",
         choices: [
           ["on", "Show"],

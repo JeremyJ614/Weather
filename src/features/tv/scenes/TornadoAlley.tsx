@@ -29,6 +29,7 @@ import {
   useLand,
 } from "./video/kit";
 import { flash, glass, riseText, smooth, sparks, sweep } from "./video/wow";
+import AlleyYear from "./AlleyYear";
 
 /**
  * Tornado Alley Through the Year (W4-30): where tornadoes happen each week of the year, from the
@@ -82,7 +83,15 @@ function text(
   return wd;
 }
 
+/** The average year (option 1), or this year's confirmed tornadoes or warnings (fix list 17). */
 export default function TornadoAlley() {
+  const mode = useScene().opt.mode;
+  if (mode === "tornadoes" || mode === "warnings")
+    return <AlleyYear kind={mode} />;
+  return <Climo />;
+}
+
+function Climo() {
   const ctx = useScene();
   const colors = useColors();
   const { land, failed } = useLand();
