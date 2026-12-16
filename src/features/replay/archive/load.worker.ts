@@ -13,9 +13,13 @@ import { fetchPacked } from "./unpack";
 
 export type LoadRequest = { url: string };
 export type LoadReply =
-  { ok: true; replay: Replayable } | { ok: false; message: string };
+  | { ok: true; replay: Replayable }
+  | { ok: false; message: string }
+  | { started: true };
 
 self.onmessage = async (e: MessageEvent<LoadRequest>) => {
+  // Tells the page this worker is alive, so a big day may take as long as it needs (fix list 11).
+  self.postMessage({ started: true } satisfies LoadReply);
   try {
     const got = e.data.url.endsWith(".bin")
       ? await fetchPacked(e.data.url)
