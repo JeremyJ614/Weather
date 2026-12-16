@@ -124,3 +124,22 @@ export async function usageReport(days = 14, now = Date.now()) {
       .slice(0, 8),
   };
 }
+
+/**
+ * Folds every finished day of the last `days` into its `total.json` (daily storage watchdog),
+ * so the per-instance files, about 450 a busy day, never pile up when nobody opens the admin
+ * page. Each file is a row in Supabase's storage table; left alone they'd reach about 250 MB
+ * of the 500 MB database in a year.
+ */
+export async function foldUsage(days = 45, now = Date.now()) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  let folded = 0;
+  for (let i = 1; i <= days; i++) {
+    const d = new Date(now - i * 864e5).toISOString().slice(0, 10);
+    const names = await listNames(`usage/${d}`).catch(() => []);
+    if (names.length < 2) continue;
+    await dayTotal(d, today).catch(() => null);
+    folded += 1;
+  }
+  return folded;
+}

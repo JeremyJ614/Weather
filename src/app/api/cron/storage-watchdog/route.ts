@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { rollover } from "@/lib/history/rollover";
+import { foldUsage } from "@/lib/ops/usage";
 import { OWNER_EMAIL } from "@/lib/help/alert";
 import {
   assess,
@@ -78,6 +79,8 @@ export async function GET(request: Request) {
   if (pruneError) {
     return Response.json({ error: pruneError.message }, { status: 500 });
   }
+  // The usage meter's per-instance files fold into one file per finished day.
+  const usageDays = await foldUsage().catch(() => 0);
   // On the 2nd of each month, history older than two years moves to files (lib/history/rollover).
   const rolled =
     new Date().getUTCDate() === 2
@@ -143,5 +146,5 @@ export async function GET(request: Request) {
     emailed = true;
   }
 
-  return Response.json({ ...usage, emailed, rolled });
+  return Response.json({ ...usage, emailed, rolled, usageDays });
 }
