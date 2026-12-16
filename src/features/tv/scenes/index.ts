@@ -2299,7 +2299,7 @@ export const SCENES: SceneDef[] = [
   {
     id: "chase-replay",
     group: "Social videos",
-    name: "Chase Day Replay",
+    name: "Storm Chase Replay",
     kick: "Chasing",
     title: "Chase Day Replay",
     sub: "My chase from the Chase Log, with the radar in step",
@@ -2307,8 +2307,15 @@ export const SCENES: SceneDef[] = [
     clip: (o) =>
       Math.ceil(
         (900 +
-          ({ short: 14000, normal: 19000, long: 25000 }[String(o.pace)] ??
-            19000) +
+          ({
+            xshort: 10000,
+            short: 14000,
+            normal: 19000,
+            long: 25000,
+            xlong: 32000,
+          }[String(o.pace)] ?? 19000) +
+          // Loading the radar before the drive (up to 10 s, usually 2 to 4).
+          3000 +
           1200) /
           1000,
       ) + 6,
@@ -2316,7 +2323,15 @@ export const SCENES: SceneDef[] = [
     own: true,
     off: true,
     social: true,
-    opt: { day: "", pace: "normal", camera: "whole" },
+    opt: {
+      day: "",
+      pace: "normal",
+      camera: "whole",
+      pics: "on",
+      hold: "2.5",
+      maprad: "on",
+      velo: "on",
+    },
     opts: [
       {
         key: "day",
@@ -2330,11 +2345,55 @@ export const SCENES: SceneDef[] = [
         label: "Length",
         type: "select",
         choices: [
-          ["short", "Short (14 s drive)"],
+          ["xshort", "Very fast (10 s drive)"],
+          ["short", "Fast (14 s)"],
           ["normal", "Normal (19 s)"],
-          ["long", "Long (25 s)"],
+          ["long", "Slow (25 s)"],
+          ["xlong", "Very slow (32 s)"],
         ],
         def: "normal",
+      },
+      {
+        key: "pics",
+        label: "Radar pictures at each intercept",
+        type: "select",
+        choices: [
+          ["on", "Show"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "hold",
+        label: "Pause the chase while a picture shows",
+        type: "select",
+        choices: [
+          ["0", "No pause"],
+          ["1.5", "1.5 seconds"],
+          ["2.5", "2.5 seconds"],
+          ["4", "4 seconds"],
+        ],
+        def: "2.5",
+      },
+      {
+        key: "maprad",
+        label: "Radar on the map",
+        type: "select",
+        choices: [
+          ["on", "Show (loaded before the drive)"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "velo",
+        label: "Strongest tornado in storm-relative velocity",
+        type: "select",
+        choices: [
+          ["on", "Switch to velocity while it's down"],
+          ["off", "Keep reflectivity"],
+        ],
+        def: "on",
       },
       {
         key: "camera",

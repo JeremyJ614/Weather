@@ -2,7 +2,8 @@ import { LIMITS, limited } from "@/lib/ratelimit";
 
 /**
  * GET /api/tv/stormcard/radar?ts=YYYYMMDDHHMM&bbox=w,s,e,n → the archived national radar mosaic
- * (Iowa Environmental Mesonet) around a storm at a moment, for the card's portrait. Same origin,
+ * (Iowa Environmental Mesonet) around a storm at a moment, for the card's portrait; with
+ * site=XXX, that radar's storm-relative velocity instead. Same origin,
  * so the Social Corner's video capture can draw it.
  */
 export async function GET(req: Request) {
@@ -21,7 +22,14 @@ export async function GET(req: Request) {
     return new Response("Bad request", { status: 400 });
   const w = Math.min(1400, Math.max(200, Number(q.get("w")) || 720));
   const h = Math.min(1000, Math.max(200, Number(q.get("h")) || 720));
-  const url = `https://mesonet.agron.iastate.edu/GIS/radmap.php?layers[]=nexrad&ts=${ts}&bbox=${box.join(",")}&width=${w}&height=${h}`;
+  // One radar's storm-relative velocity (IEM's RIDGE archive) when a site is named (fix list 14).
+  const site = (q.get("site") ?? "").toUpperCase();
+  if (site && !/^[A-Z]{3}$/.test(site))
+    return new Response("Bad request", { status: 400 });
+  const layer = site
+    ? `layers[]=ridge&ridge_radar=${site}&ridge_product=N0S`
+    : "layers[]=nexrad";
+  const url = `https://mesonet.agron.iastate.edu/GIS/radmap.php?${layer}&ts=${ts}&bbox=${box.join(",")}&width=${w}&height=${h}`;
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
     if (!r.ok) return new Response("Radar unavailable", { status: 502 });

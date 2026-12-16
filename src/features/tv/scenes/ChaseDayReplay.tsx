@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { nearestSites } from "@/features/replay/radar/level2/sites";
 import { tileTemplate } from "@/features/replay/radar/source";
 import { pick } from "@/lib/colors/pick";
 import type { Fix, Meet } from "@/lib/chasereplay/core";
 import { chaseRDef } from "@/lib/chasereplay/style";
 import { tvc } from "@/lib/tv/colors";
-import { useColors, useFeed, useMapScene, useScene } from "../core";
+import {
+  useColors,
+  useFeed,
+  useMapScene,
+  useScene,
+  waitSources,
+} from "../core";
+import { Preload } from "./Preload";
 import s from "./ChaseDayReplay.module.css";
 
 type Chase = {
@@ -29,11 +37,53 @@ type Chase = {
 };
 
 const RUN: Record<string, number> = {
+  xshort: 10000,
   short: 14000,
   normal: 19000,
   long: 25000,
+  xlong: 32000,
 };
 const LEAD = 900;
+/** IEM's picture carries a 36 px title band over the top of the map. */
+const BAND = 36;
+
+/** YYYYMMDDHHMM (UTC) of the five minute scan holding a moment. */
+const stampOf = (ms: number) => {
+  const d = new Date(Math.floor(ms / 300_000) * 300_000);
+  const p = (k: number) => String(k).padStart(2, "0");
+  return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
+};
+const efOf = (ef: string) => Number(/\d/.exec(ef)?.[0] ?? -1);
+
+/** The radar picture around a point, the national mosaic or one site's storm-relative velocity. */
+const picUrl = (
+  ms: number,
+  lat: number,
+  lon: number,
+  w: number,
+  h: number,
+  site?: string,
+  dx = 0.9,
+  dy = 0.6,
+) =>
+  `/api/tv/stormcard/radar?ts=${stampOf(ms)}&bbox=${(lon - dx).toFixed(2)},${(lat - dy).toFixed(2)},${(lon + dx).toFixed(2)},${(lat + dy).toFixed(2)}&w=${w}&h=${h}${site ? `&site=${site}` : ""}`;
+
+/** The picture with its title band cut off, as a blob URL a map image source can take. */
+async function cropped(url: string): Promise<string | null> {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    const bm = await createImageBitmap(await r.blob());
+    const c = document.createElement("canvas");
+    c.width = bm.width;
+    c.height = bm.height - BAND;
+    c.getContext("2d")!.drawImage(bm, 0, -BAND);
+    const b = await new Promise<Blob | null>((ok) => c.toBlob(ok));
+    return b ? URL.createObjectURL(b) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** A small glowing car seen from above, for the head of the route. */
 function carImage(body: string, glass: string) {
@@ -71,6 +121,12 @@ export default function ChaseDayReplay() {
   const day = String(ctx.opt.day ?? "");
   const run = RUN[String(ctx.opt.pace ?? "normal")] ?? RUN.normal;
   const follow = ctx.opt.camera === "follow";
+  const pics = ctx.opt.pics !== "off";
+  const mapRadar = ctx.opt.maprad !== "off";
+  const velo = ctx.opt.velo !== "off";
+  const hold = pics ? Number(ctx.opt.hold ?? 2.5) * 1000 : 0;
+  const [pre, setPre] = useState({ n: 0, of: 0, up: false });
+  const [phase, setPhase] = useState<string | null>(null);
   const { data } = useFeed<{ chase: Chase | null }>(
     `/api/tv/chase-replay${day ? `?day=${day}` : ""}`,
     900_000,
@@ -108,9 +164,50 @@ export default function ChaseDayReplay() {
     };
   }, [c]);
 
+  // The strongest tornado's time on the ground, read in storm-relative velocity (fix list 14).
+  const strong = useMemo(() => {
+    if (!c || !velo || !c.torn.length) return null;
+    const best = [...c.torn].sort(
+      (x, y) => efOf(y.ef) - efOf(x.ef) || y.end - y.start - (x.end - x.start),
+    )[0];
+    if (!best?.coords.length) return null;
+    const mid = best.coords[Math.floor(best.coords.length / 2)];
+    const site = nearestSites(mid[1], mid[0], 1)[0];
+    if (!site || !/^K[A-Z]{3}$/.test(site.id)) return null;
+    const pad = Math.max(0, 900 - (best.end - best.start)) / 2;
+    const from = best.start - pad;
+    const to = best.end + pad;
+    const n = Math.min(6, Math.max(2, Math.round((to - from) / 300)));
+    const frames = Array.from(
+      { length: n },
+      (_, j) => (c.T0 + from + ((to - from) * j) / (n - 1)) * 1000,
+    );
+    return {
+      name: best.name,
+      ef: best.ef,
+      from,
+      to,
+      lat: mid[1],
+      lon: mid[0],
+      site: site.id.slice(1),
+      siteName: site.name,
+      frames,
+    };
+  }, [c, velo]);
+
+  // The intercept pictures load before the drive starts.
+  useEffect(() => {
+    if (!c || !pics) return;
+    for (const m of c.meets) {
+      const img = new Image();
+      img.src = picUrl((c.T0 + m.at) * 1000, m.lat, m.lon, 720, 516);
+    }
+  }, [c, pics]);
+
   useMapScene(
     (kit) => {
       if (!c || !warp || c.track.length < 2) return;
+      let gone = false;
       const m = kit.m as unknown as {
         setPaintProperty: (id: string, k: string, v: unknown) => void;
         getSource: (id: string) => { setData: (d: object) => void } | undefined;
@@ -125,7 +222,7 @@ export default function ChaseDayReplay() {
       // Radar frames through the drive (at most 24), each its own layer.
       const step = Math.max(1200, Math.ceil((z - a) / 24 / 300) * 300);
       const frames: number[] = [];
-      for (let t = a; t <= z + 1; t += step) frames.push(t);
+      if (mapRadar) for (let t = a; t <= z + 1; t += step) frames.push(t);
       const radar = frames.map((t, j) => {
         const id = `cdr-r${j}`;
         kit.src(id, {
@@ -142,6 +239,61 @@ export default function ChaseDayReplay() {
         });
         return id;
       });
+
+      // Storm-relative velocity frames over the strongest tornado, cut free of their title band.
+      const vel: string[] = [];
+      const blobs: string[] = [];
+      const velBox = strong
+        ? (() => {
+            const dx = 1.5;
+            const dy = 1.05;
+            const n = strong.lat + dy - (2 * dy * BAND) / 516;
+            return {
+              dx,
+              dy,
+              coords: [
+                [strong.lon - dx, n],
+                [strong.lon + dx, n],
+                [strong.lon + dx, strong.lat - dy],
+                [strong.lon - dx, strong.lat - dy],
+              ],
+            };
+          })()
+        : null;
+      const velReady =
+        strong && velBox
+          ? Promise.all(
+              strong.frames.map(async (ms, j) => {
+                const url = await cropped(
+                  picUrl(
+                    ms,
+                    strong.lat,
+                    strong.lon,
+                    720,
+                    516,
+                    strong.site,
+                    velBox.dx,
+                    velBox.dy,
+                  ),
+                );
+                if (!url) return;
+                blobs.push(url);
+                if (gone) return;
+                const id = `cdr-v${j}`;
+                kit.src(id, { type: "image", url, coordinates: velBox.coords });
+                kit.layer(
+                  {
+                    id,
+                    type: "raster",
+                    source: id,
+                    paint: { "raster-opacity": 0, "raster-fade-duration": 0 },
+                  },
+                  "cdr-all",
+                );
+                vel[j] = id;
+              }),
+            )
+          : Promise.resolve();
 
       const line = (pts: [number, number][]) => ({
         type: "Feature",
@@ -280,106 +432,159 @@ export default function ChaseDayReplay() {
       const shown = new Map<string, number>();
       let lastMeet = -1;
       let lastAt = -1;
+      let lastPhase = false;
       let ended = false;
-      const t0 = performance.now();
-      const tick = setInterval(
-        () => {
-          const el = performance.now() - t0 - LEAD;
-          const f = Math.max(0, Math.min(1, el / run));
-          const t = warp(f);
-          const p = pos(t);
-          m.getSource("cdr-done")?.setData(
-            line([
-              ...c.track
-                .slice(0, p.i + 1)
-                .map((x) => [x[2], x[1]] as [number, number]),
-              [p.lon, p.lat],
-            ]),
-          );
-          m.getSource("cdr-car")?.setData({
-            type: "Feature",
-            properties: { b: p.b },
-            geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+      // Each intercept holds the drive while its picture shows; the drive shortens to keep the clip.
+      const drive = Math.max(run * 0.6, run - hold * c.meets.length);
+      let t0 = 0;
+      let paused = 0;
+      let holdTill = 0;
+      const held = new Set<number>();
+      let tick = 0;
+      let done = 0;
+      const step2 = () => {
+        const now = performance.now();
+        if (now < holdTill) return;
+        if (holdTill) {
+          paused += now - holdTill;
+          holdTill = 0;
+        }
+        const el = now - t0 - paused - LEAD;
+        const f = Math.max(0, Math.min(1, el / drive));
+        const t = warp(f);
+        const p = pos(t);
+        m.getSource("cdr-done")?.setData(
+          line([
+            ...c.track
+              .slice(0, p.i + 1)
+              .map((x) => [x[2], x[1]] as [number, number]),
+            [p.lon, p.lat],
+          ]),
+        );
+        m.getSource("cdr-car")?.setData({
+          type: "Feature",
+          properties: { b: p.b },
+          geometry: { type: "Point", coordinates: [p.lon, p.lat] },
+        });
+        if (follow && !ctx.calm)
+          m.jumpTo({
+            center: [p.lon, p.lat],
+            zoom: Math.max(cam.zoom + 1.6, 8.5),
+            pitch: 45,
+            bearing: 0,
           });
-          if (follow && !ctx.calm)
-            m.jumpTo({
-              center: [p.lon, p.lat],
-              zoom: Math.max(cam.zoom + 1.6, 8.5),
-              pitch: 45,
-              bearing: 0,
-            });
-          // Tornadoes trace in while they are on the ground.
-          m.getSource("cdr-torn")?.setData({
-            type: "FeatureCollection",
-            features: c.torn
-              .filter((x) => x.start <= t && x.coords.length > 1)
-              .map((x) => {
-                const k = Math.max(
-                  2,
-                  Math.ceil(
-                    x.coords.length *
-                      Math.min(
-                        1,
-                        (t - x.start) / Math.max(60, x.end - x.start),
-                      ),
-                  ),
-                );
-                return line(x.coords.slice(0, k));
-              }),
-          });
-          // Rings pulse at each intercept for a moment of video time.
-          m.getSource("cdr-meet")?.setData({
-            type: "FeatureCollection",
-            features: c.meets
-              .filter((x) => t >= x.at && t - x.at < 2400)
-              .map((x) => {
-                const g = (t - x.at) / 2400;
-                return {
-                  type: "Feature",
-                  properties: { r: 8 + g * 40, o: 1 - g },
-                  geometry: { type: "Point", coordinates: [x.lon, x.lat] },
-                };
-              }),
-          });
-          // Radar in step with the drive.
-          const fr = (t - a) / step;
-          const j0 = Math.floor(fr);
-          radar.forEach((id, j) => {
-            const o =
-              j === j0
-                ? 0.78
-                : j === j0 + 1
-                  ? Math.min(1, (fr - j0) * 2) * 0.78
-                  : 0;
-            const v = Math.round(o * 20) / 20;
+        // Tornadoes trace in while they are on the ground.
+        m.getSource("cdr-torn")?.setData({
+          type: "FeatureCollection",
+          features: c.torn
+            .filter((x) => x.start <= t && x.coords.length > 1)
+            .map((x) => {
+              const k = Math.max(
+                2,
+                Math.ceil(
+                  x.coords.length *
+                    Math.min(1, (t - x.start) / Math.max(60, x.end - x.start)),
+                ),
+              );
+              return line(x.coords.slice(0, k));
+            }),
+        });
+        // Rings pulse at each intercept for a moment of video time.
+        m.getSource("cdr-meet")?.setData({
+          type: "FeatureCollection",
+          features: c.meets
+            .filter((x) => t >= x.at && t - x.at < 2400)
+            .map((x) => {
+              const g = (t - x.at) / 2400;
+              return {
+                type: "Feature",
+                properties: { r: 8 + g * 40, o: 1 - g },
+                geometry: { type: "Point", coordinates: [x.lon, x.lat] },
+              };
+            }),
+        });
+        // Radar in step with the drive; storm-relative velocity while the strongest tornado is down.
+        const inV =
+          !!strong && vel.some(Boolean) && t >= strong.from && t <= strong.to;
+        if (inV !== lastPhase) {
+          lastPhase = inV;
+          setPhase(inV && strong ? strong.siteName : null);
+        }
+        const fr = (t - a) / step;
+        const j0 = Math.floor(fr);
+        radar.forEach((id, j) => {
+          const o =
+            (inV ? 0.3 : 1) *
+            (j === j0
+              ? 0.78
+              : j === j0 + 1
+                ? Math.min(1, (fr - j0) * 2) * 0.78
+                : 0);
+          const v = Math.round(o * 20) / 20;
+          if (shown.get(id) === v) return;
+          shown.set(id, v);
+          m.setPaintProperty(id, "raster-opacity", v);
+        });
+        if (strong) {
+          const vf =
+            ((t - strong.from) / Math.max(1, strong.to - strong.from)) *
+            (strong.frames.length - 1);
+          vel.forEach((id, j) => {
+            if (!id) return;
+            const v = inV ? (j === Math.round(vf) ? 0.88 : 0) : 0;
             if (shown.get(id) === v) return;
             shown.set(id, v);
             m.setPaintProperty(id, "raster-opacity", v);
           });
-          const mi = c.meets.findIndex((x) => t >= x.at && t - x.at < 3600);
-          if (mi !== lastMeet) {
-            lastMeet = mi;
-            setMeet(mi >= 0 ? c.meets[mi] : null);
+        }
+        const mi = c.meets.findIndex((x) => t >= x.at && t - x.at < 3600);
+        if (mi !== lastMeet) {
+          lastMeet = mi;
+          setMeet(mi >= 0 && pics ? c.meets[mi] : null);
+          if (mi >= 0 && hold && !held.has(mi)) {
+            held.add(mi);
+            holdTill = now + hold;
           }
-          const rounded = Math.round(t / 60) * 60;
-          if (rounded !== lastAt) {
-            lastAt = rounded;
-            setAt(t);
-          }
-          if (!ended && el > run + 1200) {
-            ended = true;
-            setEnd(true);
-          }
-        },
-        ctx.tier === "low" ? 110 : 60,
-      );
-      const done = setTimeout(() => ctx.done(), 900);
+        }
+        const rounded = Math.round(t / 60) * 60;
+        if (rounded !== lastAt) {
+          lastAt = rounded;
+          setAt(t);
+        }
+        if (!ended && el > drive + 1200) {
+          ended = true;
+          setEnd(true);
+        }
+      };
+      // Every radar frame, on the map and in velocity, loads before the car leaves.
+      let stopWait = () => {};
+      const begin = () => {
+        if (gone || t0) return;
+        t0 = performance.now();
+        tick = window.setInterval(step2, ctx.tier === "low" ? 110 : 60);
+      };
+      done = window.setTimeout(() => ctx.done(), 900);
+      void velReady.then(() => {
+        if (gone) return;
+        stopWait = waitSources(
+          kit.m,
+          [...radar, ...vel.filter(Boolean)],
+          ctx.tier === "low" ? 14000 : 10000,
+          (n, of, ready) => {
+            setPre({ n, of, up: ready });
+            if (ready) begin();
+          },
+        );
+      });
       return () => {
+        gone = true;
+        stopWait();
         clearInterval(tick);
         clearTimeout(done);
+        blobs.forEach((u) => URL.revokeObjectURL(u));
       };
     },
-    [c, warp, colors, run, follow],
+    [c, warp, colors, run, follow, strong, mapRadar, pics, hold],
   );
 
   if (!data) return <div className={s.root} />;
@@ -410,14 +615,35 @@ export default function ChaseDayReplay() {
     (b, x) => (!b || x.mi < b.mi ? x : b),
     null,
   );
-  const stamp = (sec: number) => {
-    const d = new Date(Math.floor(((c.T0 + sec) * 1000) / 300_000) * 300_000);
-    const p = (k: number) => String(k).padStart(2, "0");
-    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`;
-  };
+  // Speed of the car over the last few fixes, for the dash.
+  let mph = 0;
+  {
+    let i = 0;
+    while (i < c.track.length - 2 && c.track[i + 1][0] < at) i++;
+    const p = c.track[Math.max(0, i - 3)];
+    const q = c.track[Math.min(c.track.length - 1, i + 1)];
+    const km =
+      Math.hypot(
+        (q[2] - p[2]) * 111.32 * Math.cos((p[1] * Math.PI) / 180),
+        (q[1] - p[1]) * 110.57,
+      ) || 0;
+    const hrs = (q[0] - p[0]) / 3600;
+    mph = hrs > 0 ? Math.min(90, Math.round((km / hrs) * 0.6214)) : 0;
+  }
 
   return (
     <div className={s.root} data-portrait={ctx.portrait || undefined}>
+      <Preload n={pre.n} of={pre.of} up={pre.up} label="Loading the radar" />
+      <i className={s.vignette} aria-hidden />
+      {phase && strong && !end && (
+        <div className={s.velo} key={strong.name}>
+          <b>Storm-relative velocity</b>
+          <span>
+            {strong.ef} {strong.name} on the ground · {phase} radar
+          </span>
+          <em>Green blows toward the radar, red away: side by side is spin</em>
+        </div>
+      )}
       <header className={s.head}>
         <span>Chase Day Replay</span>
         <b>{c.title}</b>
@@ -441,6 +667,10 @@ export default function ChaseDayReplay() {
           <span>miles</span>
         </div>
         <div>
+          <b>{mph}</b>
+          <span>mph</span>
+        </div>
+        <div>
           <b>{seen}</b>
           <span>{seen === 1 ? "tornado seen" : "tornadoes seen"}</span>
         </div>
@@ -450,7 +680,7 @@ export default function ChaseDayReplay() {
           {/* eslint-disable-next-line @next/next/no-img-element -- same origin radar picture for the capture */}
           <img
             alt=""
-            src={`/api/tv/stormcard/radar?ts=${stamp(meet.at)}&bbox=${(meet.lon - 0.9).toFixed(2)},${(meet.lat - 0.6).toFixed(2)},${(meet.lon + 0.9).toFixed(2)},${(meet.lat + 0.6).toFixed(2)}&w=480&h=320`}
+            src={picUrl((c.T0 + meet.at) * 1000, meet.lat, meet.lon, 720, 516)}
           />
           <i className={s.cross} />
           <figcaption>

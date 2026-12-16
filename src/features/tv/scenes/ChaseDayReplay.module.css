@@ -108,6 +108,8 @@
   width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: cover;
+  /* The picture is 720 × 516: cutting from the top drops IEM's 36 px title band. */
+  object-position: 50% 100%;
 }
 .cross {
   position: absolute;
@@ -212,7 +214,55 @@
     opacity: 0;
   }
 }
+/* Fix list 14: a lens vignette and the velocity card while the strongest tornado is down. */
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at 50% 50%,
+    transparent 55%,
+    rgba(2, 6, 10, 0.55)
+  );
+}
+.velo {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 150);
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 10) calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 16);
+  background: #050c10d9;
+  box-shadow:
+    0 0 0 calc(var(--u) * 2) #ff3b5c,
+    0 0 calc(var(--u) * 36) #ff3b5c66;
+  text-align: center;
+  animation: pip 600ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.velo b {
+  font-size: calc(var(--u) * 24);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #ff8a9c;
+}
+.velo span {
+  font-size: calc(var(--u) * 18);
+  font-weight: 700;
+}
+.velo em {
+  font-style: normal;
+  font-size: calc(var(--u) * 14);
+  opacity: 0.8;
+}
+.root[data-portrait] .velo {
+  top: calc(var(--u) * 260);
+  width: 84%;
+}
 @media (prefers-reduced-motion: reduce) {
+  .velo,
   .head,
   .pip,
   .cross,
