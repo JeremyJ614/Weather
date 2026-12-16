@@ -121,7 +121,7 @@ export default function AiVsSpc() {
       kick: "Experimental · not official",
       title: "SSWX Probability|vs SPC",
       sub: d
-        ? `Day ${day} · ${dayName(d.from)} · our machine learning outlook beside the Storm Prediction Center's`
+        ? `Day ${day} · ${dayName(d.from)} · our machine learning outlook beside the Storm Prediction Center's outlook`
         : "Our machine learning severe outlook beside the Storm Prediction Center's",
     });
     // ctx.title is stable for this screen

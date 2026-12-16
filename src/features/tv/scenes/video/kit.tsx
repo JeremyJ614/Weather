@@ -109,7 +109,13 @@ export function stageBox(
   h: HudCtx,
   o: { top?: number; bottom?: number } = {},
 ): Box {
-  const top = h.h * (o.top ?? (h.portrait ? 0.14 : 0.25));
+  // Never under the title block (about 250 units tall with a two line subtitle): a fraction of
+  // the height alone ran into it on a 4:5 feed picture (fix list 18).
+  const top = Math.max(
+    h.h * (o.top ?? (h.portrait ? 0.14 : 0.25)),
+    // A square picture wraps a long title onto two lines.
+    (h.w / h.h > 0.9 && h.w / h.h < 1.3 ? 370 : 250) * h.u,
+  );
   const bottom = h.h * (o.bottom ?? (h.portrait ? 0.92 : 0.94));
   const m = (h.portrait ? 40 : 90) * h.u;
   return { x: m, y: top, w: h.w - 2 * m, h: Math.max(10, bottom - top) };
