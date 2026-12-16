@@ -85,17 +85,23 @@ export async function dueDays(limit = 400): Promise<string[]> {
       .order("day", { ascending: false }),
     sb
       .from("chase_grades")
-      .select("day, final")
+      .select("day, final, v:data->v")
       .order("day", { ascending: false }),
   ]);
   const have = new Map(
     (graded ?? []).map((g) => [g.day as string, g.final as boolean]),
   );
+  // Grades from before the chaser's grading (v2, owner fix list 2026-12-16) are done again.
+  const old = new Set(
+    (graded ?? []).filter((g) => Number(g.v) !== 2).map((g) => g.day as string),
+  );
   const now = Date.now();
   return (days ?? [])
     .map((d) => d.day as string)
     .filter((d) => chaseWindow(d).end.getTime() <= now)
-    .filter((d) => !have.has(d) || (!have.get(d) && isFinal(d)))
+    .filter(
+      (d) => !have.has(d) || old.has(d) || (!have.get(d) && isFinal(d)),
+    )
     .slice(0, limit);
 }
 

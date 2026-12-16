@@ -83,7 +83,11 @@ async function main() {
       const snow = await (await import("../../src/lib/winter/verify"))
         .snowVerifyTick()
         .catch((e: Error) => ({ error: e.message }));
-      return { scorecard: passes, systems, models, snow };
+      // Storm Chasing Outlook grades done again with the chaser's grading (v2).
+      const chase = await (await import("../../src/lib/chase/gradeRun"))
+        .gradeDue(8 * 60_000)
+        .catch((e: Error) => ({ error: e.message }));
+      return { scorecard: passes, systems, models, snow, chase };
     }
     case "indexnow": {
       // B7: once a day every page in the sitemap goes to IndexNow (Bing, Yandex, Seznam,

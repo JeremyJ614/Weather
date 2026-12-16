@@ -105,6 +105,8 @@ export type ChaseDay = {
   backfill?: boolean;
   /** Points in the finer quarter degree scan around the best areas (Upgrade A13). */
   fine?: number;
+  /** The first targets of the day, kept when a later scan moved them (graded as the retarget). */
+  earlier?: { generated: string; targets: Target[] };
 };
 
 const km = (
@@ -602,7 +604,26 @@ export async function backfillChase(startFor = 20_000) {
   return { done, failed, left: queue.length };
 }
 
+/** Did a later scan move a target more than 30 miles from where the first scan put it? */
+function moved(a: Target[], b: Target[]) {
+  if (a.length !== b.length) return true;
+  return a.some((t, i) => km(t, b[i]!) > 48);
+}
+
 async function save(d: ChaseDay): Promise<ChaseDay> {
+  // Keep the day's first targets when a later scan moves them, so the retarget is seen (the
+  // Social Corner video shows both) and graded (owner fix list, 2026-12-16).
+  const { data: was } = await supabaseAdmin()
+    .from("chase_days")
+    .select("data")
+    .eq("day", d.day)
+    .maybeSingle();
+  const old = was?.data as ChaseDay | undefined;
+  if (old?.targets?.length && !d.backfill) {
+    if (old.earlier) d.earlier = old.earlier;
+    else if (moved(old.targets, d.targets))
+      d.earlier = { generated: old.generated, targets: old.targets };
+  }
   const top = d.targets[0];
   const { error } = await supabaseAdmin()
     .from("chase_days")

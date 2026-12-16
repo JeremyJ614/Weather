@@ -374,7 +374,7 @@ function gradeTarget(
 /* ───────────────────────────── one day ───────────────────────────── */
 
 export type Part = {
-  id: "money" | "best" | "order" | "timing" | "bust";
+  id: "money" | "best" | "order" | "timing" | "bust" | "adjust";
   label: string;
   /** 0 to 100, or null when the day gives nothing to judge it by. */
   score: number | null;
@@ -389,7 +389,8 @@ export type Dot = [
 ];
 
 export type DayGrade = {
-  v: 1;
+  /** 2: graded for chasers on skill (best place available, a drive's reach, retargets). */
+  v: 1 | 2;
   day: string;
   /** True once the reports have had a full day to settle. */
   final: boolean;
@@ -404,6 +405,12 @@ export type DayGrade = {
   nation: Nation;
   dots: Dot[];
   debrief?: { text: string; by: string; at: string };
+  /** The morning's targets when the outlook retargeted later in the day, graded the same way. */
+  earlier?: TargetResult[];
+  /** The whole day fell well short of what SPC's risk promised (no fault of the targets). */
+  underperformed?: boolean;
+  /** The best outcome anywhere in the country that day (what a perfect target could have had). */
+  potential?: Outcome;
 };
 
 export function letter(g: number): string {
@@ -445,8 +452,26 @@ const avg = (xs: (number | null)[]) => {
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 };
 
+/** What the best spot in the country offered: a tornado, big hail or wind, severe, or less. */
+function potentialOf(best: Hotspot | undefined): Outcome {
+  if (!best) return "none";
+  if (best.tor > 0) return "tornado";
+  if (best.maxHail >= 2 || best.maxWind >= 80) return "big";
+  if (best.severe > 0) return "severe";
+  return "sub";
+}
+/** About how many severe reports a day reaches across the country at SPC's top risk (0 to 6). */
+const EXPECT = [0, 0, 6, 15, 35, 70, 110];
+
+/**
+ * A chaser's view of a target: what was within 50 miles, with partial credit (60 percent) for
+ * what was within 100 miles, an easy drive once storms fire.
+ */
+const reach = (t: TargetResult) =>
+  Math.max(OUTCOME_POINTS[t.outcome], 0.6 * OUTCOME_POINTS[outcomeOf(t.r100)]);
+
 export function gradeDay(
-  cd: ChaseDay,
+  cd: ChaseDay & { earlier?: { generated: string; targets: ChaseDay["targets"] } },
   reports: Report[],
   final: boolean,
   evidence?: Partial<Record<number, Evidence>>,
@@ -466,25 +491,38 @@ export function gradeDay(
   const targets = cd.targets
     .slice(0, 2)
     .map((t) => gradeTarget(t, reps, all, evidence?.[t.rank]));
+  const earlier = cd.earlier?.targets?.length
+    ? cd.earlier.targets.slice(0, 2).map((t) => gradeTarget(t, reps, all))
+    : undefined;
   const [a, b] = targets;
   const best = spots[0];
+  // What a perfect target could have had: a day where the best storm anywhere was only
+  // marginally severe does not hold the outlook to a tornado standard.
+  const potential = potentialOf(best);
+  const potPts = Math.max(OUTCOME_POINTS[potential], 1);
+  // The atmosphere let everyone down: SPC's risk at the targets promised a real day and the
+  // whole country fell well short of it. Busts on such days are the day's, not the outlook's.
+  const spcTop = Math.max(0, ...cd.targets.map((t) => t.spc?.cat ?? 0));
+  const underperformed =
+    spcTop >= 3 && natC.severe < EXPECT[Math.min(6, spcTop)] * 0.4 && natC.tor <= 1;
 
-  // 1. On the money: the better of the two targets, or on a quiet day, how quiet we called it.
+  // 1. On target: the better of the two, within a chase drive, or on a quiet day, how quiet
+  // we called it.
   const topScore = Math.max(0, ...targets.map((t) => t.score));
-  const hit = Math.max(0, ...targets.map((t) => OUTCOME_POINTS[t.outcome]));
+  const hit = Math.max(0, ...targets.map(reach));
   const bestOutcome =
     [...targets].sort(
       (x, y) => OUTCOME_POINTS[y.outcome] - OUTCOME_POINTS[x.outcome],
     )[0]?.outcome ?? "none";
   const money = nation.quiet
-    ? clamp(100 - Math.max(0, topScore - 25) * 2.5)
-    : hit;
-  // 2. Found the country's best storm. Full credit within 40 miles of the biggest cluster,
-  // fading to nothing at 100 (a drive of an hour or two), so a target at 61 miles is not
-  // judged harshly against one at 59. Severe weather at the target itself counts too, by its
-  // share of the best cluster, so a target in the right region can still earn credit.
+    ? clamp(100 - Math.max(0, topScore - 35) * 2)
+    : // Against what the day offered, not against a tornado every day.
+      clamp((hit / potPts) * 100);
+  // 2. The best place to be. Full credit within 40 miles of the biggest cluster, fading to
+  // nothing at 120 (a two hour drive); severe weather at the target counts by its share of the
+  // best cluster, and a target that had the day's best kind of storm gets full marks.
   const near = (mi: number | null) =>
-    mi == null ? 0 : mi <= 40 ? 1 : mi >= 100 ? 0 : (100 - mi) / 60;
+    mi == null ? 0 : mi <= 40 ? 1 : mi >= 120 ? 0 : (120 - mi) / 80;
   const catchBest =
     nation.quiet || !best
       ? null
@@ -494,6 +532,7 @@ export function gradeDay(
               Math.max(
                 near(t.toBestMi),
                 Math.min(1, Math.sqrt(t.r50.weight / best.score)),
+                reach(t) >= potPts ? 1 : 0,
               ),
             ),
           ) * 100,
@@ -508,49 +547,55 @@ export function gradeDay(
         ? 100
         : w1 === w2
           ? 70
-          : clamp((50 * w1) / w2);
+          : clamp(40 + (60 * w1) / w2);
   // 4. Timing, of the target that had the most to time.
   const timed = [...targets]
     .filter((t) => t.timing != null)
     .sort((x, y) => y.r50.weight - x.r50.weight)[0];
-  const timing = timed ? clamp((timed.timing ?? 0) * 120) : null;
-  // 5. Honest about busts: Brier on "nothing severe within 50 miles".
-  const bustCall = avg(
+  const timing = timed ? clamp(30 + (timed.timing ?? 0) * 90) : null;
+  // 5. Honest about busts: Brier on "nothing severe within 50 miles", softened on a day the
+  // atmosphere underperformed everywhere.
+  const bustRaw = avg(
     targets.map((t) => 100 * (1 - (t.bustPct / 100 - (t.bust ? 1 : 0)) ** 2)),
   );
+  const bustCall =
+    bustRaw == null ? null : underperformed ? Math.max(bustRaw, 75) : bustRaw;
+  // 6. The retarget: did moving the targets later in the day put them nearer the action?
+  const bestOf = (ts: TargetResult[]) => Math.max(0, ...ts.map(reach));
+  const bestW = (ts: TargetResult[]) => Math.max(0, ...ts.map((t) => t.r50.weight));
+  let adjust: number | null = null;
+  let adjustNote = "The targets stayed where they were all day.";
+  if (earlier) {
+    const now = bestOf(targets) * 10 + bestW(targets);
+    const was = bestOf(earlier) * 10 + bestW(earlier);
+    adjust =
+      now > was ? 100 : now === was ? (now > 0 ? 80 : 65) : clamp(25 + (60 * now) / Math.max(was, 1));
+    adjustNote =
+      now > was
+        ? `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: the move paid off.`
+        : now === was
+          ? `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: about the same result either way.`
+          : `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: the first targets would have done better.`;
+  }
 
   const parts: Part[] = [
     {
-      id: "money",
-      label: nation.quiet ? "Called the quiet day" : "On the money",
-      score: round1(money),
-      weight: 35,
-      note: nation.quiet
-        ? `Fewer than 10 severe reports and no tornado in the country; the top score was ${topScore}.`
-        : `Best of two targets: ${labelOf(bestOutcome)} within 50 mi.`,
-    },
-    {
       id: "best",
-      label: "Found the country's best",
+      label: "Best place to be",
       score: catchBest == null ? null : round1(catchBest),
-      weight: 25,
+      weight: 30,
       note: best
-        ? `The country's biggest cluster was ${best.place || "unnamed"} (${best.score} points).`
+        ? `The country's best storms were near ${best.place || "an unnamed spot"} (${best.score} points, ${labelOf(potential)} at best).`
         : "No severe cluster anywhere.",
     },
     {
-      id: "order",
-      label: "Right order",
-      score: order == null ? null : round1(order),
-      weight: 10,
-      note:
-        order == null
-          ? "Neither target had severe weather."
-          : w1 > w2
-            ? "Target 1 had more."
-            : w1 === w2
-              ? "Both about equal."
-              : "Target 2 had more.",
+      id: "money",
+      label: nation.quiet ? "Called the quiet day" : "On target",
+      score: round1(money),
+      weight: underperformed ? 12 : 25,
+      note: nation.quiet
+        ? `Fewer than 10 severe reports and no tornado in the country; the top score was ${topScore}.`
+        : `Best of two targets: ${labelOf(bestOutcome)} within 50 mi (100 mi counts in part), against ${labelOf(potential)} at the day's best spot.`,
     },
     {
       id: "timing",
@@ -563,16 +608,41 @@ export function gradeDay(
           : `${Math.round(timed.timing * 100)}% of the severe weather at target ${timed.rank} fell within 2 h before to 4 h after the peak hour.`,
     },
     {
+      id: "adjust",
+      label: "Retarget",
+      score: adjust == null ? null : round1(adjust),
+      weight: 15,
+      note: adjustNote,
+    },
+    {
       id: "bust",
       label: "Bust call",
       score: bustCall == null ? null : round1(bustCall),
-      weight: 15,
-      note: targets
-        .map(
-          (t) =>
-            `T${t.rank} said ${t.bustPct}% bust, ${t.bust ? "it busted" : "it did not"}`,
-        )
-        .join("; "),
+      weight: underperformed ? 5 : 10,
+      note:
+        (underperformed
+          ? "The whole country fell well short of SPC's risk, so busts count for less. "
+          : "") +
+        targets
+          .map(
+            (t) =>
+              `T${t.rank} said ${t.bustPct}% bust, ${t.bust ? "it busted" : "it did not"}`,
+          )
+          .join("; "),
+    },
+    {
+      id: "order",
+      label: "Right order",
+      score: order == null ? null : round1(order),
+      weight: 5,
+      note:
+        order == null
+          ? "Neither target had severe weather."
+          : w1 > w2
+            ? "Target 1 had more."
+            : w1 === w2
+              ? "Both about equal."
+              : "Target 2 had more.",
     },
   ];
   const wsum = parts.reduce((s, p) => s + (p.score == null ? 0 : p.weight), 0);
@@ -580,9 +650,9 @@ export function gradeDay(
     wsum ? parts.reduce((s, p) => s + (p.score ?? 0) * p.weight, 0) / wsum : 0,
   );
 
-  const { tag, verdict } = say(targets, nation, grade);
+  const { tag, verdict } = say(targets, nation, grade, underperformed);
   return {
-    v: 1,
+    v: 2,
     day: cd.day,
     final,
     backfill: !!cd.backfill,
@@ -594,18 +664,31 @@ export function gradeDay(
     targets,
     nation: { ...nation },
     dots: dots(reps),
+    ...(earlier ? { earlier } : {}),
+    underperformed,
+    potential,
   };
 }
 const labelOf = (o: Outcome) =>
   OUTCOMES.find((x) => x.id === o)?.label.toLowerCase() ?? "nothing";
 
-function say(ts: TargetResult[], n: Nation, grade: number) {
+function say(
+  ts: TargetResult[],
+  n: Nation,
+  grade: number,
+  underperformed = false,
+) {
   const [a, b] = ts;
   const where = (t: TargetResult) => t.place.replace(/^near /, "");
   if (n.quiet && Math.max(...ts.map((t) => t.score), 0) < 45)
     return {
       tag: "Quiet day called right",
       verdict: `${n.severe ? `Only ${n.severe} severe report${n.severe === 1 ? "" : "s"}` : "No severe reports"} in the whole country, and the outlook did not oversell it (top score ${Math.max(...ts.map((t) => t.score))}).`,
+    };
+  if (underperformed && !ts.some((t) => t.outcome === "tornado" || t.outcome === "big"))
+    return {
+      tag: "The atmosphere underperformed",
+      verdict: `SPC's risk promised more than the day delivered anywhere: ${n.severe} severe report${n.severe === 1 ? "" : "s"} in the whole country. Graded on whether the targets were still the best place to be.`,
     };
   if (n.quiet)
     return {

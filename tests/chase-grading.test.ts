@@ -171,7 +171,19 @@ describe("grading a day", () => {
     expect(calm.nation.quiet).toBe(true);
     expect(calm.grade).toBeGreaterThanOrEqual(85);
     expect(calm.tag).toBe("Quiet day called right");
+    const weak = { cat: 1, torn: 0, hail: 5, wind: 5 };
     const sold = gradeDay(
+      day([
+        target(1, 35, -97, { score: 80, spc: weak }),
+        target(2, 40, -100, { score: 70, spc: weak }),
+      ]),
+      [],
+      true,
+    );
+    expect(sold.tag).toBe("Oversold a quiet day");
+    expect(sold.grade).toBeLessThan(calm.grade);
+    // With SPC at Enhanced too, the whole day underperformed: not the targets' fault.
+    const flat = gradeDay(
       day([
         target(1, 35, -97, { score: 80 }),
         target(2, 40, -100, { score: 70 }),
@@ -179,8 +191,9 @@ describe("grading a day", () => {
       [],
       true,
     );
-    expect(sold.tag).toBe("Oversold a quiet day");
-    expect(sold.grade).toBeLessThan(calm.grade);
+    expect(flat.underperformed).toBe(true);
+    expect(flat.tag).toBe("The atmosphere underperformed");
+    expect(flat.grade).toBeGreaterThan(sold.grade);
   });
 
   it("scores timing against the peak hour we named", () => {
@@ -206,7 +219,7 @@ describe("grading a day", () => {
     );
     expect(g.targets.map((t) => t.rank)).toEqual([1, 2]);
     const order = g.parts.find((p) => p.id === "order")!;
-    expect(order.score).toBe(0);
+    expect(order.score).toBe(40);
   });
 
   it("builds a valid, compact record", () => {
