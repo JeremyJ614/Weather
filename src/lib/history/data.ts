@@ -233,7 +233,7 @@ export type WarnEvent = {
   /** Middle of its polygon. */
   x: number;
   y: number;
-  k: WarnPoly["kind"];
+  k: import("@/lib/warnings/combo").WarnKind;
   /** `warnTier`: 0 base, 1 considerable or observed, 2 destructive or PDS, 3 emergency. */
   r: number;
   /** The state under its middle (two letters). */

@@ -5,10 +5,12 @@ import {
   type WarnPoly,
 } from "@/lib/history/data";
 import { LIMITS, limited } from "@/lib/ratelimit";
+import { POLY_KINDS, WARN_KINDS } from "@/lib/warnings/combo";
+import { zoneWarnLog } from "@/lib/history/zonewarn";
 
 export const maxDuration = 60;
 
-const KINDS = ["TO", "SV", "FF"] as const;
+const KINDS = WARN_KINDS;
 const DAY = 86_400_000;
 
 /**
@@ -18,7 +20,9 @@ const DAY = 86_400_000;
  * GET ?kind=TO&month=2025-04 → one whole calendar month; a finished month is filed once, so a
  * video that reaches back a year or two asks for each month and joins them. A window or month
  * that has ended never changes, so it is held at the edge for a week; one still running refreshes
- * every half hour. `kind` is TO, SV or FF, or several joined by commas (the combined counter).
+ * every half hour. `kind` is TO, SV or FF, or several joined by commas (the combined counter); since
+ * fix list 8 also the county and zone families (WN winter, TP tropical, HT heat, HW high wind, FW
+ * red flag, FL flood, DS dust storm), read from the IEM's VTEC archive each time.
  */
 export async function GET(req: Request) {
   const slow = limited(req, "history/warnlog", LIMITS.heavy);
@@ -35,6 +39,8 @@ export async function GET(req: Request) {
   )
     return Response.json({ error: "Pick a window." }, { status: 400 });
   const wanted = new Set<string>(kinds);
+  const poly = kinds.filter((k) => POLY_KINDS.includes(k));
+  const zone = kinds.filter((k) => !POLY_KINDS.includes(k));
   const edge = (ttl: number) => ({
     "Cache-Control": `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}`,
   });
@@ -51,10 +57,19 @@ export async function GET(req: Request) {
     )
       return Response.json({ error: "Pick a month." }, { status: 400 });
     try {
-      const events = (await warningLogMonth(month)).filter((e) =>
-        wanted.has(e.k),
-      );
       const start = Date.UTC(+month.slice(0, 4), +month.slice(5, 7) - 1, 1);
+      const stop = Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 1);
+      const iso = (ms: number) => new Date(ms).toISOString().slice(0, 16) + "Z";
+      const [a, b] = await Promise.all([
+        poly.length ? warningLogMonth(month) : [],
+        zone.length
+          ? zoneWarnLog(iso(start), iso(Math.min(stop, now)), zone)
+          : [],
+      ]);
+      const events = [
+        ...a.filter((e) => wanted.has(e.k)),
+        ...b.filter((e) => e.t >= start && e.t < stop),
+      ].sort((x, y) => x.t - y.t);
       return Response.json(
         {
           start,
@@ -86,9 +101,13 @@ export async function GET(req: Request) {
   try {
     // Each warning belongs to the window it was issued in, so windows laid end to end never
     // count one twice.
-    const events = (
-      await warningLog(iso(s), iso(e), kinds as WarnPoly["kind"][])
-    ).filter((x) => x.t >= s && x.t < e);
+    const [a, b] = await Promise.all([
+      poly.length ? warningLog(iso(s), iso(e), poly as WarnPoly["kind"][]) : [],
+      zone.length ? zoneWarnLog(iso(s), iso(e), zone) : [],
+    ]);
+    const events = [...a, ...b]
+      .filter((x) => x.t >= s && x.t < e)
+      .sort((x, y) => x.t - y.t);
     return Response.json(
       { start: s, end: e, events },
       { headers: edge(e < now - 3 * 3_600_000 ? 7 * 86_400 : 1800) },

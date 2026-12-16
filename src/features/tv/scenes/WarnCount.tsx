@@ -57,16 +57,42 @@ const SHORT: Record<Kind, string> = {
   TO: "TORNADO",
   SV: "SEVERE",
   FF: "FLASH FLOOD",
+  WN: "WINTER",
+  TP: "TROPICAL",
+  HT: "HEAT",
+  HW: "HIGH WIND",
+  FW: "RED FLAG",
+  FL: "FLOOD",
+  DS: "DUST STORM",
 };
+/** The NWS warning whose color (admin → Map & data colors) stands for each kind. */
 const NAME: Record<Kind, string> = {
   TO: "Tornado Warning",
   SV: "Severe Thunderstorm Warning",
   FF: "Flash Flood Warning",
+  WN: "Winter Storm Warning",
+  TP: "Hurricane Warning",
+  HT: "Extreme Heat Warning",
+  HW: "High Wind Warning",
+  FW: "Red Flag Warning",
+  FL: "Flood Warning",
+  DS: "Dust Storm Warning",
 };
-const WORDS: Record<
-  Kind,
-  { plural: string; mid: string; top: string; midTag: string; topTag: string }
-> = {
+type Words = {
+  plural: string;
+  mid: string;
+  top: string;
+  midTag: string;
+  topTag: string;
+};
+const plain = (plural: string, mid = "Strongest"): Words => ({
+  plural,
+  mid,
+  top: "Emergency",
+  midTag: mid.toUpperCase(),
+  topTag: "EMERGENCY",
+});
+const WORDS: Record<Kind, Words> = {
   TO: {
     plural: "Tornado warnings",
     mid: "PDS",
@@ -88,6 +114,19 @@ const WORDS: Record<
     midTag: "DESTRUCTIVE FLOODING",
     topTag: "FLASH FLOOD EMERGENCY",
   },
+  WN: {
+    ...plain("Winter warnings", "Blizzard or ice"),
+    midTag: "BLIZZARD OR ICE STORM",
+  },
+  TP: {
+    ...plain("Tropical warnings", "Hurricane"),
+    midTag: "HURRICANE WARNING",
+  },
+  HT: plain("Extreme heat warnings"),
+  HW: plain("High wind warnings"),
+  FW: plain("Red flag warnings"),
+  FL: plain("Flood warnings"),
+  DS: plain("Dust storm warnings"),
 };
 
 const INTRO = WARN_INTRO;
@@ -733,15 +772,17 @@ export default function WarnCount() {
     const chips: [string, number, string][] = [];
     if (combo) {
       // A counter for each kind in its own color, then the strong ones when there is room.
-      const so = tally(events, n);
+      const so = tally(events, n, kinds);
       for (const k of kinds) chips.push([SHORT[k], so[k], baseOf[k]]);
     }
     const midWord = combo
-      ? kinds.includes("TO")
-        ? kinds.length > 1
-          ? "PDS OR DESTRUCTIVE"
-          : "PDS"
-        : "DESTRUCTIVE"
+      ? kinds.some((k) => !["TO", "SV", "FF"].includes(k))
+        ? "MOST DANGEROUS"
+        : kinds.includes("TO")
+          ? kinds.length > 1
+            ? "PDS OR DESTRUCTIVE"
+            : "PDS"
+          : "DESTRUCTIVE"
       : words.mid.toUpperCase();
     if (data.mid && (!combo || wide))
       chips.push([midWord, count(events, n, 2, 2), hot]);
@@ -783,9 +824,20 @@ export default function WarnCount() {
     const so = bins.map(() => 0);
     for (let i = 0; i < n; i++) so[binOf[i]]++;
     // A mix stacks each column by kind (severe thunderstorm at the foot, tornado on top).
-    const STACK: Kind[] = ["SV", "FF", "TO"];
+    const STACK: Kind[] = [
+      "WN",
+      "HW",
+      "FW",
+      "HT",
+      "DS",
+      "FL",
+      "TP",
+      "SV",
+      "FF",
+      "TO",
+    ].filter((k) => kinds.includes(k as Kind)) as Kind[];
     const byKind = combo
-      ? bins.map(() => ({ TO: 0, SV: 0, FF: 0 }) as Record<Kind, number>)
+      ? bins.map(() => tally([], 0, kinds) as Record<Kind, number>)
       : null;
     if (byKind) for (let i = 0; i < n; i++) byKind[binOf[i]][events[i].k]++;
     const peak = Math.max(1, ...final);
@@ -866,7 +918,7 @@ export default function WarnCount() {
       g.restore();
       // A mix ends on a totals card: each kind and all of them together.
       if (combo && !none) {
-        const t = tally(events);
+        const t = tally(events, events.length, kinds);
         const rows: [string, number, string][] = [
           ...kinds.map((k): [string, number, string] => [
             SHORT[k],
