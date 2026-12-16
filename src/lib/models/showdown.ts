@@ -18,6 +18,8 @@ export type Corner = {
   res: string;
   style: string;
   city: number;
+  /** The city's amount on each day, so the video can play the fight round by round. */
+  daily: number[];
   grid: (number | null)[];
   max: number;
   record: { temp: number | null; precip: number | null; n: number } | null;
@@ -31,6 +33,8 @@ export type Showdown = {
   nx: number;
   ny: number;
   pts: [number, number][];
+  /** Local dates of each day (YYYY-MM-DD). */
+  dates: string[];
   corners: Corner[];
   agree: number | null;
   leader: string | null;
@@ -84,6 +88,9 @@ export async function showdown(
         res: f.res,
         style: f.style,
         city: vals[0] ?? NaN,
+        daily: (list[0]?.daily[`${v}_${f.id}`] ?? []).map(
+          (x) => +(x ?? 0).toFixed(2),
+        ),
         grid,
         max: Math.max(0, ...grid.map((x) => x ?? 0)),
         record: rec[f.key] ?? null,
@@ -102,6 +109,7 @@ export async function showdown(
     nx,
     ny,
     pts,
+    dates: (list[0]?.daily.time ?? []) as unknown as string[],
     corners,
     agree: agreement(corners.map((x) => x.city)),
     leader: ranked[0]?.[0] ?? null,

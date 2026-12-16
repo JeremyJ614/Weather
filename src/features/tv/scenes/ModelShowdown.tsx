@@ -36,15 +36,21 @@ function Panel({
   i,
   colors,
   area,
+  top,
+  dayMax,
 }: {
   d: Showdown;
   i: number;
   colors: Colors;
   area: AreaData | null;
+  /** This corner made the biggest call (the verdict lights it). */
+  top: boolean;
+  /** The tallest single day across every corner, so the rounds share one scale. */
+  dayMax: number;
 }) {
   const c = d.corners[i];
   const ref = useRef<HTMLCanvasElement>(null);
-  const shown = useCount(c.city, 900 + i * 250);
+  const shown = useCount(c.city, 3300 + i * 250, 2200);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
@@ -120,15 +126,14 @@ function Panel({
       g.stroke();
       g.globalAlpha = 1;
     }
-    g.fillStyle = "#fff";
-    g.strokeStyle = "#000";
-    g.lineWidth = 3;
-    g.beginPath();
-    g.arc(X(d.lon), Y(d.lat), 6, 0, Math.PI * 2);
-    g.fill();
-    g.stroke();
   }, [d, c, colors, area]);
   const unit = '"';
+  const [lat0, lon0] = d.pts[0];
+  const [lat1, lon1] = d.pts[d.pts.length - 1];
+  const mx = ((d.lon - lon0) / (lon1 - lon0)) * 100;
+  const my = ((lat1 - d.lat) / (lat1 - lat0)) * 100;
+  const daily = c.daily ?? [];
+  const few = daily.length <= 7;
   return (
     <section
       className={s.corner}
@@ -138,21 +143,47 @@ function Panel({
           `sd:corner:${i}`,
           sdDef(`sd:corner:${i}`),
         ),
-        ["--d" as string]: `${0.3 + i * 0.25}s`,
+        ["--d" as string]: `${2.4 + i * 0.25}s`,
+        ["--i" as string]: i,
       }}
       data-side={i === 0 ? "l" : i === d.corners.length - 1 ? "r" : "m"}
+      data-top={top || undefined}
     >
+      {top && <span className={s.crown}>Biggest call</span>}
       <span className={s.cn}>{CORNER[i]}</span>
       <b className={s.name}>{c.label}</b>
       <span className={s.org}>{c.org}</span>
       <div className={s.map}>
         <canvas ref={ref} aria-label={`${c.label} ${d.kind} map`} />
+        <i className={s.scan} />
+        <span className={s.pin} style={{ left: `${mx}%`, top: `${my}%` }} />
       </div>
       <div className={s.big}>
         {shown.toFixed(1)}
         {unit}
         <em>{d.city}</em>
       </div>
+      {daily.length > 1 && (
+        <ol className={s.rounds} aria-label="Day by day">
+          {daily.map((v, k) => (
+            <li key={k} style={{ ["--k" as string]: k }}>
+              {few && v >= 0.05 && <b>{v < 1 ? v.toFixed(1) : v.toFixed(0)}</b>}
+              <i
+                style={{
+                  transform: `scaleY(${Math.max(0.02, v / (dayMax || 1))})`,
+                }}
+              />
+              <em>
+                {d.dates?.[k]
+                  ? new Date(`${d.dates[k]}T12:00`)
+                      .toLocaleDateString("en-US", { weekday: "short" })
+                      .slice(0, few ? 3 : 1)
+                  : k + 1}
+              </em>
+            </li>
+          ))}
+        </ol>
+      )}
       <dl className={s.tape}>
         <div>
           <dt>Grid</dt>
@@ -206,6 +237,16 @@ export default function ModelShowdown() {
     weekday: "long",
   });
   const lv = SD_LEVELS[kind];
+  const n = data?.corners.length ?? 0;
+  const order = data ? [...data.corners].sort((a, b) => b.city - a.city) : [];
+  const hi = order[0];
+  const lo = order[order.length - 1];
+  const spread = hi && lo ? hi.city - lo.city : 0;
+  const dayMax = Math.max(
+    0.1,
+    ...(data?.corners.flatMap((c) => c.daily ?? []) ?? []),
+  );
+  const unit = '"';
   return (
     <div
       className={s.root}
@@ -213,6 +254,19 @@ export default function ModelShowdown() {
       data-n={data?.corners.length ?? 3}
     >
       <div className={s.beams} />
+      <div className={s.sky} data-kind={kind} aria-hidden>
+        {Array.from({ length: 36 }, (_, k) => (
+          <i
+            key={k}
+            style={{
+              left: `${(k * 37.3) % 100}%`,
+              ["--dl" as string]: `${-((k * 0.71) % 6)}s`,
+              ["--dr" as string]: `${(kind === "snow" ? 5 : 1.1) + ((k * 0.37) % 2)}s`,
+              ["--sz" as string]: `${0.6 + ((k * 0.53) % 1)}`,
+            }}
+          />
+        ))}
+      </div>
       <header className={s.head}>
         <span className={s.kick}>
           Fight night · {kind === "snow" ? "Snow" : "Rain"} through {until}
@@ -222,6 +276,29 @@ export default function ModelShowdown() {
       </header>
       {data && data.corners.length >= 2 ? (
         <>
+          <div className={s.intro} aria-hidden>
+            <i className={s.flash} />
+            {data.corners.map((c, i) => (
+              <span
+                key={c.key}
+                className={s.fighter}
+                style={{
+                  ["--c" as string]: pick(
+                    colors,
+                    `sd:corner:${i}`,
+                    sdDef(`sd:corner:${i}`),
+                  ),
+                  ["--i" as string]: i,
+                }}
+              >
+                {i > 0 && <em>vs</em>}
+                {c.label}
+              </span>
+            ))}
+            <b className={s.bout}>
+              {city} · {days} days of {kind}
+            </b>
+          </div>
           <div className={s.ring}>
             {data.corners.map((_, i) => (
               <Panel
@@ -230,10 +307,50 @@ export default function ModelShowdown() {
                 i={i}
                 colors={colors}
                 area={area ?? null}
+                top={n > 1 && data.corners[i].key === hi?.key && spread >= 0.1}
+                dayMax={dayMax}
               />
             ))}
             <span className={s.vs}>VS</span>
           </div>
+          {hi && lo && (
+            <div className={s.verdict}>
+              <span className={s.vk}>The judges&apos; card</span>
+              <div className={s.vrow}>
+                <div>
+                  <em>Biggest call</em>
+                  <b>{hi.label}</b>
+                  <strong>
+                    {hi.city.toFixed(1)}
+                    {unit}
+                  </strong>
+                </div>
+                <div>
+                  <em>Spread</em>
+                  <b>{spread < 0.1 ? "Even" : "Gap"}</b>
+                  <strong>
+                    {spread.toFixed(1)}
+                    {unit}
+                  </strong>
+                </div>
+                <div>
+                  <em>Lightest call</em>
+                  <b>{lo.label}</b>
+                  <strong>
+                    {lo.city.toFixed(1)}
+                    {unit}
+                  </strong>
+                </div>
+              </div>
+              <span className={s.vs2}>
+                {spread < 0.1
+                  ? "A draw: every model calls it the same"
+                  : spread >= Math.max(1, hi.city * 0.5)
+                    ? "A split decision: watch the next runs"
+                    : "Close fight: the models mostly agree"}
+              </span>
+            </div>
+          )}
           <footer className={s.foot}>
             {data.agree != null && (
               <div className={s.meter}>
