@@ -73,9 +73,14 @@ function load(url: string) {
 }
 /** Quietly fetch the other days and types once the page is idle. */
 function warm(urls: string[]) {
-  const go = () => urls.reduce((p, u) => p.then(() => load(u).then(() => undefined)), Promise.resolve());
+  const go = () =>
+    urls.reduce(
+      (p, u) => p.then(() => load(u).then(() => undefined)),
+      Promise.resolve(),
+    );
   if (typeof window === "undefined") return;
-  const ric = (window as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+  const ric = (window as { requestIdleCallback?: (f: () => void) => void })
+    .requestIdleCallback;
   if (ric) ric(go);
   else setTimeout(go, 600);
 }
@@ -198,7 +203,9 @@ export function OutlookView({
     const all: string[] = [];
     for (const dd of days.map((x) => x.d))
       for (const ty of dd <= 2 ? TYPES : [TYPES[0]])
-        all.push(`/api/spc/outlook?day=${dd}&hazard=${ty.hazard}&intensity=${ty.intensity ? 1 : 0}`);
+        all.push(
+          `/api/spc/outlook?day=${dd}&hazard=${ty.hazard}&intensity=${ty.intensity ? 1 : 0}`,
+        );
     warm(all);
   }, [loading, days]);
   const href =

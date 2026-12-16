@@ -46,16 +46,34 @@ export async function spcFeatures(path: string): Promise<Feat[]> {
 
 const utc = (v?: string) =>
   v && /^\d{12}$/.test(v)
-    ? Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))
+    ? Date.UTC(
+        +v.slice(0, 4),
+        +v.slice(4, 6) - 1,
+        +v.slice(6, 8),
+        +v.slice(8, 10),
+        +v.slice(10, 12),
+      )
     : null;
 
 /** SPC's own words when nothing is drawn ("No Thunderstorms Forecast"), else a plain line. */
 export function quietNote(feats: Feat[], day: number, hz: Hazard): string {
   const label = String(feats[0]?.properties.LABEL ?? "").trim();
-  if (label && !/^[\d.]+$/.test(label) && !/^(TSTM|MRGL|SLGT|ENH|MDT|HIGH|SIGN)$/i.test(label))
+  if (
+    label &&
+    !/^[\d.]+$/.test(label) &&
+    !/^(TSTM|MRGL|SLGT|ENH|MDT|HIGH|SIGN)$/i.test(label)
+  )
     return `SPC: ${label.toLowerCase().replace(/^./, (c) => c.toUpperCase())}.`;
-  if (day >= 4) return "SPC: predictability or potential too low to draw an area for this day.";
-  const what = hz === "torn" ? "tornado" : hz === "hail" ? "hail" : hz === "wind" ? "damaging wind" : "severe or thunderstorm";
+  if (day >= 4)
+    return "SPC: predictability or potential too low to draw an area for this day.";
+  const what =
+    hz === "torn"
+      ? "tornado"
+      : hz === "hail"
+        ? "hail"
+        : hz === "wind"
+          ? "damaging wind"
+          : "severe or thunderstorm";
   return `SPC has no ${what} area drawn for Day ${day}.`;
 }
 

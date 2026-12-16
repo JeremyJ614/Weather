@@ -36,3 +36,4 @@ src/data/outbreak-analogs.json
 src/data/pop-grid.json
 src/data/us-cities.json
 src/lib/climo/tornado-weeks.json
+src/lib/warnings/ugc-centroids.json

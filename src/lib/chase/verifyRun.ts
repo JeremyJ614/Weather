@@ -299,9 +299,11 @@ export async function verifyDay(
       ? {
           earlier,
           retarget: (() => {
-            const p = (grade as { parts?: { id: string; score: number | null; note: string }[] } | null)?.parts?.find(
-              (x) => x.id === "adjust",
-            );
+            const p = (
+              grade as {
+                parts?: { id: string; score: number | null; note: string }[];
+              } | null
+            )?.parts?.find((x) => x.id === "adjust");
             return p ? { score: p.score, note: p.note } : null;
           })(),
         }

@@ -70,21 +70,31 @@ async function main() {
       const cow = await import("../../src/lib/cow/data");
       const passes: unknown[] = [];
       for (let i = 0; i < 12; i++) {
-        const r = await cow.scorecardTick().catch((e: Error) => ({ error: e.message, changed: [] }));
+        const r = await cow
+          .scorecardTick()
+          .catch((e: Error) => ({ error: e.message, changed: [] }));
         passes.push(r);
         if (!("changed" in r) || !r.changed.length) break;
       }
-      const systems = await (await import("../../src/lib/systems/data"))
+      const systems = await (
+        await import("../../src/lib/systems/data")
+      )
         .systemsTick()
         .catch((e: Error) => ({ error: e.message }));
-      const models = await (await import("../../src/lib/models/scorecard"))
+      const models = await (
+        await import("../../src/lib/models/scorecard")
+      )
         .modelScorecardTick()
         .catch((e: Error) => ({ error: e.message }));
-      const snow = await (await import("../../src/lib/winter/verify"))
+      const snow = await (
+        await import("../../src/lib/winter/verify")
+      )
         .snowVerifyTick()
         .catch((e: Error) => ({ error: e.message }));
       // Storm Chasing Outlook grades done again with the chaser's grading (v2).
-      const chase = await (await import("../../src/lib/chase/gradeRun"))
+      const chase = await (
+        await import("../../src/lib/chase/gradeRun")
+      )
         .gradeDue(8 * 60_000)
         .catch((e: Error) => ({ error: e.message }));
       return { scorecard: passes, systems, models, snow, chase };

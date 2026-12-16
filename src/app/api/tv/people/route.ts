@@ -129,7 +129,9 @@ async function every() {
         event: String(f.properties.prod_type ?? ""),
         geometry: f.geometry,
       }))
-      .filter((w) => w.geometry && w.event.endsWith("Warning") && !isMarine(w.event));
+      .filter(
+        (w) => w.geometry && w.event.endsWith("Warning") && !isMarine(w.event),
+      );
     const c = countByEvent(list, rankOf);
     const colors = await getColors();
     const col = (e: string) => pick(colors, `warn:${e}`, colorOf(e));

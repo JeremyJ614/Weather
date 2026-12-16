@@ -22,7 +22,8 @@ const waiting = new Map<
 const BROKEN_KEY = "sswx-model-worker-broken";
 /** This device draws model frames itself unless its worker stalled here in the last week. */
 export const canDraw = () => {
-  if (typeof window === "undefined" || typeof Worker !== "function") return false;
+  if (typeof window === "undefined" || typeof Worker !== "function")
+    return false;
   try {
     const t = Number(localStorage.getItem(BROKEN_KEY) || 0);
     return Date.now() - t > 7 * 86400_000;

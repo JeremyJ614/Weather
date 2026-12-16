@@ -281,7 +281,10 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           });
         };
         // The frame on screen gets the server's help sooner than the ones ahead of it.
-        const timer = setTimeout(ask, urls.indexOf(u) === at.current ? 7000 : 15000);
+        const timer = setTimeout(
+          ask,
+          urls.indexOf(u) === at.current ? 7000 : 15000,
+        );
         const attempt = async () => {
           try {
             const d = await drawFrame(job, true);

@@ -243,11 +243,7 @@ export type Beats = {
  * When each part plays, for `n` targets at a speed: title, each target in turn, all targets lit,
  * reports, warnings, surveys, then the verdict held to the end. The clip is exactly `total` long.
  */
-export function beats(
-  n: number,
-  speed: Speed = "normal",
-  re = false,
-): Beats {
+export function beats(n: number, speed: Speed = "normal", re = false): Beats {
   const k = SPEEDS[speed];
   let at = 0;
   const next = (len: number): Beat => {

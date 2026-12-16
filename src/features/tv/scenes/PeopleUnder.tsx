@@ -24,7 +24,13 @@ type Data = {
 type Every = {
   total: number;
   groups: { event: string; people: number; warnings: number; color: string }[];
-  cities: { name: string; st: string; pop: number; event: string; color: string }[];
+  cities: {
+    name: string;
+    st: string;
+    pop: number;
+    event: string;
+    color: string;
+  }[];
   geo: GeoJSON.FeatureCollection;
 };
 const LABEL: Record<Kind, string> = {
@@ -88,7 +94,8 @@ function boxOf(
 export default function PeopleUnder() {
   const ctx = useScene();
   const colors = useColors();
-  const pickFocus = String(ctx.opt.focus ?? "auto") as Kind | "all" | "auto" | "every";
+  const pickFocus = String(ctx.opt.focus ?? "auto") as
+    Kind | "all" | "auto" | "every";
   const zoom = String(ctx.opt.zoom ?? "fit");
   const { data } = useFeed<Data>("/api/tv/people", 60_000);
   const { data: all } = useFeed<Every>("/api/tv/people?set=every", 120_000);
@@ -251,33 +258,33 @@ export default function PeopleUnder() {
         {every && all ? (
           <EveryRows all={all} />
         ) : (
-        <div className={s.kinds}>
-          {(["tor", "svr", "ffw"] as Kind[]).map((k, i) => (
-            <div
-              key={k}
-              className={s.kind}
-              data-dim={(focus !== "all" && focus !== k) || undefined}
-              style={{
-                ["--c" as string]: data?.colors[k],
-                ["--d" as string]: `${0.4 + i * 0.15}s`,
-              }}
-            >
-              <span className={s.kl}>
-                <i />
-                {LABEL[k]}
-                <em>{data ? `${data.kinds[k].warnings} warnings` : ""}</em>
-              </span>
-              <b>{fmt(glide[k])}</b>
-              <span className={s.bar}>
-                <span
-                  style={{
-                    transform: `scaleX(${(data?.kinds[k].people ?? 0) / max})`,
-                  }}
-                />
-              </span>
-            </div>
-          ))}
-        </div>
+          <div className={s.kinds}>
+            {(["tor", "svr", "ffw"] as Kind[]).map((k, i) => (
+              <div
+                key={k}
+                className={s.kind}
+                data-dim={(focus !== "all" && focus !== k) || undefined}
+                style={{
+                  ["--c" as string]: data?.colors[k],
+                  ["--d" as string]: `${0.4 + i * 0.15}s`,
+                }}
+              >
+                <span className={s.kl}>
+                  <i />
+                  {LABEL[k]}
+                  <em>{data ? `${data.kinds[k].warnings} warnings` : ""}</em>
+                </span>
+                <b>{fmt(glide[k])}</b>
+                <span className={s.bar}>
+                  <span
+                    style={{
+                      transform: `scaleX(${(data?.kinds[k].people ?? 0) / max})`,
+                    }}
+                  />
+                </span>
+              </div>
+            ))}
+          </div>
         )}
         {every && !!all?.cities.length && (
           <div className={s.cities}>
@@ -360,7 +367,10 @@ function EveryRow({
   return (
     <div
       className={s.kind}
-      style={{ ["--c" as string]: g.color, ["--d" as string]: `${0.4 + i * 0.15}s` }}
+      style={{
+        ["--c" as string]: g.color,
+        ["--d" as string]: `${0.4 + i * 0.15}s`,
+      }}
     >
       <span className={s.kl}>
         <i />

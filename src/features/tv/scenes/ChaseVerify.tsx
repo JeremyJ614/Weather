@@ -259,7 +259,8 @@ export default function ChaseVerify() {
   );
   const data = raw && "targets" in raw ? raw : null;
   // The morning picks and the move to the final targets, when the outlook retargeted.
-  const early = ctx.opt.re !== "off" && data?.earlier?.length ? data.earlier : null;
+  const early =
+    ctx.opt.re !== "off" && data?.earlier?.length ? data.earlier : null;
   const B: Beats = useMemo(
     () => beats(data?.targets.length ?? 0, speed, !!early),
     [data, speed, early],
@@ -652,7 +653,9 @@ export default function ChaseVerify() {
     // The morning picks (when the outlook retargeted): they land, then each one sweeps to its
     // final target along a glowing arc with a comet head, and stays behind as a faded ghost.
     if (early && t >= B.morning.at) {
-      const moveK = ease(clamp01((t - B.retarget.at - 0.3) / (B.retarget.len * 0.7)));
+      const moveK = ease(
+        clamp01((t - B.retarget.at - 0.3) / (B.retarget.len * 0.7)),
+      );
       early.forEach((eg, i) => {
         const c = tc(i);
         const p = P(eg.lon, eg.lat);
@@ -701,7 +704,9 @@ export default function ChaseVerify() {
           x: (1 - k) * (1 - k) * p.x + 2 * (1 - k) * k * mx + k * k * q.x,
           y: (1 - k) * (1 - k) * p.y + 2 * (1 - k) * k * my + k * k * q.y,
         });
-        const kk = clamp01((t - B.retarget.at - i * 0.25) / (B.retarget.len * 0.6));
+        const kk = clamp01(
+          (t - B.retarget.at - i * 0.25) / (B.retarget.len * 0.6),
+        );
         const k = ease(kk);
         if (k <= 0) return;
         g.save();
@@ -724,7 +729,14 @@ export default function ChaseVerify() {
         const back = at(Math.max(0, k - 0.04));
         const ang = Math.atan2(head.y - back.y, head.x - back.x);
         if (kk < 1) {
-          const glow = g.createRadialGradient(head.x, head.y, 0, head.x, head.y, 26 * u);
+          const glow = g.createRadialGradient(
+            head.x,
+            head.y,
+            0,
+            head.x,
+            head.y,
+            26 * u,
+          );
           glow.addColorStop(0, alpha("#ffffff", 0.95));
           glow.addColorStop(0.3, alpha(c, 0.8));
           glow.addColorStop(1, alpha(c, 0));

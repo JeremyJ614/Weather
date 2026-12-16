@@ -246,7 +246,10 @@ export function countByEvent(
   for (const [y, x, pop, name, st] of CITIES) {
     let best: string | null = null;
     for (const s of shapes)
-      if ((best === null || rank(s.event) < rank(best)) && inPolys(x, y, s.polys))
+      if (
+        (best === null || rank(s.event) < rank(best)) &&
+        inPolys(x, y, s.polys)
+      )
         best = s.event;
     if (best) cities.push({ name, st, pop, event: best });
     if (cities.length >= 5) break;

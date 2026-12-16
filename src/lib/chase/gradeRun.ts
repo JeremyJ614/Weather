@@ -99,9 +99,7 @@ export async function dueDays(limit = 400): Promise<string[]> {
   return (days ?? [])
     .map((d) => d.day as string)
     .filter((d) => chaseWindow(d).end.getTime() <= now)
-    .filter(
-      (d) => !have.has(d) || old.has(d) || (!have.get(d) && isFinal(d)),
-    )
+    .filter((d) => !have.has(d) || old.has(d) || (!have.get(d) && isFinal(d)))
     .slice(0, limit);
 }
 

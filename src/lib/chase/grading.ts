@@ -471,7 +471,9 @@ const reach = (t: TargetResult) =>
   Math.max(OUTCOME_POINTS[t.outcome], 0.6 * OUTCOME_POINTS[outcomeOf(t.r100)]);
 
 export function gradeDay(
-  cd: ChaseDay & { earlier?: { generated: string; targets: ChaseDay["targets"] } },
+  cd: ChaseDay & {
+    earlier?: { generated: string; targets: ChaseDay["targets"] };
+  },
   reports: Report[],
   final: boolean,
   evidence?: Partial<Record<number, Evidence>>,
@@ -504,7 +506,9 @@ export function gradeDay(
   // whole country fell well short of it. Busts on such days are the day's, not the outlook's.
   const spcTop = Math.max(0, ...cd.targets.map((t) => t.spc?.cat ?? 0));
   const underperformed =
-    spcTop >= 3 && natC.severe < EXPECT[Math.min(6, spcTop)] * 0.4 && natC.tor <= 1;
+    spcTop >= 3 &&
+    natC.severe < EXPECT[Math.min(6, spcTop)] * 0.4 &&
+    natC.tor <= 1;
 
   // 1. On target: the better of the two, within a chase drive, or on a quiet day, how quiet
   // we called it.
@@ -562,14 +566,21 @@ export function gradeDay(
     bustRaw == null ? null : underperformed ? Math.max(bustRaw, 75) : bustRaw;
   // 6. The retarget: did moving the targets later in the day put them nearer the action?
   const bestOf = (ts: TargetResult[]) => Math.max(0, ...ts.map(reach));
-  const bestW = (ts: TargetResult[]) => Math.max(0, ...ts.map((t) => t.r50.weight));
+  const bestW = (ts: TargetResult[]) =>
+    Math.max(0, ...ts.map((t) => t.r50.weight));
   let adjust: number | null = null;
   let adjustNote = "The targets stayed where they were all day.";
   if (earlier) {
     const now = bestOf(targets) * 10 + bestW(targets);
     const was = bestOf(earlier) * 10 + bestW(earlier);
     adjust =
-      now > was ? 100 : now === was ? (now > 0 ? 80 : 65) : clamp(25 + (60 * now) / Math.max(was, 1));
+      now > was
+        ? 100
+        : now === was
+          ? now > 0
+            ? 80
+            : 65
+          : clamp(25 + (60 * now) / Math.max(was, 1));
     adjustNote =
       now > was
         ? `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: the move paid off.`
@@ -685,7 +696,10 @@ function say(
       tag: "Quiet day called right",
       verdict: `${n.severe ? `Only ${n.severe} severe report${n.severe === 1 ? "" : "s"}` : "No severe reports"} in the whole country, and the outlook did not oversell it (top score ${Math.max(...ts.map((t) => t.score))}).`,
     };
-  if (underperformed && !ts.some((t) => t.outcome === "tornado" || t.outcome === "big"))
+  if (
+    underperformed &&
+    !ts.some((t) => t.outcome === "tornado" || t.outcome === "big")
+  )
     return {
       tag: "The atmosphere underperformed",
       verdict: `SPC's risk promised more than the day delivered anywhere: ${n.severe} severe report${n.severe === 1 ? "" : "s"} in the whole country. Graded on whether the targets were still the best place to be.`,
