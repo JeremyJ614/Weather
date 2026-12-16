@@ -19,8 +19,24 @@ const waiting = new Map<
 >();
 
 /** Can this browser draw frames itself? */
-export const canDraw = () =>
-  typeof window !== "undefined" && typeof Worker === "function";
+const BROKEN_KEY = "sswx-model-worker-broken";
+/** This device draws model frames itself unless its worker stalled here in the last week. */
+export const canDraw = () => {
+  if (typeof window === "undefined" || typeof Worker !== "function") return false;
+  try {
+    const t = Number(localStorage.getItem(BROKEN_KEY) || 0);
+    return Date.now() - t > 7 * 86400_000;
+  } catch {
+    return true;
+  }
+};
+function markBroken() {
+  try {
+    localStorage.setItem(BROKEN_KEY, String(Date.now()));
+  } catch {
+    /* private mode */
+  }
+}
 
 function workers() {
   if (!pool) {
@@ -81,7 +97,10 @@ export async function drawFrame(
 ): Promise<Drawn> {
   try {
     return await inWorker<Drawn>(job, job.url + job.recipe.key, WORKER_MS);
-  } catch {
+  } catch (e) {
+    // With the server as the other way, a phone whose worker failed is not made to draw on
+    // the page (that freezes it); the server draws the frame instead.
+    if (quiet) throw e;
     try {
       const { drawJob } = await import("./draw");
       return await within(drawJob(job), PAGE_MS, "drawing on the page");
@@ -130,6 +149,7 @@ function inWorker<T>(
       waiting.delete(id);
       if (!workerAnswered) {
         workerBroken = true;
+        markBroken();
         reportWorker("never answered");
         for (const w of ws) w.terminate();
         pool = null;

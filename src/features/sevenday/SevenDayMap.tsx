@@ -87,7 +87,19 @@ async function* run(job: BuildJob): AsyncGenerator<Built> {
     w.postMessage(job);
     try {
       for (let got = 0; got < expect;) {
-        if (!queue.length) await new Promise<void>((ok) => (wake = ok));
+        // A worker that goes quiet (some phones stall decoding in a worker) hands over to
+        // the page instead of leaving the map loading forever.
+        if (!queue.length)
+          await new Promise<void>((ok) => {
+            const t = setTimeout(() => {
+              queue.push({ error: "worker stalled" });
+              ok();
+            }, 20000);
+            wake = () => {
+              clearTimeout(t);
+              ok();
+            };
+          });
         wake = null;
         const m = queue.shift()!;
         if ("error" in m) throw new Error(m.error);
@@ -124,6 +136,7 @@ export function SevenDayMap({
   preview?: boolean;
 }) {
   const [meta, setMeta] = useState<Meta | null>(null);
+  const [tries, setTries] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error" | "none">(
     "loading",
   );
@@ -166,7 +179,7 @@ export function SevenDayMap({
     return () => {
       on = false;
     };
-  }, [kind]);
+  }, [kind, tries]);
 
   // The pictures, made on this device in the owner's colors: the week's total first (one file,
   // full size, so the map shows right away), then the steps for playback behind it.
@@ -253,7 +266,7 @@ export function SevenDayMap({
     };
     // The ramp is keyed by its colors.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meta, kind, lutKey, onMap]);
+  }, [meta, kind, lutKey, onMap, tries]);
 
   const n = meta?.steps.length ?? 0;
   const stepMs = kind === "rain" ? 260 : 760;
@@ -400,10 +413,20 @@ export function SevenDayMap({
     );
   if (status === "error")
     return (
-      <p className={s.note}>
-        The 7-day {noun} map didn&apos;t load. Check your connection and try
-        again.
-      </p>
+      <div className={s.note}>
+        <p>The 7-day {noun} map didn&apos;t load.</p>
+        <button
+          type="button"
+          className="btn mt-2"
+          onClick={() => {
+            setMeta(null);
+            setStatus("loading");
+            setTries((t) => t + 1);
+          }}
+        >
+          Try again
+        </button>
+      </div>
     );
 
   const Icon = kind === "rain" ? CloudRain : Snowflake;

@@ -50,24 +50,50 @@ type Outlook = {
   polys: { c: string; d: string; sig: boolean }[];
   legend: Swatch[];
   top: string | null;
+  note?: string | null;
 };
+
+// One shared cache for the page, so a tab or day seen once (or warmed below) opens at once.
+const CACHE = new Map<string, Promise<unknown>>();
+const DONE = new Map<string, unknown>();
+function load(url: string) {
+  let p = CACHE.get(url);
+  if (!p) {
+    p = fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+      .then((d) => {
+        if (d === null) CACHE.delete(url);
+        DONE.set(url, d);
+        return d;
+      });
+    CACHE.set(url, p);
+  }
+  return p;
+}
+/** Quietly fetch the other days and types once the page is idle. */
+function warm(urls: string[]) {
+  const go = () => urls.reduce((p, u) => p.then(() => load(u).then(() => undefined)), Promise.resolve());
+  if (typeof window === "undefined") return;
+  const ric = (window as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+  if (ric) ric(go);
+  else setTimeout(go, 600);
+}
 
 function useJson<T>(url: string) {
   const [res, setRes] = useState<{ url: string; data: T | null } | null>(null);
   useEffect(() => {
     if (!url) return;
     let live = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => live && setRes({ url, data: d }))
-      .catch(() => live && setRes({ url, data: null }));
+    load(url).then((d) => live && setRes({ url, data: d as T | null }));
     return () => {
       live = false;
     };
   }, [url]);
-  return res?.url === url
-    ? { data: res.data, loading: false }
-    : { data: null, loading: true };
+  if (res?.url === url) return { data: res.data, loading: false };
+  if (DONE.has(url) && DONE.get(url) !== null)
+    return { data: DONE.get(url) as T, loading: false };
+  return { data: null, loading: true };
 }
 
 const Hatch = () => (
@@ -167,6 +193,14 @@ export function OutlookView({
   const t = typesOk ? TYPES[ti] : TYPES[0];
   const url = `/api/spc/outlook?day=${day}&hazard=${t.hazard}&intensity=${t.intensity ? 1 : 0}`;
   const { data, loading } = useJson<Outlook>(url);
+  useEffect(() => {
+    if (loading) return;
+    const all: string[] = [];
+    for (const dd of days.map((x) => x.d))
+      for (const ty of dd <= 2 ? TYPES : [TYPES[0]])
+        all.push(`/api/spc/outlook?day=${dd}&hazard=${ty.hazard}&intensity=${ty.intensity ? 1 : 0}`);
+    warm(all);
+  }, [loading, days]);
   const href =
     day >= 4
       ? "https://www.spc.noaa.gov/products/exper/day4-8/"
@@ -225,6 +259,7 @@ export function OutlookView({
                 ? "ready"
                 : "empty"
         }
+        emptyNote={data?.note}
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
         zoomable
       >
@@ -273,6 +308,7 @@ type Prob = {
   polys: { c: string; d: string; o: number }[];
   steps: Step[];
   top: number;
+  note?: string | null;
 };
 
 /** Probability: VIP's five-step severe probability map and scale, Days 1–8. */
@@ -285,6 +321,9 @@ export function ProbabilityView({
 }) {
   const [day, setDay] = useState(1);
   const { data, loading } = useJson<Prob>(`/api/spc/probability?day=${day}`);
+  useEffect(() => {
+    if (!loading) warm(days.map((x) => `/api/spc/probability?day=${x.d}`));
+  }, [loading, days]);
   return (
     <div className="grid gap-4">
       <Picker>
@@ -310,6 +349,7 @@ export function ProbabilityView({
                 ? "ready"
                 : "empty"
         }
+        emptyNote={data?.note}
         file={`sswx-severe-probability-day${day}`}
         zoomable
       >

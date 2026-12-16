@@ -277,7 +277,10 @@ export function UsMap({
   details,
   basemaps = true,
   geo,
+  emptyNote,
 }: {
+  /** What to say when the map has nothing drawn (the source's own words when it gives some). */
+  emptyNote?: string | null;
   /**
    * The page's data as real geometry. On a basemap it is drawn as sharp vector layers (with
    * terrain and a tilted view) instead of a picture of the SVG; `null` means none yet.
@@ -771,7 +774,7 @@ export function UsMap({
           </p>
         )}
         {status === "empty" && (
-          <p className={s.note}>Nothing in effect on this map.</p>
+          <p className={s.note}>{emptyNote || "Nothing in effect on this map."}</p>
         )}
       </div>
       {legend.length > 0 && (

@@ -37,7 +37,26 @@ export async function spcFeatures(path: string): Promise<Feat[]> {
     },
   );
   if (!r.ok) throw new Error(`SPC ${r.status}`);
-  return ((await r.json()) as { features?: Feat[] }).features ?? [];
+  const feats = ((await r.json()) as { features?: Feat[] }).features ?? [];
+  // SPC leaves the last Day 4-8 file in place when it draws nothing
+  // ("predictability too low"), so a file that expired is no outlook at all.
+  const exp = utc(feats[0]?.properties.EXPIRE);
+  return exp && exp < Date.now() - 3600_000 ? [] : feats;
+}
+
+const utc = (v?: string) =>
+  v && /^\d{12}$/.test(v)
+    ? Date.UTC(+v.slice(0, 4), +v.slice(4, 6) - 1, +v.slice(6, 8), +v.slice(8, 10), +v.slice(10, 12))
+    : null;
+
+/** SPC's own words when nothing is drawn ("No Thunderstorms Forecast"), else a plain line. */
+export function quietNote(feats: Feat[], day: number, hz: Hazard): string {
+  const label = String(feats[0]?.properties.LABEL ?? "").trim();
+  if (label && !/^[\d.]+$/.test(label) && !/^(TSTM|MRGL|SLGT|ENH|MDT|HIGH|SIGN)$/i.test(label))
+    return `SPC: ${label.toLowerCase().replace(/^./, (c) => c.toUpperCase())}.`;
+  if (day >= 4) return "SPC: predictability or potential too low to draw an area for this day.";
+  const what = hz === "torn" ? "tornado" : hz === "hail" ? "hail" : hz === "wind" ? "damaging wind" : "severe or thunderstorm";
+  return `SPC has no ${what} area drawn for Day ${day}.`;
 }
 
 const spcTime = (v?: string) =>
@@ -99,6 +118,7 @@ export async function outlookLayer(
   return {
     title: `${KIND_TITLE[kind]} · Day ${day}`,
     valid: validOf(feats),
+    note: polys.length ? null : quietNote(feats, day, hz),
     polys: polys.map(({ c, d, sig }) => ({ c, d, sig })),
     legend: pal.map((l) => ({ label: l.label, color: l.color })),
     top: top >= 0 ? pal[top].label : null,
@@ -130,6 +150,7 @@ export async function probabilityLayer(day: number, colors: Colors) {
   polys.sort((a, b) => a.s - b.s);
   return {
     valid: validOf(feats),
+    note: polys.length ? null : quietNote(feats, day, "cat"),
     polys: polys.map(({ c, d, o }) => ({ c, d, o })),
     steps,
     top,

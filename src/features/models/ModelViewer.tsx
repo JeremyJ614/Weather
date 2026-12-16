@@ -280,7 +280,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
             fail();
           });
         };
-        const timer = setTimeout(ask, 18000);
+        // The frame on screen gets the server's help sooner than the ones ahead of it.
+        const timer = setTimeout(ask, urls.indexOf(u) === at.current ? 7000 : 15000);
         const attempt = async () => {
           try {
             const d = await drawFrame(job, true);
@@ -298,7 +299,10 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           fail();
         });
       });
-    const fetchFrame = (u: string) => (direct ? fromDevice(u) : fromServer(u));
+    // A device that can't draw (no worker, or one that stalled here) has the server draw
+    // HRRR and GFS frames too (`fb=1`), instead of a map that never fills.
+    const fetchFrame = (u: string) =>
+      direct ? fromDevice(u) : fromServer(u, !!r.tpl);
     const load = (u: string) => {
       started.add(u);
       busy++;

@@ -71,10 +71,11 @@ async function download(urls: string[]) {
 
 /** A file's gray codes, read exactly (no color management, no premultiplying). */
 async function read(file: Blob, ctx: Ctx, w: number, h: number) {
+  // Exact codes where the browser takes the options; older Safari rejects them, so plain decode.
   const bmp = await createImageBitmap(file, {
     colorSpaceConversion: "none",
     premultiplyAlpha: "none",
-  });
+  }).catch(() => createImageBitmap(file));
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(bmp, 0, 0);
   bmp.close();
