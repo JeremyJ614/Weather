@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Analysis } from "@/lib/soundings/thermo";
 import { SND_BANDS } from "@/lib/soundings/style";
 import { HODO_TEXT, hodoShape } from "@/lib/soundings/hodoShape";
+import { stormType } from "@/lib/soundings/stormType";
 import { ExpectCard } from "./ExpectCard";
 import s from "./Soundings.module.css";
 
@@ -64,26 +65,74 @@ export function View3D({
   c: (k: string) => string;
   viewRef: React.RefObject<{ yaw: number; tilt: number } | null>;
 }) {
+  // Immersive 3D (fix list 10): on, the 3D wind spiral; off, the 3D hodograph with the CAPE
+  // and cap on its height axis. On unless the member turned it off.
+  const [immersive, setImmersive] = useState(true);
+  useEffect(() => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(IMMERSIVE_KEY);
+    } catch {
+      /* no storage */
+    }
+    // Read once after mount: storage is not there during the server render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved === "off") setImmersive(false);
+  }, []);
   return (
     <div className={s.card}>
-      <Sounding3D a={a} parcel={parcel} c={c} viewRef={viewRef} />
+      <div className={s.switch3d}>
+        <span>
+          <b>Immersive 3D</b>
+          <small>
+            {immersive
+              ? "The wind spiral: height rises up the middle; drag to turn it"
+              : "The 3D hodograph with the fuel and the cap on its height axis"}
+          </small>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={immersive}
+          onClick={() => {
+            const on = !immersive;
+            setImmersive(on);
+            try {
+              localStorage.setItem(IMMERSIVE_KEY, on ? "on" : "off");
+            } catch {
+              /* private mode: the choice lasts this visit */
+            }
+          }}
+        >
+          {immersive ? "On" : "Off"}
+        </button>
+      </div>
+      {immersive ? (
+        <Hodo3D a={a} c={c} />
+      ) : (
+        <Sounding3D a={a} parcel={parcel} c={c} viewRef={viewRef} />
+      )}
       <Legend
         items={[
           ...SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) })),
-          { label: "CAPE layer", color: c("cape") },
-          { label: "Cap (CIN)", color: c("cin") },
+          ...(immersive
+            ? []
+            : [
+                { label: "CAPE layer", color: c("cape") },
+                { label: "Cap (CIN)", color: c("cin") },
+              ]),
         ]}
       />
       <p className={s.muted}>
-        Each arrow is the wind at that height; the colored line through their
-        tips is the hodograph, its shadow on the floor. Drag to turn and tilt;
-        pinch, scroll, double-tap or use + and − to zoom in. A curved, long
-        trace means the shear that spins storms. On the height axis, red is the
-        CAPE layer and blue the cap a storm has to break through.
+        {immersive
+          ? "The wind at every height as a glowing tube rising from the ground: where it bends, the wind turns with height. Its shadow on the floor is the hodograph. It draws itself the first time you scroll to it; drag to turn it."
+          : "Each arrow is the wind at that height; the colored line through their tips is the hodograph, its shadow on the floor. Drag to turn and tilt; pinch, scroll, double-tap or use + and − to zoom in. A curved, long trace means the shear that spins storms. On the height axis, red is the CAPE layer and blue the cap a storm has to break through."}
       </p>
     </div>
   );
 }
+
+const IMMERSIVE_KEY = "sswx-immersive-3d";
 
 export function SkewPanel({
   a,
@@ -110,50 +159,12 @@ export function SkewPanel({
   );
 }
 
-const SPIRAL_KEY = "sswx-hodo3d";
-
 export function HodoPanel({ a, c }: { a: Analysis; c: (k: string) => string }) {
-  // The 3D spiral (W6-16) is on unless the member turned it off; low end phones start flat.
-  const [spiral, setSpiral] = useState(false);
-  useEffect(() => {
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(SPIRAL_KEY);
-    } catch {
-      /* no storage */
-    }
-    const low = document.documentElement.dataset.tier === "low";
-    // Read once after mount: storage is not there during the server render.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSpiral(saved ? saved === "on" : !low);
-  }, []);
   const dir = (p: { u: number; v: number }) =>
     Math.round(((Math.atan2(-p.u, -p.v) * 180) / Math.PI + 360) % 360);
   return (
     <div className={s.card}>
-      <div className={s.switch3d}>
-        <span>
-          <b>3D wind spiral</b>
-          <small>Height rises up the middle; drag to turn it</small>
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={spiral}
-          onClick={() => {
-            const on = !spiral;
-            setSpiral(on);
-            try {
-              localStorage.setItem(SPIRAL_KEY, on ? "on" : "off");
-            } catch {
-              /* private mode: the choice lasts this visit */
-            }
-          }}
-        >
-          {spiral ? "On" : "Off"}
-        </button>
-      </div>
-      {spiral ? <Hodo3D a={a} c={c} /> : <Hodograph a={a} c={c} />}
+      <Hodograph a={a} c={c} />
       <Legend
         items={SND_BANDS.map((b) => ({ label: b.label, color: c(b.key) }))}
       />
@@ -200,8 +211,21 @@ function ShapeRead({ a }: { a: Analysis }) {
   if (!h) return null;
   const t = HODO_TEXT[h.kind];
   const turn = Math.round(Math.abs(h.turn6) / 5) * 5;
+  const st = stormType(a, h);
   return (
     <div className={s.shape}>
+      <p className={s.shapeK}>Storm type from this sounding</p>
+      <p className={s.storm} data-family={st.family}>
+        <b>{st.title}</b>
+      </p>
+      <p className={s.read}>{st.favors}</p>
+      {st.why.length > 0 && (
+        <ul className={s.why}>
+          {st.why.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
       <p className={s.shapeK}>Hodograph shape</p>
       <p className={s.shapeT}>
         <b>{t.title}</b>
@@ -212,7 +236,9 @@ function ShapeRead({ a }: { a: Analysis }) {
             : ""}
         </span>
       </p>
-      <p className={s.read}>{t.favors}</p>
+      <p className={s.read}>
+        {st.family === "none" ? `If storms could form: ${t.favors}` : t.favors}
+      </p>
     </div>
   );
 }

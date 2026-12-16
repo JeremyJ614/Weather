@@ -132,8 +132,23 @@ export function Hodo3D({ a, c }: { a: Analysis; c: (k: string) => string }) {
         group.clear();
       };
 
+      // The first time the spiral scrolls into view it draws itself up from the ground (fix list
+      // 10): the tubes grow along the wind, each height's arrow and label arriving with them.
+      let drawn = calm ? 1 : 0;
+      let drawFrom = 0;
+      let tubes: T3.BufferGeometry[] = [];
+      let marks: { o: T3.Object3D; at: number }[] = [];
+      const reveal = (k: number) => {
+        for (const g of tubes) {
+          const n = g.index ? g.index.count : g.getAttribute("position").count;
+          g.setDrawRange(0, Math.floor((n * k) / 3) * 3);
+        }
+        for (const m of marks) m.o.visible = k >= m.at;
+      };
       const build = () => {
         dispose();
+        tubes = [];
+        marks = [];
         const { a: an, c: col } = live.current;
         const { ring, k, pts } = spiralPoints(an);
         const ink = "#9aa6c4";
@@ -217,6 +232,7 @@ export function Hodo3D({ a, c }: { a: Analysis; c: (k: string) => string }) {
             cols.set([tmp.r, tmp.g, tmp.b], i * 3);
           }
           g.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+          tubes.push(g);
           return new THREE.Mesh(
             g,
             new THREE.MeshBasicMaterial({
@@ -249,10 +265,12 @@ export function Hodo3D({ a, c }: { a: Analysis; c: (k: string) => string }) {
               0.07,
             );
             group.add(ar);
+            marks.push({ o: ar, at: p.y / HEIGHT });
           }
           const t = label(THREE, `${z / 1000} km`, color, 0.2);
           t.position.set(-0.32, p.y + 0.02, 0);
           group.add(t);
+          marks.push({ o: t, at: p.y / HEIGHT });
         }
         // The storm's motion (right mover) on the floor.
         if (an.rm) {
@@ -265,13 +283,16 @@ export function Hodo3D({ a, c }: { a: Analysis; c: (k: string) => string }) {
           const t = label(THREE, "storm", col("storm"), 0.18);
           t.position.set(an.rm.u * k, 0.2, -an.rm.v * k);
           group.add(t);
+          marks.push({ o: dot, at: 1 });
+          marks.push({ o: t, at: 1 });
         }
+        reveal(drawn >= 1 ? 1 : 0);
       };
       build();
       rebuild.current = build;
 
       let raf = 0;
-      let seen = true;
+      let seen = false;
       const fit = () => {
         const w = el.clientWidth;
         const h = el.clientHeight;
@@ -285,12 +306,18 @@ export function Hodo3D({ a, c }: { a: Analysis; c: (k: string) => string }) {
       ro.observe(el);
       const io = new IntersectionObserver(([e]) => {
         seen = e.isIntersecting;
+        if (seen && !drawFrom && drawn < 1) drawFrom = performance.now();
         if (seen && !raf) raf = requestAnimationFrame(tick);
       });
       io.observe(el);
       const tick = () => {
         raf = 0;
         if (!seen || document.hidden) return;
+        if (drawFrom && drawn < 1) {
+          const q = Math.min(1, (performance.now() - drawFrom) / 2600);
+          drawn = q;
+          reveal(1 - Math.pow(1 - q, 3));
+        }
         ctl.update();
         renderer.render(scene, cam);
         raf = requestAnimationFrame(tick);

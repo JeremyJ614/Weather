@@ -310,6 +310,29 @@
   text-transform: uppercase;
   color: var(--accent);
 }
+.storm b {
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--text);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 8px;
+  padding: 0 0 10px;
+  list-style: none;
+  border-bottom: 1px solid var(--lit-line);
+}
+.why li {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--lit-line);
+  font-size: 11.5px;
+  color: var(--muted);
+}
 .shapeT {
   display: flex;
   flex-wrap: wrap;
