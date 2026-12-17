@@ -56,7 +56,10 @@ export async function GET(req: Request) {
         headers: {
           "Cache-Control": forever
             ? "public, s-maxage=31536000, immutable"
-            : "public, s-maxage=600, stale-while-revalidate=1800",
+            : v.missing.length
+              ? // A feed that failed is asked again soon, not served stale for ten minutes.
+                "public, s-maxage=60"
+              : "public, s-maxage=600, stale-while-revalidate=1800",
         },
       });
     } catch {

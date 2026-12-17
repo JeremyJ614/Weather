@@ -9,6 +9,7 @@ import type { ChaseDay } from "./engine";
 import { evidenceAt, type Warning } from "./evidence";
 import { chaseWindow, gradeDay, isFinal, type DayGrade } from "./grading";
 import { tracksBetween } from "./surveys";
+import { parseRpts } from "@/lib/stormcard/core";
 import {
   lastFinished,
   thinLine,
@@ -127,7 +128,7 @@ async function warningsIssued(start: Date, end: Date, keep: number) {
     {
       headers: UA,
       next: { revalidate: keep },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(15000),
     },
   );
   if (!r.ok) throw new Error(`warnings ${r.status}`);
@@ -194,6 +195,51 @@ export function trimReports(list: Report[]): VReport[] {
     .sort((a, b) => a.t - b.t);
 }
 
+/** Tries a feed again after a short wait: IEM sometimes stalls a request. */
+async function again<T>(f: () => Promise<T>, tries = 3): Promise<T> {
+  for (let k = 1; ; k++)
+    try {
+      return await f();
+    } catch (e) {
+      if (k >= tries) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * k));
+    }
+}
+
+/**
+ * The day's reports from SPC's own filtered file (the same 12Z to 12Z day) when IEM won't
+ * answer: tornado, wind and hail, in the shape the video draws.
+ */
+async function spcReports(day: string, keep: number): Promise<Report[]> {
+  const file = `${day.slice(2, 4)}${day.slice(5, 7)}${day.slice(8, 10)}_rpts_filtered.csv`;
+  const r = await fetch(`https://www.spc.noaa.gov/climo/reports/${file}`, {
+    headers: UA,
+    next: { revalidate: keep },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!r.ok) throw new Error(`SPC reports ${r.status}`);
+  const kind = { torn: "tornado", wind: "wind", hail: "hail" } as const;
+  return parseRpts(day, await r.text()).map((x) => ({
+    kind: kind[x.kind],
+    type:
+      x.kind === "torn"
+        ? "TORNADO"
+        : x.kind === "wind"
+          ? "TSTM WND GST"
+          : "HAIL",
+    mag: x.kind === "torn" ? null : x.mag || null,
+    unit: x.kind === "hail" ? "INCH" : x.kind === "wind" ? "MPH" : "",
+    city: x.place,
+    county: "",
+    st: x.st,
+    lat: x.lat,
+    lon: x.lon,
+    valid: new Date(x.t).toISOString(),
+    remark: "",
+    source: "SPC",
+  }));
+}
+
 /** Everything the video draws for one day, or null when the outlook has no record of it. */
 export async function verifyDay(
   day: string,
@@ -207,13 +253,16 @@ export async function verifyDay(
   const begun = start.getTime() <= now;
   const [reportsRaw, warnings, tracksRaw, stored] = await Promise.all([
     begun
-      ? stormReportsBetween(start, end, {
-          revalidate: keep,
-          wait: 30000,
-        }).catch(() => null)
+      ? again(
+          () =>
+            stormReportsBetween(start, end, { revalidate: keep, wait: 15000 }),
+          2,
+        )
+          .catch(() => spcReports(day, keep))
+          .catch(() => null)
       : Promise.resolve([] as Report[]),
     begun
-      ? warningsIssued(start, end, keep).catch(() => null)
+      ? again(() => warningsIssued(start, end, keep), 2).catch(() => null)
       : Promise.resolve([] as VWarn[]),
     begun
       ? tracksBetween(start, end).catch(() => null)
