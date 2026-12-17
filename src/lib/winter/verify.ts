@@ -111,33 +111,54 @@ export async function snowVerifyTick(now = new Date()) {
   const yday = day(new Date(now.getTime() - 864e5));
   if (h >= 15 && !index.some((r) => r.date === yday)) {
     const snap = await readJson<SnowDay | null>(`${DIR}/${yday}.json`, null);
-    if (snap && !snap.verified) {
-      const obs = await snowReports(yday);
-      const grade = gradeDay(snap.fc4, snap.fc8, obs);
-      await writeJson(`${DIR}/${yday}.json`, {
-        ...snap,
-        verified: now.toISOString(),
-        obs,
-        grade,
-      } satisfies SnowDay);
-      const top = obs[0];
-      const row: SnowIndexRow = {
-        date: yday,
-        letter: grade?.letter ?? null,
-        reports: obs.length,
-        top: top?.[2] ?? 0,
-        topAt: top?.[3] ?? "",
-      };
-      await writeJson(
-        `${DIR}/index.json`,
-        [row, ...index.filter((r) => r.date !== yday)]
-          .sort((a, b) => b.date.localeCompare(a.date))
-          .slice(0, KEEP),
-      );
-      out.verified = row;
-    }
+    if (snap && !snap.verified) out.verified = await verifySnap(snap, now);
   }
   return out;
+}
+
+/**
+ * Grades one day's odds against that day's snow reports, saves it and adds it to the index.
+ * Also used to fill past days from WPC's own archive of its day 1 odds (scripts/jobs/run.ts
+ * snowfill), so the tab starts with the season so far.
+ */
+export async function verifySnap(snap: SnowDay, now = new Date()) {
+  const obs = await snowReports(snap.date);
+  // Storm totals are often posted the morning after the snow ended, so a report also counts
+  // when it lands in the previous day's odds; WPC's odds cover the lower 48 only.
+  const prev = await readJson<SnowDay | null>(
+    `${DIR}/${day(new Date(at12(snap.date) - 864e5))}.json`,
+    null,
+  );
+  const lower48 = obs.filter(
+    (o) => o[0] > -125.5 && o[0] < -66 && o[1] > 24 && o[1] < 50,
+  );
+  const grade = gradeDay(
+    [...snap.fc4, ...(prev?.fc4 ?? [])],
+    [...snap.fc8, ...(prev?.fc8 ?? [])],
+    lower48,
+  );
+  await writeJson(`${DIR}/${snap.date}.json`, {
+    ...snap,
+    verified: now.toISOString(),
+    obs,
+    grade,
+  } satisfies SnowDay);
+  const top = obs[0];
+  const row: SnowIndexRow = {
+    date: snap.date,
+    letter: grade?.letter ?? null,
+    reports: obs.length,
+    top: top?.[2] ?? 0,
+    topAt: top?.[3] ?? "",
+  };
+  const index = await readJson<SnowIndexRow[]>(`${DIR}/index.json`, []);
+  await writeJson(
+    `${DIR}/index.json`,
+    [row, ...index.filter((r) => r.date !== snap.date)]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, KEEP),
+  );
+  return row;
 }
 
 export const snowIndex = () =>
