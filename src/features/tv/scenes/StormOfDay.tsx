@@ -66,7 +66,13 @@ export default function StormOfDay() {
         />
       ))}
       <header className={s.head}>
-        <span>Storm of the Day</span>
+        <span>
+          {card &&
+          !day &&
+          Date.now() - Date.parse(`${card.day}T12:00:00Z`) > 2 * 86400_000
+            ? "Latest Storm of the Day"
+            : "Storm of the Day"}
+        </span>
         {card && (
           <b>
             {new Date(`${card.day}T12:00:00Z`).toLocaleDateString("en-US", {

@@ -5,7 +5,7 @@ import { PageHero } from "@/components/ui/PageHero";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { getColors } from "@/lib/colors/server";
 import { getSiteDefaults } from "@/lib/settings";
-import { cardFor, latestCard } from "@/lib/stormcard/data";
+import { cardFor, convDay, latestCard } from "@/lib/stormcard/data";
 import { CardPage } from "./CardPage";
 
 export const generateMetadata = (): Promise<Metadata> =>
@@ -38,7 +38,26 @@ export default async function StormCardPage({
       {disabled.includes("storm-card") ? (
         <ModuleOff label="Storm of the Day" />
       ) : (
-        <CardPage card={card} colors={colors} />
+        <>
+          {!day && card && card.day < convDay() && (
+            <p className="panel mb-3 p-3 text-sm text-muted" role="status">
+              <b className="text-text">
+                No new storm since{" "}
+                {new Date(`${card.day}T12:00:00Z`).toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                  timeZone: "UTC",
+                })}
+                .
+              </b>{" "}
+              A storm needs at least three SPC reports to earn a card, and none
+              has had that many since, so this is still the latest. The next
+              card is drawn on the next storm day by itself.
+            </p>
+          )}
+          <CardPage card={card} colors={colors} />
+        </>
       )}
     </main>
   );
