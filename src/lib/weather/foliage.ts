@@ -128,6 +128,20 @@ export async function getFallReport(
   now = new Date(),
 ): Promise<FallReport | null> {
   const s = fallSeason(now);
+  // The data job fetches the network twice a day (it often takes 20 seconds or more, too slow
+  // for a page); the live call is only the fallback, so the page never waits on it.
+  try {
+    const { latest, dataFetch } = await import("@/lib/data/branch");
+    const l = await latest();
+    if (l?.fall) {
+      const r = (await (
+        await dataFetch(l, "fall/report.json")
+      ).json()) as FallReport;
+      if (r.season === s.label && Array.isArray(r.sites)) return r;
+    }
+  } catch {
+    // fall through to the network
+  }
   const url = `${NPN}?start_date=${s.start}&end_date=${s.end}&request_src=sswx&phenophase_id%5B0%5D=498&phenophase_id%5B1%5D=499`;
   try {
     const r = await fetch(url, {
