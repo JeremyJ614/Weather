@@ -61,6 +61,16 @@ async function main() {
         .catch((e: Error) => ({ error: e.message }));
       return { checks, card, snow, systems, scorecard, models };
     }
+    case "chase": {
+      // A second Storm Chasing Outlook scan after SPC's 2000Z outlook: when the targets move,
+      // the morning picks are kept as the day's retarget (the Social Corner video shows both).
+      const d = await (await import("../../src/lib/chase/engine")).saveChase();
+      return {
+        day: d.day,
+        targets: d.targets.map((t) => t.place),
+        earlier: d.earlier?.targets.map((t) => t.place) ?? null,
+      };
+    }
     case "surge":
       return (await import("../../src/lib/engines/surge")).logSurges();
     case "firstrun": {

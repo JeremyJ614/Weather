@@ -623,6 +623,10 @@ async function save(d: ChaseDay): Promise<ChaseDay> {
     if (old.earlier) d.earlier = old.earlier;
     else if (moved(old.targets, d.targets))
       d.earlier = { generated: old.generated, targets: old.targets };
+    // A rescan with no desk notes (no Gemini key where it ran) keeps the morning's notes while
+    // the targets haven't moved.
+    if (!d.desk && old.desk && !moved(old.targets, d.targets))
+      d.desk = old.desk;
   }
   const top = d.targets[0];
   const { error } = await supabaseAdmin()
