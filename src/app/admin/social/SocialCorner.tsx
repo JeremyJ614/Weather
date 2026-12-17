@@ -37,6 +37,7 @@ const PlaceSearch = dynamic(() =>
 const ModelPick = dynamic(() => import("../tv/ModelPick"));
 const DayPick = dynamic(() => import("./DayPick"));
 const MultiPick = dynamic(() => import("./MultiPick"));
+const AddToPage = dynamic(() => import("./AddToPage"));
 
 /** Where the map starts for a share (the page's own view when none is picked). */
 const VIEWS: {
@@ -152,6 +153,7 @@ export function SocialCorner({
   const [made, setMade] = useState<Made | null>(null);
   const [note, setNote] = useState("");
   const [nonce, setNonce] = useState(0);
+  const [adding, setAdding] = useState(false);
   const [saving, start] = useTransition();
   const onServer = useSyncExternalStore(hearServer, onServerNow, () => true);
   const [jobs, setJobs] = useState(firstJobs);
@@ -463,10 +465,29 @@ export function SocialCorner({
             <small>{def?.group}</small>
             <h2>{def?.name}</h2>
           </div>
-          <a href={src} target="_blank" rel="noopener" className={s.link}>
-            Open full page
-          </a>
+          <span className={s.pills}>
+            <button
+              type="button"
+              aria-pressed={adding}
+              onClick={() => setAdding((a) => !a)}
+            >
+              Add to a page
+            </button>
+            <a href={src} target="_blank" rel="noopener" className={s.link}>
+              Open full page
+            </a>
+          </span>
         </header>
+        {adding && def && (
+          <AddToPage
+            key={id}
+            src={src}
+            name={def.name}
+            fit={fit}
+            style={style}
+            onClose={() => setAdding(false)}
+          />
+        )}
 
         <div className={`panel ${s.stage}`} ref={box}>
           <div className={s.frame} style={{ height: shape.h * k }}>

@@ -20,6 +20,7 @@ import { embedBootScript } from "@/features/embed/boot";
 import { holoBootScript } from "@/features/motion/holo";
 import { themeBootScript, themeCss } from "@/lib/theme/css";
 import { fontClassNames } from "@/lib/theme/fonts";
+import { getScreenPages, screensGroup } from "@/lib/screenPages";
 import { getSiteDefaults } from "@/lib/settings";
 import { applyLayout } from "@/lib/nav/layout";
 import { MAIN_NAV, SECOND_NAV } from "@/lib/nav/registry";
@@ -100,15 +101,22 @@ const css = themeCss();
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [defaults, mapConfig, uiLabels, fx] = await Promise.all([
+  const [defaults, mapConfig, uiLabels, fx, screens] = await Promise.all([
     getSiteDefaults(),
     getMapConfig(),
     getUiLabels(),
     getWarnFx(),
+    getScreenPages(),
   ]);
   // Extras items with pages of their own join the main menu as an "Extras" section.
   const extra = extrasGroup(defaults.extras);
-  const mains = extra.pages.length ? [...MAIN_NAV, extra] : MAIN_NAV;
+  // Screen pages (admin → Screen pages) join it as a "Screens" section.
+  const shown = screensGroup(screens);
+  const mains = [
+    ...MAIN_NAV,
+    ...(extra.pages.length ? [extra] : []),
+    ...(shown.pages.length ? [shown] : []),
+  ];
   return (
     <html
       lang="en"

@@ -36,6 +36,8 @@ export const ADMIN_DESC: Record<string, string> = {
   tv: "Weather Center TV: screens, order and timing, transitions, ticker messages, partner logos and pinned widgets",
   social:
     "Every Weather Center TV page as a picture, GIF or video up to 2160 pixels wide, made on your device",
+  "screen-pages":
+    "Turn any TV screen or Social Corner video into a page of the app, alone or several under subtabs",
   stormscope:
     "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",
   ar: "Camera AR: the newest 3D radar scan near you, or a famous storm, over your phone's camera; save to your phone, the site, or until a set time",
