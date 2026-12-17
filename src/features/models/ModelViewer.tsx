@@ -56,6 +56,25 @@ const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
 /** The outline casing: the model frames are slipped in under it, so the lines stay on top. */
 const UNDER = "us-lines-case";
 /** A frame's city values, from its map URL. */
+/** This device's own store of drawn frames; runs over three days old are cleared once a visit. */
+let opened: Promise<Cache | null> | null = null;
+function frameCache() {
+  opened ??= (async () => {
+    if (typeof caches === "undefined") return null;
+    const c = await caches.open("sswx-model-frames-v1");
+    void c.keys().then((ks) => {
+      const old = Date.now() - 3 * 86_400_000;
+      for (const k of ks) {
+        const m = /cycle%3D(\d{4})(\d{2})(\d{2})(\d{2})/.exec(k.url);
+        if (!m || Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4]) < old)
+          void c.delete(k);
+      }
+    });
+    return c;
+  })().catch(() => null);
+  return opened;
+}
+
 const pointsUrl = (u: string) =>
   u
     .replace("/api/models/map?", "/api/models/points?")
@@ -281,9 +300,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           });
         };
         // The frame on screen gets the server's help sooner than the ones ahead of it.
+        // Server drawing is the heaviest work Vercel does, so it only steps in for a frame the
+        // device is clearly stuck on (free limits, owner 2026-12-17).
         const timer = setTimeout(
           ask,
-          urls.indexOf(u) === at.current ? 7000 : 15000,
+          urls.indexOf(u) === at.current ? 20000 : 45000,
         );
         const attempt = async () => {
           try {
@@ -304,8 +325,50 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       });
     // A device that can't draw (no worker, or one that stalled here) has the server draw
     // HRRR and GFS frames too (`fb=1`), instead of a map that never fills.
-    const fetchFrame = (u: string) =>
-      direct ? fromDevice(u) : fromServer(u, !!r.tpl);
+    // Frames already drawn on this device (any earlier visit) come straight from its own
+    // cache: a run's frames never change, so the second look at a run is instant.
+    let colorKey = 0;
+    for (const ch of p.colors.join())
+      colorKey = (colorKey * 31 + ch.charCodeAt(0)) | 0;
+    const ck = (u: string) =>
+      `${location.origin}/__frames/${encodeURIComponent(u)}&c=${colorKey}`;
+    const fromCache = async (u: string): Promise<Out | null> => {
+      try {
+        const hit = await (await frameCache())?.match(ck(u));
+        if (!hit) return null;
+        const v = hit.headers.get("X-City-Values");
+        return {
+          blob: await hit.blob(),
+          cities:
+            v === null
+              ? null
+              : v.split(",").map((x) => (x === "" ? null : Number(x))),
+        };
+      } catch {
+        return null;
+      }
+    };
+    const keep = (u: string, o: Out) => {
+      void frameCache()
+        .then((c) =>
+          c?.put(
+            ck(u),
+            new Response(o.blob, {
+              headers: o.cities
+                ? { "X-City-Values": o.cities.map((x) => x ?? "").join(",") }
+                : {},
+            }),
+          ),
+        )
+        .catch(() => undefined);
+    };
+    const fetchFrame = async (u: string) => {
+      const hit = await fromCache(u);
+      if (hit) return hit;
+      const o = await (direct ? fromDevice(u) : fromServer(u, !!r.tpl));
+      keep(u, o);
+      return o;
+    };
     const load = (u: string) => {
       started.add(u);
       busy++;
@@ -331,7 +394,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       // Server frames, and fields built from several records: just ahead of the playhead.
       const heavy = (p.extra?.length ?? 0) >= 3;
       const reach = direct && !heavy ? n : looping.current ? 4 : 2;
-      for (let k = 1; k < reach && busy < 3; k++) {
+      for (let k = 1; k < reach && busy < (direct ? 4 : 3); k++) {
         const u = urls[(here + k) % n];
         if (!started.has(u)) load(u);
       }
