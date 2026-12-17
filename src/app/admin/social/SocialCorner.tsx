@@ -209,8 +209,11 @@ export function SocialCorner({
       q.set("o.state", state);
       q.set("o.warn", "1");
     }
+    // The basemap rides in the address: a new map reloads the screen from the start with that
+    // style (smooth and reliable), instead of swapping styles under a running screen.
+    if (style) q.set("base", style);
     return `/tv?${q.toString()}`;
-  }, [reg, id, fit, look, days, state, place, optVals]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
+  }, [reg, id, fit, look, days, state, place, optVals, style]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
   // The frame keeps the post's shape; scale it to the room there is.
   useEffect(() => {
@@ -243,10 +246,6 @@ export function SocialCorner({
     }, 500);
     return () => clearInterval(t);
   }, [key]);
-
-  useEffect(() => {
-    if (ready && style) handle()?.basemap(style);
-  }, [ready, style]);
 
   // The server's list: every few seconds while something is being made, every two minutes after.
   const active = jobs.some(
@@ -297,7 +296,6 @@ export function SocialCorner({
     setId(x);
     setMade(null);
     setNote("");
-    setStyle("");
   };
   const frameMap = (fn: (h: TvHandle) => void) => {
     const h = handle();
@@ -706,7 +704,6 @@ export function SocialCorner({
                   aria-pressed={style === x}
                   onClick={() => setStyle(x)}
                   title={STYLE_META[x].desc}
-                  disabled={!ready}
                 >
                   {STYLE_META[x].label}
                 </button>

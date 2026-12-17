@@ -201,9 +201,20 @@ export function swapBasemap(
     finish(base);
   };
   m.setStyle(merged);
-  // A full reload fires "style.load"; a diffed style never does, so settle on the next idle.
+  // A full reload fires "style.load". A diffed style never does, and "idle" never comes while a
+  // screen animates (canvas layers redraw every frame), which held every swap 20 seconds and
+  // left the next swap working from stale ids: settle as soon as the style reports loaded.
   m.once("style.load", settle);
   m.once("idle", settle);
+  const st = m as unknown as { style?: { _loaded?: boolean } };
+  let n = 0;
+  const check = () => {
+    if (settled) return;
+    if (st.style?._loaded !== false) settle();
+    else if (n++ < 200) setTimeout(check, 50);
+    else settle();
+  };
+  requestAnimationFrame(check);
 }
 
 /** 3D terrain on or off; `keepPitch` (a pitch the owner saved) skips the automatic tilt. */

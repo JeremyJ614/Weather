@@ -686,7 +686,8 @@ export function installCapture(o: {
     },
     basemap: async (style) => {
       await o.ctl.swap(style);
-      await idle();
+      // The new style's tiles, not "idle": a moving screen never goes idle (bug 423).
+      await tilesLoaded(8000);
     },
     view: () => {
       const home = window.__sswxHome;
