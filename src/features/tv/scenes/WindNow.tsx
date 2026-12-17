@@ -131,6 +131,42 @@ function albersBox(r: readonly number[]): [number, number, number, number] {
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
+/**
+ * The land drawn once into bitmaps (the lit ground and a plain mask), so a frame scales two
+ * images instead of filling, stroking and clipping the whole country's outline every frame.
+ */
+type Sheets = { ground: HTMLCanvasElement; mask: HTMLCanvasElement; k: number };
+const sheets = new WeakMap<Land, Sheets>();
+function sheetsFor(L: Land, k: number): Sheets {
+  const hit = sheets.get(L);
+  if (hit && hit.k >= k * 0.98) return hit;
+  const [x0, y0, x1, y1] = L.box;
+  const cw = Math.max(1, Math.round((x1 - x0) * k));
+  const ch = Math.max(1, Math.round((y1 - y0) * k));
+  const mk = () => {
+    const c = document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+    const g = c.getContext("2d")!;
+    g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k);
+    return { c, g };
+  };
+  const gr = mk();
+  gr.g.fillStyle = alpha("#0a1220", 0.96);
+  gr.g.fill(L.path);
+  gr.g.lineJoin = "round";
+  gr.g.lineWidth = 1.6 / k;
+  gr.g.strokeStyle = alpha("#7aa2ff", 0.32);
+  gr.g.stroke(L.path);
+  const ms = mk();
+  ms.g.fillStyle = "#fff";
+  ms.g.fill(L.path);
+  const out = { ground: gr.c, mask: ms.c, k };
+  sheets.set(L, out);
+  return out;
+}
+let layer: HTMLCanvasElement | null = null;
+
 export default function WindNow() {
   const ctx = useScene();
   const colors = useColors();
@@ -201,37 +237,49 @@ export default function WindNow() {
         k: lerp(last.k, full.k, k),
       };
     }
-    // The land: dark ground with a fine lit edge.
+    // The land: dark ground with a fine lit edge, from bitmaps drawn once.
+    const dpr = g.getTransform().a || 1;
+    const [lx0, ly0, lx1, ly1] = L.box;
+    // Sharp at the deepest zoom the camera reaches, capped so a phone keeps it in memory.
+    const kMax = Math.min(
+      full.k * 2.6 * dpr,
+      4096 / Math.max(1, lx1 - lx0),
+      4096 / Math.max(1, ly1 - ly0),
+    );
+    const sh = sheetsFor(L, kMax);
+    const dx = f.x + lx0 * f.k;
+    const dy = f.y + ly0 * f.k;
+    const dw = (lx1 - lx0) * f.k;
+    const dh = (ly1 - ly0) * f.k;
     g.save();
     g.globalAlpha = into(sec, 0, 0.9);
-    g.save();
-    g.translate(f.x, f.y);
-    g.scale(f.k, f.k);
-    g.fillStyle = alpha("#0a1220", 0.96);
-    g.fill(L.path);
-    g.lineJoin = "round";
-    g.lineWidth = (1.3 * u) / f.k;
-    g.strokeStyle = alpha("#7aa2ff", 0.32);
-    g.stroke(L.path);
-    g.restore();
+    g.imageSmoothingEnabled = true;
+    g.drawImage(sh.ground, dx, dy, dw, dh);
     g.restore();
 
-    // The particles, drawn only over land, in bands so a frame is a handful of strokes.
-    const m = g.getTransform();
-    g.save();
-    g.translate(f.x, f.y);
-    g.scale(f.k, f.k);
-    g.clip(L.path);
-    g.setTransform(m);
+    // The particles, drawn in bands so a frame is a handful of strokes, on their own layer that
+    // the land mask then trims (an image mask is far cheaper than clipping to the outline).
+    const pw = g.canvas.width;
+    const ph = g.canvas.height;
+    layer ??= document.createElement("canvas");
+    if (layer.width !== pw || layer.height !== ph) {
+      layer.width = pw;
+      layer.height = ph;
+    }
+    const lg = layer.getContext("2d")!;
+    lg.setTransform(1, 0, 0, 1, 0, 0);
+    lg.globalCompositeOperation = "source-over";
+    lg.clearRect(0, 0, pw, ph);
+    lg.setTransform(g.getTransform());
     const P = pathsFor(data, L);
-    g.globalCompositeOperation = "lighter";
-    g.lineCap = "round";
-    g.lineJoin = "round";
+    lg.globalCompositeOperation = "lighter";
+    lg.lineCap = "round";
+    lg.lineJoin = "round";
     const fadeIn = into(sec, 0.3, 1.4);
     const zoom = Math.min(2.6, Math.max(1, f.k / full.k));
     for (let tier = 0; tier < 3; tier++) {
       for (let band = 0; band < BANDS.length; band++) {
-        g.beginPath();
+        lg.beginPath();
         let any = false;
         for (let i = 0; i < N; i++) {
           const head = (sec * RATE + i * 5.37) % STEPS;
@@ -241,23 +289,31 @@ export default function WindNow() {
           const sTo = s1 - Math.floor((TAIL * tier) / 3);
           if (sTo <= sFrom) continue;
           if (P.b[base + sFrom] !== band) continue;
-          g.moveTo(
+          lg.moveTo(
             f.x + P.x[base + sFrom] * f.k,
             f.y + P.y[base + sFrom] * f.k,
           );
           for (let s = sFrom + 1; s <= sTo; s++)
-            g.lineTo(f.x + P.x[base + s] * f.k, f.y + P.y[base + s] * f.k);
+            lg.lineTo(f.x + P.x[base + s] * f.k, f.y + P.y[base + s] * f.k);
           any = true;
         }
         if (!any) continue;
-        g.strokeStyle = alpha(ramp[band], [0.2, 0.42, 0.85][2 - tier] * fadeIn);
-        g.lineWidth =
+        lg.strokeStyle = alpha(
+          ramp[band],
+          [0.2, 0.42, 0.85][2 - tier] * fadeIn,
+        );
+        lg.lineWidth =
           (tier === 2 ? 1.5 : 2.4) * u * (0.7 + band * 0.12) * Math.sqrt(zoom);
-        g.stroke();
+        lg.stroke();
       }
     }
+    lg.globalCompositeOperation = "destination-in";
+    lg.drawImage(sh.mask, dx, dy, dw, dh);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = "lighter";
+    g.drawImage(layer, 0, 0);
     g.restore();
-    g.globalCompositeOperation = "source-over";
 
     // The strongest gusts glow and breathe: a warm core with a ring that widens and fades.
     g.save();

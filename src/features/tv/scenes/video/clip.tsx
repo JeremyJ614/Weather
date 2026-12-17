@@ -62,9 +62,13 @@ export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const at = useRef(0);
   // The latest `draw` and layout, read when a frame paints (updated after each render).
-  const latest = useRef({ draw, portrait: ctx.portrait });
+  const latest = useRef({ draw, portrait: ctx.portrait, tier: ctx.tier });
+  const fonts = useRef<{
+    font: { display: string; mono: string; body: string };
+    ink: string;
+  } | null>(null);
   useEffect(() => {
-    latest.current = { draw, portrait: ctx.portrait };
+    latest.current = { draw, portrait: ctx.portrait, tier: ctx.tier };
   });
   const paint = useCallback((sec: number) => {
     const c = ref.current;
@@ -72,19 +76,36 @@ export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
     const W = c.clientWidth;
     const H = c.clientHeight;
     if (!W || !H) return;
-    const dpr = window.devicePixelRatio || 1;
+    // Past 2× a phone gains nothing visible but pays for every pixel each frame.
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      latest.current.tier === "low" ? 1.5 : 2,
+    );
     const pw = Math.round(W * dpr);
     const ph = Math.round(H * dpr);
     if (c.width !== pw || c.height !== ph) {
       c.width = pw;
       c.height = ph;
+      fonts.current = null;
     }
     const g = c.getContext("2d");
     if (!g) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, W, H);
-    const cs = getComputedStyle(c);
-    const fam = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
+    // Reading computed style forces a style pass: do it once per size, not every frame.
+    if (!fonts.current) {
+      const cs = getComputedStyle(c);
+      const fam = (n: string, d: string) => cs.getPropertyValue(n).trim() || d;
+      fonts.current = {
+        font: {
+          display: fam("--ff-barlowc", "sans-serif"),
+          mono: fam("--ff-jetbrains", "monospace"),
+          body: fam("--ff-dmsans", "system-ui, sans-serif"),
+        },
+        ink: fam("--tv-text", "#f4efe2"),
+      };
+    }
+    const fam = fonts.current;
     latest.current.draw({
       g,
       w: W,
@@ -92,12 +113,8 @@ export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
       u: Math.min(W, H) / 1080,
       portrait: latest.current.portrait,
       sec,
-      font: {
-        display: fam("--ff-barlowc", "sans-serif"),
-        mono: fam("--ff-jetbrains", "monospace"),
-        body: fam("--ff-dmsans", "system-ui, sans-serif"),
-      },
-      ink: fam("--tv-text", "#f4efe2"),
+      font: fam.font,
+      ink: fam.ink,
     });
   }, []);
   useClipLoop((sec) => {
@@ -111,7 +128,10 @@ export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
     const again = () => paint(at.current);
     m.on("render", again);
     window.addEventListener("resize", again);
-    void document.fonts?.ready.then(again);
+    void document.fonts?.ready.then(() => {
+      fonts.current = null;
+      again();
+    });
     return () => {
       m.off("render", again);
       window.removeEventListener("resize", again);
