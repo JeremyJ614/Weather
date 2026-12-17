@@ -44,13 +44,21 @@ const pretty = (day: string, month = "long") =>
 
 /** The NWS Surveyed list, fetched once per visit: it's large, so it stays off the page's HTML. */
 let pending: Promise<SurveyedEntry[]> | null = null;
+const getList = (n: number): Promise<SurveyedEntry[]> =>
+  fetch("/api/archive/list")
+    .then((r) =>
+      r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+    )
+    .catch((e) =>
+      n > 0
+        ? new Promise((ok) => setTimeout(ok, 2000)).then(() => getList(n - 1))
+        : Promise.reject(e),
+    );
 const loadSurveyed = () =>
-  (pending ??= fetch("/api/archive/list")
-    .then((r) => (r.ok ? r.json() : Promise.reject()))
-    .catch((e) => {
-      pending = null;
-      throw e;
-    }));
+  (pending ??= getList(2).catch((e) => {
+    pending = null;
+    throw e;
+  }));
 
 export function ArchiveView({
   famous,
