@@ -93,7 +93,7 @@ export function useThermal() {
 /** Bilinear value of a field at a place (NaN off the grid). Longitudes wrap on a whole globe. */
 export function sample(
   g: Grid,
-  a: number[],
+  a: ArrayLike<number>,
   lat: number,
   lon: number,
   wrap = false,
@@ -121,3 +121,43 @@ export const dayName = (iso: string) =>
     weekday: "long",
     timeZone: "UTC",
   });
+
+/**
+ * Catmull-Rom upsampling of a row-major ny × nx field by `f`, so a coarse model grid can be
+ * drawn and contoured smoothly in the browser. Returns the new field and its size.
+ */
+export function upsample(
+  a: ArrayLike<number>,
+  nx: number,
+  ny: number,
+  f: number,
+  wrap = false,
+) {
+  const w = wrap ? nx * f : (nx - 1) * f + 1;
+  const h = (ny - 1) * f + 1;
+  const out = new Float32Array(w * h);
+  const at = (y: number, x: number) =>
+    a[
+      Math.max(0, Math.min(ny - 1, y)) * nx +
+        (wrap ? (x + nx) % nx : Math.max(0, Math.min(nx - 1, x)))
+    ];
+  const cr = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+    p1 +
+    0.5 *
+      t *
+      (p2 -
+        p0 +
+        t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  for (let Y = 0; Y < h; Y++) {
+    const y = Math.min(ny - 2, Math.floor(Y / f));
+    const ty = Y / f - y;
+    for (let X = 0; X < w; X++) {
+      const x = wrap ? Math.floor(X / f) : Math.min(nx - 2, Math.floor(X / f));
+      const tx = X / f - x;
+      const row = (yy: number) =>
+        cr(at(yy, x - 1), at(yy, x), at(yy, x + 1), at(yy, x + 2), tx);
+      out[Y * w + X] = cr(row(y - 1), row(y), row(y + 1), row(y + 2), ty);
+    }
+  }
+  return { v: out, w, h };
+}

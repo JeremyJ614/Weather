@@ -5,7 +5,8 @@ import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
 import { DOME_LEVELS, thermalDef } from "@/lib/thermal/style";
 import { useColors, useFeed, useMapScene, useScene } from "../core";
-import { dayName, useThermal } from "./thermal";
+import { contours } from "@/lib/map/contour";
+import { dayName, upsample, useThermal } from "./thermal";
 import s from "./Thermal.module.css";
 
 /** Heights over this many decameters raise the dome; each decameter above lifts it 4.5 km (stylized). */
@@ -50,40 +51,136 @@ export default function HeatDome() {
       );
       const colorOf = (t: number) =>
         ramp[Math.max(0, DOME_LEVELS.filter((l) => t >= l).length - 1)];
-      const cells = (fr: number) => {
+      // Smooth the 1° model grid 4× in the browser (no server work), once per day.
+      const F = ctx.tier === "low" ? 3 : 4;
+      const up = g.days.map((d) => ({
+        z: upsample(d.z, g.nx, g.ny, F),
+        t: upsample(d.t, g.nx, g.ny, F),
+      }));
+      const w = up[0].z.w;
+      const h = up[0].z.h;
+      const lonOf = (x: number) => g.lon0 + (x / F) * g.dlon;
+      const latOf = (y: number) => g.lat0 + (y / F) * g.dlat;
+      let zMax = BASE;
+      for (const d of up) for (const z of d.z.v) if (z > zMax) zMax = z;
+      // Terraces every 1.5 dam above the base: nested smooth contours stacked into a dome.
+      const STEP = Math.max(1.5, (zMax - BASE) / 14);
+      const levels: number[] = [];
+      for (let l = BASE + 0.5; l < zMax; l += STEP) levels.push(l);
+      const mix = (fr: number) => {
         const a = Math.floor(fr);
         const b = Math.min(g.days.length - 1, a + 1);
         const u = fr - a;
+        const z = new Float32Array(w * h);
+        const t = new Float32Array(w * h);
+        for (let i = 0; i < z.length; i++) {
+          z[i] = up[a].z.v[i] * (1 - u) + up[b].z.v[i] * u;
+          t[i] = up[a].t.v[i] * (1 - u) + up[b].t.v[i] * u;
+        }
+        return { z, t };
+      };
+      const tAtCell = (t: Float32Array, x: number, y: number) =>
+        t[
+          Math.max(0, Math.min(h - 1, Math.round(y))) * w +
+            Math.max(0, Math.min(w - 1, Math.round(x)))
+        ];
+      const SUB = 6; // frames per model day
+      const memo = new Map<number, object>();
+      const cells = (fr: number, f: { z: Float32Array; t: Float32Array }) => {
+        const key = Math.round(fr * SUB);
+        const hit = memo.get(key);
+        if (hit) return hit;
         const out: object[] = [];
-        for (let y = 0; y < g.ny; y++)
-          for (let x = 0; x < g.nx; x++) {
-            const i = y * g.nx + x;
-            const z = g.days[a].z[i] * (1 - u) + g.days[b].z[i] * u;
-            if (z <= BASE) continue;
-            const t = g.days[a].t[i] * (1 - u) + g.days[b].t[i] * u;
-            const lat = g.lat0 + y * g.dlat;
-            const lon = g.lon0 + x * g.dlon;
+        levels.forEach((l, li) => {
+          for (const poly of contours(f.z, w, h, l, {
+            minArea: 6,
+            smooth: 2,
+            tol: 0.3,
+          })) {
+            let x0 = Infinity,
+              x1 = -Infinity,
+              y0 = Infinity,
+              y1 = -Infinity;
+            for (const [x, y] of poly[0]) {
+              x0 = Math.min(x0, x);
+              x1 = Math.max(x1, x);
+              y0 = Math.min(y0, y);
+              y1 = Math.max(y1, y);
+            }
+            const t = tAtCell(f.t, (x0 + x1) / 2, (y0 + y1) / 2);
             out.push({
               type: "Feature",
               properties: {
-                h: (z - BASE) * LIFT,
+                b: li === 0 ? 0 : (levels[li - 1] - BASE) * LIFT,
+                h: (l - BASE) * LIFT,
                 c: t < DOME_LEVELS[0] ? ramp[0] : colorOf(t),
               },
               geometry: {
                 type: "Polygon",
-                coordinates: [
-                  [
-                    [lon - 0.5, lat - 0.5],
-                    [lon + 0.5, lat - 0.5],
-                    [lon + 0.5, lat + 0.5],
-                    [lon - 0.5, lat + 0.5],
-                    [lon - 0.5, lat - 0.5],
-                  ],
-                ],
+                coordinates: poly.map((r) =>
+                  r.map(([x, y]) => [lonOf(x), latOf(y)]),
+                ),
               },
             });
           }
-        return { type: "FeatureCollection", features: out };
+        });
+        const fc = { type: "FeatureCollection", features: out };
+        memo.set(key, fc);
+        return fc;
+      };
+      // The 850 mb heat on the ground as a smooth raster, rows laid out in Web Mercator.
+      const latN = Math.max(latOf(0), latOf(h - 1));
+      const latS = Math.min(latOf(0), latOf(h - 1));
+      const lonW = Math.min(lonOf(0), lonOf(w - 1));
+      const lonE = Math.max(lonOf(0), lonOf(w - 1));
+      const merc = (lat: number) =>
+        Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+      const RH = Math.round(h * 1.2);
+      const rowY = Array.from({ length: RH }, (_, r) => {
+        const m = merc(latN) + ((merc(latS) - merc(latN)) * (r + 0.5)) / RH;
+        const lat = (Math.atan(Math.exp(m)) * 360) / Math.PI - 90;
+        return ((lat - g.lat0) / g.dlat) * F;
+      });
+      const heat = document.createElement("canvas");
+      heat.width = w;
+      heat.height = RH;
+      const hg = heat.getContext("2d")!;
+      const img = hg.createImageData(w, RH);
+      const rgbs = ramp.map((c) =>
+        [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)),
+      );
+      const lv = DOME_LEVELS;
+      const paintHeat = (t: Float32Array) => {
+        for (let r = 0; r < RH; r++) {
+          const fy = rowY[r];
+          const y0 = Math.max(0, Math.min(h - 2, Math.floor(fy)));
+          const ty = Math.max(0, Math.min(1, fy - y0));
+          for (let x = 0; x < w; x++) {
+            const xx = g.dlon > 0 ? x : w - 1 - x;
+            const v = t[y0 * w + xx] * (1 - ty) + t[(y0 + 1) * w + xx] * ty;
+            const o = (r * w + x) * 4;
+            const lo = lv[0] - 6;
+            if (!(v > lo)) {
+              img.data[o + 3] = 0;
+              continue;
+            }
+            let i = 0;
+            while (i < lv.length - 1 && v > lv[i + 1]) i++;
+            const A = rgbs[i];
+            const B = rgbs[Math.min(i + 1, lv.length - 1)];
+            const u =
+              i < lv.length - 1
+                ? Math.max(0, Math.min(1, (v - lv[i]) / (lv[i + 1] - lv[i])))
+                : 0;
+            img.data[o] = A[0] + (B[0] - A[0]) * u;
+            img.data[o + 1] = A[1] + (B[1] - A[1]) * u;
+            img.data[o + 2] = A[2] + (B[2] - A[2]) * u;
+            img.data[o + 3] = Math.round(
+              255 * Math.min(0.62, ((v - lo) / (lv[lv.length - 1] - lo)) * 0.7),
+            );
+          }
+        }
+        hg.putImageData(img, 0, 0);
       };
       const pins = (day: number) => ({
         type: "FeatureCollection",
@@ -96,7 +193,30 @@ export default function HeatDome() {
           geometry: { type: "Point", coordinates: [c.lon, c.lat] },
         })),
       });
-      kit.src("hd", { type: "geojson", data: cells(0) });
+      const f0 = mix(0);
+      paintHeat(f0.t);
+      kit.src("hd-heat", {
+        type: "canvas",
+        canvas: heat,
+        animate: true,
+        coordinates: [
+          [lonW, latN],
+          [lonE, latN],
+          [lonE, latS],
+          [lonW, latS],
+        ],
+      });
+      kit.layer({
+        id: "hd-heat",
+        type: "raster",
+        source: "hd-heat",
+        paint: {
+          "raster-opacity": 1,
+          "raster-fade-duration": 0,
+          "raster-resampling": "linear",
+        },
+      });
+      kit.src("hd", { type: "geojson", data: cells(0, f0) });
       kit.layer({
         id: "hd",
         type: "fill-extrusion",
@@ -104,7 +224,9 @@ export default function HeatDome() {
         paint: {
           "fill-extrusion-color": ["get", "c"],
           "fill-extrusion-height": ["get", "h"],
-          "fill-extrusion-opacity": 0.78,
+          "fill-extrusion-base": ["get", "b"],
+          "fill-extrusion-opacity": 0.8,
+          "fill-extrusion-vertical-gradient": true,
         },
       });
       kit.src("hd-p", { type: "geojson", data: pins(0) });
@@ -142,13 +264,20 @@ export default function HeatDome() {
       const t0 = performance.now();
       const every = ctx.tier === "low" ? 260 : 130;
       let lastDay = 0;
+      let lastKey = 0;
       const tick = setInterval(() => {
         const el = performance.now() - t0;
         const fr = Math.max(
           0,
           Math.min(g.days.length - 1, (el - 1000) / dayMs),
         );
-        m.getSource("hd")?.setData(cells(fr));
+        const key = Math.round(fr * SUB);
+        if (key !== lastKey) {
+          lastKey = key;
+          const f = mix(key / SUB);
+          paintHeat(f.t);
+          m.getSource("hd")?.setData(cells(key / SUB, f));
+        }
         const day = Math.round(fr);
         if (day !== lastDay) {
           lastDay = day;

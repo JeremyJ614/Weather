@@ -4,7 +4,14 @@ import { useMemo, useState } from "react";
 import { pick } from "@/lib/colors/pick";
 import { PLUNGE_LEVELS, thermalDef } from "@/lib/thermal/style";
 import { useColors, useMapScene, useScene } from "../core";
-import { dayName, rgb, sample, useThermal, type Thermal } from "./thermal";
+import {
+  dayName,
+  rgb,
+  sample,
+  upsample,
+  useThermal,
+  type Thermal,
+} from "./thermal";
 import s from "./Thermal.module.css";
 
 const W = 720;
@@ -40,15 +47,33 @@ function setProjection(m: unknown, globe: boolean) {
   }
 }
 
-/** The 850 mb temperature at a moment (day index with a fraction), blended between days. */
-const tAt = (d: Thermal, f: number, lat: number, lon: number) => {
+/** The 3° model grid smoothed 3× (Catmull-Rom, wrapping in longitude) once per day. */
+const fine = (d: Thermal) => {
   const p = d.plunge;
-  const k = Math.min(p.days.length - 1, Math.floor(f));
+  const F = 3;
+  const g = {
+    ...p,
+    dlat: p.dlat / F,
+    dlon: p.dlon / F,
+    nx: p.nx * F,
+    ny: (p.ny - 1) * F + 1,
+  };
+  return { g, t: p.days.map((x) => upsample(x.t, p.nx, p.ny, F, true).v) };
+};
+
+/** The 850 mb temperature at a moment (day index with a fraction), blended between days. */
+const tAt = (
+  s: ReturnType<typeof fine>,
+  f: number,
+  lat: number,
+  lon: number,
+) => {
+  const k = Math.min(s.t.length - 1, Math.floor(f));
   const a = Math.min(1, f - k);
-  const k1 = Math.min(p.days.length - 1, k + 1);
+  const k1 = Math.min(s.t.length - 1, k + 1);
   return (
-    sample(p, p.days[k].t, lat, lon, true) * (1 - a) +
-    sample(p, p.days[k1].t, lat, lon, true) * a
+    sample(s.g, s.t[k], lat, lon, true) * (1 - a) +
+    sample(s.g, s.t[k1], lat, lon, true) * a
   );
 };
 
@@ -89,6 +114,9 @@ export default function PolarPlunge() {
     (kit) => {
       if (!data) return;
       setProjection(kit.m, true);
+      const sm = fine(data);
+      const LW = ctx.tier === "low" ? 240 : 360;
+      const LH = ctx.tier === "low" ? 214 : 320;
       const halves = [
         { id: "pp-w", lon0: -180 },
         { id: "pp-e", lon0: 0 },
@@ -100,8 +128,8 @@ export default function PolarPlunge() {
         trail.width = W;
         trail.height = H;
         const low = document.createElement("canvas");
-        low.width = 180;
-        low.height = 160;
+        low.width = LW;
+        low.height = LH;
         kit.src(h.id, {
           type: "canvas",
           canvas: main,
@@ -138,13 +166,13 @@ export default function PolarPlunge() {
       const paintLow = (fr: number) => {
         for (const h of halves) {
           const g = h.low.getContext("2d")!;
-          const img = g.createImageData(180, 160);
-          for (let r = 0; r < 160; r++) {
+          const img = g.createImageData(LW, LH);
+          for (let r = 0; r < LH; r++) {
             const lat =
-              rowLat[Math.min(H - 1, Math.round(((r + 0.5) * H) / 160))];
-            for (let c = 0; c < 180; c++) {
-              const t = tAt(data, fr, lat, h.lon0 + c + 0.5);
-              const o = (r * 180 + c) * 4;
+              rowLat[Math.min(H - 1, Math.round(((r + 0.5) * H) / LH))];
+            for (let c = 0; c < LW; c++) {
+              const t = tAt(sm, fr, lat, h.lon0 + ((c + 0.5) * 180) / LW);
+              const o = (r * LW + c) * 4;
               if (!(t < 0)) {
                 img.data[o + 3] = 0;
                 continue;
