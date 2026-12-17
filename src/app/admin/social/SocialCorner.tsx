@@ -1,5 +1,6 @@
 "use client";
 
+import { PlaceFind } from "@/features/location/PlaceFind";
 import {
   useEffect,
   useMemo,
@@ -560,6 +561,29 @@ export function SocialCorner({
             <fieldset>
               <legend>Options</legend>
               <div className={s.row}>
+                {optFields.some((o) => o.key === "lat") &&
+                  optFields.some((o) => o.key === "lon") && (
+                    <PlaceFind
+                      className={s.placeFind}
+                      inputClass={s.input}
+                      pick={(p) =>
+                        setOptVals((m) => ({
+                          ...m,
+                          [`${id}.lat`]: String(p.lat),
+                          [`${id}.lon`]: String(p.lon),
+                          ...(optFields.some((o) => o.key === "label")
+                            ? { [`${id}.label`]: p.label }
+                            : {}),
+                          ...(optFields.some((o) => o.key === "name")
+                            ? { [`${id}.name`]: p.label }
+                            : {}),
+                          ...(optFields.some((o) => o.key === "where")
+                            ? { [`${id}.where`]: "place" }
+                            : {}),
+                        }))
+                      }
+                    />
+                  )}
                 {optFields.map((o) => {
                   const k = `${id}.${o.key}`;
                   const v = optVals[k] ?? "";

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlaceFind } from "@/features/location/PlaceFind";
 import { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { GripVertical, LayoutGrid, Move, X } from "lucide-react";
@@ -195,6 +196,31 @@ export function Screens({
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>
+                {d.opts?.some((o) => o.key === "lat") &&
+                  d.opts.some((o) => o.key === "lon") && (
+                    <PlaceFind
+                      className={s.opt}
+                      inputClass={input}
+                      pick={(p) =>
+                        patch(r.id, {
+                          opt: {
+                            ...r.opt,
+                            lat: p.lat,
+                            lon: p.lon,
+                            ...(d.opts?.some((o) => o.key === "label")
+                              ? { label: p.label }
+                              : {}),
+                            ...(d.opts?.some((o) => o.key === "name")
+                              ? { name: p.label }
+                              : {}),
+                            ...(d.opts?.some((o) => o.key === "where")
+                              ? { where: "place" }
+                              : {}),
+                          },
+                        })
+                      }
+                    />
+                  )}
                 {d.opts?.map((o) => (
                   <label key={o.key} className={s.opt}>
                     {o.label}
