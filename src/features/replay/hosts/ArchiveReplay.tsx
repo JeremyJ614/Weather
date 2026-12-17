@@ -9,7 +9,12 @@ import { Replay } from "@/features/replay/Replay";
 import { useImmersive } from "@/lib/immersive";
 import type { Colors } from "@/lib/colors/pick";
 
-type Loaded = { id: string; replay?: Replayable; error?: string };
+type Loaded = {
+  id: string;
+  try: number;
+  replay?: Replayable;
+  error?: string;
+};
 
 /** One archive event on the replay screen: a famous event's file, or an NWS day built live. */
 export default function ArchiveReplay({
@@ -27,6 +32,7 @@ export default function ArchiveReplay({
 }) {
   useImmersive(true);
   const [got, setGot] = useState<Loaded | null>(null);
+  const [tries, setTries] = useState(0);
   const auto = entries.find((e) => e.id === id)?.auto ?? false;
 
   useEffect(() => {
@@ -38,14 +44,15 @@ export default function ArchiveReplay({
           `/archive/${id}.${canUnpack() ? "bin" : "json"}`,
       ctl.signal,
     )
-      .then((replay) => setGot({ id, replay }))
+      .then((replay) => setGot({ id, try: tries, replay }))
       .catch((e: Error) => {
-        if (e.name !== "AbortError") setGot({ id, error: e.message });
+        if (e.name !== "AbortError")
+          setGot({ id, try: tries, error: e.message });
       });
     return () => ctl.abort();
-  }, [id, auto]);
+  }, [id, auto, tries]);
 
-  const ready = got?.id === id;
+  const ready = got?.id === id && got.try === tries;
   return (
     <Replay
       startCamera="storm"
@@ -53,6 +60,7 @@ export default function ArchiveReplay({
       loading={!ready}
       progress={null}
       error={ready ? (got.error ?? null) : null}
+      onRetry={() => setTries((n) => n + 1)}
       note={
         !auto
           ? null

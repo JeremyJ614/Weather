@@ -106,6 +106,15 @@
     color: var(--text);
     background: color-mix(in srgb, var(--w-tornado) 30%, var(--bg));
   }
+  .map-retry {
+    margin-left: 12px;
+    padding: 4px 12px;
+    border: 1px solid currentColor;
+    border-radius: var(--r-pill);
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+  }
   .map-topleft {
     position: absolute;
     top: var(--s-3);

@@ -65,6 +65,8 @@ type Props = {
   /** 0–1 while a chase is prepared; null while a day downloads. */
   progress: number | null;
   error: string | null;
+  /** Shown with the error: loads the day again. */
+  onRetry?: () => void;
   /** A line under the title while extra layers are still arriving. */
   note?: string | null;
   entries: ReplayEntry[];
@@ -87,6 +89,7 @@ export function Replay({
   loading,
   progress,
   error,
+  onRetry,
   note,
   entries,
   onPick,
@@ -274,6 +277,11 @@ export function Replay({
       {error && (
         <div className="map-error" role="alert">
           {error}
+          {onRetry && (
+            <button type="button" className="map-retry" onClick={onRetry}>
+              Try again
+            </button>
+          )}
         </div>
       )}
 

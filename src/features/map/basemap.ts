@@ -181,23 +181,60 @@ export function swapBasemap(
     sources: Object.keys(spec.sources),
   };
   const at = spec.layers.findIndex((l) => l.id === DATA_ANCHOR);
+  const order =
+    at >= 0
+      ? [
+          ...spec.layers.slice(0, at),
+          ...below,
+          ...spec.layers.slice(at),
+          ...above,
+        ]
+      : [...spec.layers, ...below, ...above];
+  // A canvas source carries its live <canvas>, and setStyle deep copies the whole document: the
+  // copy walks into the element's DOM and overflows the stack ("Maximum call stack size
+  // exceeded" on a phone switching maps under a screen). Canvas sources and their layers sit
+  // out the swap and go back in place right after it.
+  const held = Object.entries(extraSources).filter(
+    ([, src]) => (src as { type?: string }).type === "canvas",
+  );
+  const heldIds = new Set(held.map(([k]) => k));
+  const isHeld = (l: Layer) =>
+    heldIds.has((l as { source?: string }).source ?? "");
   const merged: Spec = {
     ...spec,
-    sources: { ...spec.sources, ...extraSources },
-    layers:
-      at >= 0
-        ? [
-            ...spec.layers.slice(0, at),
-            ...below,
-            ...spec.layers.slice(at),
-            ...above,
-          ]
-        : [...spec.layers, ...below, ...above],
+    sources: {
+      ...spec.sources,
+      ...Object.fromEntries(
+        Object.entries(extraSources).filter(([k]) => !heldIds.has(k)),
+      ),
+    },
+    layers: order.filter((l) => !isHeld(l)),
+  };
+  const putBack = () => {
+    const add = (
+      m as LooseMap & { addSource: (id: string, s: unknown) => void }
+    ).addSource;
+    for (const [id, src] of held)
+      try {
+        add.call(m, id, src);
+      } catch {
+        /* already there */
+      }
+    order.forEach((l, i) => {
+      if (!isHeld(l) || m.getLayer(l.id)) return;
+      const before = order.slice(i + 1).find((x) => m.getLayer(x.id))?.id;
+      try {
+        m.addLayer(l, before);
+      } catch {
+        /* its source didn't come back */
+      }
+    });
   };
   let settled = false;
   const settle = () => {
     if (settled) return;
     settled = true;
+    if (held.length) putBack();
     finish(base);
   };
   m.setStyle(merged);
