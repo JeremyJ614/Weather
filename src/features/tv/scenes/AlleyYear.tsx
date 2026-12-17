@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pick } from "@/lib/colors/pick";
 import { ALLEY_COLORS, alleyDef } from "@/lib/tornado/alleyStyle";
 import { STATE_NAME } from "@/lib/map/areas";
-import { projectIn } from "@/lib/map/usAlbers";
+import { projectIn, unproject } from "@/lib/map/usAlbers";
+import { regionName } from "@/lib/tornado/alley";
 import { alleyBeats, asPace } from "@/lib/tv/beats";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useScene } from "../core";
@@ -25,6 +26,8 @@ import { flash, glass, riseText, smooth, sparks, sweep } from "./video/wow";
 type Ev = { t: number; x: number; y: number; st: string };
 const RW = 260;
 const WEEK = 7 * 86_400_000;
+/** The weekly view's time window: events count fully near the date, fading over about ten days. */
+const SIGMA = 5 * 86_400_000;
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const hex = (s: string): [number, number, number] => {
   const m = /^#?([0-9a-f]{6})$/i.exec(s.trim());
@@ -151,6 +154,9 @@ export default function AlleyYear({
   const { ev, failed } = useYear(kind);
   const B = useMemo(() => alleyBeats(asPace(ctx.opt.speed)), [ctx.opt.speed]);
   const st = typeof ctx.opt.state === "string" ? ctx.opt.state : "OK";
+  // "weeks": like the average year video, only the heat of the weeks around each date and the
+  // most active region, sliding through the year.
+  const weekly = ctx.opt.view === "weeks";
   const c = (k: string) => pick(colors, k, alleyDef(k));
   const ramp = ALLEY_COLORS.slice(0, 6).map((x) => c(x.key));
   const rampKey = ramp.join();
@@ -164,14 +170,17 @@ export default function AlleyYear({
     ctx.title({
       kick: kind === "tornadoes" ? "Confirmed tornadoes" : "Tornado warnings",
       title: `Tornado Alley|In ${year}`,
-      sub:
-        kind === "tornadoes"
+      sub: weekly
+        ? kind === "tornadoes"
+          ? `Where tornadoes touched down week by week in ${year}, and the most active region`
+          : `Where tornado warnings were issued week by week in ${year}, and the most active region`
+        : kind === "tornadoes"
           ? `Every tornado confirmed by a Weather Service damage survey in ${year}`
           : `Every tornado warning issued in ${year}`,
     });
     // ctx.title is stable for this screen
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, year]);
+  }, [kind, year, weekly]);
 
   /** The heat raster's size, each event's cell, and the year's final peak (a steady color scale). */
   const prep = useMemo(() => {
@@ -189,16 +198,43 @@ export default function AlleyYear({
         const w = Math.exp(-(dx * dx + dy * dy) / (2 * R * R));
         if (w > 0.02) ker.push([dx, dy, w]);
       }
-    const splat = (heat: Float32Array, i: number) => {
+    const splat = (heat: Float32Array, i: number, k = 1) => {
       const [cx, cy] = cell[i];
       const ix = Math.round(cx);
       const iy = Math.round(cy);
       for (const [dx, dy, w] of ker) {
         const x = ix + dx;
         const y = iy + dy;
-        if (x >= 0 && y >= 0 && x < RW && y < RH) heat[y * RW + x] += w;
+        if (x >= 0 && y >= 0 && x < RW && y < RH) heat[y * RW + x] += w * k;
       }
     };
+    /** The heat of the weeks around a moment: each event weighted by how near in time it is. */
+    const around = (heat: Float32Array, at: number) => {
+      heat.fill(0);
+      let lo = 0;
+      let hi = ev.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (ev[mid].t < at - 3 * SIGMA) lo = mid + 1;
+        else hi = mid;
+      }
+      let n = 0;
+      for (let i = lo; i < ev.length && ev[i].t <= at + 3 * SIGMA; i++) {
+        const d = (ev[i].t - at) / SIGMA;
+        splat(heat, i, Math.exp(-0.5 * d * d));
+        if (Math.abs(ev[i].t - at) <= WEEK) n++;
+      }
+      return n;
+    };
+    // A steady color scale for the weekly view: the hottest any week gets this year.
+    let wTop = 0;
+    if (weekly) {
+      const tmp = new Float32Array(RW * RH);
+      for (let at = yStart; at <= now; at += WEEK / 2) {
+        around(tmp, at);
+        for (const v of tmp) if (v > wTop) wTop = v;
+      }
+    }
     const fin = new Float32Array(RW * RH);
     for (let i = 0; i < ev.length; i++) splat(fin, i);
     let top = 0;
@@ -219,13 +255,16 @@ export default function AlleyYear({
     return {
       RH,
       splat,
+      around,
+      wTop: Math.max(1, wTop),
+      box: [x0, y0, x1, y1] as const,
       top: Math.max(1, top),
       perWeek,
       weekTop: Math.max(1, ...perWeek),
       mine,
       peakM: mine ? peakM : -1,
     };
-  }, [land, ev, kind, now, yStart, st]);
+  }, [land, ev, kind, now, yStart, st, weekly]);
 
   const lut = useMemo(() => {
     const stops = rampKey.split(",").map(hex);
@@ -246,6 +285,15 @@ export default function AlleyYear({
   const run = useRef<{
     heat: Float32Array;
     n: number;
+    /** Weekly view: when the heat was last laid, its count, and the glowing marker's place. */
+    wAt: number;
+    wN: number;
+    tx: number;
+    ty: number;
+    mx: number;
+    my: number;
+    hot: number;
+    region: string;
     cv: HTMLCanvasElement;
     img: ImageData;
   } | null>(null);
@@ -280,6 +328,14 @@ export default function AlleyYear({
       run.current = {
         heat: new Float32Array(RW * prep.RH),
         n: 0,
+        wAt: -Infinity,
+        tx: NaN,
+        ty: NaN,
+        wN: 0,
+        mx: NaN,
+        my: NaN,
+        hot: 0,
+        region: "",
         cv,
         img: new ImageData(RW, prep.RH),
       };
@@ -300,19 +356,53 @@ export default function AlleyYear({
     const tNow = yStart + (now - yStart) * yf;
     let n = 0;
     while (n < ev.length && ev[n].t <= tNow) n++;
-    if (n < R.n) {
-      R.heat.fill(0);
-      R.n = 0;
+    let fresh0 = false;
+    if (weekly) {
+      if (Math.abs(tNow - R.wAt) > 43_200_000) {
+        R.wAt = tNow;
+        R.wN = prep.around(R.heat, tNow);
+        let best = 0;
+        let bi = -1;
+        for (let k = 0; k < R.heat.length; k++)
+          if (R.heat[k] > best) {
+            best = R.heat[k];
+            bi = k;
+          }
+        R.hot = best / prep.wTop;
+        if (bi >= 0 && R.hot > 0.06) {
+          const [x0, y0, x1, y1] = prep.box;
+          const ax = x0 + (((bi % RW) + 0.5) / RW) * (x1 - x0);
+          const ay = y0 + ((Math.floor(bi / RW) + 0.5) / prep.RH) * (y1 - y0);
+          const ll = unproject(ax, ay);
+          R.region = regionName(ll.lat, ll.lon);
+          R.mx = Number.isNaN(R.mx) ? ax : R.mx;
+          R.my = Number.isNaN(R.my) ? ay : R.my;
+          R.tx = ax;
+          R.ty = ay;
+        } else R.region = "";
+        fresh0 = true;
+      }
+      // The marker glides toward the hottest spot instead of jumping.
+      if (R.region && Number.isFinite(R.tx)) {
+        R.mx += (R.tx - R.mx) * 0.12;
+        R.my += (R.ty - R.my) * 0.12;
+      }
+    } else {
+      if (n < R.n) {
+        R.heat.fill(0);
+        R.n = 0;
+      }
+      if (n > R.n) {
+        for (let i = R.n; i < n; i++) prep.splat(R.heat, i);
+        R.n = n;
+        fresh0 = true;
+      }
     }
-    if (n > R.n) {
-      for (let i = R.n; i < n; i++) prep.splat(R.heat, i);
-      R.n = n;
+    if (fresh0) {
+      const top = weekly ? prep.wTop : prep.top;
       const px = R.img.data;
       for (let k = 0; k < R.heat.length; k++) {
-        const q = Math.min(
-          255,
-          Math.round(255 * Math.sqrt(R.heat[k] / prep.top)),
-        );
+        const q = Math.min(255, Math.round(255 * Math.sqrt(R.heat[k] / top)));
         px[k * 4] = lut[q * 4];
         px[k * 4 + 1] = lut[q * 4 + 1];
         px[k * 4 + 2] = lut[q * 4 + 2];
@@ -360,7 +450,7 @@ export default function AlleyYear({
     g.lineWidth = (1.1 * u) / f.k;
     g.strokeStyle = "rgba(160,190,255,0.22)";
     g.stroke(land.path);
-    const sh = land.shapes.get(st);
+    const sh = weekly ? undefined : land.shapes.get(st);
     if (sh) {
       g.lineWidth = (2.4 * u) / f.k;
       g.strokeStyle = alpha(sc, 0.8);
@@ -370,8 +460,42 @@ export default function AlleyYear({
       g.shadowBlur = 0;
     }
     g.restore();
+    // Weekly view: a glowing ring on the most active spot, with its region's name.
+    if (weekly && R.region && Number.isFinite(R.mx)) {
+      const x = f.x + R.mx * f.k;
+      const y = f.y + R.my * f.k;
+      const pulse = 0.5 + 0.5 * Math.sin(h.sec * 3);
+      g.save();
+      g.globalAlpha = inK * clamp01(R.hot * 3);
+      g.strokeStyle = hc;
+      g.shadowColor = hc;
+      g.shadowBlur = 18 * u;
+      g.lineWidth = 3 * u;
+      g.beginPath();
+      g.arc(x, y, (26 + 6 * pulse) * u, 0, Math.PI * 2);
+      g.stroke();
+      g.shadowBlur = 0;
+      const lw = text(h, R.region.toUpperCase(), -1e4, -1e4, {
+        size: 22,
+        color: ink,
+      });
+      const lx = Math.min(
+        map.x + map.w - lw - 10 * u,
+        Math.max(map.x + 10 * u, x - lw / 2),
+      );
+      const ly = y - 44 * u;
+      g.fillStyle = "rgba(3,6,13,0.72)";
+      rr(g, lx - 12 * u, ly - 26 * u, lw + 24 * u, 36 * u, 10 * u);
+      g.fill();
+      text(h, R.region.toUpperCase(), lx, ly, {
+        size: 22,
+        color: ink,
+        glow: alpha(hc, 0.6),
+      });
+      g.restore();
+    }
     // Each new one lands as a spark: the last day or so of the year's clock.
-    const fresh = (now - yStart) / B.year.len / 1.6;
+    const fresh = weekly ? 0 : (now - yStart) / B.year.len / 1.6;
     g.globalCompositeOperation = "lighter";
     for (let i = n - 1; i >= 0 && tNow - ev[i].t < fresh; i--) {
       const age = (tNow - ev[i].t) / fresh;
@@ -412,98 +536,143 @@ export default function AlleyYear({
       glow: alpha(zc, 0.55),
     });
     y += (tall ? 84 : 92) * u;
-    const nw = text(h, n.toLocaleString("en-US"), sx, y + 50 * u, {
-      size: 56,
-      color: zc,
-      glow: alpha(zc, 0.6),
-    });
-    text(h, noun, sx + nw + 14 * u, y + 32 * u, {
-      size: 22,
-      color: ink,
-      face: "body",
-      weight: 700,
-    });
-    text(
-      h,
-      kind === "tornadoes" ? "by damage survey, U.S." : "issued, U.S.",
-      sx + nw + 14 * u,
-      y + 56 * u,
-      { size: 18, color: alpha(ink, 0.65), face: "body", weight: 600 },
-    );
-    y += (tall ? 82 : 96) * u;
-
-    // The weeks of this year so far, on a 52 week strip.
-    const stripH = (tall ? 120 : 150) * u;
-    const bw = sw / 52;
-    const base = y + stripH;
-    const wNow = (tNow - yStart) / WEEK;
-    prep.perWeek.forEach((v, i) => {
-      if (i > wNow) return;
-      const q = v / prep.weekTop;
-      const bh = Math.max(3 * u, q * (stripH - 10 * u));
-      g.fillStyle = ramp[Math.max(1, Math.min(5, Math.floor(q * 5.99)))];
-      if (i === Math.floor(wNow)) {
-        g.shadowColor = zc;
-        g.shadowBlur = 16 * u;
-      }
-      rr(
-        g,
-        sx + i * bw + bw * 0.15,
-        base - bh,
-        bw * 0.7,
-        bh,
-        Math.min(3 * u, bw * 0.3),
-      );
-      g.fill();
-      g.shadowBlur = 0;
-    });
-    g.strokeStyle = alpha(ink, 0.14);
-    g.lineWidth = 1 * u;
-    g.beginPath();
-    g.moveTo(sx, base + 1 * u);
-    g.lineTo(sx + sw, base + 1 * u);
-    g.stroke();
-    for (let m = 0; m < 12; m++)
-      text(h, MONTHS[m], sx + ((m * 52) / 12 + 2) * bw, base + 24 * u, {
-        size: 15,
-        color: alpha(ink, 0.5),
+    if (weekly) {
+      text(h, "MOST ACTIVE NOW", sx, y + 22 * u, {
+        size: 18,
+        color: alpha(ink, 0.6),
         face: "mono",
         weight: 700,
-        align: "center",
+        track: 3,
       });
-    y = base + (tall ? 48 : 60) * u;
-
-    // Your state's tally.
-    const cardH = (tall ? 120 : 132) * u;
-    if (y + cardH < side.y + side.h - 30 * u) {
-      let mineNow = 0;
-      for (let i = 0; i < n; i++) if (ev[i].st === st) mineNow++;
-      glass(h, sx, y, sw, cardH, { edge: alpha(sc, 0.7), a: 0.55, glow: 0.3 });
-      text(h, (STATE_NAME[st] ?? st).toUpperCase(), sx + 22 * u, y + 40 * u, {
-        size: 28,
-        color: sc,
-        track: 1,
+      y += 30 * u;
+      text(h, (R.region || "Quiet everywhere").toUpperCase(), sx, y + 46 * u, {
+        size: tall ? 40 : 46,
+        color: R.region ? hc : alpha(ink, 0.7),
+        glow: R.region ? alpha(hc, 0.6) : undefined,
+      });
+      y += (tall ? 70 : 78) * u;
+      const nw = text(h, R.wN.toLocaleString("en-US"), sx, y + 50 * u, {
+        size: 56,
+        color: zc,
+        glow: alpha(zc, 0.6),
+      });
+      text(h, noun, sx + nw + 14 * u, y + 32 * u, {
+        size: 22,
+        color: ink,
+        face: "body",
+        weight: 700,
       });
       text(
         h,
-        `${mineNow.toLocaleString("en-US")} ${noun.toUpperCase()}`,
-        sx + 22 * u,
-        y + 78 * u,
+        "within a week of this date, U.S.",
+        sx + nw + 14 * u,
+        y + 56 * u,
         {
-          size: 24,
-          color: ink,
+          size: 18,
+          color: alpha(ink, 0.65),
+          face: "body",
+          weight: 600,
         },
       );
+      y += (tall ? 82 : 96) * u;
+    } else {
+      const nw = text(h, n.toLocaleString("en-US"), sx, y + 50 * u, {
+        size: 56,
+        color: zc,
+        glow: alpha(zc, 0.6),
+      });
+      text(h, noun, sx + nw + 14 * u, y + 32 * u, {
+        size: 22,
+        color: ink,
+        face: "body",
+        weight: 700,
+      });
       text(
         h,
-        prep.peakM >= 0
-          ? `Busiest month this year: ${new Date(Date.UTC(year, prep.peakM, 15)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}`
-          : "None yet this year",
-        sx + 22 * u,
-        y + 108 * u,
-        { size: 18, color: alpha(ink, 0.7), face: "body", weight: 600 },
+        kind === "tornadoes" ? "by damage survey, U.S." : "issued, U.S.",
+        sx + nw + 14 * u,
+        y + 56 * u,
+        { size: 18, color: alpha(ink, 0.65), face: "body", weight: 600 },
       );
-      y += cardH + 18 * u;
+      y += (tall ? 82 : 96) * u;
+
+      // The weeks of this year so far, on a 52 week strip.
+      const stripH = (tall ? 120 : 150) * u;
+      const bw = sw / 52;
+      const base = y + stripH;
+      const wNow = (tNow - yStart) / WEEK;
+      prep.perWeek.forEach((v, i) => {
+        if (i > wNow) return;
+        const q = v / prep.weekTop;
+        const bh = Math.max(3 * u, q * (stripH - 10 * u));
+        g.fillStyle = ramp[Math.max(1, Math.min(5, Math.floor(q * 5.99)))];
+        if (i === Math.floor(wNow)) {
+          g.shadowColor = zc;
+          g.shadowBlur = 16 * u;
+        }
+        rr(
+          g,
+          sx + i * bw + bw * 0.15,
+          base - bh,
+          bw * 0.7,
+          bh,
+          Math.min(3 * u, bw * 0.3),
+        );
+        g.fill();
+        g.shadowBlur = 0;
+      });
+      g.strokeStyle = alpha(ink, 0.14);
+      g.lineWidth = 1 * u;
+      g.beginPath();
+      g.moveTo(sx, base + 1 * u);
+      g.lineTo(sx + sw, base + 1 * u);
+      g.stroke();
+      for (let m = 0; m < 12; m++)
+        text(h, MONTHS[m], sx + ((m * 52) / 12 + 2) * bw, base + 24 * u, {
+          size: 15,
+          color: alpha(ink, 0.5),
+          face: "mono",
+          weight: 700,
+          align: "center",
+        });
+      y = base + (tall ? 48 : 60) * u;
+
+      // Your state's tally.
+      const cardH = (tall ? 120 : 132) * u;
+      if (y + cardH < side.y + side.h - 30 * u) {
+        let mineNow = 0;
+        for (let i = 0; i < n; i++) if (ev[i].st === st) mineNow++;
+        glass(h, sx, y, sw, cardH, {
+          edge: alpha(sc, 0.7),
+          a: 0.55,
+          glow: 0.3,
+        });
+        text(h, (STATE_NAME[st] ?? st).toUpperCase(), sx + 22 * u, y + 40 * u, {
+          size: 28,
+          color: sc,
+          track: 1,
+        });
+        text(
+          h,
+          `${mineNow.toLocaleString("en-US")} ${noun.toUpperCase()}`,
+          sx + 22 * u,
+          y + 78 * u,
+          {
+            size: 24,
+            color: ink,
+          },
+        );
+        text(
+          h,
+          prep.peakM >= 0
+            ? `Busiest month this year: ${new Date(Date.UTC(year, prep.peakM, 15)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" })}`
+            : "None yet this year",
+          sx + 22 * u,
+          y + 108 * u,
+          { size: 18, color: alpha(ink, 0.7), face: "body", weight: 600 },
+        );
+        y += cardH + 18 * u;
+      }
     }
     if (y < side.y + side.h)
       text(

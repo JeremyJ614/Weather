@@ -2511,6 +2511,7 @@ export const SCENES: SceneDef[] = [
     social: true,
     opt: {
       mode: "climo",
+      view: "build",
       state: "OK",
       start: "jan",
       zone: "on",
@@ -2527,6 +2528,19 @@ export const SCENES: SceneDef[] = [
           ["warnings", "3. This year's tornado warnings (heatmap)"],
         ],
         def: "climo",
+      },
+      {
+        key: "view",
+        label: "This year's maps (2 and 3)",
+        type: "select",
+        choices: [
+          ["build", "Build up the whole year so far"],
+          [
+            "weeks",
+            "Week by week like the average year: the heatmap and the most active region",
+          ],
+        ],
+        def: "build",
       },
       {
         key: "state",
