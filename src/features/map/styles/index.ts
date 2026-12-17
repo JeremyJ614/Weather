@@ -4,6 +4,7 @@ import { attachDots } from "./dots";
 import { mapboxStyle } from "./mapbox";
 import { maplibreStyle } from "./maplibre";
 import { openStyle } from "./open";
+import { withRoads } from "./roads";
 import { isOpenStyle, type Spec, type StyleId, type StyleOpts } from "./types";
 
 export * from "./types";
@@ -17,10 +18,15 @@ export function buildStyle(
 ): Spec | string {
   if (id === "classic")
     return provider === "mapbox" ? MAPBOX_STYLE : MAPLIBRE_STYLE;
-  if (isOpenStyle(id)) return openStyle(provider, id, colors, opts);
-  return provider === "mapbox"
-    ? mapboxStyle(id, colors, opts)
-    : maplibreStyle(id, colors, opts);
+  // Every built style carries the road network, route numbers and state names (./roads).
+  if (isOpenStyle(id))
+    return withRoads(openStyle(provider, id, colors, opts), opts.phone);
+  return withRoads(
+    provider === "mapbox"
+      ? mapboxStyle(id, colors, opts)
+      : maplibreStyle(id, colors, opts),
+    opts.phone,
+  );
 }
 
 /** What a style keeps doing after it loads (Dot Matrix loads its dots). Returns a cleanup. */
