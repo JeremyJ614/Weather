@@ -2,6 +2,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  contain: strict;
   color: #fff;
   font-size: calc(var(--u) * 22);
   background: radial-gradient(90% 70% at 50% 40%, #151a2a, #04060c 75%);
@@ -398,30 +399,10 @@
 .sky {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   opacity: 0.55;
-}
-.sky i {
-  position: absolute;
-  top: -5%;
-  width: calc(var(--u) * 6 * var(--sz));
-  height: calc(var(--u) * 6 * var(--sz));
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.8);
-  filter: blur(calc(var(--u) * 1));
-  animation: fall var(--dr) var(--dl) linear infinite;
-}
-.sky[data-kind="rain"] i {
-  width: calc(var(--u) * 1.6);
-  height: calc(var(--u) * 46 * var(--sz));
-  border-radius: 2px;
-  background: linear-gradient(transparent, rgba(160, 200, 255, 0.7));
-  filter: none;
-}
-@keyframes fall {
-  to {
-    transform: translate(calc(var(--u) * -60), calc(var(--u) * 1200));
-  }
 }
 .intro {
   position: absolute;

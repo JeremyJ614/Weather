@@ -14,6 +14,103 @@ const hex = (h: string) =>
   [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 /** A number that counts up to its value once (text only). */
+/**
+ * Falling snow or rain on one canvas (fix list 2 #7): one layer instead of 36 blurred,
+ * separately composited flakes, which dropped frames and left black tiles while the page
+ * scrolled. It stops drawing whenever the scene is off screen or the tab is hidden.
+ */
+function Sky({ kind }: { kind: "snow" | "rain" }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    const g = cv?.getContext("2d");
+    if (!cv || !g) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const snow = kind === "snow";
+    let W = 0;
+    let H = 0;
+    const size = () => {
+      const r = cv.getBoundingClientRect();
+      const dpr = Math.min(1.5, devicePixelRatio || 1);
+      W = cv.width = Math.max(1, Math.round(r.width * dpr));
+      H = cv.height = Math.max(1, Math.round(r.height * dpr));
+    };
+    size();
+    const N = snow ? 70 : 90;
+    const ps = Array.from({ length: N }, (_, k) => ({
+      x: ((k * 37.3) % 100) / 100,
+      y: ((k * 53.1) % 100) / 100,
+      z: 0.5 + ((k * 0.53) % 1),
+    }));
+    // A soft flake drawn once and stamped, so no per-frame blur.
+    const flake = document.createElement("canvas");
+    flake.width = flake.height = 32;
+    const fg = flake.getContext("2d")!;
+    const grad = fg.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, "rgba(255,255,255,0.95)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    fg.fillStyle = grad;
+    fg.fillRect(0, 0, 32, 32);
+    let raf = 0;
+    let seen = true;
+    let last = performance.now();
+    const draw = (t: number) => {
+      const dt = Math.min(0.05, (t - last) / 1000);
+      last = t;
+      g.clearRect(0, 0, W, H);
+      const u = Math.min(W, H) / 1080;
+      if (!snow) {
+        g.strokeStyle = "rgba(160,200,255,0.55)";
+        g.lineCap = "round";
+        g.beginPath();
+      }
+      for (const p of ps) {
+        p.y += dt * (snow ? 0.09 : 0.9) * p.z;
+        p.x -= dt * (snow ? 0.012 : 0.05) * p.z;
+        if (p.y > 1.05) {
+          p.y = -0.05;
+          p.x = Math.random() * 1.1;
+        }
+        if (p.x < -0.05) p.x += 1.1;
+        const x = p.x * W;
+        const y = p.y * H;
+        if (snow) {
+          const r = 9 * u * p.z;
+          g.drawImage(flake, x - r, y - r, r * 2, r * 2);
+        } else {
+          g.lineWidth = 1.6 * u;
+          g.moveTo(x, y);
+          g.lineTo(x - 2 * u * p.z, y + 40 * u * p.z);
+        }
+      }
+      if (!snow) g.stroke();
+      if (seen && !document.hidden && !still) raf = requestAnimationFrame(draw);
+    };
+    const go = () => {
+      cancelAnimationFrame(raf);
+      last = performance.now();
+      raf = requestAnimationFrame(draw);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      if (seen) go();
+    });
+    io.observe(cv);
+    const ro = new ResizeObserver(size);
+    ro.observe(cv);
+    const vis = () => !document.hidden && seen && go();
+    document.addEventListener("visibilitychange", vis);
+    go();
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      ro.disconnect();
+      document.removeEventListener("visibilitychange", vis);
+    };
+  }, [kind]);
+  return <canvas ref={ref} className={s.sky} aria-hidden />;
+}
+
 function useCount(v: number, delay: number, ms = 1600) {
   const [x, setX] = useState(0);
   useEffect(() => {
@@ -254,19 +351,7 @@ export default function ModelShowdown() {
       data-n={data?.corners.length ?? 3}
     >
       <div className={s.beams} />
-      <div className={s.sky} data-kind={kind} aria-hidden>
-        {Array.from({ length: 36 }, (_, k) => (
-          <i
-            key={k}
-            style={{
-              left: `${(k * 37.3) % 100}%`,
-              ["--dl" as string]: `${-((k * 0.71) % 6)}s`,
-              ["--dr" as string]: `${(kind === "snow" ? 5 : 1.1) + ((k * 0.37) % 2)}s`,
-              ["--sz" as string]: `${0.6 + ((k * 0.53) % 1)}`,
-            }}
-          />
-        ))}
-      </div>
+      <Sky kind={kind} />
       <header className={s.head}>
         <span className={s.kick}>
           Fight night · {kind === "snow" ? "Snow" : "Rain"} through {until}
