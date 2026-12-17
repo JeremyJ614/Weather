@@ -61,9 +61,11 @@ export async function GET() {
       scale: "COUNTY",
       updated,
       stale,
-      note: stale
-        ? "ODIN hasn't sent new numbers since this time, so these may be out of date."
-        : undefined,
+      note: !stale
+        ? undefined
+        : Date.now() - Date.parse(updated) > 2 * 86_400_000
+          ? "The Department of Energy's ODIN outage feed has sent nothing new since then; it's down on their end, not ours. These are its last numbers, and the map updates by itself when the feed comes back."
+          : "ODIN hasn't sent new numbers since this time, so these may be out of date.",
       reporting: res.reporting,
       total: res.total,
       areas: { type: "FeatureCollection", features: res.features },

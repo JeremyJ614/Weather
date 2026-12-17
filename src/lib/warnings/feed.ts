@@ -165,18 +165,29 @@ type WarnMap = {
 };
 
 /** Every active land watch, warning and advisory area, projected; most dangerous drawn last. */
+// The last map that built, kept up to 45 minutes for when NOAA's service stumbles or rebuilds.
+const good = new Map<string, { at: number; m: WarnMap }>();
+
 export function warningMap(only?: "flood"): Promise<WarnMap> {
   const k = only ?? "all";
   const hit = built.get(k);
   if (hit && Date.now() - hit.at < 110_000) return hit.v;
-  const v = buildWarningMap(only).then((m) => {
-    // An empty map is the service mid-rebuild far more often than a quiet country.
-    if (!m.polys.length) {
-      built.delete(k);
-      if (!only) throw new Error("empty");
-    }
-    return m;
-  });
+  const v = buildWarningMap(only)
+    .catch(() => buildWarningMap(only))
+    .then((m) => {
+      // An empty map is the service mid-rebuild far more often than a quiet country.
+      if (!m.polys.length) {
+        built.delete(k);
+        if (!only) throw new Error("empty");
+      }
+      good.set(k, { at: Date.now(), m });
+      return m;
+    })
+    .catch((e) => {
+      const g = good.get(k);
+      if (g && Date.now() - g.at < 45 * 60_000) return g.m;
+      throw e;
+    });
   built.set(k, { at: Date.now(), v });
   v.catch(() => built.delete(k));
   return v;

@@ -356,8 +356,18 @@ function useLayerJson(url: string | null) {
   useEffect(() => {
     if (!url) return;
     let live = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
+    // NOAA's map service stumbles now and then; two quiet retries before saying so.
+    const get = (n: number): Promise<Layer> =>
+      fetch(url)
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .catch(() =>
+          n > 0 && live
+            ? new Promise<Layer>((ok) => setTimeout(ok, 2500 * (3 - n))).then(
+                () => get(n - 1),
+              )
+            : Promise.reject(),
+        );
+    get(2)
       .then((v: Layer) => live && setD({ url, v, at: Date.now() }))
       .catch(() => live && setD({ url, v: "error", at: Date.now() }));
     return () => {
