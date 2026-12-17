@@ -476,3 +476,45 @@ export function waitSources(
     clearTimeout(timer);
   };
 }
+
+/** True when every tile a source wants is in (or it has gone, so there is nothing to wait on). */
+export function sourceReady(m: TvMap, id: string) {
+  try {
+    return (
+      m as unknown as { isSourceLoaded: (id: string) => boolean }
+    ).isSourceLoaded(id);
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Upload the latest drawing of canvas sources once, instead of every map frame: a canvas source
+ * made with `animate: true` re-reads its pixels on every render, which costs far more than the
+ * drawing itself on a phone. Call after each redraw.
+ */
+export function pushCanvas(m: TvMap, ids: string[]) {
+  const mm = m as unknown as {
+    getSource: (
+      id: string,
+    ) => { play?: () => void; pause?: () => void } | undefined;
+  };
+  for (const id of ids) {
+    const src = mm.getSource(id);
+    src?.play?.();
+    src?.pause?.();
+  }
+}
+
+/**
+ * The frame to show for a playhead `f` over frames that may still be loading: the latest ready
+ * frame at or before it, and the share of the next frame to fade in only when that one is ready.
+ * A late frame holds the last good picture instead of flashing a gap.
+ */
+export function heldFrame(ok: boolean[], f: number) {
+  let a = Math.min(ok.length - 1, Math.max(0, Math.floor(f)));
+  while (a > 0 && !ok[a]) a--;
+  const i = Math.floor(f);
+  const next = i + 1 < ok.length && ok[i + 1] && a === i ? i + 1 : -1;
+  return { a, next, frac: next < 0 ? 0 : f - i };
+}

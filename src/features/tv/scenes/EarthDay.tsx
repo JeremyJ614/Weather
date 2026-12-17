@@ -5,7 +5,15 @@ import { pick } from "@/lib/colors/pick";
 import { dataFetch, latest } from "@/lib/data/branch";
 import { earth24Def } from "@/lib/earth24/style";
 import { subsolar, sunHeight, terminator } from "@/lib/earth24/sun";
-import { useColors, useMapScene, useScene, waitSources } from "../core";
+import {
+  heldFrame,
+  pushCanvas,
+  sourceReady,
+  useColors,
+  useMapScene,
+  useScene,
+  waitSources,
+} from "../core";
 import { Preload } from "./Preload";
 import { rgb } from "./thermal";
 import s from "./EarthDay.module.css";
@@ -220,56 +228,65 @@ export default function EarthDay() {
         sinLat.push(Math.sin(lat));
       }
       const RAD = Math.PI / 180;
+      const ok = frames.map(() => false);
+      const canv = halves.flatMap((hf) => [hf.id, `${hf.id}-top`]);
+      let lastNight = -1;
       const draw = (tt: number) => {
         const sun = subsolar(start + tt * HOUR);
+        // The night side moves a quarter degree a minute: repaint it only when it has moved.
+        const night0 = lastNight < 0 || Math.abs(tt - lastNight) >= 0.04;
+        if (night0) lastNight = tt;
         const sd = Math.sin(sun[0] * RAD);
         const cd = Math.cos(sun[0] * RAD);
         const path = terminator(sun, 1.5);
         for (const hf of halves) {
           // Night alpha from the sun's height: dusk starts at 2° up, full night at 8° down.
-          const mx = hf.mask.getContext("2d")!;
-          const img = mx.createImageData(MW, MH);
-          const px = img.data;
-          for (let x = 0; x < MW; x++) {
-            const lon = hf.lon0 + ((x + 0.5) / MW) * 180;
-            const cl = Math.cos((lon - sun[1]) * RAD);
-            for (let y = 0; y < MH; y++) {
-              const el = Math.asin(sinLat[y] * sd + cosLat[y] * cd * cl) / RAD;
-              const k = Math.max(0, Math.min(1, (2 - el) / 10));
-              const a = k * k * (3 - 2 * k);
-              const o = (y * MW + x) * 4;
-              px[o] = night[0];
-              px[o + 1] = night[1];
-              px[o + 2] = night[2];
-              px[o + 3] = Math.round(a * 225);
+          if (night0) {
+            const mx = hf.mask.getContext("2d")!;
+            const img = mx.createImageData(MW, MH);
+            const px = img.data;
+            for (let x = 0; x < MW; x++) {
+              const lon = hf.lon0 + ((x + 0.5) / MW) * 180;
+              const cl = Math.cos((lon - sun[1]) * RAD);
+              for (let y = 0; y < MH; y++) {
+                const el =
+                  Math.asin(sinLat[y] * sd + cosLat[y] * cd * cl) / RAD;
+                const k = Math.max(0, Math.min(1, (2 - el) / 10));
+                const a = k * k * (3 - 2 * k);
+                const o = (y * MW + x) * 4;
+                px[o] = night[0];
+                px[o + 1] = night[1];
+                px[o + 2] = night[2];
+                px[o + 3] = Math.round(a * 225);
+              }
             }
-          }
-          mx.putImageData(img, 0, 0);
-          const g = hf.main.getContext("2d")!;
-          g.clearRect(0, 0, W, H);
-          g.imageSmoothingEnabled = true;
-          g.drawImage(hf.mask, 0, 0, W, H);
-          if (lights.complete && lights.naturalWidth) {
-            const tg = hf.tmp.getContext("2d")!;
-            tg.globalCompositeOperation = "source-over";
-            tg.clearRect(0, 0, W, H);
-            const sx = hf.lon0 < 0 ? 0 : lights.naturalWidth / 2;
-            tg.drawImage(
-              lights,
-              sx,
-              0,
-              lights.naturalWidth / 2,
-              lights.naturalHeight,
-              0,
-              0,
-              W,
-              H,
-            );
-            tg.globalCompositeOperation = "destination-in";
-            tg.drawImage(hf.mask, 0, 0, W, H);
-            g.globalCompositeOperation = "lighter";
-            g.drawImage(hf.tmp, 0, 0);
-            g.globalCompositeOperation = "source-over";
+            mx.putImageData(img, 0, 0);
+            const g = hf.main.getContext("2d")!;
+            g.clearRect(0, 0, W, H);
+            g.imageSmoothingEnabled = true;
+            g.drawImage(hf.mask, 0, 0, W, H);
+            if (lights.complete && lights.naturalWidth) {
+              const tg = hf.tmp.getContext("2d")!;
+              tg.globalCompositeOperation = "source-over";
+              tg.clearRect(0, 0, W, H);
+              const sx = hf.lon0 < 0 ? 0 : lights.naturalWidth / 2;
+              tg.drawImage(
+                lights,
+                sx,
+                0,
+                lights.naturalWidth / 2,
+                lights.naturalHeight,
+                0,
+                0,
+                W,
+                H,
+              );
+              tg.globalCompositeOperation = "destination-in";
+              tg.drawImage(hf.mask, 0, 0, W, H);
+              g.globalCompositeOperation = "lighter";
+              g.drawImage(hf.tmp, 0, 0);
+              g.globalCompositeOperation = "source-over";
+            }
           }
           // The line, then lightning, on the top canvas.
           const tg = hf.top.getContext("2d")!;
@@ -322,19 +339,28 @@ export default function EarthDay() {
             tg.globalCompositeOperation = "source-over";
           }
         }
-        // Cross fade: the frame on show stays solid, the next fades in above it.
+        pushCanvas(
+          kit.m,
+          night0 ? canv : canv.filter((c) => c.endsWith("-top")),
+        );
+        // Cross fade: the frame on show stays solid, the next fades in above it. A frame whose
+        // tiles are still coming holds the last full picture instead of showing a gap.
+        ids.forEach((pair, j) => {
+          if (!ok[j]) ok[j] = pair.every((id) => sourceReady(kit.m, id));
+        });
         let f0 = 0;
         while (f0 + 1 < hours.length && hours[f0 + 1] <= tt) f0++;
-        const frac =
+        const pos =
           f0 + 1 < hours.length
-            ? (tt - hours[f0]) / (hours[f0 + 1] - hours[f0])
-            : 0;
+            ? f0 + (tt - hours[f0]) / (hours[f0 + 1] - hours[f0])
+            : f0;
+        const hf = heldFrame(ok, pos);
         ids.forEach((pair, j) => {
           const o =
-            j === f0
+            j === hf.a
               ? 1
-              : j === f0 + 1
-                ? Math.round(Math.max(0, Math.min(1, frac)) * 50) / 50
+              : j === hf.next
+                ? Math.round(Math.max(0, Math.min(1, hf.frac)) * 50) / 50
                 : 0;
           if (shown[j] === o) return;
           shown[j] = o;
@@ -398,7 +424,7 @@ export default function EarthDay() {
       const stop = waitSources(
         kit.m,
         ["e24-day", ...ids.flat()],
-        ctx.tier === "low" ? 16000 : 12000,
+        ctx.tier === "low" ? 60000 : 45000,
         (n, of, ready) => {
           setPre({ n, of, up: ready });
           if (ready) begin();

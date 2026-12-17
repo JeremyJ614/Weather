@@ -19,6 +19,8 @@ import {
   useFeed,
   useMapScene,
   useScene,
+  heldFrame,
+  sourceReady,
   waitSources,
 } from "../core";
 import s from "./LakeEffect.module.css";
@@ -226,11 +228,17 @@ export default function LakeEffect() {
         shown.set(id, v);
         m.setPaintProperty(id, "raster-opacity", v);
       };
+      // A frame whose tiles are still coming holds the last full picture instead of a gap.
+      const ready = new Map<string, boolean>();
       const loop = (ids: string[], f: number, k = 1) => {
-        const i = Math.floor(f);
-        const frac = Math.min(1, (f - i) * 2.2);
+        const ok = ids.map((id) => {
+          if (!ready.get(id)) ready.set(id, sourceReady(kit.m, id));
+          return ready.get(id)!;
+        });
+        const h = heldFrame(ok, f);
+        const frac = Math.min(1, h.frac * 2.2);
         ids.forEach((id, j) =>
-          set(id, k * (j === i ? 1 : j === i + 1 ? frac : 0)),
+          set(id, k * (j === h.a ? 1 : j === h.next ? frac : 0)),
         );
       };
       let lastStage: Stage = "sat";
@@ -307,7 +315,7 @@ export default function LakeEffect() {
       const stop = waitSources(
         kit.m,
         [...satIds, ...radarIds],
-        ctx.tier === "low" ? 16000 : 12000,
+        ctx.tier === "low" ? 60000 : 45000,
         (n, of, ready) => {
           setPre({ n, of, up: ready });
           if (ready) begin();
