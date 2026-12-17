@@ -94,34 +94,34 @@ const TIPS: Step["tips"] = [
 /** What changed lately: in the tour, and on its own for members who toured before. */
 const NEW: Step["tips"] = [
   {
+    icon: "Snowflake",
+    title: "How We Did",
+    text: "The Winter Center grades each day's snow outlook against the snow that really fell, A to F, and keeps the record.",
+  },
+  {
+    icon: "Car",
+    title: "Chase retargets",
+    text: "The Storm Chasing Outlook scans again in the afternoon after SPC's 2000Z update. When the targets move, you see the morning picks, the move and how each would have done.",
+  },
+  {
+    icon: "Layers",
+    title: "Faster model maps",
+    text: "HRRR and GFS maps you've drawn stay on your phone for three days, so going back to an hour or a run is instant.",
+  },
+  {
     icon: "Tv",
     title: "Weather Center TV",
-    text: "A live weather channel on the Homepage and full screen at /tv: radar, outlooks, warnings, globes and the SSWXCon score, with its own tickers. Share picks the shape for where it's going (Facebook feed, Stories, square or websites), so nothing gets cut off.",
+    text: "A live weather channel on the Homepage and full screen at /tv: radar, outlooks, warnings, globes and the SSWXCon score, now with smoother satellite loops that wait until every frame is in.",
   },
   {
     icon: "History",
     title: "Tap into history",
-    text: "On Severe Weather History, tap any tornado track or warning to see where and when it was. Multi Select compares as many as you like, and Share can add the details under the map.",
-  },
-  {
-    icon: "Globe",
-    title: "Jet Stream Globe",
-    text: "Radar & Model Runs opens on a 3D globe of the jet stream and the winds below it, and every model run shares as a sharp picture.",
-  },
-  {
-    icon: "Radar",
-    title: "StormScope loops",
-    text: "Pick a radar and a time, draw the area, and play 1 to 24 real scans in 3D.",
+    text: "On Severe Weather History, tap any tornado track or warning to see where and when it was. Multi Select compares as many as you like. The Tornado Archive replays famous tornadoes minute by minute.",
   },
   {
     icon: "Waves",
-    title: "River Outlook search",
-    text: "Find any river or town on Flooding Outlook and see its gauges, crests and flood stages. Hazards & Droughts adds live power outages by county.",
-  },
-  {
-    icon: "Camera",
-    title: "Sharper shares",
-    text: "Every Share button now makes a full resolution picture, and maps can include what you picked.",
+    title: "Honest outages",
+    text: "When an agency's feed is slow or down, maps keep the last good picture and say how old it is, instead of going blank.",
   },
 ];
 
