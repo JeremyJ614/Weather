@@ -25,7 +25,7 @@ import {
   makeGrid,
   mercHeight,
   projector,
-  readGrids,
+  readNewest,
   sample,
   thin,
 } from "./video/grid";
@@ -79,20 +79,20 @@ export default function JetRibbon() {
   const [seq, setSeq] = useState<Seq | null>(null);
   const [note, setNote] = useState("Reading the jet stream");
   const [failed, setFailed] = useState(false);
+  const [used, setUsed] = useState("");
 
   useEffect(() => {
     if (!run?.tpl || !cycle) return;
     let live = true;
     (async () => {
-      const { canDraw } = await import("@/features/models/frames");
-      if (!canDraw()) return setFailed(true);
+      if (typeof Worker !== "function") return setFailed(true);
       const hours = thin(
         run.hours.filter((h) => h % 6 === 0 && h <= span),
         span / 6 + 1,
       );
-      const got = await readGrids({
+      const got = await readNewest({
         tpl: run.tpl!.replace("0p25", "0p50"),
-        cycle,
+        cycles: run.cycles,
         hours,
         recipes: [U, V],
         grid: BOX,
@@ -104,6 +104,7 @@ export default function JetRibbon() {
       const u = got.fields.map((f) => f[0].map((x) => x * KT));
       const v = got.fields.map((f) => f[1].map((x) => x * KT));
       const spd = u.map((a, k) => a.map((x, i) => Math.hypot(x, v[k][i])));
+      setUsed(got.cycle);
       setSeq({ hours: got.hours, u, v, spd, core: spd.map(coreOf) });
     })().catch(() => live && setFailed(true));
     return () => {
@@ -117,7 +118,7 @@ export default function JetRibbon() {
     () => JET_STOPS.map((_, q) => hex(tvc(colors, `tv:jet:${q}`))),
     [colors],
   );
-  const start = cycle ? cycleMs(cycle) : 0;
+  const start = used ? cycleMs(used) : 0;
   const tz = "America/Chicago";
 
   // Which two hours the picture sits between at second `sec`.
@@ -466,7 +467,7 @@ export default function JetRibbon() {
       <p className={sc.note}>This model run isn&apos;t answering right now</p>
     );
   if (!seq) return <p className={sc.note}>{note}</p>;
-  const run0 = cycle ? `${cycle.slice(8)}Z` : "";
+  const run0 = used ? `${used.slice(8)}Z` : "";
   return (
     <>
       <Hud draw={draw} />

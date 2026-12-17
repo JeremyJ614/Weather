@@ -129,7 +129,7 @@ export async function readGrids(o: {
         cities: false,
         points,
       },
-      true,
+      false,
     );
     const v = new Float32Array(points.length);
     (out.values ?? []).forEach((x, i) => (v[i] = x == null ? NaN : x));
@@ -160,6 +160,30 @@ export async function readGrids(o: {
     fields: got.slice(0, n).map((x) => x!.v),
     pngs: got.slice(0, n).map((x) => x!.png),
   };
+}
+
+/**
+ * `readGrids` over the newest run, falling back to the one before when the newest is still
+ * being published (its later hours missing) or its files don't answer. Returns the run used.
+ */
+export async function readNewest(
+  o: Omit<Parameters<typeof readGrids>[0], "cycle"> & { cycles: string[] },
+) {
+  let best: (Awaited<ReturnType<typeof readGrids>> & { cycle: string }) | null =
+    null;
+  for (const cycle of o.cycles.slice(0, 2)) {
+    if (!o.live()) break;
+    try {
+      const got = await readGrids({ ...o, cycle });
+      if (!best || got.hours.length > best.hours.length)
+        best = { ...got, cycle };
+      if (got.hours.length >= Math.min(4, o.hours.length)) break;
+    } catch {
+      /* try the run before */
+    }
+    o.note("The newest run is still coming in: reading the one before");
+  }
+  return best ?? { hours: [], fields: [], pngs: [], cycle: o.cycles[0] ?? "" };
 }
 
 /** At most `n` hours, evenly spaced and always ending on the last. */

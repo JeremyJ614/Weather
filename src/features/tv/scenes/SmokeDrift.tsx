@@ -26,7 +26,7 @@ import {
   feather,
   makeGrid,
   mercHeight,
-  readGrids,
+  readNewest,
   sample,
   thin,
 } from "./video/grid";
@@ -91,12 +91,11 @@ export default function SmokeDrift() {
     if (!run?.tpl || !p || !cycle) return;
     let live = true;
     (async () => {
-      const { canDraw } = await import("@/features/models/frames");
-      if (!canDraw()) return setFailed(true);
+      if (typeof Worker !== "function") return setFailed(true);
       const all = Array.from({ length: 25 }, (_, i) => i * 2);
-      const got = await readGrids({
+      const got = await readNewest({
         tpl: run.tpl!,
-        cycle,
+        cycles: run.cycles.filter((c) => +c.slice(8) % 6 === 0),
         hours: thin(all, 25),
         recipes: [p],
         grid: BOX,
@@ -106,7 +105,12 @@ export default function SmokeDrift() {
       if (!live) return;
       if (got.hours.length < 4) return setFailed(true);
       const smoke = got.fields.map((f) => f[0]);
-      setSeq({ hours: got.hours, cycle, smoke, cities: worst(smoke) });
+      setSeq({
+        hours: got.hours,
+        cycle: got.cycle,
+        smoke,
+        cities: worst(smoke),
+      });
     })().catch(() => live && setFailed(true));
     return () => {
       live = false;

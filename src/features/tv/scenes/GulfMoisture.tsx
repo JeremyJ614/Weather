@@ -26,7 +26,7 @@ import {
   makeGrid,
   mercHeight,
   projector,
-  readGrids,
+  readNewest,
   sample,
   thin,
   type Grid,
@@ -84,21 +84,21 @@ export default function GulfMoisture() {
   const [seq, setSeq] = useState<Seq | null>(null);
   const [note, setNote] = useState("Reading the moisture forecast");
   const [failed, setFailed] = useState(false);
+  const [used, setUsed] = useState("");
 
   useEffect(() => {
     if (!run?.tpl || !p || !cycle) return;
     let live = true;
     (async () => {
-      const { canDraw } = await import("@/features/models/frames");
-      if (!canDraw()) return setFailed(true);
+      if (typeof Worker !== "function") return setFailed(true);
       const hours = thin(
         (p.hours ?? run.hours).filter((h) => h <= span),
         25,
       );
       if (hours.length < 4) return setFailed(true);
-      const got = await readGrids({
+      const got = await readNewest({
         tpl: model === "gfs" ? run.tpl!.replace("0p25", "0p50") : run.tpl!,
-        cycle,
+        cycles: run.cycles,
         hours,
         recipes: [p],
         grid: BOX,
@@ -108,6 +108,7 @@ export default function GulfMoisture() {
       if (!live) return;
       if (got.hours.length < 4) return setFailed(true);
       const dew = got.fields.map((f) => f[0]);
+      setUsed(got.cycle);
       setSeq({
         hours: got.hours,
         dew,
@@ -126,7 +127,7 @@ export default function GulfMoisture() {
     () => STOPS.map((_, q) => hex(tvc(colors, `tv:moist:${q}`))),
     [colors],
   );
-  const start = cycle ? cycleMs(cycle) : 0;
+  const start = used ? cycleMs(used) : 0;
   const tz = "America/Chicago";
 
   const at = (sec: number) => {
@@ -536,7 +537,7 @@ export default function GulfMoisture() {
       <p className={sc.note}>This model run isn&apos;t answering right now</p>
     );
   if (!seq) return <p className={sc.note}>{note}</p>;
-  const run0 = cycle ? `${cycle.slice(8)}Z` : "";
+  const run0 = used ? `${used.slice(8)}Z` : "";
   return (
     <>
       <Hud draw={draw} />
