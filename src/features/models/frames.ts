@@ -24,13 +24,17 @@ const BROKEN_KEY = "sswx-model-worker-broken";
 export const canDraw = () => {
   if (typeof window === "undefined" || typeof Worker !== "function")
     return false;
+  return !recentlyBroken();
+};
+/** The worker stalled on this device in the last week (frames are then drawn on the page). */
+function recentlyBroken() {
   try {
     const t = Number(localStorage.getItem(BROKEN_KEY) || 0);
-    return Date.now() - t > 7 * 86400_000;
+    return Date.now() - t < 7 * 86400_000;
   } catch {
-    return true;
+    return false;
   }
-};
+}
 function markBroken() {
   try {
     localStorage.setItem(BROKEN_KEY, String(Date.now()));
@@ -139,8 +143,10 @@ function inWorker<T>(
   key: string,
   limit: number,
 ) {
-  // A worker that never answered a single job on this device is not used again this visit.
-  if (workerBroken) return Promise.reject(new Error("worker unavailable"));
+  // A worker that never answered a single job on this device is not used again this visit
+  // (or this week): the callers then draw on the page.
+  if (workerBroken || typeof Worker !== "function" || recentlyBroken())
+    return Promise.reject(new Error("worker unavailable"));
   const id = ++seq;
   const ws = workers();
   let h = 0;
@@ -148,7 +154,9 @@ function inWorker<T>(
   return new Promise<T>((ok, no) => {
     const timer = setTimeout(() => {
       waiting.delete(id);
-      if (!workerAnswered) {
+      // Only a single frame's silence proves the worker is stuck: a long run of
+      // steps can simply be slow on a busy link (W8: that marked phones broken for a week).
+      if (!workerAnswered && limit <= WORKER_MS) {
         workerBroken = true;
         markBroken();
         reportWorker("never answered");

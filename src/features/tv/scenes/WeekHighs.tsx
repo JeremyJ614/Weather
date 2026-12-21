@@ -129,8 +129,7 @@ export default function WeekHighs() {
     if (!run?.tpl || !p || !cycle) return;
     let live = true;
     (async () => {
-      const { canDraw, drawHighs } = await import("@/features/models/frames");
-      if (!canDraw()) return setFailed(true);
+      const { drawHighs } = await import("@/features/models/frames");
       const days = dayWindows(cycle, 7);
       if (days.length < 3) return setFailed(true);
       // Half-degree files: a quarter of the download, and plenty for a country-wide picture.

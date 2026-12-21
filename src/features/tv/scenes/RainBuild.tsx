@@ -138,8 +138,8 @@ export default function RainBuild() {
     if (!area || !run || !p || !cycle) return;
     let live = true;
     (async () => {
-      const { canDraw, drawFrame } = await import("@/features/models/frames");
-      if (!canDraw() || !run.tpl) return setFailed(true);
+      const { drawFrame } = await import("@/features/models/frames");
+      if (!run.tpl) return setFailed(true);
       const box = padBox(area.bounds, 0.1);
       const hours = thin(
         (p.hours ?? run.hours).filter((h) => h >= (radar ? 0 : 1) && h <= span),
@@ -263,7 +263,8 @@ export default function RainBuild() {
                   cities: false,
                   points,
                 },
-                true,
+                // No server copy to fall back on here: a stalled worker draws on the page (W8).
+                false,
               );
               got[i] = { png: r.png, values: r.values ?? [] };
             } catch {
