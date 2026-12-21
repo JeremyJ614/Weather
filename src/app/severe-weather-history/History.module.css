@@ -649,3 +649,14 @@
 .pickedList article:has(.unpick) b {
   padding-right: 34px;
 }
+.older {
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}

@@ -32,7 +32,7 @@ export async function GET(req: Request) {
     // A chosen range (Fix list 2026-10-30 #7): from/to dates, up to two years, 2000 on.
     /^\d{4}-\d{2}-\d{2}$/.test(q.get("from") ?? "") &&
     /^\d{4}-\d{2}-\d{2}$/.test(q.get("to") ?? "") &&
-    q.get("from")! >= "2000-01-01" &&
+    q.get("from")! >= "1950-01-01" &&
     q.get("from")! <= q.get("to")! &&
     Date.parse(q.get("to")!) - Date.parse(q.get("from")!) <= 731 * 86400000
   ) {

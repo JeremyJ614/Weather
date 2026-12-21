@@ -278,7 +278,10 @@ export function UsMap({
   basemaps = true,
   geo,
   emptyNote,
+  active,
 }: {
+  /** The legend entry drawn strongest on the map now; it is lit and the rest step back. */
+  active?: string | null;
   /** What to say when the map has nothing drawn (the source's own words when it gives some). */
   emptyNote?: string | null;
   /**
@@ -774,9 +777,13 @@ export function UsMap({
         )}
       </div>
       {legend.length > 0 && (
-        <ul className={s.legend}>
+        <ul className={s.legend} data-active={active ? "" : undefined}>
           {legend.map((l) => (
-            <li key={l.label}>
+            <li
+              key={l.label}
+              className={active === l.label ? s.on : undefined}
+              style={{ color: active === l.label ? l.color : undefined }}
+            >
               <i
                 style={
                   l.outline

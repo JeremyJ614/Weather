@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
+import { RiskCities } from "@/features/maps/RiskCities";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { SPC_PALETTES, kindFor } from "@/lib/colors/spc";
 import { geoPath } from "@/lib/map/geo";
@@ -198,6 +199,12 @@ export function MlOutlook({ colors }: { colors: Colors }) {
             status={ours.length ? "ready" : "empty"}
             file={`sswx-probability-day${day}-${view}`}
             basemaps={false}
+            overlay={
+              <RiskCities
+                areas={ours.map((p) => ({ d: p.d, level: p.level }))}
+                max={4}
+              />
+            }
           >
             {ours.map((p, i) => (
               <path

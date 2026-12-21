@@ -8,6 +8,7 @@ import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { TDB } from "@/lib/tornado/view";
+import type { GeoIn } from "@/features/maps/geoWork";
 import { Search, whereIs } from "./Search";
 import s from "./Tornado.module.css";
 
@@ -112,6 +113,22 @@ export function TornadoHome({
           ? "ready"
           : "empty";
   const view = st ? views[st] : undefined;
+  // W4: on a basemap the paths are drawn as map lines (sharp at any zoom), not a picture.
+  const geo = useMemo<GeoIn>(
+    () => ({
+      lines: [
+        ...(outline ? [{ d: outline, c: "#f4e3b2", w: 1.2 }] : []),
+        ...EF.flatMap((ef, k) =>
+          mineTracks
+            .filter((t) => t.ef === ef)
+            .map((t) => ({ d: t.d, c: c(ef), w: 1.6 + k * 0.35 })),
+        ),
+      ],
+    }),
+    // c reads colors only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [outline, mineTracks, colors],
+  );
   const strong = mineTracks.filter((t) =>
     ["EF3", "EF4", "EF5"].includes(t.ef),
   ).length;
@@ -164,6 +181,7 @@ export function TornadoHome({
           file={`sswx-tornado-paths-${st ?? "us"}-${year}`}
           view={view}
           maxZoom={40}
+          geo={status === "ready" ? geo : null}
           overlay={
             outline ? (
               <g>

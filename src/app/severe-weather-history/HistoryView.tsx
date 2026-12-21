@@ -20,6 +20,12 @@ import {
 } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap, type MapDetail } from "@/features/maps/UsMap";
+import {
+  DAT_FIRST_YEAR,
+  SPC_FIRST,
+  mergeTracks,
+  useSpcTracks,
+} from "./spcTracks";
 import type { GeoIn } from "@/features/maps/geoWork";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
@@ -577,6 +583,12 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
         id: `year=${year - i}`,
         label: String(year - i),
       })),
+      ...Array.from({ length: year - 8 - SPC_FIRST + 1 }, (_, i) => ({
+        id: `year=${year - 8 - i}`,
+        label: String(year - 8 - i),
+        older: true,
+      })),
+      { id: "famous", label: "Before 1950", older: true },
       { id: "days=30", label: "30 days" },
       { id: "days=90", label: "90 days" },
       { id: "days=365", label: "12 months" },
@@ -603,10 +615,27 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
     setBox(undefined);
   };
   const mapId = useId();
-  const data = useJson<{ tracks: Track[] }>(`/api/history/tornadoes?${period}`);
+  // W3: the damage survey for the years it covers, SPC's database for every tornado since 1950.
+  const datYear = Number(new URLSearchParams(period).get("year") || year);
+  const asksDat =
+    period !== "famous" && datYear >= Math.max(DAT_FIRST_YEAR, year - 15);
+  const dat = useJson<{ tracks: Track[] }>(
+    asksDat ? `/api/history/tornadoes?${period}` : null,
+  );
+  const spc = useSpcTracks(period);
+  const datOk = useMemo(
+    () => (!asksDat ? [] : dat && dat !== "error" ? dat.tracks : null),
+    [asksDat, dat],
+  );
+  const data: { tracks: Track[] } | "error" | null =
+    spc === null || (asksDat && dat === null)
+      ? null
+      : asksDat && dat === "error" && !spc.length
+        ? "error"
+        : { tracks: [] };
   const all = useMemo(
-    () => (data && data !== "error" ? data.tracks : []),
-    [data],
+    () => (spc ? mergeTracks(datOk ?? [], spc) : []),
+    [datOk, spc],
   );
   // The states this period has tracks in, busiest first.
   const stateCounts = useMemo(() => {
@@ -780,25 +809,48 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
   return (
     <div className="grid gap-3">
       <div className={s.pills} role="group" aria-label="Period">
-        {periods.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={p.id === period}
-            onClick={() => {
-              setChosen(p.id);
-              clear();
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
+        {periods
+          .filter((p) => !("older" in p))
+          .map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={p.id === period}
+              onClick={() => {
+                setChosen(p.id);
+                clear();
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        <select
+          aria-label="Older years"
+          className={s.older}
+          value={
+            periods.some((p) => "older" in p && p.id === period) ? period : ""
+          }
+          onChange={(e) => {
+            if (!e.target.value) return;
+            setChosen(e.target.value);
+            clear();
+          }}
+        >
+          <option value="">Older…</option>
+          {periods
+            .filter((p) => "older" in p)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+        </select>
       </div>
       <Filters
         what="tracks"
         dates={label ?? ""}
         custom={Boolean(chosen?.startsWith("from="))}
-        min="2000-01-01"
+        min="1950-01-01"
         maxDays={731}
         onDates={(from, to) => {
           setChosen(`from=${from}&to=${to}`);

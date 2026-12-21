@@ -15,6 +15,7 @@ import { Chip } from "@/components/ui/Chip";
 import { usePlaces } from "@/features/location/usePlaces";
 import { Picker } from "@/features/maps/Section";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
+import { RiskCities } from "@/features/maps/RiskCities";
 import type { Hazard } from "@/lib/colors/spc";
 
 import s from "./Spc.module.css";
@@ -267,8 +268,32 @@ export function OutlookView({
                 : "empty"
         }
         emptyNote={data?.note}
+        active={
+          data?.polys.length
+            ? data.legend[
+                Math.max(
+                  ...data.polys.map((p) =>
+                    data.legend.findIndex((l) => l.color === p.c),
+                  ),
+                )
+              ]?.label
+            : null
+        }
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
         zoomable
+        overlay={
+          data && (
+            <RiskCities
+              areas={data.polys
+                .filter((p) => !p.sig)
+                .map((p) => ({
+                  d: p.d,
+                  level: data.legend.findIndex((l) => l.color === p.c),
+                }))}
+              minLevel={day >= 4 || t.hazard !== "cat" ? 0 : 1}
+            />
+          )
+        }
       >
         <Hatch />
         {data?.polys.map((p, i) => (
@@ -357,8 +382,24 @@ export function ProbabilityView({
                 : "empty"
         }
         emptyNote={data?.note}
+        active={
+          data?.top
+            ? `${steps[data.top - 1].level} · ${steps[data.top - 1].label}`
+            : null
+        }
         file={`sswx-severe-probability-day${day}`}
         zoomable
+        overlay={
+          data && (
+            <RiskCities
+              areas={data.polys.map((p) => ({
+                d: p.d,
+                level: steps.findIndex((st) => st.color === p.c) + 1,
+              }))}
+              minLevel={2}
+            />
+          )
+        }
       >
         {data?.polys.map((p, i) => (
           <path
