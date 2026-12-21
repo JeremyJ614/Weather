@@ -1,4 +1,6 @@
 "use client";
+import { NOAA_BREF, tileUrl } from "@/lib/radar/products";
+import { feedBad, watchFeeds } from "@/lib/radar/health";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -568,11 +570,16 @@ export function EarthWatch({
               g === "clouds" && l.includes("GeoColor") ? 0.92 : 0.6,
             );
       add("rain-0", still(...RAIN), RAIN[1], 0.85);
+      // IEM unreachable (feed watch): every frame shows NOAA's latest mosaic instead.
+      watchFeeds();
+      const iemDown = feedBad("iem");
       for (const i of frames) {
         const back = (FRAMES - 1 - i) * 10;
         add(
           `radar-${i}`,
-          `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${back ? `-m${String(back).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`,
+          iemDown
+            ? tileUrl(NOAA_BREF, Math.floor(Date.now() / 300_000))
+            : `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${back ? `-m${String(back).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`,
           10,
           0.85,
         );

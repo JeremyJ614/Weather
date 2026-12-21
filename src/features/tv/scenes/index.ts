@@ -3204,7 +3204,8 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "fires-2",
-    group: "Fire Weather",
+    group: "Social videos",
+    off: true,
     name: "Wildfire Map II: the flyover",
     kick: "Fire Weather",
     title: "Active Wildfires",
@@ -3218,7 +3219,8 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "fires-top-2",
-    group: "Fire Weather",
+    group: "Social videos",
+    off: true,
     name: "Five Biggest Fires II: the flyover",
     kick: "Fire Weather",
     title: "The Five Biggest Fires",
@@ -3494,7 +3496,8 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "winter-impact-2",
-    group: "Winter Center",
+    group: "Social videos",
+    off: true,
     name: "Storm Impact II: the dive",
     kick: "Winter Center",
     title: "Winter Storm Impacts",
@@ -3625,7 +3628,8 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "sounding-ad-2",
-    group: "3D Soundings",
+    group: "Social videos",
+    off: true,
     name: "Sounding Ad II: See the Sky in 3D",
     kick: "SSWX Weather Center",
     title: "Immersive 3D Soundings",
@@ -3662,7 +3666,8 @@ export const SCENES: SceneDef[] = [
   },
   {
     id: "chase-2",
-    group: "Storm Chasing",
+    group: "Social videos",
+    off: true,
     name: "Storm Chasing Outlook II: the flyover",
     kick: "Storm Chasing Outlook",
     title: "Today's|Chase Targets",

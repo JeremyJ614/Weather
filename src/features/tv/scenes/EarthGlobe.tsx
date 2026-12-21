@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useMapScene, useScene } from "../core";
 import { LegendCard } from "./kit";
+import { PRODUCTS, resilientTileUrl } from "@/lib/radar/products";
 
 const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 const still = (layer: string, level: number) =>
@@ -41,7 +42,10 @@ export default function EarthGlobe() {
     add("tve-rain", still("IMERG_Precipitation_Rate_30min", 6), 6, 0.85);
     add(
       "tve-radar",
-      `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913/{z}/{x}/{y}.png?_=${Math.floor(Date.now() / 300_000)}`,
+      resilientTileUrl(
+        PRODUCTS.find((p) => p.id === "n0q")!,
+        Math.floor(Date.now() / 300_000),
+      ),
       10,
       0.9,
     );

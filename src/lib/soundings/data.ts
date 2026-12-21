@@ -109,12 +109,56 @@ export async function balloon(id: string, ts: string) {
 export async function modelSoundings(model: ModelId, lat: number, lon: number) {
   const def = MODELS.find((m) => m.id === model);
   if (def?.from === "om") return omSoundings(def, lat, lon);
+  try {
+    return await bufkitSoundings(model, lat, lon);
+  } catch (e) {
+    // IEM's BUFKIT feed unreachable: the same model family from Open-Meteo, labelled as such.
+    const sub = FALLBACK[model];
+    if (!sub) throw e;
+    const s = await omSoundings(sub, lat, lon);
+    return s && { ...s, model, via: sub.via };
+  }
+}
+
+/** Open-Meteo stand-ins while IEM is down (Open-Meteo serves HRRR and GFS, not RAP or RRFS). */
+const HRRR_OM = {
+  id: "HRRR",
+  label: "HRRR",
+  from: "om",
+  om: "gfs_hrrr",
+  hours: 48,
+  step: 1,
+  desc: "",
+  via: "IEM is unreachable, so this is the HRRR from Open-Meteo at your point.",
+} as const;
+const FALLBACK: Partial<Record<ModelId, OmDef & { via: string }>> = {
+  HRRR: HRRR_OM,
+  RAP: {
+    ...HRRR_OM,
+    via: "IEM is unreachable, so the RAP is unavailable; this is the HRRR from Open-Meteo instead.",
+  },
+  RRFS: {
+    ...HRRR_OM,
+    via: "IEM is unreachable, so the RRFS is unavailable; this is the HRRR from Open-Meteo instead.",
+  },
+  GFS: {
+    ...HRRR_OM,
+    id: "GFS",
+    label: "GFS",
+    om: "gfs_global",
+    hours: 180,
+    step: 3,
+    via: "IEM is unreachable, so this is the GFS from Open-Meteo at your point.",
+  },
+} as unknown as Partial<Record<ModelId, OmDef & { via: string }>>;
+
+async function bufkitSoundings(model: ModelId, lat: number, lon: number) {
   const r = await fetch(
     `${IEM}/api/1/nws/bufkit.json?model=${model}&lat=${lat}&lon=${lon}&fall=1`,
     {
       headers: UA,
       next: { revalidate: 900 },
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(12000),
     },
   );
   if (r.status === 404 || r.status === 422) return null;

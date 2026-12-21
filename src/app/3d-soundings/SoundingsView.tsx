@@ -43,6 +43,8 @@ type ModelRes = {
   lon: number;
   run: string;
   hours: Sounding[];
+  /** Set when IEM was unreachable and Open-Meteo stood in. */
+  via?: string;
 };
 type BalloonRes = { station: Station | null; valid: string; levels: Level[] };
 const now = () => Date.now();
@@ -321,7 +323,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
             miles(point, model) > 3
               ? ` · nearest model site, ${Math.round(miles(point, model))} mi from your tap`
               : ""
-          }`
+          }${model.via ? ` · ${model.via}` : ""}`
         : "";
   const loading = !!url && !data;
   const failed = data === "error" || (data && !a);
