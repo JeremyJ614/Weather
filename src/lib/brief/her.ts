@@ -27,6 +27,8 @@ export function skyOf(short: string, isDay = true): Sky {
   return "cloud";
 }
 
+const RANK: Record<Sky, number> = { sun: 0, night: 0, cloud: 1, rain: 2, snow: 3, storm: 4 };
+
 /** Day/night NWS periods → one row per local date (hi from the day, lo from the night after). */
 export function weekOf(periods: Period[]): HerDay[] {
   const out: HerDay[] = [];
@@ -39,8 +41,11 @@ export function weekOf(periods: Period[]): HerDay[] {
       out.push(d);
     }
     const pop = p.pop ?? 0;
-    if (p.isDay) { d.hi = p.temp; d.sky = skyOf(p.short, true); d.short = p.short; }
+    if (p.isDay) { d.hi = p.temp; d.short = p.short; }
     else d.lo = p.temp;
+    // The day's icon is its daytime sky, unless the night is likely wetter or stormier.
+    const k = skyOf(p.short, true);
+    if (p.isDay ? RANK[k] > RANK[d.sky] || d.sky === "night" || !d.hi : pop >= 40 && RANK[k] > RANK[d.sky]) d.sky = k;
     d.rain = Math.max(d.rain, pop);
     if (thunder(p.short) || thunder(p.detail)) d.storm = Math.max(d.storm, pop);
   }

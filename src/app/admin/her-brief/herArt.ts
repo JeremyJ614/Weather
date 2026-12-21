@@ -182,7 +182,7 @@ export function drawHer(x: CanvasRenderingContext2D, d: HerCard, sec: number, p:
   panel(x, 48, 564, W - 96, 222, tc, Math.min(1, a2 * 2));
   if (d.hours.length > 1) {
     const ts = d.hours.map((h) => h.t), mn = Math.min(...ts) - 2, mx = Math.max(...ts) + 2;
-    const X0 = 104, X1 = W - 104, Y0 = 640, Y1 = 722;
+    const X0 = 104, X1 = W - 104, Y0 = 654, Y1 = 724;
     const px = (i: number) => X0 + ((X1 - X0) * i) / (d.hours.length - 1), py = (t: number) => Y1 - ((t - mn) / (mx - mn || 1)) * (Y1 - Y0);
     x.save(); x.beginPath(); x.rect(0, 0, X0 + (X1 - X0 + 40) * a2, H); x.clip();
     const grad = x.createLinearGradient(X0, 0, X1, 0);

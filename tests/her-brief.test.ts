@@ -30,3 +30,13 @@ describe("her daily brief", () => {
     expect(t.endsWith("Love you! ❤️ Jay")).toBe(true);
   });
 });
+
+describe("her week icons", () => {
+  it("a likely-wet night turns a sunny day's icon to rain", () => {
+    const w = weekOf([
+      per("2026-12-22T06:00:00-05:00", true, 56, 10, "Sunny"),
+      per("2026-12-22T18:00:00-05:00", false, 47, 69, "Rain Likely"),
+    ]);
+    expect(w[0].sky).toBe("rain");
+  });
+});
