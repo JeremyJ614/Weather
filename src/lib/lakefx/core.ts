@@ -72,15 +72,16 @@ export type SnowTown = {
 };
 
 /**
- * The visible satellite window: the last 3.5 hours of good daylight over the lakes (14Z to 21Z
- * in winter), today's if it has begun, otherwise yesterday's.
+ * The visible satellite window: 3.5 hours of good daylight over the lakes, ending by 21Z (4 PM
+ * ET). Today's once it reaches 19Z (so the loop starts no earlier than 15:30Z, with the sun well
+ * up and the cloud streets lit), otherwise yesterday's 17:30Z to 21Z.
  */
 export function daylightWindow(now: number): { start: number; end: number } {
   const d = new Date(now);
   const day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   const latest = now - 25 * 60_000;
   let end = Math.min(latest, day + 21 * 3600_000);
-  if (end < day + 16 * 3600_000) end = day - 3 * 3600_000; // before 16Z: yesterday 21Z
+  if (end < day + 19 * 3600_000) end = day - 3 * 3600_000;
   end = Math.floor(end / 600_000) * 600_000;
   return { start: end - 3.5 * 3600_000, end };
 }

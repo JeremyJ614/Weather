@@ -8,8 +8,10 @@ describe("lake effect from space", () => {
     expect(new Date(late.end).toISOString()).toBe("2026-12-15T21:00:00.000Z");
     const early = at("2026-12-15T09:00:00Z");
     expect(new Date(early.end).toISOString()).toBe("2026-12-14T21:00:00.000Z");
-    const mid = at("2026-12-15T18:40:00Z");
-    expect(new Date(mid.end).toISOString()).toBe("2026-12-15T18:10:00.000Z");
+    const noon = at("2026-12-15T18:40:00Z");
+    expect(new Date(noon.end).toISOString()).toBe("2026-12-14T21:00:00.000Z");
+    const mid = at("2026-12-15T19:40:00Z");
+    expect(new Date(mid.end).toISOString()).toBe("2026-12-15T19:10:00.000Z");
     expect(mid.end - mid.start).toBe(3.5 * 3600_000);
   });
 

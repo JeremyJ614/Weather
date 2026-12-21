@@ -17,6 +17,7 @@ export type Latest = {
   globe?: { built: string; valid: string };
   thermal?: { built: string; run: string };
   hail?: { built: string; day: string };
+  lakefx?: { built: string; valid: string };
   earth24?: { built: string; end: string };
   gefs?: { built: string; cycle: string };
   ml?: { built: string; run: string };

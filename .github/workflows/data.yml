@@ -58,6 +58,9 @@ jobs:
       - name: Polar Plunge and Heat Dome fields (GFS)
         continue-on-error: true
         run: python3 scripts/thermal.py --out site/thermal
+      - name: Lake effect snowfall (NOHRSC 48 hour analysis)
+        continue-on-error: true
+        run: python3 scripts/lakefx_snow.py --out site/lakefx
       - name: Hail swaths (MRMS MESH)
         continue-on-error: true
         run: python3 scripts/hail.py --out site/hail

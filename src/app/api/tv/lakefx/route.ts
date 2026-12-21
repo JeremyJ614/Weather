@@ -1,10 +1,4 @@
-import {
-  LAKES,
-  ALL_BOX,
-  daylightWindow,
-  topTowns,
-  type LakeTemp,
-} from "@/lib/lakefx/core";
+import { LAKES, daylightWindow, type LakeTemp } from "@/lib/lakefx/core";
 import { meteoFetch } from "@/lib/meteo/fetch";
 
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
@@ -28,14 +22,12 @@ async function water(station: string): Promise<number | null> {
 
 /**
  * GET /api/tv/lakefx → Lake Effect From Space (W4-14): each Great Lake's water temperature (NOAA
- * CO-OPS harbor sensors) against the air at 850 mb over it now (Open-Meteo, GFS), the towns with
- * the most snow in the last two days (IEM storm reports) and the visible satellite window.
+ * CO-OPS harbor sensors) against the air at 850 mb over it now (Open-Meteo, GFS), and the visible
+ * satellite window. The snow itself is NOHRSC's analysis on the data branch (scripts/lakefx_snow.py).
  */
 export async function GET() {
   const now = Date.now();
-  const sts = new Date(now - 48 * 3600_000).toISOString().slice(0, 16) + "Z";
-  const ets = new Date(now).toISOString().slice(0, 16) + "Z";
-  const [waters, air, lsr] = await Promise.all([
+  const [waters, air] = await Promise.all([
     Promise.all(LAKES.map((l) => water(l.station))),
     meteoFetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${LAKES.map((l) => l.at[0]).join(",")}&longitude=${LAKES.map((l) => l.at[1]).join(",")}&current=temperature_850hPa&models=gfs_seamless`,
@@ -45,18 +37,6 @@ export async function GET() {
       .catch(() => null) as Promise<
       { current?: { temperature_850hPa?: number } }[] | null
     >,
-    fetch(
-      `https://mesonet.agron.iastate.edu/geojson/lsr.geojson?sts=${sts}&ets=${ets}`,
-      {
-        headers: UA,
-        next: { revalidate: 1800 },
-        signal: AbortSignal.timeout(15000),
-      },
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null) as Promise<{
-      features?: { properties: Record<string, unknown> }[];
-    } | null>,
   ]);
   const lakes: LakeTemp[] = LAKES.map((l, i) => {
     const a = Array.isArray(air)
@@ -69,16 +49,10 @@ export async function GET() {
       air: typeof a === "number" ? a : null,
     };
   });
-  const reports = (lsr?.features ?? []).map(
-    (f) => f.properties as Parameters<typeof topTowns>[0][number],
-  );
   return Response.json(
     {
       lakes,
-      towns: topTowns(reports, ALL_BOX, 40),
       sat: daylightWindow(now),
-      radarEnd: Math.floor((now - 8 * 60_000) / 300_000) * 300_000,
-      since: sts,
     },
     {
       headers: {

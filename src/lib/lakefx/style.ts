@@ -10,5 +10,23 @@ export const LAKEFX_COLORS = [
     def: "#47e6c4",
   },
 ];
+/** The 48 hour snowfall ramp (inches) on the 3D snow field. */
+export const LAKEFX_SNOW = [0.5, 2, 4, 6, 9, 12, 18] as const;
+const SNOW = [
+  "#2a4a7a",
+  "#3f7fd0",
+  "#5fb3ff",
+  "#9fd8ff",
+  "#c9b8ff",
+  "#e6a8ff",
+  "#ffffff",
+];
+LAKEFX_COLORS.push(
+  ...LAKEFX_SNOW.map((v, i) => ({
+    key: `lakefx:snow:${i}`,
+    label: `48 hour snow ${v} inches and up`,
+    def: SNOW[i],
+  })),
+);
 export const lakefxDef = (key: string) =>
   LAKEFX_COLORS.find((c) => c.key === key)?.def ?? "#888888";

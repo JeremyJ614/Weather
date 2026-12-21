@@ -2161,17 +2161,17 @@ export const SCENES: SceneDef[] = [
     name: "Lake Effect From Space",
     kick: "Winter",
     title: "Lake Effect From Space",
-    sub: "GOES visible, radar and snow totals",
-    secs: 28,
-    clip: (o) =>
-      Math.ceil(
-        2.2 +
-          Number(o.pace ?? 1) * (11 * 0.65 + 13 * 0.43 + 5.2) +
-          (o.card === "off" ? 0 : 5.2) +
-          4,
-      ),
+    sub: "GOES visible, radar on the same minutes and measured snow",
+    secs: 30,
+    // Matches LakeEffect.tsx: 11 satellite frames twice, the snow, the card and the end card.
+    clip: (o) => {
+      const p = Math.max(0.5, Number(o.pace) || 1);
+      return (
+        Math.ceil(5.2 + p * (22 * 0.48 + 6.2 + (o.card === "off" ? 0 : 5.6))) +
+        1
+      );
+    },
     map: "full",
-    own: true,
     off: true,
     social: true,
     opt: { lake: "all", pace: "1", card: "on" },
