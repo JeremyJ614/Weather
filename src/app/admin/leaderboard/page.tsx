@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { gameDate } from "@/lib/game/score";
-import { removeTitle } from "./actions";
+import { removeTitle, setAutoplay } from "./actions";
 import { AdjustForm, TitleForm } from "./Forms";
 import s from "./Admin.module.css";
 
@@ -22,15 +22,22 @@ const period = (kind: string, p: string) =>
 export default async function LeaderboardAdmin() {
   const { supabase } = await requireAdmin("leaderboard");
   const today = gameDate();
-  const [{ data: titles }, { data: recent }] = await Promise.all([
-    supabase.rpc("game_hall"),
-    supabase
-      .from("game_points")
-      .select("id, points, earned_on, detail, created_at")
-      .eq("source", "admin")
-      .order("created_at", { ascending: false })
-      .limit(25),
-  ]);
+  const [{ data: titles }, { data: recent }, { data: auto }] =
+    await Promise.all([
+      supabase.rpc("game_hall"),
+      supabase
+        .from("game_points")
+        .select("id, points, earned_on, detail, created_at")
+        .eq("source", "admin")
+        .order("created_at", { ascending: false })
+        .limit(25),
+      supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "game_autoplay")
+        .maybeSingle(),
+    ]);
+  const ap = (auto?.value ?? {}) as { on?: boolean; users?: string[] };
   return (
     <main className="mx-auto grid max-w-2xl gap-6 px-4 pt-6 pb-24">
       <section className="grid gap-2">
@@ -39,6 +46,22 @@ export default async function LeaderboardAdmin() {
           Adjust a member&apos;s WX Games points and keep the Champions Hall
           complete. Every change is written to the audit log.
         </p>
+      </section>
+      <section className={s.auto}>
+        <span>
+          <b>Test players auto-play</b>
+          <small>
+            {ap.users?.length ?? 0} test accounts play the Forecast Game and
+            Daily Trivia every morning (8:20 AM Eastern) so the whole game runs
+            end to end. {ap.on ? "On now." : "Off now."}
+          </small>
+        </span>
+        <form action={setAutoplay}>
+          <input type="hidden" name="on" value={ap.on ? "0" : "1"} />
+          <button type="submit" aria-pressed={!!ap.on}>
+            {ap.on ? "Turn off" : "Turn on"}
+          </button>
+        </form>
       </section>
       <AdjustForm today={today} />
       <TitleForm today={today} />

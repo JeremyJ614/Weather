@@ -121,3 +121,31 @@
   color: #ff6b6b;
   font-weight: 700;
 }
+.auto {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+}
+.auto small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.auto button {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--lit);
+  color: var(--lit);
+  font-size: 13px;
+  font-weight: 600;
+}
+.auto button[aria-pressed="true"] {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--lit) 40%, transparent);
+}

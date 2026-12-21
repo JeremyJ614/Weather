@@ -122,3 +122,22 @@ export async function removeTitle(fd: FormData) {
   revalidatePath("/admin/leaderboard");
   revalidatePath("/leaderboard");
 }
+
+/** Owner W13: turns the test accounts' daily auto-play on or off. */
+export async function setAutoplay(fd: FormData) {
+  const { supabase } = await requireAdmin("leaderboard");
+  const { data } = await supabase
+    .from("app_config")
+    .select("value")
+    .eq("key", "game_autoplay")
+    .maybeSingle();
+  const value = {
+    ...((data?.value as object) ?? {}),
+    on: fd.get("on") === "1",
+  };
+  await supabase
+    .from("app_config")
+    .update({ value, updated_at: new Date().toISOString() })
+    .eq("key", "game_autoplay");
+  revalidatePath("/admin/leaderboard");
+}
