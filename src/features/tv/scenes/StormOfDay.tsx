@@ -24,6 +24,8 @@ export default function StormOfDay() {
   );
   const card = data?.card ?? null;
   const [stage, setStage] = useState(0);
+  // Read once per showing: the render stays pure.
+  const [now] = useState(() => Date.now());
   useEffect(() => {
     if (!data) return;
     const t = [
@@ -69,7 +71,7 @@ export default function StormOfDay() {
         <span>
           {card &&
           !day &&
-          Date.now() - Date.parse(`${card.day}T12:00:00Z`) > 2 * 86400_000
+          now - Date.parse(`${card.day}T12:00:00Z`) > 2 * 86400_000
             ? "Latest Storm of the Day"
             : "Storm of the Day"}
         </span>
