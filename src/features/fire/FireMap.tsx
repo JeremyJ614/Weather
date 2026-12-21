@@ -3,16 +3,24 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import type { Colors } from "@/lib/colors/pick";
+import { fireLook } from "@/lib/fire/style";
 
 type Layer = "none" | "day1" | "day2";
 const empty = { type: "FeatureCollection" as const, features: [] };
 
-/** Wildfires (dots by containment), burn perimeters and an optional SPC fire outlook day. */
+/**
+ * Wildfires and an optional SPC fire outlook day (W6F redesign, after Wildfire II): each fire
+ * an ember glow sized by acres around a containment-colored core, fires under 25% contained
+ * pulsing, and burn areas with a glowing edge.
+ */
 export function FireMap({
   outlook,
   focus,
   onPick,
+  colors = {},
 }: {
+  colors?: Colors;
   outlook: Layer;
   /** Fly here when it changes (a fire picked from the list). */
   focus: { lat: number; lon: number; acres: number } | null;
@@ -64,8 +72,37 @@ export function FireMap({
       });
   }, [focus]);
 
+  // Uncontained fires breathe: a ring grows out and fades (paint only, ~20 fps, off for
+  // reduced motion).
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    let raf = 0;
+    let last = 0;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (t - last < 50 || document.hidden) return;
+      last = t;
+      const k = (t % 2200) / 2200;
+      if (!m.getLayer("fires-pulse")) return;
+      m.setPaintProperty("fires-pulse", "circle-radius", [
+        "*",
+        ["get", "r"],
+        1 + k * 1.8,
+      ]);
+      m.setPaintProperty("fires-pulse", "circle-stroke-opacity", 0.9 * (1 - k));
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready]);
+
   const onReady = ({ map: any }: ReadyMap) => {
     const m = any as unknown as MaplibreMap;
+    const burn = fireLook(colors, "burn");
+    const edge = fireLook(colors, "burnEdge");
+    const ember = fireLook(colors, "ember");
+    const core = fireLook(colors, "core");
     m.addSource("outlook", { type: "geojson", data: empty });
     m.addSource("perims", { type: "geojson", data: empty });
     m.addSource("fires", { type: "geojson", data: empty });
@@ -85,24 +122,85 @@ export function FireMap({
       id: "perims",
       type: "fill",
       source: "perims",
-      paint: { "fill-color": "#ef4444", "fill-opacity": 0.35 },
+      paint: { "fill-color": burn, "fill-opacity": 0.32 },
+    });
+    m.addLayer({
+      id: "perims-glow",
+      type: "line",
+      source: "perims",
+      paint: {
+        "line-color": edge,
+        "line-width": 7,
+        "line-blur": 6,
+        "line-opacity": 0.55,
+      },
     });
     m.addLayer({
       id: "perims-line",
       type: "line",
       source: "perims",
-      paint: { "line-color": "#fca5a5", "line-width": 1.2 },
+      paint: { "line-color": edge, "line-width": 1.3 },
+    });
+    // Ember glow, then a pulse ring on the least contained, then the dot itself.
+    m.addLayer({
+      id: "fires-glow",
+      type: "circle",
+      source: "fires",
+      paint: {
+        "circle-radius": ["*", ["get", "r"], 2.9],
+        "circle-color": ember,
+        "circle-blur": 1,
+        "circle-opacity": [
+          "interpolate",
+          ["linear"],
+          ["get", "acres"],
+          10,
+          0.45,
+          10000,
+          0.65,
+          100000,
+          0.85,
+        ],
+      },
+    });
+    m.addLayer({
+      id: "fires-pulse",
+      type: "circle",
+      source: "fires",
+      filter: ["==", ["get", "contain"], "low"],
+      paint: {
+        "circle-radius": ["get", "r"],
+        "circle-color": "rgba(0,0,0,0)",
+        "circle-stroke-color": ["get", "color"],
+        "circle-stroke-width": 1.6,
+        "circle-stroke-opacity": 0.8,
+      },
     });
     m.addLayer({
       id: "fires",
       type: "circle",
       source: "fires",
+      layout: { "circle-sort-key": ["get", "acres"] },
       paint: {
         "circle-radius": ["get", "r"],
         "circle-color": ["get", "color"],
-        "circle-opacity": 0.85,
-        "circle-stroke-color": "#0b0c14",
-        "circle-stroke-width": 1.5,
+        "circle-opacity": 0.95,
+        "circle-stroke-color": core,
+        "circle-stroke-width": 1.4,
+        "circle-stroke-opacity": 0.85,
+      },
+    });
+    // A hot center, so each fire reads as an ember rather than a flat dot.
+    m.addLayer({
+      id: "fires-core",
+      type: "circle",
+      source: "fires",
+      layout: { "circle-sort-key": ["get", "acres"] },
+      paint: {
+        "circle-radius": ["*", ["get", "r"], 0.38],
+        "circle-color": core,
+        "circle-blur": 0.6,
+        "circle-opacity": 0.9,
       },
     });
     m.on("click", "fires", (e) =>

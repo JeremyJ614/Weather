@@ -16,6 +16,16 @@ export const CONTAIN: { key: string; label: string; color: string }[] = [
   { key: "unknown", label: "Containment not reported", color: "#a3a3a3" },
 ];
 
+/** The wildfire map's own look (W6F): burn areas and the glow around each fire. */
+export const FIRE_LOOK: { key: string; label: string; color: string }[] = [
+  { key: "burn", label: "Burn area fill", color: "#ff3b1f" },
+  { key: "burnEdge", label: "Burn area edge glow", color: "#ffb36b" },
+  { key: "ember", label: "Fire glow", color: "#ff7a1a" },
+  { key: "core", label: "Fire dot rim", color: "#fff4e0" },
+];
+export const fireLook = (colors: Colors, key: string) =>
+  pick(colors, `fire:look:${key}`, FIRE_LOOK.find((x) => x.key === key)!.color);
+
 export function containKey(pct: number | null): string {
   return pct == null ? "unknown" : pct < 25 ? "low" : pct < 75 ? "mid" : "high";
 }

@@ -17,52 +17,97 @@
   background: color-mix(in srgb, var(--bg) 85%, transparent);
   font-size: 13px;
 }
+/* W6F: broadcast-style pressure centers: a glowing disc with the letter, the pressure under it. */
 .center {
   position: absolute;
   left: 0;
   top: 0;
   display: grid;
   justify-items: center;
-  margin: -14px 0 0 -10px;
-  color: var(--c);
-  text-shadow:
-    0 0 8px var(--c),
-    0 1px 2px #000;
+  gap: 2px;
+  margin: -15px 0 0 -15px;
   transition: transform 0.2s linear;
 }
 .center b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, var(--c) 45%, var(--bg)),
+    color-mix(in srgb, var(--bg) 88%, transparent) 70%
+  );
+  box-shadow:
+    0 0 14px color-mix(in srgb, var(--c) 70%, transparent),
+    inset 0 0 8px color-mix(in srgb, var(--c) 40%, transparent);
+  color: #fff;
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 17px;
   line-height: 1;
+  text-shadow: 0 0 8px var(--c);
 }
 .center small {
-  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
+/* Named systems: a spinning storm swirl and a name pill. */
 .sys {
   position: absolute;
   left: 0;
   top: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .sys i {
-  width: 16px;
-  height: 16px;
-  margin: -8px 0 0 -8px;
+  position: relative;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
   border-radius: 50%;
-  border: 3px solid var(--c);
-  box-shadow:
-    0 0 14px var(--c),
-    inset 0 0 6px var(--c);
+  box-shadow: 0 0 18px var(--c);
+}
+.sys i em {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 20%,
+    var(--c) 30%,
+    transparent 48% 70%,
+    var(--c) 80%,
+    transparent 98%
+  );
+  -webkit-mask: radial-gradient(circle, transparent 4px, #000 5px);
+  mask: radial-gradient(circle, transparent 4px, #000 5px);
+  animation: swirl 2.6s linear infinite;
+}
+.sys i::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 8px var(--c);
 }
 .sys b {
-  padding: 2px 7px;
+  padding: 3px 9px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 65%, transparent);
+  box-shadow: 0 0 12px -4px var(--c);
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
@@ -73,6 +118,17 @@
 .sys[data-sel] b {
   border-color: var(--lit-line);
   color: var(--accent);
+}
+@keyframes swirl {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sys i em,
+  .sys[data-bomb] i {
+    animation: none;
+  }
 }
 .scrub {
   display: grid;

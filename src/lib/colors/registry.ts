@@ -64,7 +64,7 @@ import {
   RADAR_STOPS,
   VEL_STOPS,
 } from "@/features/replay/palette";
-import { CONTAIN, FIRE_RISK } from "@/lib/fire/style";
+import { CONTAIN, FIRE_LOOK, FIRE_RISK } from "@/lib/fire/style";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import { ROSTER } from "@/lib/tropical/atcf";
 import { SYSTEM_COLORS } from "@/lib/systems/style";
@@ -568,6 +568,11 @@ export const GROUPS: Group[] = [
       })),
       ...CONTAIN.map((c) => ({
         key: `fire:contain:${c.key}`,
+        label: c.label,
+        def: c.color,
+      })),
+      ...FIRE_LOOK.map((c) => ({
+        key: `fire:look:${c.key}`,
         label: c.label,
         def: c.color,
       })),

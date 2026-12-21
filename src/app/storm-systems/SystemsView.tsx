@@ -34,6 +34,28 @@ const when = (iso: string) =>
     timeZone: "America/New_York",
   });
 
+/**
+ * W6F: a readable map. Keeps the strongest high or low in each 11° box (deepest low, highest
+ * high) and drops any center sitting on a named system's own marker.
+ */
+function thin<
+  T extends { kind: "H" | "L"; lon: number; lat: number; mb: number },
+>(list: T[], named: { lon: number; lat: number }[]) {
+  const best = new Map<string, T>();
+  for (const x of list) {
+    if (
+      named.some(
+        (n) => Math.abs(n.lon - x.lon) < 4 && Math.abs(n.lat - x.lat) < 3,
+      )
+    )
+      continue;
+    const k = `${x.kind}${Math.floor(x.lon / 11)}:${Math.floor(x.lat / 11)}`;
+    const b = best.get(k);
+    if (!b || (x.kind === "L" ? x.mb < b.mb : x.mb > b.mb)) best.set(k, x);
+  }
+  return [...best.values()];
+}
+
 export function SystemsView({ colors }: { colors: Colors }) {
   const c = (k: string) => pick(colors, k, sysDef(k));
   const [d, setD] = useState<Data | "error" | null>(null);
@@ -200,17 +222,21 @@ export function SystemsView({ colors }: { colors: Colors }) {
   }[] = [];
   if (data) {
     if (t === 0)
-      data.centers
-        .filter((x) => x.lon > -170 && x.lon < -40)
-        .forEach((x, i) =>
-          pins.push({
-            key: `c${i}`,
-            kind: x.kind,
-            lon: x.lon,
-            lat: x.lat,
-            text: String(x.mb),
-          }),
-        );
+      thin(
+        data.centers.filter((x) => x.lon > -170 && x.lon < -40),
+        data.systems.flatMap((sy) => {
+          const p = at(sy.gfs, 0);
+          return p ? [{ lon: p[2], lat: p[1] }] : [];
+        }),
+      ).forEach((x, i) =>
+        pins.push({
+          key: `c${i}`,
+          kind: x.kind,
+          lon: x.lon,
+          lat: x.lat,
+          text: String(x.mb),
+        }),
+      );
     for (const sy of data.systems) {
       const p = at(sy.gfs, t);
       if (p)
@@ -287,7 +313,9 @@ export function SystemsView({ colors }: { colors: Colors }) {
             >
               {p.kind === "S" ? (
                 <>
-                  <i />
+                  <i>
+                    <em />
+                  </i>
                   <b>{p.text}</b>
                 </>
               ) : (

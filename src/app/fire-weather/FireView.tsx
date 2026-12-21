@@ -8,7 +8,13 @@ import { GeoMap } from "@/features/hazards/GeoMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { Fire } from "@/lib/fire/data";
-import { CONTAIN, FIRE_RISK, containColor, miles } from "@/lib/fire/style";
+import {
+  CONTAIN,
+  FIRE_RISK,
+  containColor,
+  fireLook,
+  miles,
+} from "@/lib/fire/style";
 import s from "./Fire.module.css";
 
 type Outlook = { day: number; valid: string | null; areas: string[] | null };
@@ -111,7 +117,12 @@ export function FireView({
                   ))}
                 </div>
                 <div className="relative">
-                  <FireMap outlook={layer} focus={focus} onPick={setSel} />
+                  <FireMap
+                    outlook={layer}
+                    focus={focus}
+                    onPick={setSel}
+                    colors={colors}
+                  />
                   {picked && (
                     <FireCard
                       f={picked}
@@ -137,7 +148,15 @@ export function FireView({
                     </span>
                   ))}
                   <span>
-                    <i className={s.perim} /> Burn area
+                    <i
+                      className={s.perim}
+                      style={{
+                        borderColor: fireLook(colors, "burnEdge"),
+                        background: `color-mix(in srgb, ${fireLook(colors, "burn")} 35%, transparent)`,
+                        boxShadow: `0 0 6px ${fireLook(colors, "burnEdge")}`,
+                      }}
+                    />{" "}
+                    Burn area
                   </span>
                 </div>
               </div>

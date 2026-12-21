@@ -125,9 +125,8 @@
   border-radius: 50%;
 }
 .legend .perim {
-  border: 1px solid #fca5a5;
+  border: 1px solid;
   border-radius: 3px;
-  background: rgb(239 68 68 / 0.35);
 }
 .fire {
   display: grid;
