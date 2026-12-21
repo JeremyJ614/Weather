@@ -105,6 +105,18 @@ const CPC_SCENES: SceneDef[] = (
 );
 
 /** The season the tornado videos show (the latest finished one unless the owner picks). */
+const WRAP_SPEED = {
+  key: "speed",
+  label: "Speed",
+  type: "select" as const,
+  choices: [
+    ["0.75", "Quick"],
+    ["1", "Normal"],
+    ["1.3", "Slow"],
+    ["1.6", "Slower"],
+  ] as [string, string][],
+  def: "1",
+};
 const SEASON_OPTS: NonNullable<SceneDef["opts"]> = [
   {
     key: "year",
@@ -1028,13 +1040,30 @@ const VIDEO_SCENES: SceneDef[] = [
     title: "Tornado|Season Wrapped",
     sub: "The year's tornadoes sweeping onto the map, then the busiest day, strongest tornado, busiest state and toll in five big numbers",
     secs: 22,
-    clip: 22,
+    clip: (o) => Math.ceil(22 * Math.max(0.5, Number(o.speed) || 1)),
     map: "none",
     off: true,
     social: true,
-    opt: { year: "auto" },
-    opts: SEASON_OPTS,
+    opt: { year: "auto", speed: "1" },
+    opts: [...SEASON_OPTS, WRAP_SPEED],
     load: () => import("./SeasonWrapped"),
+  },
+  {
+    id: "vid-season-wrapped-2",
+    group: "Social videos",
+    name: "Season Wrapped II: the cinematic cut (video)",
+    kick: "Season wrapped",
+    title: "Tornado|Season Wrapped",
+    sub: "A slower, cinematic year in tornadoes: the season sweeps in, then the camera flies into each story with its own chart",
+    secs: 40,
+    // Matches SeasonWrapped2.tsx at its most chapters (7): 3.2 + 5 + 7 x 3.8 + 5.2 seconds.
+    clip: (o) => Math.ceil(40 * Math.max(0.5, Number(o.speed) || 1)) + 1,
+    map: "none",
+    off: true,
+    social: true,
+    opt: { year: "auto", speed: "1" },
+    opts: [...SEASON_OPTS, WRAP_SPEED],
+    load: () => import("./SeasonWrapped2"),
   },
   {
     id: "vid-warning-card",
@@ -3432,6 +3461,34 @@ export const SCENES: SceneDef[] = [
     secs: 15,
     map: "top",
     load: () => import("./Chase"),
+  },
+  {
+    id: "chase-2",
+    group: "Storm Chasing",
+    name: "Storm Chasing Outlook II: the flyover",
+    kick: "Storm Chasing Outlook",
+    title: "Today's|Chase Targets",
+    sub: "A flyover to each target: the chase score, storm mode, peak hour, bust odds and why",
+    secs: 19,
+    // Matches ChaseOutlook2.tsx with two targets: 2.6 + 2 x 6.4 + 4 seconds.
+    clip: (o) => Math.ceil(19.4 * Math.max(0.5, Number(o.speed) || 1)) + 1,
+    map: "full",
+    social: true,
+    opt: { speed: "1" },
+    opts: [
+      {
+        key: "speed",
+        label: "Speed",
+        type: "select",
+        choices: [
+          ["0.75", "Quick"],
+          ["1", "Normal"],
+          ["1.3", "Slow"],
+        ],
+        def: "1",
+      },
+    ],
+    load: () => import("./ChaseOutlook2"),
   },
   ...(["weather", "academy", "studio"] as const).flatMap((brand, b) =>
     [0, 1, 2].map((k): SceneDef => ({

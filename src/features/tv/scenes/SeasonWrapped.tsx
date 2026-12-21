@@ -103,6 +103,7 @@ export default function SeasonWrapped() {
     () => seasonYear(String(ctx.opt.year ?? "auto")),
     [ctx.opt.year],
   );
+  const slow = Math.max(0.5, Number(ctx.opt.speed ?? 1) || 1);
   const { land, failed: noLand } = useLand();
   const { season, failed } = useSeason(year);
   const clock = useMemo(() => (season ? seasonClock(season) : null), [season]);
@@ -215,7 +216,9 @@ export default function SeasonWrapped() {
   ];
   const peakMonth = Math.max(1, ...season.monthly);
 
-  const draw = (h: HudCtx) => {
+  const draw = (h0: HudCtx) => {
+    // The speed option stretches the whole clip (1.3 plays it 30 percent slower).
+    const h: HudCtx = { ...h0, sec: h0.sec / slow };
     const { g, u, sec } = h;
     const L = layout(h, aspect);
     const f = fitFrame(L.map, land.box);
