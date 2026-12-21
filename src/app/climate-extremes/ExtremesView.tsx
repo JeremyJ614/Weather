@@ -18,6 +18,7 @@ import {
   type RecordType,
   type WxRecord,
 } from "@/lib/extremes/records";
+import { Spotlight } from "./Spotlight";
 import s from "./Extremes.module.css";
 
 export type PlacedStation = Station & { x: number | null; y: number | null };
@@ -214,6 +215,13 @@ export function ExtremesView({
         ))}
       </div>
 
+      <Spotlight
+        records={records}
+        color={(r) =>
+          col(r.type === "snow" ? "snow" : r.type === "rain" ? "rain" : r.type)
+        }
+      />
+
       {!m ? (
         <p className={s.empty}>
           The national station feed isn&apos;t answering right now, so there are
@@ -276,6 +284,22 @@ export function ExtremesView({
                   >
                     <title>{`${c.label}: ${top.value}${c.unit} at ${top.name}, ${top.st}`}</title>
                   </circle>
+                  {/* W6E: the reading itself beside each extreme, readable on any map. */}
+                  <text
+                    x={top.x + (top.x > 800 ? -10 : 10)}
+                    y={top.y + 4}
+                    textAnchor={top.x > 800 ? "end" : "start"}
+                    fontSize={13}
+                    fontWeight={800}
+                    fill={col(c.color)}
+                    stroke="#0b0c14"
+                    strokeWidth={3}
+                    paintOrder="stroke"
+                  >
+                    {c.m === "pressure"
+                      ? `${top.value.toFixed(1)} mb`
+                      : `${Math.round(top.value)}${c.unit.trim() === "°F" ? "°" : c.unit}`}
+                  </text>
                 </g>
               ) : null;
             })}
