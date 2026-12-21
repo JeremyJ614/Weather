@@ -165,8 +165,7 @@
   box-shadow: 0 0 calc(var(--u) * 10) var(--c);
   transform-origin: left;
   transform: scaleX(var(--k));
-  animation: fill 1.4s calc(var(--d) + 0.3s) cubic-bezier(0.2, 0.9, 0.2, 1)
-    both;
+  animation: fill 1.4s calc(var(--d) + 0.3s) cubic-bezier(0.2, 0.9, 0.2, 1) both;
 }
 
 /* Beat 4: the city ribbon */
