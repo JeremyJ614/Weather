@@ -2220,21 +2220,11 @@ export const SCENES: SceneDef[] = [
     name: "Spaghetti Storm Track",
     kick: "Models",
     title: "Spaghetti Storm Track",
-    sub: "Every GEFS member's path, then the consensus",
-    secs: 22,
-    clip: (o) =>
-      Math.ceil(
-        (800 +
-          31 * 170 * Number(o.pace ?? 1) +
-          420 +
-          700 +
-          1800 * Number(o.pace ?? 1) +
-          1200 +
-          4800) /
-          1000,
-      ) + 5,
+    sub: "Every GEFS member racing on one clock, the spread, the consensus and the odds",
+    secs: 27,
+    // Matches Spaghetti.tsx: intro, the race, the consensus, the facts, the odds, the end card.
+    clip: (o) => Math.ceil(5 + 21 * Math.max(0.5, Number(o.pace) || 1)) + 1,
     map: "full",
-    own: true,
     off: true,
     social: true,
     opt: { kind: "auto", pace: "1" },
