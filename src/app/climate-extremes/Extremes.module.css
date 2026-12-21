@@ -214,7 +214,11 @@
   border-radius: 22px;
   border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
   background:
-    radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--c) 24%, transparent), transparent 62%),
+    radial-gradient(
+      90% 120% at 100% 0%,
+      color-mix(in srgb, var(--c) 24%, transparent),
+      transparent 62%
+    ),
     color-mix(in srgb, var(--surface) 90%, #000);
   box-shadow: 0 24px 50px -30px color-mix(in srgb, var(--c) 60%, #000);
   animation: spotIn 640ms calc(var(--i) * 140ms) var(--spring, ease-out) both;
