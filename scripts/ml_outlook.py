@@ -465,6 +465,30 @@ def drivers(bst, X, sel):
     return sorted(([g, round(100 * v / s)] for g, v in tot.items()), key=lambda x: -x[1])
 
 
+# W5: the raw 1 degree boxes are speckled and their isotonic top end can jump to 100%, so the
+# outlook is smoothed the way CSU's machine learning outlook is (a Gaussian, wider with lead
+# time), capped where training had few cases, and blended with yesterday's run for the same day.
+SIGMA = {1: 1.0, 2: 1.25, 3: 1.5}
+CAP = {"torn": 0.45, "hail": 0.6, "wind": 0.6}
+LAG_W = 0.3  # yesterday's run's share of a day both runs forecast
+
+
+def smooth(p, m2, sigma):
+    """Gaussian smoothing of an (H, W) grid inside the land mask, by normalized convolution."""
+    r = max(1, int(round(sigma * 3)))
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+
+    def blur(a):
+        a = np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 1, a)
+        return np.apply_along_axis(lambda v: np.convolve(v, k, mode="same"), 0, a)
+
+    w = blur(m2.astype(np.float64))
+    out = blur(np.where(m2, p, 0.0)) / np.maximum(w, 1e-6)
+    # Smoothing never lowers a strong core by more than a third, so a real peak keeps its level.
+    return np.where(m2, np.maximum(out, p * 0.67), 0.0)
+
+
 def predict(args):
     import lightgbm as lgb  # noqa: PLC0415
 
@@ -492,6 +516,14 @@ def predict(args):
         "days": [],
     }
     m1 = mask.reshape(-1)
+    # Yesterday's forecasts by the day they cover (its day 2 is today's day 1, and so on).
+    prev_days = {}
+    po0 = os.path.join(args.prev, "outlook.json") if args.prev else None
+    if po0 and os.path.exists(po0):
+        try:
+            prev_days = {d["from"]: d for d in json.load(open(po0)).get("days", [])}
+        except (ValueError, KeyError):
+            prev_days = {}
     for day in (1, 2, 3):
         agg = day_features(run, day, clim)
         if agg is None:
@@ -506,6 +538,10 @@ def predict(args):
             raw = bst.predict(X)
             xs, ys = meta["models"][name]["cal"]
             p = np.interp(raw, xs, ys) * m1
+            p = smooth(np.minimum(p, CAP[k]).reshape(H, W), mask.reshape(H, W), SIGMA[day]).reshape(-1)
+            if prev_days.get(rec["from"]) and k in prev_days[rec["from"]]:
+                p = (1 - LAG_W) * p + LAG_W * np.array(prev_days[rec["from"]][k], np.float64) / 100
+            p = np.minimum(p, CAP[k]) * m1
             pct = np.round(p * 100).astype(int)
             rec[k] = pct.tolist()
             for lim, c in CAT[k]:

@@ -11,6 +11,8 @@ import { MAP_H, MAP_W, project, unproject } from "@/lib/map/usAlbers";
 import { geoJson } from "./geoFeed";
 import { paintGeo } from "./geoLayers";
 import type { GeoIn, GeoOut } from "./geoWork";
+import type { SvgGeo } from "./svgGeo";
+import { ensureHatch, paintSvgGeo } from "./svgLayers";
 
 /** What the national map's page can ask of the real map under it. */
 export type GlHandle = {
@@ -82,6 +84,7 @@ export default function UsGl({
   style,
   label,
   picture,
+  vec,
   geo,
   relief,
   tilt,
@@ -98,6 +101,8 @@ export default function UsGl({
   page: string;
   label: string;
   picture: Warped | null;
+  /** The page's drawing as native layers (preferred over `picture`). */
+  vec?: SvgGeo | null;
   /** The page's tracks and warnings as real geometry, drawn natively instead of `picture`; `null` is nothing yet. */
   geo?: GeoIn | null;
   /** 3D terrain on (from zoom 4.6 in), with tracks following the ground. */
@@ -119,6 +124,25 @@ export default function UsGl({
   const terrainOn = useRef(false);
   const url = useRef<string | null>(null);
   const want = useRef(picture);
+  const wantVec = useRef(vec);
+  const EMPTY_VEC: SvgGeo = {
+    fills: { type: "FeatureCollection", features: [] },
+    hatch: { type: "FeatureCollection", features: [] },
+    lines: { type: "FeatureCollection", features: [] },
+    dots: { type: "FeatureCollection", features: [] },
+    labels: { type: "FeatureCollection", features: [] },
+  };
+  const putVec = (g: SvgGeo | null | undefined) => {
+    const m = map.current;
+    if (!m) return;
+    try {
+      paintSvgGeo(m, g ?? EMPTY_VEC);
+      if (g && m.getLayer("usmap"))
+        m.setLayoutProperty("usmap", "visibility", "none");
+    } catch {
+      /* the style is still loading: the ready handler paints it */
+    }
+  };
   const cb = useRef({
     onTap,
     onView,
@@ -221,8 +245,20 @@ export default function UsGl({
 
   useEffect(() => {
     want.current = picture;
-    if (picture && map.current) void put(picture);
+    if (picture && map.current) {
+      if (map.current.getLayer("usmap"))
+        map.current.setLayoutProperty("usmap", "visibility", "visible");
+      void put(picture);
+    }
   }, [picture]);
+
+  useEffect(() => {
+    wantVec.current = vec;
+    if (map.current && (vec || map.current.getSource("sswx-n-fills")))
+      putVec(vec);
+    // putVec reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vec]);
 
   useEffect(() => {
     if (map.current) lock(map.current, live, cb.current.tilt);
@@ -290,7 +326,15 @@ export default function UsGl({
       zoomOut: () => m.zoomOut(),
       reset: home,
     });
-    if (want.current) void put(want.current);
+    if (wantVec.current) putVec(wantVec.current);
+    else if (want.current) void put(want.current);
+    m.on("styledata", () => {
+      try {
+        ensureHatch(m);
+      } catch {
+        /* mid-swap */
+      }
+    });
     paint();
     lift();
     if (cb.current.tilt) m.jumpTo({ pitch: TILT });

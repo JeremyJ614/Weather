@@ -20,6 +20,7 @@ import { nationalFor } from "@/lib/map/settings";
 import { useZoom } from "./useZoom";
 import type { GlHandle } from "./UsGl";
 import type { GeoIn } from "./geoWork";
+import type { SvgGeo } from "./svgGeo";
 import s from "./UsMap.module.css";
 
 // The real-map view loads only when a viewer picks a basemap for the national map.
@@ -96,6 +97,24 @@ const PROPS = [
 ];
 
 /**
+ * A picture or reading taken mid-animation keeps that frame (W2: chase pins read at opacity 0 on
+ * first load, so only faint rings showed until something redrew). Entrance animations jump to
+ * their end; looping ones are read at their resting style. Returns what restarts the loops.
+ */
+function settle(svg: SVGSVGElement) {
+  const looping: Animation[] = [];
+  for (const a of svg.getAnimations?.({ subtree: true }) ?? []) {
+    try {
+      a.finish();
+    } catch {
+      looping.push(a);
+      a.cancel();
+    }
+  }
+  return () => looping.forEach((a) => a.play());
+}
+
+/**
  * The live SVG as a decoded picture, 975×610. `prune` trims the copy (after the live
  * presentation was copied onto it), so the data layer can be taken alone.
  */
@@ -104,6 +123,7 @@ async function svgImage(
   prune?: (clone: SVGSVGElement) => void,
 ) {
   const css = getComputedStyle(document.documentElement);
+  const restart = settle(svg);
   // CSS-module classes do not travel with a standalone SVG, so copy each
   // element's computed presentation onto the clone (else land paints black
   // and the data layer vanishes).
@@ -119,6 +139,7 @@ async function svgImage(
       PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"),
     );
   });
+  restart();
   prune?.(clone);
   clone.setAttribute("width", String(W));
   clone.setAttribute("height", String(H));
@@ -329,6 +350,9 @@ export function UsMap({
   useEffect(() => onBasemap?.(gl), [gl, onBasemap]);
   const native = gl && geo !== undefined;
   const [pic, setPic] = useState<Warped | null>(null);
+  // The page's drawing as native map layers (W10); null while it can't be (rasters) or isn't yet.
+  const [vec, setVec] = useState<SvgGeo | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const relief = useSyncExternalStore(
     watchLook,
     readRelief,
@@ -465,6 +489,20 @@ export function UsMap({
     const draw = async () => {
       const mine = ++run;
       try {
+        // Shapes and labels go on the map as real layers: sharp, quick to switch, nothing to
+        // warp. Only a drawing with rasters in it falls back to the picture.
+        const { svgToGeo } = await import("./svgGeo");
+        if (gone || mine !== run) return;
+        const restart = settle(el);
+        const k = (stage.current?.clientWidth || 360) / W;
+        const g = svgToGeo(el, k);
+        restart();
+        if (g) {
+          setVec(g);
+          setPic(null);
+          return;
+        }
+        setVec(null);
         const img = await svgImage(el, (c) => {
           [...c.children].forEach((n) => {
             if (n.tagName !== "defs" && !n.hasAttribute("data-layer"))
@@ -491,7 +529,7 @@ export function UsMap({
     };
     const mo = new MutationObserver(() => {
       clearTimeout(timer);
-      timer = window.setTimeout(draw, 300);
+      timer = window.setTimeout(draw, 120);
     });
     mo.observe(el, {
       subtree: true,
@@ -574,7 +612,7 @@ export function UsMap({
           </button>
         </div>
       )}
-      <div className={s.stage}>
+      <div className={s.stage} ref={stage}>
         {tools && <div className={s.tools}>{tools}</div>}
         <svg
           ref={svg}
@@ -662,6 +700,7 @@ export function UsMap({
               page={page}
               label={`${title} map of the United States`}
               picture={status === "ready" && !native ? pic : null}
+              vec={status === "ready" && !native ? vec : null}
               geo={native ? (status === "ready" ? geo : null) : undefined}
               relief={
                 relief === "on" ||
@@ -720,7 +759,7 @@ export function UsMap({
         )}
         {(status === "loading" ||
           !base ||
-          (gl && !native && status === "ready" && !pic)) && (
+          (gl && !native && status === "ready" && !pic && !vec)) && (
           <div className={s.loading} aria-label="Loading map" />
         )}
         {status === "error" && (
@@ -767,13 +806,17 @@ export function UsMap({
         <div className={s.actions}>
           <Button
             onClick={() => save(false)}
-            disabled={busy || status !== "ready" || (gl && !native && !pic)}
+            disabled={
+              busy || status !== "ready" || (gl && !native && !pic && !vec)
+            }
           >
             <Download className="size-4" aria-hidden /> Download PNG
           </Button>
           <Button
             onClick={() => save(true)}
-            disabled={busy || status !== "ready" || (gl && !native && !pic)}
+            disabled={
+              busy || status !== "ready" || (gl && !native && !pic && !vec)
+            }
           >
             <Share2 className="size-4" aria-hidden /> Share
           </Button>
