@@ -170,11 +170,18 @@ export async function autoplay(at = new Date()) {
     );
     let earned = 0;
     const right = new Set<string>();
-    for (const q of order)
-      if (full || earned + (q.points as number) / 2 < total / 2) {
+    for (const q of order) {
+      const p = q.points as number;
+      // Right until half the day's points; the question that would pass half is a coin flip.
+      const ok =
+        full ||
+        (earned < total / 2 &&
+          (earned + p <= total / 2 || seeded(`${u}:${q.id}:h`) < 0.5));
+      if (ok) {
         right.add(q.id as string);
-        earned += q.points as number;
+        earned += p;
       }
+    }
     for (const q of list) {
       const ok = right.has(q.id as string);
       const n = (q.choices as string[]).length;
