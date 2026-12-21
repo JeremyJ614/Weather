@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CloudRain, Droplets, Flame, Sun } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap } from "@/features/maps/UsMap";
+import { RiskCities } from "@/features/maps/RiskCities";
 import { Picker, Section } from "@/features/maps/Section";
 import { Polys, useLayer } from "@/features/maps/useLayer";
 import { ERO, QPF } from "@/lib/map/products";
@@ -29,6 +30,16 @@ function Vector({
 }) {
   const [pick, setPick] = useState(ids[0].id);
   const { layer, status } = useLayer(pick);
+  // W6C: each area's place on the legend, so the heaviest amounts get city names and a lit key.
+  const levels = useMemo(
+    () =>
+      (layer?.polys ?? []).map((p) => ({
+        d: p.d,
+        level: layer!.legend.findIndex((l) => l.color === p.c),
+      })),
+    [layer],
+  );
+  const top = levels.length ? Math.max(...levels.map((l) => l.level)) : -1;
   return (
     <>
       <Picker>
@@ -48,6 +59,16 @@ function Vector({
         legend={layer?.legend ?? []}
         status={status}
         file={`sswx-${pick}`}
+        active={top >= 0 ? layer?.legend[top].label : null}
+        overlay={
+          layer && (
+            <RiskCities
+              areas={levels}
+              minLevel={Math.max(1, Math.ceil((layer.legend.length - 1) / 2))}
+              max={4}
+            />
+          )
+        }
       >
         {layer && <Polys polys={layer.polys} />}
       </UsMap>

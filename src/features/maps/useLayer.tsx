@@ -50,5 +50,15 @@ export function useLayer(id: string) {
 
 /** Draws a layer's polygons (for UsMap children). */
 export function Polys({ polys }: { polys: Layer["polys"] }) {
-  return polys.map((p, i) => <path key={i} d={p.d} fill={p.c} />);
+  // A hairline of the same color closes the seams between bands (W6C).
+  return polys.map((p, i) => (
+    <path
+      key={i}
+      d={p.d}
+      fill={p.c}
+      stroke={p.c}
+      strokeWidth={0.6}
+      strokeLinejoin="round"
+    />
+  ));
 }

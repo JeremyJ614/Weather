@@ -12,6 +12,7 @@ import {
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
+import { RiskCities } from "@/features/maps/RiskCities";
 import { WarnPolys } from "@/features/maps/WarnPolys";
 import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
@@ -664,6 +665,23 @@ function DroughtMap({
       status={!d ? "loading" : d === "error" ? "error" : "ready"}
       file="sswx-drought-monitor"
       view={view}
+      active={
+        ok?.polys.length
+          ? (() => {
+              const w = Math.max(...ok.polys.map((p) => p.dm));
+              return `${USDM[w].code} ${USDM[w].label}`;
+            })()
+          : null
+      }
+      overlay={
+        ok && (
+          <RiskCities
+            areas={ok.polys.map((p) => ({ d: p.d, level: p.dm }))}
+            minLevel={2}
+            max={4}
+          />
+        )
+      }
     >
       {ok?.polys.map((p, i) => (
         <path

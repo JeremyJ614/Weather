@@ -12,7 +12,7 @@ import {
   Wind,
 } from "lucide-react";
 import type { National } from "@/lib/sswxcon/live";
-import { Meter } from "./Meter";
+import { ScoreView, type Con } from "@/features/tv/scenes/Score";
 import s from "./Con.module.css";
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -61,9 +61,24 @@ export function ConView({ initial }: { initial: National }) {
   const live = n.components.filter((c) => c.score > 0);
   return (
     <div className="grid gap-5">
-      <section className={s.hero}>
-        <Meter key={n.at} total={n.total} bands={n.bands} />
-        <p className={s.drivers}>{n.drivers}</p>
+      <section
+        className={s.hero}
+        style={{ ["--band" as string]: (n as unknown as Con).band?.color }}
+      >
+        <div className={s.live}>
+          <span className={s.dot} aria-hidden />
+          LIVE · ACTIVE SCORE
+          <span className={s.liveAt}>{time(n.at)}</span>
+        </div>
+        {/* W6B: the Social Corner's dial and rows, on the page. */}
+        <div className={s.stage}>
+          <ScoreView
+            key={n.at}
+            data={n as unknown as Con}
+            className={s.stageWrap}
+          />
+          <span className={s.sweep} aria-hidden />
+        </div>
         <div className={s.meta}>
           <span>
             {n.alertCount.toLocaleString()} active NWS alerts read ·{" "}

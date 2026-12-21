@@ -8,6 +8,7 @@ import { UsMap } from "@/features/maps/UsMap";
 import { Picker, Section } from "@/features/maps/Section";
 import { Polys, useLayer } from "@/features/maps/useLayer";
 import { CPC } from "@/lib/map/products";
+import { CpcHeadline } from "./CpcHeadline";
 import s from "./CpcPanel.module.css";
 
 const GROUPS = [
@@ -43,6 +44,9 @@ export function Outlook({ ids }: { ids: string[] }) {
           </Chip>
         ))}
       </Picker>
+      {layer && status === "ready" && !/^d[ms]$/.test(pick) && (
+        <CpcHeadline layer={layer} temp={/t$/.test(pick)} />
+      )}
       <UsMap
         title={layer?.title ?? "Climate outlook"}
         sub={layer?.valid}

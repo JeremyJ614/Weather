@@ -12,7 +12,7 @@ type Comp = {
   color: string;
   desc: string;
 };
-type Con = {
+export type Con = {
   total: number;
   band: { label: string; color: string; min: number };
   bands: { min: number; label: string; color: string }[];
@@ -53,29 +53,44 @@ const arc = (a0: number, a1: number, r = R) => {
 export default function Score() {
   const ctx = useScene();
   const { data } = useFeed<Con>("/api/sswxcon", 120_000);
-  const [go, setGo] = useState(false);
-  const [shown, setShown] = useState(0);
   useEffect(() => {
-    if (!data) return;
-    ctx.done();
-    const t = setTimeout(() => setGo(true), 450);
-    return () => clearTimeout(t);
+    if (data) ctx.done();
     // ctx.done is stable for this scene
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
+  return data ? <ScoreView data={data} /> : null;
+}
+
+/**
+ * The graphic alone (W6B): the TV and Social Corner screen, and the SSWXCon page's Active Score
+ * tab, which hosts it in a `tv` container of its own (`className` trims the TV header room).
+ */
+export function ScoreView({
+  data,
+  className,
+}: {
+  data: Con;
+  className?: string;
+}) {
+  const [go, setGo] = useState(false);
+  const [shown, setShown] = useState(0);
   useEffect(() => {
-    if (!go || !data) return;
+    const t = setTimeout(() => setGo(true), 450);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!go) return;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const s0 = performance.now();
     let raf = 0;
     const step = () => {
-      const k = Math.min(1, (performance.now() - s0) / 2000);
+      const k = reduce ? 1 : Math.min(1, (performance.now() - s0) / 2000);
       setShown(data.total * (1 - Math.pow(1 - k, 3)));
       if (k < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [go, data]);
-  if (!data) return null;
   const n = data.bands.length;
   const slice = SWEEP / n;
   const ang = angleOf(data.total, data.bands);
@@ -84,7 +99,10 @@ export default function Score() {
   );
   const comps = [...data.components].sort((a, b) => b.score - a.score);
   return (
-    <div className={s.wrap} style={{ ["--b" as string]: data.band.color }}>
+    <div
+      className={className ? `${s.wrap} ${className}` : s.wrap}
+      style={{ ["--b" as string]: data.band.color }}
+    >
       <div className={s.gauge}>
         <div className={s.halo} />
         <svg viewBox="0 0 100 100" aria-hidden>

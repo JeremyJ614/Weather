@@ -518,3 +518,80 @@
     animation: none;
   }
 }
+
+/* W6B: the Social Corner score graphic hosted on the page, with a live strip and a radar sweep. */
+.live {
+  justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: color-mix(in srgb, var(--band, var(--accent)) 70%, #fff);
+}
+.liveAt {
+  margin-left: auto;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--band, var(--accent));
+  box-shadow: 0 0 10px var(--band, var(--accent));
+  animation: livePulse 1.6s ease-in-out infinite;
+}
+@keyframes livePulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}
+.stage {
+  container: tv / size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 760px;
+  overflow: hidden;
+  border-radius: 20px;
+  --u: calc(100cqmin / 1080);
+  --gold: #f5c86b;
+  --ink: #04060c;
+  font-family: var(--font-sans, inherit);
+  color: #fff;
+}
+@media (min-width: 760px) {
+  .stage {
+    aspect-ratio: 16 / 9;
+  }
+}
+.stageWrap {
+  padding-top: calc(var(--u) * 70) !important;
+}
+.sweep {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--band, var(--accent)) 16%, transparent) 30deg,
+    transparent 60deg
+  );
+  mix-blend-mode: screen;
+  animation: sweep 7s linear infinite;
+}
+@keyframes sweep {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep,
+  .dot {
+    animation: none;
+  }
+}

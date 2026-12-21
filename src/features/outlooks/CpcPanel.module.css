@@ -33,3 +33,111 @@
     transform: translateY(8px);
   }
 }
+
+/* W6C: the takeaway card over each climate outlook. */
+.head {
+  --up: #ff6f61;
+  --down: #4a9be8;
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 16px 16px 14px;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  background:
+    radial-gradient(
+      80% 120% at 0% 0%,
+      color-mix(in srgb, var(--up) 16%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      80% 120% at 100% 100%,
+      color-mix(in srgb, var(--down) 16%, transparent),
+      transparent 60%
+    ),
+    color-mix(in srgb, var(--surface) 92%, #000);
+  animation: headIn 520ms var(--spring, ease-out) both;
+}
+.head[data-kind="precip"] {
+  --up: #3fbf6f;
+  --down: #c98a4b;
+}
+@keyframes headIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+.headKick {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.headLine {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 900;
+  line-height: 1.12;
+  color: #fff;
+}
+.headSub {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+.shares {
+  display: flex;
+  height: 12px;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.shares span {
+  flex-basis: 0;
+  transform-origin: left;
+  animation: grow 900ms 200ms var(--spring, ease-out) both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.up {
+  background: var(--up);
+  box-shadow: 0 0 14px var(--up);
+}
+.mid {
+  background: #adb5bd;
+}
+.down {
+  background: var(--down);
+  box-shadow: 0 0 14px var(--down);
+}
+.eq {
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+}
+.shareKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.kUp {
+  color: var(--up);
+}
+.kMid {
+  color: #ced4da;
+}
+.kDown {
+  color: var(--down);
+}
+@media (prefers-reduced-motion: reduce) {
+  .head,
+  .shares span {
+    animation: none;
+  }
+}
