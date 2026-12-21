@@ -3357,6 +3357,32 @@ export const SCENES: SceneDef[] = [
     opt: { e: "stp,scp,llj,sunset,rainbow,deer:0,deer:1,fish:0" },
     load: () => import("./Engines"),
   },
+  {
+    id: "engines-cycle-2",
+    group: "Social videos",
+    name: "Weather Engines II (cycling)",
+    kick: "Weather Engines",
+    title: "StormSync|Weather Engines",
+    sub: "Each engine's areas rise out of the map as 3D terraces, with its legend, peak and a reel of what's next",
+    secs: 34,
+    // 4.2 s for each engine in the list (Engines2.tsx).
+    clip: (o) =>
+      Math.ceil(
+        4.2 *
+          Math.max(
+            1,
+            String(o.e ?? "")
+              .split(",")
+              .filter(Boolean).length,
+          ),
+      ) + 1,
+    map: "full",
+    own: true,
+    off: true,
+    social: true,
+    opt: { e: "stp,scp,llj,sunset,rainbow,deer:0,deer:1,fish:0" },
+    load: () => import("./Engines2"),
+  },
   ...ENGINE_LIST.map(([key, name]): SceneDef => ({
     id: `engine-${key.replace(":", "-d")}`,
     group: "Weather Engines",
@@ -3465,6 +3491,20 @@ export const SCENES: SceneDef[] = [
     map: "full",
     opt: { id: "wssi-overall" },
     load: () => import("./Winter"),
+  },
+  {
+    id: "winter-impact-2",
+    group: "Winter Center",
+    name: "Storm Impact II: the dive",
+    kick: "Winter Center",
+    title: "Winter Storm Impacts",
+    sub: "WPC's impact index with a meter of every level on the map, then a 3D dive onto the worst of it",
+    secs: 16,
+    clip: 16,
+    map: "full",
+    own: true,
+    social: true,
+    load: () => import("./Impact2"),
   },
   {
     id: "winter-ground",
@@ -3582,6 +3622,32 @@ export const SCENES: SceneDef[] = [
       { key: "lon", label: "Longitude", type: "number", def: -97.52 },
     ],
     load: () => import("./Soundings"),
+  },
+  {
+    id: "sounding-ad-2",
+    group: "3D Soundings",
+    name: "Sounding Ad II: See the Sky in 3D",
+    kick: "SSWX Weather Center",
+    title: "Immersive 3D Soundings",
+    sub: "A hook, four feature beats over the turning 3D sounding, then the call to action",
+    secs: 20,
+    clip: 20,
+    map: "none",
+    heavy: true,
+    own: true,
+    social: true,
+    opt: { mode: "ad", lat: 35.47, lon: -97.52, label: "Oklahoma City, OK" },
+    opts: [
+      {
+        key: "label",
+        label: "Place name",
+        type: "text",
+        def: "Oklahoma City, OK",
+      },
+      { key: "lat", label: "Latitude", type: "number", def: 35.47 },
+      { key: "lon", label: "Longitude", type: "number", def: -97.52 },
+    ],
+    load: () => import("./SoundingAd2"),
   },
   {
     id: "chase",

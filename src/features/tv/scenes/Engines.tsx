@@ -100,8 +100,9 @@ export const ENGINE_SPECS: Spec[] = [
 ];
 
 type Drawn = { areas: Areas; labels: string[]; colors: string[] };
+export type EngineDrawn = Drawn;
 
-async function load(
+export async function loadEngine(
   key: string,
   colors: Record<string, string>,
 ): Promise<Drawn | null> {
@@ -169,7 +170,7 @@ export default function Engines() {
   useEffect(() => {
     let live = true;
     for (const sp of list)
-      load(sp.key, colors)
+      loadEngine(sp.key, colors)
         .then((d) => live && setDrawn((m) => ({ ...m, [sp.key]: d })))
         .catch(() => live && setDrawn((m) => ({ ...m, [sp.key]: null })));
     return () => {
