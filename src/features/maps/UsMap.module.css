@@ -350,3 +350,91 @@
 .zoom {
   z-index: 3;
 }
+
+/* Risk scale (SPC & Probability): numbered bars, the level on the map lit and named. */
+.scaleKey {
+  display: grid;
+  gap: 8px;
+  padding: 2px 4px 0;
+}
+.scaleHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text) 62%, transparent);
+}
+.tKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tKey i {
+  width: 22px;
+  border-top: 2px dashed;
+}
+.scale {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+  align-items: end;
+}
+.scale li {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  transition:
+    opacity 240ms ease,
+    transform 240ms ease;
+}
+.scale i {
+  height: 10px;
+  border-radius: 6px;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.scale span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.scale b {
+  font-family: var(--ff-barlowc), var(--font-display), sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+  color: color-mix(in srgb, var(--c) 55%, #fff);
+}
+.scale small {
+  font-family: var(--ff-barlowc), var(--font-display), sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scale[data-active] li:not(.on) {
+  opacity: 0.4;
+}
+.scale li.on {
+  grid-column: span 2;
+}
+.scale li.on i {
+  height: 16px;
+  box-shadow:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.75),
+    0 0 16px color-mix(in srgb, var(--c) 70%, #fff);
+}
+.scale li.on b {
+  font-size: 26px;
+  color: color-mix(in srgb, var(--c) 35%, #fff);
+}

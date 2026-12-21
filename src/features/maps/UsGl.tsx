@@ -12,7 +12,7 @@ import { geoJson } from "./geoFeed";
 import { paintGeo } from "./geoLayers";
 import type { GeoIn, GeoOut } from "./geoWork";
 import type { SvgGeo } from "./svgGeo";
-import { ensureHatch, paintSvgGeo } from "./svgLayers";
+import { ensureHatch, labelMissing, paintSvgGeo } from "./svgLayers";
 
 /** What the national map's page can ask of the real map under it. */
 export type GlHandle = {
@@ -328,6 +328,9 @@ export default function UsGl({
     });
     if (wantVec.current) putVec(wantVec.current);
     else if (want.current) void put(want.current);
+    m.on("styleimagemissing", (e: { id: string }) => {
+      if (e.id.startsWith("sswx-l:")) labelMissing(m, e.id);
+    });
     m.on("styledata", () => {
       try {
         ensureHatch(m);

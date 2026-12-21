@@ -279,7 +279,10 @@ export function UsMap({
   geo,
   emptyNote,
   active,
+  scale,
 }: {
+  /** Draw the legend as a numbered risk scale (1–5 bars, the level on the map lit large). */
+  scale?: boolean;
   /** The legend entry drawn strongest on the map now; it is lit and the rest step back. */
   active?: string | null;
   /** What to say when the map has nothing drawn (the source's own words when it gives some). */
@@ -776,7 +779,10 @@ export function UsMap({
           </p>
         )}
       </div>
-      {legend.length > 0 && (
+      {legend.length > 0 && scale && (
+        <RiskScale legend={legend} active={active} />
+      )}
+      {legend.length > 0 && !scale && (
         <ul className={s.legend} data-active={active ? "" : undefined}>
           {legend.map((l) => (
             <li
@@ -830,5 +836,57 @@ export function UsMap({
         </div>
       )}
     </figure>
+  );
+}
+
+/** "Severe risk level" bars, numbered, with the level on the map lit and named. */
+function RiskScale({
+  legend,
+  active,
+}: {
+  legend: Swatch[];
+  active?: string | null;
+}) {
+  const thunder = legend.find((l) => /thunder/i.test(l.label));
+  const steps = legend
+    .filter((l) => l !== thunder)
+    .map((l, i) => {
+      const m = l.label.match(/(\d+)\s*(?:·\s*(.+))?$/);
+      return {
+        ...l,
+        n: m ? m[1] : String(i + 1),
+        name: m ? (m[2] ?? "") : l.label,
+      };
+    });
+  return (
+    <div className={s.scaleKey}>
+      <div className={s.scaleHead}>
+        <span>Severe risk level</span>
+        {thunder && (
+          <span className={s.tKey}>
+            <i style={{ borderColor: thunder.color }} />
+            Thunderstorms
+          </span>
+        )}
+      </div>
+      <ol className={s.scale} data-active={active ? "" : undefined}>
+        {steps.map((l) => {
+          const on = active === l.label;
+          return (
+            <li
+              key={l.label}
+              className={on ? s.on : undefined}
+              style={{ ["--c" as string]: l.color }}
+            >
+              <i />
+              <span>
+                <b>{l.n}</b>
+                {on && <small>{l.name || `of ${steps.length}`}</small>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

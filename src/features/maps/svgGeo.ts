@@ -336,6 +336,8 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
       o: so,
       w: Math.min(8, Math.max(0.6, sw * k)),
       dash,
+      // A soft glow under an outline (`data-glow` on the SVG path) is blurred on the map.
+      bl: el.hasAttribute("data-glow") ? 1 : 0,
     };
     const num = (n: string) => parseFloat(el.getAttribute(n) ?? "0") || 0;
 
@@ -372,9 +374,15 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
             r5(((at[0] - base[0]) * k) / size),
             r5(((at[1] - base[1]) * k) / size - 0.32),
           ] as unknown as number,
-          h: h?.c || "rgba(5,7,12,0.85)",
-          hw: h ? 4 : 1.6,
+          // A text's own stroke (paint-order halo) wins over the default halo.
+          h: h?.c || (stroke && sw ? stroke.color : "") || "rgba(5,7,12,0.85)",
+          hw: h ? 4 : stroke && sw ? Math.min(4, (sw * k) / 2 + 1) : 1.6,
+          ho: stroke && sw && !h ? so : 1,
           wt: parseInt(cs.fontWeight) >= 600 ? 1 : 0,
+          // The page's real font, so the map draws the label in it (svgLayers).
+          ff: cs.fontFamily,
+          fw: cs.fontWeight,
+          ls: parseFloat(cs.letterSpacing) * sc * k || 0,
         }),
       );
       return;

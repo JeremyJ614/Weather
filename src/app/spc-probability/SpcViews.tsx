@@ -102,6 +102,55 @@ function useJson<T>(url: string) {
   return { data: null, loading: true };
 }
 
+/** A color lifted toward white, so even a dark level's edge reads on a dark map. */
+function lift(hex: string, k = 0.4) {
+  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
+  const ch = (v: number) => Math.round(v + (255 - v) * k);
+  return `rgb(${ch(n >> 16)}, ${ch((n >> 8) & 255)}, ${ch(n & 255)})`;
+}
+
+/** One risk area: soft glow, light wash, bright edge (dashed for general thunder). */
+function RiskArea({
+  d,
+  c,
+  sig,
+  dashed,
+  wash,
+}: {
+  d: string;
+  c: string;
+  sig?: boolean;
+  dashed?: boolean;
+  wash?: number;
+}) {
+  const edge = lift(c);
+  return (
+    <g>
+      {!dashed && (
+        <path
+          d={d}
+          data-glow=""
+          fill="none"
+          stroke={edge}
+          strokeOpacity={0.35}
+          strokeWidth={8}
+          strokeLinejoin="round"
+        />
+      )}
+      <path
+        d={d}
+        fill={c}
+        fillOpacity={dashed ? 0.08 : sig ? 0.55 : (wash ?? 0.3)}
+        stroke={edge}
+        strokeWidth={dashed ? 1.5 : 2.4}
+        strokeDasharray={dashed ? "6 5" : undefined}
+        strokeLinejoin="round"
+      />
+      {sig && <path d={d} fill="url(#spc-hatch)" />}
+    </g>
+  );
+}
+
 const Hatch = () => (
   <defs>
     <pattern
@@ -280,6 +329,7 @@ export function OutlookView({
             : null
         }
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
+        scale
         zoomable
         overlay={
           data && (
@@ -296,18 +346,14 @@ export function OutlookView({
         }
       >
         <Hatch />
-        {data?.polys.map((p, i) => (
-          <g key={i}>
-            <path
-              d={p.d}
-              fill={p.c}
-              fillOpacity={p.sig ? 0.86 : 0.62}
-              stroke={p.c}
-              strokeWidth={1.4}
-            />
-            {p.sig && <path d={p.d} fill="url(#spc-hatch)" />}
-          </g>
-        ))}
+        {data?.polys.map((p, i) => {
+          // A broadcast risk map: a light wash inside, a bright glowing edge, and general
+          // thunder as a dashed line only.
+          const tstm = /thunder/i.test(
+            data.legend.find((l) => l.color === p.c)?.label ?? "",
+          );
+          return <RiskArea key={i} d={p.d} c={p.c} sig={p.sig} dashed={tstm} />;
+        })}
       </UsMap>
       <div className={s.row}>
         {data?.top && (
@@ -388,6 +434,7 @@ export function ProbabilityView({
             : null
         }
         file={`sswx-severe-probability-day${day}`}
+        scale
         zoomable
         overlay={
           data && (
@@ -402,14 +449,7 @@ export function ProbabilityView({
         }
       >
         {data?.polys.map((p, i) => (
-          <path
-            key={i}
-            d={p.d}
-            fill={p.c}
-            fillOpacity={p.o}
-            stroke={p.c}
-            strokeWidth={1.4}
-          />
+          <RiskArea key={i} d={p.d} c={p.c} wash={Math.min(0.42, p.o * 0.6)} />
         ))}
       </UsMap>
       <section className={s.scale}>

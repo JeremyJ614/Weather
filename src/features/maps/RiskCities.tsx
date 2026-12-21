@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { City } from "@/lib/map/cityLabels";
 
 /**
@@ -39,6 +39,17 @@ export function RiskCities({
       live = false;
     };
   }, []);
+  // On a basemap a label is never drawn under 10 px, so on a phone it is bigger than the
+  // flat map's; boxes grow by as much so labels still never touch there.
+  const ref = useRef<SVGGElement>(null);
+  const [grow, setGrow] = useState(1);
+  useLayoutEffect(() => {
+    // The SVG itself may be hidden under a basemap, so the frame's width is read.
+    const w =
+      ref.current?.closest("figure")?.clientWidth ||
+      ref.current?.ownerSVGElement?.getBoundingClientRect().width;
+    if (w) setGrow(Math.max(1, 10 / ((15 * w) / 975)));
+  }, [cities]);
   const picked = useMemo(() => {
     if (!cities || !areas.length || typeof document === "undefined") return [];
     const g = document.createElement("canvas").getContext("2d");
@@ -61,10 +72,11 @@ export function RiskCities({
     const out: { c: City; right: boolean }[] = [];
     const boxes: number[][] = [];
     const boxOf = (c: City, right: boolean) => {
-      const w = c[0].length * 9.4 + 12;
+      const w = (c[0].length * 8.6 + 14) * grow;
+      const h = 10 * grow;
       return right
-        ? [c[1] - 5, c[2] - 11, c[1] + w, c[2] + 9]
-        : [c[1] - w, c[2] - 11, c[1] + 5, c[2] + 9];
+        ? [c[1] - 5, c[2] - h, c[1] + w, c[2] + h]
+        : [c[1] - w, c[2] - h, c[1] + 5, c[2] + h];
     };
     const hits = (b: number[]) =>
       boxes.some(
@@ -76,7 +88,9 @@ export function RiskCities({
       );
     for (const s of scored) {
       if (out.length >= max) break;
-      for (const right of s.c[1] < 820 ? [true, false] : [false, true]) {
+      for (const right of s.c[1] < 975 - 160 * grow
+        ? [true, false]
+        : [false, true]) {
         const b = boxOf(s.c, right);
         if (hits(b)) continue;
         boxes.push(b);
@@ -85,32 +99,36 @@ export function RiskCities({
       }
     }
     return out;
-  }, [cities, areas, max, minLevel]);
-  if (!picked.length) return null;
+  }, [cities, areas, max, minLevel, grow]);
   return (
-    <g aria-hidden>
+    <g aria-hidden ref={ref}>
       {picked.map(({ c: [name, x, y], right }) => {
         return (
           <g key={name}>
             <circle
               cx={x}
               cy={y}
-              r={3.6}
+              r={4.2}
               fill="#fff"
               stroke="#0b0c14"
-              strokeWidth={1.4}
+              strokeWidth={1.6}
             />
             <text
-              x={right ? x + 7 : x - 7}
-              y={y + 4}
+              x={right ? x + 8 : x - 8}
+              y={y + 5}
               textAnchor={right ? "start" : "end"}
-              fontSize={12.5}
+              // A clean condensed bold (Barlow Condensed): broadcast weight, our own face.
+              style={{
+                fontFamily:
+                  "var(--ff-barlowc), var(--font-display), sans-serif",
+              }}
+              fontSize={15}
               fontWeight={800}
-              letterSpacing={0.6}
+              letterSpacing={0.7}
               fill="#fff"
               stroke="#0b0c14"
-              strokeWidth={3}
-              strokeOpacity={0.85}
+              strokeWidth={3.4}
+              strokeOpacity={0.8}
               paintOrder="stroke"
             >
               {name.toUpperCase()}
