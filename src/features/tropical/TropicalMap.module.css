@@ -146,9 +146,9 @@
   z-index: 2;
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--lit) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 55%, transparent);
   background: color-mix(in srgb, var(--bg) 82%, transparent);
-  color: var(--lit);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;

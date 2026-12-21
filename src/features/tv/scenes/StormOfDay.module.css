@@ -154,6 +154,7 @@
   border-radius: 999px;
   background: var(--frame);
   color: #05070c;
+  color: oklch(from var(--frame) clamp(0, (0.62 - l) * 999, 1) 0 0);
   font-size: calc(var(--u) * 40);
   font-weight: 900;
   letter-spacing: 0.2em;

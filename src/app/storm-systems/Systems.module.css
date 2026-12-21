@@ -71,8 +71,8 @@
   animation: bombPulse 1.1s ease-in-out infinite;
 }
 .sys[data-sel] b {
-  border-color: var(--lit);
-  color: var(--lit);
+  border-color: var(--lit-line);
+  color: var(--accent);
 }
 .scrub {
   display: grid;
@@ -86,8 +86,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--lit);
-  color: var(--lit);
+  border: 1px solid var(--lit-line);
+  color: var(--accent);
   box-shadow: 0 0 16px -6px var(--lit);
 }
 .scrub button svg {
@@ -96,7 +96,7 @@
 }
 .scrub input {
   width: 100%;
-  accent-color: var(--lit);
+  accent-color: var(--accent);
 }
 .scrub time {
   min-width: 72px;
@@ -162,7 +162,7 @@
     box-shadow 0.2s;
 }
 .cards li[data-sel] .cardBtn {
-  border-color: var(--lit);
+  border-color: var(--lit-line);
   box-shadow: 0 0 24px -10px var(--lit);
 }
 .cards li[data-bomb] .cardBtn {
@@ -181,8 +181,8 @@
 .badge {
   padding: 1px 6px;
   border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--lit) 50%, transparent);
-  color: var(--lit);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 50%, transparent);
+  color: var(--accent);
   font-size: 9px;
   font-weight: 900;
   letter-spacing: 0.12em;
@@ -225,7 +225,7 @@
   opacity: 0.8;
 }
 .now {
-  stroke: var(--lit);
+  stroke: var(--accent);
   stroke-width: 1;
   opacity: 0.6;
 }

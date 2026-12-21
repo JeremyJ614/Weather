@@ -202,8 +202,8 @@
 .histNow em {
   padding: 2px 10px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--lit) 45%, transparent);
-  color: var(--lit);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 45%, transparent);
+  color: var(--accent);
   font-size: 12px;
   font-style: normal;
   font-weight: 800;
@@ -220,7 +220,7 @@
 }
 .histRange {
   width: 100%;
-  accent-color: var(--lit);
+  accent-color: var(--accent);
 }
 .histAxis {
   display: flex;
@@ -230,7 +230,7 @@
   color: var(--muted);
 }
 .histAxis button {
-  color: var(--lit);
+  color: var(--accent);
   font-weight: 700;
 }
 @keyframes histPop {

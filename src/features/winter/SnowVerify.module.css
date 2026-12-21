@@ -8,7 +8,7 @@
   gap: 6px;
   padding: 18px;
   border-radius: 22px;
-  border: 1px dashed color-mix(in srgb, var(--lit) 35%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--lit-line) 35%, transparent);
   font-size: 14px;
   color: var(--muted);
 }
@@ -41,7 +41,7 @@
     border-color 0.2s;
 }
 .days button[aria-pressed="true"] {
-  border-color: var(--lit);
+  border-color: var(--lit-line);
   box-shadow: 0 0 18px -8px var(--lit);
   transform: translateY(-2px);
 }
@@ -58,7 +58,7 @@
 .days b[data-letter="B"],
 .letter[data-letter="A"],
 .letter[data-letter="B"] {
-  color: var(--lit);
+  color: var(--accent);
 }
 .days b[data-letter="D"],
 .days b[data-letter="F"],
@@ -73,7 +73,7 @@
   align-items: center;
   padding: 14px 16px;
   border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--lit) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 30%, transparent);
   background:
     radial-gradient(
       90% 120% at 0% 50%,
@@ -128,7 +128,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--lit);
+  color: var(--accent);
 }
 .legend {
   display: flex;

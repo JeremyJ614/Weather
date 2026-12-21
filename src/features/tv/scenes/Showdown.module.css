@@ -265,7 +265,7 @@
 }
 .meter b {
   font-size: calc(var(--u) * 34);
-  color: var(--lit);
+  color: var(--accent);
 }
 .track {
   position: relative;

@@ -10,13 +10,13 @@
 .days button {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--lit) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 25%, transparent);
   font-size: 13px;
   font-weight: 600;
 }
 .days button[data-on] {
-  color: var(--lit);
-  border-color: var(--lit);
+  color: var(--accent);
+  border-color: var(--lit-line);
   box-shadow: 0 0 14px color-mix(in srgb, var(--lit) 35%, transparent);
 }
 .skel {
@@ -42,10 +42,10 @@
 .quiet {
   padding: 16px;
   border-radius: 18px;
-  border: 1px solid color-mix(in srgb, var(--lit) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 20%, transparent);
 }
 .quiet b {
-  color: var(--lit);
+  color: var(--accent);
 }
 .hero {
   display: grid;
@@ -53,7 +53,7 @@
   text-align: center;
   padding: 18px 14px;
   border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--lit) 28%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 28%, transparent);
   background: radial-gradient(
     120% 100% at 50% 0%,
     color-mix(in srgb, var(--lit) 12%, transparent),
@@ -70,7 +70,7 @@
 .big {
   font-size: clamp(40px, 14vw, 64px);
   line-height: 1.05;
-  color: var(--lit);
+  color: var(--accent);
   text-shadow: 0 0 22px color-mix(in srgb, var(--lit) 70%, transparent);
   animation: pop 0.8s 0.1s cubic-bezier(0.2, 1.4, 0.3, 1) both;
 }
@@ -149,7 +149,7 @@
   white-space: nowrap;
 }
 .bar[data-likely] em {
-  color: var(--lit);
+  color: var(--accent);
 }
 .pct {
   font-size: 9px;
@@ -170,7 +170,7 @@
 .core svg {
   width: 18px;
   flex: none;
-  color: var(--lit);
+  color: var(--accent);
 }
 .why h3,
 .analogs h3 {
@@ -183,7 +183,7 @@
 .why h3 svg,
 .analogs h3 svg {
   width: 17px;
-  color: var(--lit);
+  color: var(--accent);
 }
 .why ul {
   display: grid;
@@ -214,12 +214,12 @@
   gap: 2px;
   padding: 12px;
   border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--lit) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 18%, transparent);
   animation: rise 0.5s calc(var(--i) * 90ms) both;
 }
 .match {
   font-size: 11px;
-  color: var(--lit);
+  color: var(--accent);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -231,7 +231,7 @@
   justify-self: start;
   margin-top: 4px;
   font-size: 13px;
-  color: var(--lit);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

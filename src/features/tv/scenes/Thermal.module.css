@@ -24,7 +24,7 @@
   border-radius: calc(var(--u) * 18);
   background: color-mix(in srgb, #05070c 75%, transparent);
   border: calc(var(--u) * 1.5) solid
-    color-mix(in srgb, var(--lit) 45%, transparent);
+    color-mix(in srgb, var(--accent) 45%, transparent);
   animation: pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 .day span {
@@ -32,7 +32,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--lit);
+  color: var(--accent);
 }
 .day b {
   font-size: calc(var(--u) * 40);
@@ -53,7 +53,7 @@
   border-radius: calc(var(--u) * 24);
   background: color-mix(in srgb, #05070c 78%, transparent);
   border: calc(var(--u) * 2) solid
-    color-mix(in srgb, var(--lit) 55%, transparent);
+    color-mix(in srgb, var(--accent) 55%, transparent);
   box-shadow: 0 0 calc(var(--u) * 40)
     color-mix(in srgb, var(--lit) 25%, transparent);
   animation: up 0.7s 0.4s both;
@@ -72,7 +72,7 @@
   font-variant-numeric: tabular-nums;
 }
 .counter[data-cold] b {
-  color: var(--lit);
+  color: var(--accent);
   text-shadow: 0 0 calc(var(--u) * 30) var(--lit);
 }
 .counter em {
@@ -116,7 +116,7 @@
   font-size: calc(var(--u) * 110);
   font-weight: 900;
   text-transform: uppercase;
-  color: var(--lit);
+  color: var(--accent);
   text-shadow: 0 0 calc(var(--u) * 40) var(--lit);
   animation: pop 0.6s 0.1s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }

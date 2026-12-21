@@ -304,8 +304,8 @@
     box-shadow 0.2s;
 }
 .boardPick button[aria-pressed="true"] {
-  color: var(--lit);
-  border-color: var(--lit);
+  color: var(--accent);
+  border-color: var(--lit-line);
   box-shadow: 0 0 16px -8px var(--lit);
 }
 .stormChip {
@@ -314,7 +314,7 @@
   gap: 8px;
   padding: 8px 12px;
   border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--lit) 50%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 50%, transparent);
   background: linear-gradient(
     100deg,
     color-mix(in srgb, var(--lit) 14%, transparent),
@@ -327,7 +327,7 @@
 .stormChip svg {
   width: 18px;
   height: 18px;
-  color: var(--lit);
+  color: var(--accent);
   animation: stormFlash 2.8s ease-in-out infinite;
 }
 .boardNote {

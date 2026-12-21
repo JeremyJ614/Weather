@@ -87,6 +87,7 @@
   background: var(--c);
   font-weight: 800;
   color: #0b0c14;
+  color: oklch(from var(--c) clamp(0, (0.62 - l) * 999, 1) 0 0);
 }
 .stage {
   display: flex;

@@ -353,10 +353,9 @@
   height: 15px;
 }
 .bar .main[aria-pressed="true"] {
-  color: var(--lit, var(--accent));
-  border-color: color-mix(in srgb, var(--lit, var(--accent)) 60%, transparent);
-  box-shadow: 0 0 18px
-    color-mix(in srgb, var(--lit, var(--accent)) 30%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--lit-line) 60%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .cell {
   position: relative;
@@ -387,7 +386,7 @@
 .board[data-edit] .cell[data-drag] .t {
   box-shadow:
     0 22px 44px rgb(0 0 0 / 0.6),
-    0 0 0 2px var(--lit, var(--accent));
+    0 0 0 2px var(--accent);
 }
 @keyframes wiggle {
   from {

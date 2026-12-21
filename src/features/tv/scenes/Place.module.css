@@ -61,6 +61,7 @@
   border-radius: calc(var(--u) * 9);
   background: var(--c);
   color: #06080f;
+  color: oklch(from var(--c) clamp(0, (0.62 - l) * 999, 1) 0 0);
   font: 800 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
   letter-spacing: 0.18em;
 }
@@ -415,6 +416,7 @@
   border-radius: 50%;
   font: 400 calc(var(--u) * 32) / 1 var(--ff-dmsans, sans-serif);
   color: #06080f;
+  color: oklch(from var(--c) clamp(0, (0.62 - l) * 999, 1) 0 0);
   background: var(--c);
   box-shadow: 0 0 calc(var(--u) * 22) -2px var(--c);
 }

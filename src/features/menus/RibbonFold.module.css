@@ -222,7 +222,7 @@
   );
 }
 .tab path {
-  fill: var(--lit);
+  fill: var(--accent);
   stroke: var(--accent);
   stroke-width: 1.5;
 }

@@ -69,7 +69,7 @@
 .h svg {
   width: 1.05rem;
   height: 1.05rem;
-  color: var(--lit, #5eead4);
+  color: var(--accent);
 }
 .top {
   margin-left: auto;
@@ -77,7 +77,7 @@
   border: 1px solid var(--line, #1f2a3d);
   border-radius: 999px;
   font-size: 0.75rem;
-  color: var(--lit, #5eead4);
+  color: var(--accent);
 }
 .area {
   animation: grow 0.7s ease-out both;
@@ -139,7 +139,7 @@
   border-radius: inherit;
   background: linear-gradient(
     90deg,
-    var(--lit, #5eead4),
+    color-mix(in srgb, var(--accent, #38bdf8) 50%, #fff),
     var(--accent, #38bdf8)
   );
   transform-origin: left;
@@ -160,7 +160,7 @@
   font-size: 0.85rem;
 }
 .score b {
-  color: var(--lit, #5eead4);
+  color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
 .score small {

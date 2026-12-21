@@ -283,7 +283,7 @@
   position: relative;
   border-radius: 18px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--lit) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 25%, transparent);
   background: var(--bg);
   min-height: 200px;
 }
@@ -308,9 +308,9 @@
   height: 26px;
   margin: -13px 0 0 -13px;
   border-radius: 50%;
-  border: 2px solid var(--lit);
+  border: 2px solid var(--lit-line);
   background: color-mix(in srgb, var(--bg) 70%, transparent);
-  color: var(--lit);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 900;
   box-shadow: 0 0 18px -2px var(--lit);
@@ -324,7 +324,7 @@
   position: absolute;
   inset: -6px;
   border-radius: 50%;
-  border: 1px solid var(--lit);
+  border: 1px solid var(--lit-line);
   animation: pinRing 2.4s ease-out infinite;
 }
 .darkHere {
@@ -361,8 +361,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--lit) 40%, transparent);
-  color: var(--lit);
+  border: 1px solid color-mix(in srgb, var(--lit-line) 40%, transparent);
+  color: var(--accent);
 }
 .darkList a svg {
   width: 16px;
@@ -371,7 +371,7 @@
 .darkRank {
   font-family: var(--font-display);
   font-size: 22px;
-  color: var(--lit);
+  color: var(--accent);
   text-align: center;
 }
 .darkHead {
@@ -384,7 +384,7 @@
 }
 .darkHead em {
   font-style: normal;
-  color: var(--lit);
+  color: var(--accent);
 }
 @keyframes pinIn {
   to {

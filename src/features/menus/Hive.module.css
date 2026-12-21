@@ -296,7 +296,7 @@
   transition: transform 0.6s var(--spring);
 }
 .fabHex polygon {
-  fill: var(--lit);
+  fill: var(--accent);
   stroke: var(--accent);
   stroke-width: 3;
 }

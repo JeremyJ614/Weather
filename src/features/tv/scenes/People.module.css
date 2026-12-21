@@ -22,7 +22,7 @@
     color-mix(in srgb, #05070c 66%, transparent)
   );
   border: calc(var(--u) * 1.5) solid
-    color-mix(in srgb, var(--lit) 50%, transparent);
+    color-mix(in srgb, var(--accent) 50%, transparent);
   box-shadow: 0 0 calc(var(--u) * 60)
     color-mix(in srgb, var(--lit) 22%, transparent);
   backdrop-filter: blur(10px);
@@ -42,7 +42,7 @@
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--lit);
+  color: var(--accent);
 }
 .eyebrow i {
   width: calc(var(--u) * 14);
@@ -64,7 +64,7 @@
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: var(--lit);
+  color: var(--accent);
   text-shadow:
     0 0 calc(var(--u) * 30) color-mix(in srgb, var(--lit) 70%, transparent),
     0 0 calc(var(--u) * 80) color-mix(in srgb, var(--lit) 35%, transparent);
@@ -85,7 +85,7 @@
 }
 .diff[data-up] {
   background: color-mix(in srgb, var(--lit) 24%, transparent);
-  color: var(--lit);
+  color: var(--accent);
 }
 .diff[data-down] {
   opacity: 0.85;
