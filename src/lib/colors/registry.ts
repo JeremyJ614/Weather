@@ -10,6 +10,7 @@ import { PASTEL } from "@/lib/ingredients/calc";
 import { HAZ, HAZARDS, RISK } from "@/lib/timing/calc";
 import { KIND } from "@/lib/warnings/reports";
 import type { Colors } from "./pick";
+import { HER_COLORS } from "@/lib/brief/herColors";
 import { TV_GROUPS } from "@/lib/tv/colors";
 import { BANDS } from "@/lib/sswxcon/score";
 import { WORDLE_COLORS } from "@/lib/weatherdle/colors";
@@ -577,6 +578,12 @@ export const GROUPS: Group[] = [
         def: c.color,
       })),
     ],
+  },
+  {
+    id: "her-brief",
+    label: "Her Daily Brief",
+    note: "Andrea's morning picture and clip in Admin → Her Daily Brief.",
+    entries: HER_COLORS.map((c) => ({ key: `her:${c.key}`, label: c.label, def: c.color })),
   },
   {
     id: "winter",

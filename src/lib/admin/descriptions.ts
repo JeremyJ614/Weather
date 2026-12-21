@@ -1,5 +1,6 @@
 /** One-line descriptions for the admin overview, by section id. Kept apart from sections.ts so visitors' menu code does not carry them. */
 export const ADMIN_DESC: Record<string, string> = {
+  "her-brief": "Andrea's morning weather as a picture, GIF, video or text",
   content:
     "Monthly recurring revenue next to comped and unpaid plans, never mixed",
   invoices: "The invoice email: wording, colors and a test sent to you",

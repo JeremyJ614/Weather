@@ -294,6 +294,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/stormscope",
   },
   {
+    id: "her-brief",
+    founderOnly: true,
+    group: "content",
+    label: "Her Daily Brief",
+    icon: "Heart",
+    phase: "W1",
+    href: "/admin/her-brief",
+  },
+  {
     id: "ar",
     founderOnly: true,
     group: "content",
