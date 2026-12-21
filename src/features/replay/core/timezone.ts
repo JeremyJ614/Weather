@@ -288,12 +288,24 @@ export function readingAt(
   declared: string,
   at: Date,
 ): ZoneReading {
-  const found = zoneAt(lat, lon);
-  const zone = found ?? declared;
+  // W11 (owner): a chase plays back in the zone its creator filed it under, all the way
+  // through. Following the chaser over a zone line (Ohio into Missouri) moved every
+  // time by an hour, so position only fills in when the chase declared no zone.
+  const zone = declared || zoneAt(lat, lon) || "America/Chicago";
   return {
     zone,
     abbreviation: zoneAbbreviation(zone, at),
-    approximate: found !== null && nearBoundary(lat, lon),
-    changed: zone !== declared,
+    approximate: !declared && nearBoundary(lat, lon),
+    changed: false,
   };
+}
+
+/** The zone of the person making a log (their device), when the device says one. */
+export function creatorZone(): string | null {
+  try {
+    const z = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return z && z.includes("/") ? z : null;
+  } catch {
+    return null;
+  }
 }

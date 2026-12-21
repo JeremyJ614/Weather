@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { CalendarDays, Undo2, X } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
-import { zoneAt } from "@/features/replay/core/timezone";
+import { creatorZone, zoneAt } from "@/features/replay/core/timezone";
 import {
   routeLeg,
   straightLeg,
@@ -93,7 +93,9 @@ export function RouteBuilder({
   const pending = legs.some((l) => l === null);
   const drawn = legs.map((l, i) => l ?? straightLeg(pairs[i][0], pairs[i][1]));
   const zone =
-    (stops[0] && zoneAt(stops[0].lat, stops[0].lon)) || "America/Chicago";
+    creatorZone() ||
+    (stops[0] && zoneAt(stops[0].lat, stops[0].lon)) ||
+    "America/Chicago";
   const route = useMemo(
     () => timeRoute(stops, drawn, date, zone),
     // `drawn` is rebuilt every render; the legs it comes from are what change.

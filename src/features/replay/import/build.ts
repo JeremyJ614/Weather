@@ -8,7 +8,7 @@
  */
 import type { ChasePayload } from "@/features/replay/core/chase";
 import { metresToMiles, haversine } from "@/features/replay/core/geo";
-import { zoneAt } from "@/features/replay/core/timezone";
+import { creatorZone, zoneAt } from "@/features/replay/core/timezone";
 import type { DiscoveryBundle } from "./sources";
 import type { Fix, ParsedTrack } from "./types";
 import { ImportError } from "./types";
@@ -89,7 +89,8 @@ export function summarise(parsed: ParsedTrack): TrackSummary {
     );
   }
 
-  const zone = zoneAt(fixes[0]![1], fixes[0]![2]);
+  // W11: the creator's own zone is the chase's zone, so the times read as they lived them.
+  const zone = creatorZone() ?? zoneAt(fixes[0]![1], fixes[0]![2]);
   const tz = zone ?? "America/Chicago";
   if (!zone) {
     warnings.push(
