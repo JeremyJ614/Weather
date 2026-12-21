@@ -20,19 +20,19 @@ export const SITE = {
 /** The SSWX network, linked from the footer row so each site lends weight to the others. */
 export const NETWORK = [
   {
-    name: "Academy",
+    name: "StormSync Academy",
     url: "https://academy.sswx.space",
-    what: "Free weather and chasing courses",
+    what: "Storm chasing, forecasting and sky photography, taught by chasers",
   },
   {
-    name: "Studio",
+    name: "StormSync Virtual Studio",
     url: "https://studio.sswx.space",
-    what: "Websites and brands by StormSync Media",
+    what: "Websites, apps, branding, marketing and tech support",
   },
   {
-    name: "Sports",
+    name: "SSWX Sports",
     url: "https://sports.sswx.space",
-    what: "Scores, stats and recruiting",
+    what: "College football and NFL scores, stats and pick'em",
   },
 ] as const;
 

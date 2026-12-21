@@ -1,0 +1,156 @@
+.vb {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 18px;
+  border-radius: 99px;
+  isolation: isolate;
+  align-self: center;
+}
+.glow {
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: 99px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 55%, transparent),
+    transparent
+  );
+  filter: blur(5px);
+  opacity: 0.5;
+  animation: glow 3.2s ease-in-out infinite alternate;
+}
+.rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.rim > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--accent),
+    #fff 12%,
+    var(--metal) 30%,
+    color-mix(in srgb, var(--accent) 30%, transparent) 50%,
+    var(--metal) 70%,
+    #fff 82%,
+    var(--accent)
+  );
+  animation: spin 4.5s linear infinite;
+}
+.core {
+  position: relative;
+  margin: 1.2px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 7px 0 6px;
+  border-radius: 99px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--surface2) 80%, #fff 9%) 0%,
+    var(--bg) 62%,
+    color-mix(in srgb, var(--accent) 10%, var(--bg)) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 -5px 10px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.spark {
+  width: 7px;
+  height: 7px;
+  fill: var(--accent);
+  filter: drop-shadow(0 0 3px var(--accent));
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.v {
+  font: 600 8px/1 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.n {
+  font: 800 10px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  background: linear-gradient(
+    180deg,
+    #fff 0%,
+    #fff 38%,
+    var(--accent) 62%,
+    var(--metal) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 255 255 / 0.55),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  animation: sheen 5.5s cubic-bezier(0.6, 0, 0.2, 1) infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes glow {
+  from {
+    opacity: 0.3;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 0.7;
+    transform: scale(1.04);
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.8) rotate(0deg);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+}
+@keyframes sheen {
+  0%,
+  62% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(330%) skewX(-18deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .rim > i,
+  .spark,
+  .sheen::before {
+    animation: none;
+  }
+}

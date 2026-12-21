@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- small local logo */
 import Link from "next/link";
 import { HeaderLocation } from "@/features/location/LazyHeaderLocation";
+import { getAppUpdates } from "@/lib/news/updates";
+import { VersionBadge } from "./VersionBadge";
 import s from "./AppHeader.module.css";
 
 /**
@@ -8,7 +10,9 @@ import s from "./AppHeader.module.css";
  * center, the StormSync logo small in whichever top corner no menu uses, and the
  * reader's place: top right when free, else under the logo.
  */
-export function AppHeader() {
+export async function AppHeader() {
+  // The newest App Updates post is the app version (cached an hour, shared with that tab).
+  const version = (await getAppUpdates()).releases[0]?.version;
   return (
     <header id="app-header" className={`${s.bar} fx-blur`}>
       <Link href="/" className={s.logo} aria-label="StormSync Media home">
@@ -47,7 +51,10 @@ export function AppHeader() {
               <rect className={s.shine} x="-30" y="-4" width="16" height="28" />
             </g>
           </svg>
-          <span className={s.center}>Weather Center</span>
+          <span className={s.row2}>
+            <span className={s.center}>Weather Center</span>
+            {version && <VersionBadge version={version} />}
+          </span>
         </span>
       </Link>
       <HeaderLocation />

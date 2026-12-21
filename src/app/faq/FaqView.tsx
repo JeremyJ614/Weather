@@ -3,7 +3,21 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useUrlParam } from "@/lib/client/useUrlParam";
 import Link from "@/components/IntentLink";
-import { ChevronDown, Search, Smartphone } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bell,
+  ChevronDown,
+  CloudLightning,
+  CreditCard,
+  LayoutGrid,
+  Rocket,
+  Search,
+  Shield,
+  Smartphone,
+  Sparkles,
+  Users,
+  Wrench,
+} from "lucide-react";
 import { answerParts, type Faq, type FaqItem } from "@/lib/help/faq";
 import s from "./Faq.module.css";
 
@@ -29,10 +43,54 @@ function Answer({ a }: { a: string }) {
   ));
 }
 
-function Item({ it }: { it: FaqItem }) {
+/** An icon per topic, picked from the tab's own words (any tab the owner adds gets one). */
+const ICONS: [RegExp, typeof Bell][] = [
+  [/start|basic/, Rocket],
+  [/install|phone/, Smartphone],
+  [/plan|bill|pay|price/, CreditCard],
+  [/weather|data/, CloudLightning],
+  [/page|feature/, LayoutGrid],
+  [/alert|notif/, Bell],
+  [/account|privacy/, Shield],
+  [/trouble|fix|help/, Wrench],
+  [/about|us\b|team/, Users],
+  [/product|sswx/, Sparkles],
+];
+const iconFor = (title: string) =>
+  ICONS.find(([r]) => r.test(title.toLowerCase()))?.[1] ?? Sparkles;
+
+/** SSWX Products: each answer becomes a card with its link as the button. */
+function Product({ it, n }: { it: FaqItem; n: number }) {
+  const parts = answerParts(it.a);
+  const link = parts.flat().find((x) => "href" in x) as
+    { text: string; href: string } | undefined;
+  const text = parts
+    .map((p) => p.map((x) => ("href" in x ? "" : x.text)).join(""))
+    .filter((t) => t.trim())
+    .join(" ");
+  return (
+    <article className={s.product} style={{ ["--i" as string]: n }}>
+      <i className={s.productGlow} aria-hidden />
+      <small>SSWX Product</small>
+      <h3>{it.q}</h3>
+      <p>{text}</p>
+      {link && (
+        <a href={link.href} target="_blank" rel="noreferrer">
+          {link.href.replace(/^https?:\/\//, "")}
+          <ArrowUpRight aria-hidden />
+        </a>
+      )}
+    </article>
+  );
+}
+
+function Item({ it, n }: { it: FaqItem; n?: number }) {
   return (
     <details className={s.item}>
       <summary>
+        {n !== undefined && (
+          <b className={s.num}>{String(n).padStart(2, "0")}</b>
+        )}
         <span>{it.q}</span>
         <ChevronDown aria-hidden />
       </summary>
@@ -89,12 +147,28 @@ export function FaqView({ faq, guide }: { faq: Faq; guide?: ReactNode }) {
     [faq, needle],
   );
   const current = faq.tabs.find((t) => t.id === tab) ?? faq.tabs[0];
+  const sections = faq.tabs.reduce((n, t) => n + t.sections.length, 0);
+  const total = faq.tabs.reduce(
+    (n, t) => n + t.sections.reduce((m, x) => m + x.items.length, 0),
+    0,
+  );
   const showGuide = Boolean(guide) && tab === "install";
 
   if (!tabs.length)
     return <p className={s.empty}>No questions have been added yet.</p>;
   return (
     <div className={s.wrap}>
+      <div className={s.stats} aria-label="FAQ at a glance">
+        <span>
+          <b>{total}</b> answers
+        </span>
+        <span>
+          <b>{tabs.length}</b> topics
+        </span>
+        <span>
+          <b>{sections}</b> sections
+        </span>
+      </div>
       {faq.intro && (
         <div className={s.intro}>
           <Answer a={faq.intro} />
@@ -147,27 +221,39 @@ export function FaqView({ faq, guide }: { faq: Faq; guide?: ReactNode }) {
       ) : (
         <>
           <div className={s.tabs} role="tablist" aria-label="FAQ topics">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={t.id === (showGuide ? "install" : current?.id)}
-                onClick={() => setTab(t.id)}
-              >
-                {t.title}
-              </button>
-            ))}
+            {tabs.map((t) => {
+              const Icon = iconFor(t.title);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={t.id === (showGuide ? "install" : current?.id)}
+                  onClick={() => setTab(t.id)}
+                >
+                  <Icon aria-hidden />
+                  {t.title}
+                </button>
+              );
+            })}
           </div>
-          <div role="tabpanel" className={s.panel}>
+          <div role="tabpanel" className={s.panel} key={tab}>
             {showGuide && guide}
             {!showGuide &&
               current?.sections.map((sec) => (
                 <section key={sec.id} className={s.section}>
                   <h2>{sec.title}</h2>
-                  {sec.items.map((it) => (
-                    <Item key={it.id} it={it} />
-                  ))}
+                  {current.id === "sswx-products" ? (
+                    <div className={s.products}>
+                      {sec.items.map((it, i) => (
+                        <Product key={it.id} it={it} n={i} />
+                      ))}
+                    </div>
+                  ) : (
+                    sec.items.map((it, i) => (
+                      <Item key={it.id} it={it} n={i + 1} />
+                    ))
+                  )}
                 </section>
               ))}
           </div>

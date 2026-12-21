@@ -50,6 +50,9 @@
 }
 .tabs button {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 38px;
   padding: 0 14px;
   border: 1px solid var(--line);
@@ -60,6 +63,10 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.tabs button svg {
+  width: 14px;
+  height: 14px;
+}
 .tabs button[aria-selected="true"] {
   border-color: var(--lit-line);
   background: var(--lit);
@@ -69,6 +76,7 @@
 .panel {
   display: grid;
   gap: 18px;
+  animation: rise 0.28s ease both;
 }
 .section {
   display: grid;
@@ -82,12 +90,160 @@
   text-transform: uppercase;
 }
 .item {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
 }
+/* A glowing rail and a light sweep when a question opens. */
+.item::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  opacity: 0;
+  transform: scaleY(0.3);
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s var(--spring, ease);
+}
+.item[open]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
 .item[open] {
   border-color: var(--lit-line);
+  box-shadow: 0 0 22px -12px var(--accent);
+}
+.item[open] summary::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 40%;
+  height: 52px;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    transparent
+  );
+  transform: translateX(-120%);
+  animation: sweep 0.9s ease-out both;
+  pointer-events: none;
+}
+.num {
+  flex: none;
+  min-width: 26px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--accent) 70%, var(--muted));
+}
+.item[open] .num {
+  color: var(--accent);
+  text-shadow: 0 0 8px var(--accent);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.stats span {
+  display: grid;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.2;
+}
+.stats b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.products {
+  display: grid;
+  gap: 12px;
+}
+.product {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 6px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--lit-line);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+  animation: rise 0.4s ease both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+.productGlow {
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 35%, transparent),
+    transparent
+  );
+  animation: pulse 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.product small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.product h3 {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.product p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.product a {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 0 16px -6px var(--accent);
+}
+.product a svg {
+  width: 15px;
 }
 .item summary {
   display: flex;
@@ -143,9 +299,31 @@
     transform: translateY(-4px);
   }
 }
+@keyframes sweep {
+  to {
+    transform: translateX(330%);
+  }
+}
+@keyframes pulse {
+  from {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .answer {
+  .answer,
+  .panel,
+  .product,
+  .productGlow,
+  .item[open] summary::after {
     animation: none;
+  }
+  .item::before {
+    transition: none;
   }
   .item summary svg {
     transition: none;
