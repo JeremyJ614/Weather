@@ -4,6 +4,7 @@ import { pick } from "@/lib/colors/pick";
 import { COLOR, colorOf, isMarine, rankOf } from "@/lib/warnings/style";
 import { readJson, writeJson } from "@/lib/ops/store";
 import { LIMITS, limited } from "@/lib/ratelimit";
+import { inFamily, isFamily, type Family } from "@/lib/people/families";
 import {
   KINDS,
   countByEvent,
@@ -26,7 +27,11 @@ const HIST = "people/history.json";
 export async function GET(req: Request) {
   const slow = limited(req, "tv/people", LIMITS.normal);
   if (slow) return slow;
-  if (new URL(req.url).searchParams.get("set") === "every") return every();
+  const q = new URL(req.url).searchParams;
+  if (q.get("set") === "every") {
+    const only = q.get("only");
+    return every(isFamily(only) ? only : null);
+  }
   try {
     const where = `prod_type IN (${KINDS.map((k) => `'${k.event}'`).join(",")})`;
     const feats = await serviceLayer<{
@@ -110,7 +115,7 @@ const LAND_WARNINGS = Object.keys(COLOR).filter(
   (e) => e.endsWith("Warning") && !isMarine(e),
 );
 
-async function every() {
+async function every(only: Family | null) {
   try {
     const feats = await serviceLayer<{
       prod_type?: string;
@@ -130,7 +135,11 @@ async function every() {
         geometry: f.geometry,
       }))
       .filter(
-        (w) => w.geometry && w.event.endsWith("Warning") && !isMarine(w.event),
+        (w) =>
+          w.geometry &&
+          w.event.endsWith("Warning") &&
+          !isMarine(w.event) &&
+          (!only || inFamily(w.event, only)),
       );
     const c = countByEvent(list, rankOf);
     const colors = await getColors();
