@@ -2,7 +2,7 @@ import "server-only";
 import { ask } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { readJson, writeJson } from "@/lib/ops/store";
-import { reportsFor } from "@/lib/patterns/data";
+import { reportPoints, reportsFor } from "@/lib/patterns/data";
 import { liveExtremes, weekRecords } from "@/lib/extremes/data";
 import { RECORD_LABEL } from "@/lib/extremes/records";
 import { cleanEdition, type Edition, type Sections, type Story } from "./check";
@@ -76,12 +76,13 @@ const RISK: Record<string, string> = {
 
 /** Yesterday's facts as plain lines, every number they hold, and the weather box. */
 async function gather(day: string) {
-  const [rep, warn, ext, recs, risk] = await Promise.all([
+  const [rep, warn, ext, recs, risk, pts] = await Promise.all([
     reportsFor(day),
     warningsIssued(day),
     liveExtremes().catch(() => null),
     weekRecords(3).catch(() => []),
     spcToday(),
+    reportPoints(day),
   ]);
   const lines: string[] = [];
   const nums: number[] = [];
@@ -220,6 +221,7 @@ async function gather(day: string) {
     })),
     recordCount: mine.length,
     risk,
+    pts,
   };
   return { lines, nums, box, rep, warn, risk, when, x };
 }
@@ -278,8 +280,8 @@ export async function edition(now = Date.now()): Promise<Edition> {
   const path = `times/${day}.json`;
   const had = await readJson<(Edition & { retry?: number }) | null>(path, null);
   if (had && (had.by === "ai" || (had.retry ?? 0) > now)) {
-    if (had.x) return had;
-    // Editions printed before the inside pages existed gain them once.
+    if (had.x?.pts) return had;
+    // Editions printed before the inside pages (or the bulletin's map) existed gain them once.
     const more = { ...had, x: (await gather(day)).x };
     await writeJson(path, more).catch(() => undefined);
     return more;

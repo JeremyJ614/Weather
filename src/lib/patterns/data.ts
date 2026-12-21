@@ -120,6 +120,47 @@ export async function reportsFor(day: string): Promise<DayReports | null> {
   }
 }
 
+/** The day's report spots for a map: [lon, lat, kind (0 tornado, 1 wind, 2 hail), minutes after 12Z]. */
+export async function reportPoints(
+  day: string,
+  max = 600,
+): Promise<[number, number, number, number][]> {
+  try {
+    const r = await fetch(
+      `https://www.spc.noaa.gov/climo/reports/${day.slice(2, 4)}${day.slice(5, 7)}${day.slice(8, 10)}_rpts_filtered.csv`,
+      {
+        headers: UA,
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(12000),
+      },
+    );
+    if (!r.ok) return [];
+    const out: [number, number, number, number][] = [];
+    let kind = -1;
+    for (const line of (await r.text()).split(/\r?\n/)) {
+      if (line.startsWith("Time,F_Scale")) kind = 0;
+      else if (line.startsWith("Time,Speed")) kind = 1;
+      else if (line.startsWith("Time,Size")) kind = 2;
+      else if (kind >= 0) {
+        const c = line.split(",");
+        const lat = Number(c[5]);
+        const lon = Number(c[6]);
+        const hh = Number(c[0]?.slice(0, 2));
+        const mm = Number(c[0]?.slice(2, 4));
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || !lat) continue;
+        const min = Number.isFinite(hh)
+          ? ((hh - 12 + 24) % 24) * 60 + (mm || 0)
+          : 0;
+        out.push([+lon.toFixed(2), +lat.toFixed(2), kind, min]);
+      }
+    }
+    // Tornadoes first, so a busy day's cap never drops them.
+    return out.sort((a, b) => a[2] - b[2]).slice(0, max);
+  } catch {
+    return [];
+  }
+}
+
 /** SPC report days from `from` up to yesterday (UTC convective days), fetched 24 at a time. */
 export async function reportDays(n: number): Promise<DayReports[]> {
   const days: string[] = [];

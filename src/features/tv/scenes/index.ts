@@ -1902,56 +1902,35 @@ export const SCENES: SceneDef[] = [
   {
     id: "sswx-times",
     group: "Social videos",
-    name: "The SSWX Times",
-    kick: "Highlights",
-    title: "The SSWX Times",
-    sub: "Yesterday's weather as a newspaper: the front page, then the inside sections you pick",
-    secs: 18,
-    // Front page 9 s, then 5.5 s per inside page (SswxTimes.tsx), plus the last page's read.
-    clip: (o) => {
-      const n = new Set(
-        ["p2", "p3", "p4", "p5"]
-          .map((k) => String(o[k] ?? "none"))
-          .filter((v) => v !== "none"),
-      ).size;
-      return n ? Math.ceil(9 + 5.5 * n + 2) : 18;
-    },
-    map: "none",
+    name: "The SSWX Times: daily severe weather bulletin",
+    kick: "The SSWX Times",
+    title: "Daily|Bulletin",
+    sub: "Yesterday's severe weather as a newsletter: cover, Storm Desk replay, warnings, stories, records and today's outlook",
+    secs: 50,
+    // The longest bulletin (SswxTimes.tsx timesLength); pages with no news are left out and the
+    // sign off holds.
+    clip: (o) =>
+      Math.ceil(
+        (37.5 + 7 * Math.min(3, Number(o.stories ?? 3))) *
+          Math.max(0.5, Number(o.speed) || 1),
+      ) + 1,
+    map: "full",
     own: true,
     off: true,
     social: true,
-    opt: {
-      spin: "on",
-      p2: "storms",
-      p3: "extremes",
-      p4: "outlook",
-      p5: "none",
-    },
+    opt: { speed: "1", stories: "3" },
     opts: [
-      ...(["p2", "p3", "p4", "p5"] as const).map((key, i) => ({
-        key,
-        label: `Page ${i + 2} (Section ${String.fromCharCode(66 + i)})`,
-        type: "select" as const,
-        choices: [
-          ["none", "No page"],
-          ["storms", "Storm Desk: reports by type and state"],
-          ["warnings", "The Warning Board: warnings issued"],
-          ["extremes", "Hot & Cold: warmest and coldest spots"],
-          ["records", "The Record Book: daily records"],
-          ["outlook", "Today's Outlook: the SPC risk ladder"],
-          ["radar", "Radar Gallery: afternoon to overnight"],
-        ] as [string, string][],
-        def: ["storms", "extremes", "outlook", "none"][i],
-      })),
+      WRAP_SPEED,
       {
-        key: "spin",
-        label: "Opening",
+        key: "stories",
+        label: "Story pages",
         type: "select",
         choices: [
-          ["on", "Newsreel spin"],
-          ["off", "Paper already on the desk"],
+          ["3", "All three stories"],
+          ["1", "The lead story only"],
+          ["0", "No story pages"],
         ],
-        def: "on",
+        def: "3",
       },
     ],
     load: () => import("./SswxTimes"),

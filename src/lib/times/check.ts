@@ -50,6 +50,8 @@ export type Sections = {
   records: { label: string; value: string; where: string }[];
   recordCount: number;
   risk: string | null;
+  /** Report spots for the bulletin's map: [lon, lat, kind 0 tornado 1 wind 2 hail, minutes after 12Z]. */
+  pts?: [number, number, number, number][];
 };
 
 export const SECTION_KINDS = [
