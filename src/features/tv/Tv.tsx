@@ -37,6 +37,7 @@ import {
 import { tvVars } from "@/lib/tv/colors";
 import { boxAt, busyBoxes, costAt, snapTo, solve, type Box } from "./layout";
 import {
+  mapArea,
   SceneContext,
   feed,
   useColors,
@@ -482,9 +483,11 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   // an empty picture.
   const asked =
     params.only?.length === 1
-      ? SCENE_BY_ID.get(params.only[0])?.map
+      ? mapArea(SCENE_BY_ID.get(params.only[0]), params.opt?.look)
       : undefined;
-  const rect = params.obs ? "none" : (cur?.def.map ?? asked ?? "full");
+  const rect = params.obs
+    ? "none"
+    : (mapArea(cur?.def, cur?.opt.look) ?? asked ?? "full");
   useEffect(() => {
     if (!map) return;
     const r = requestAnimationFrame(() => {
@@ -539,7 +542,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       map: map?.m ?? null,
       ctl: map?.ctl ?? null,
       provider: map?.provider ?? null,
-      ready: !!map && cur.def.map !== "none",
+      ready: !!map && mapArea(cur.def, cur.opt.look) !== "none",
       secs: cur.secs,
       opt: cur.opt,
       portrait,

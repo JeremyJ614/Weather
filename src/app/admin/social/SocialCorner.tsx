@@ -307,7 +307,11 @@ export function SocialCorner({
   const pickLook = (l: string) => {
     setLooks((x) => ({ ...x, [id]: l }));
     start(async () => {
-      const r = await saveLook(id, l);
+      const r = await saveLook(
+        id,
+        l,
+        def && { on: !def.off && !def.social, secs: def.secs },
+      );
       setNote(r.error ?? "Saved: the Weather Center TV uses this design too.");
     });
   };
@@ -455,7 +459,7 @@ export function SocialCorner({
                   onClick={() => pick(d.id)}
                 >
                   {d.name}
-                  {LOOKS[d.id] && <small>2 designs</small>}
+                  {LOOKS[d.id] && <small>{LOOKS[d.id].length} designs</small>}
                 </button>
               ))}
             </section>

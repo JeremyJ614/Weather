@@ -61,7 +61,12 @@ async function tidy() {
 
 export async function queueRender(
   raw: unknown,
-): Promise<{ id?: string; now?: boolean; why?: number | "no-token" | "error" | null; error?: string }> {
+): Promise<{
+  id?: string;
+  now?: boolean;
+  why?: number | "no-token" | "error" | null;
+  error?: string;
+}> {
   const user = await me();
   // The scene registry is not imported here: its screens are client modules, and a server import
   // of it would ship every one of them with this page. The address check below (scene must match

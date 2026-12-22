@@ -1,0 +1,107 @@
+/* The storm line (Storm Timing, second design). */
+.root > :last-child {
+  grid-template-rows: auto minmax(calc(var(--u) * 380), 1fr) auto auto;
+}
+.hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: calc(var(--u) * 13);
+}
+.word {
+  font-size: calc(var(--u) * 116);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 62%, #fff);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}
+.sky {
+  min-height: calc(var(--u) * 380);
+}
+.haz {
+  display: grid;
+  gap: calc(var(--u) * 15);
+  padding: calc(var(--u) * 19) calc(var(--u) * 24) calc(var(--u) * 22);
+}
+.row {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: calc(var(--u) * 9) calc(var(--u) * 14);
+}
+.row small {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: calc(var(--u) * 10);
+  font: 800 calc(var(--u) * 25) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c) 78%, #fff);
+}
+.row small svg {
+  width: calc(var(--u) * 29);
+  height: calc(var(--u) * 29);
+}
+.row b {
+  font: 400 calc(var(--u) * 34) / 1 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+}
+.row em {
+  font-style: normal;
+  font-size: calc(var(--u) * 20);
+  color: color-mix(in srgb, var(--tv-text) 78%, transparent);
+}
+.strip {
+  grid-column: 1 / -1;
+  height: calc(var(--u) * 21);
+  border-radius: 999px;
+  background-color: rgb(255 255 255 / 0.07);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    0 0 calc(var(--u) * 22) calc(var(--u) * -9) var(--c);
+}
+@container tv (aspect-ratio < 0.7) {
+  .plan {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container tv (0.7 <= aspect-ratio < 1.3) {
+  .plan > div {
+    padding: calc(var(--u) * 13) calc(var(--u) * 15);
+  }
+  .plan b {
+    font-size: calc(var(--u) * 35);
+  }
+}
+@container tv (aspect-ratio >= 1.3) {
+  .root > :last-child {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hero {
+    grid-area: 1 / 1;
+  }
+  .word {
+    font-size: calc(var(--u) * 88);
+  }
+  .sky {
+    grid-area: 1 / 2;
+    min-height: 0;
+    margin-top: calc(var(--u) * -150);
+  }
+  .plan {
+    grid-area: 2 / 1;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .haz {
+    grid-area: 2 / 2;
+  }
+}

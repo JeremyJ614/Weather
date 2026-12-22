@@ -1,0 +1,182 @@
+/* The full-picture designs of the place screens: a painted scene with glass laid over it. */
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.art,
+.art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.body {
+  /* The design unit again, shrunk by --k when a short picture has too little room. */
+  --u: calc(100cqmin / 1080 * var(--k, 1));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: calc(var(--u) * 18);
+  /* The foot leaves room for the site's tag, which is sized by the picture's width. */
+  padding: var(--top, 20%) calc(var(--u) * 48) calc(100cqw / 1080 * 42);
+  overflow: hidden;
+}
+@container tv (aspect-ratio < 1) {
+  .body {
+    padding-inline: calc(var(--u) * 32);
+  }
+}
+
+/* ---------- Type */
+.kick {
+  display: block;
+  font: 700 calc(var(--u) * 19) / 1.15 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--c, var(--gold));
+  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 8) rgb(0 0 0 / 0.75);
+}
+.big {
+  display: block;
+  font: 400 calc(var(--u) * 148) / 0.92 var(--ff-russo, sans-serif);
+  letter-spacing: -0.02em;
+  color: var(--tv-text);
+  text-shadow:
+    0 calc(var(--u) * 3) calc(var(--u) * 18) rgb(0 0 0 / 0.65),
+    0 0 calc(var(--u) * 46)
+      color-mix(in srgb, var(--c, var(--gold)) 55%, transparent);
+  animation: up 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.big i {
+  font-style: normal;
+  font-size: 0.5em;
+  margin-inline: 0.06em 0.18em;
+  letter-spacing: 0;
+  color: color-mix(in srgb, var(--c, var(--gold)) 70%, var(--tv-text));
+}
+.line {
+  display: block;
+  font: 800 calc(var(--u) * 38) / 1.05 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+  color: var(--tv-text);
+  text-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 12) rgb(0 0 0 / 0.8);
+}
+.note {
+  font-size: calc(var(--u) * 25);
+  line-height: 1.32;
+  color: color-mix(in srgb, var(--tv-text) 88%, transparent);
+  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 8) rgb(0 0 0 / 0.85);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+  justify-self: start;
+  padding: calc(var(--u) * 9) calc(var(--u) * 18);
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 60%, transparent);
+  background: rgb(5 8 18 / 0.72);
+  box-shadow: 0 0 calc(var(--u) * 26) calc(var(--u) * -8) var(--c, var(--gold));
+  font: 800 calc(var(--u) * 25) / 1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c, var(--gold)) 80%, #fff);
+}
+.pill svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* ---------- Glass */
+.glass {
+  position: relative;
+  border-radius: calc(var(--u) * 24);
+  border: 1px solid color-mix(in srgb, var(--c, var(--gold)) 38%, transparent);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.07), transparent 34%),
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--c, var(--gold)) 11%, rgb(10 15 30 / 0.8)),
+      rgb(4 7 16 / 0.86)
+    );
+  box-shadow:
+    0 calc(var(--u) * 14) calc(var(--u) * 40) calc(var(--u) * -14)
+      rgb(0 0 0 / 0.8),
+    0 0 calc(var(--u) * 44) calc(var(--u) * -20) var(--c, var(--gold)),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+  font: 800 calc(var(--u) * 24) / 1.1 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c, var(--gold)) 85%, #fff);
+}
+.head small {
+  font: 500 calc(var(--u) * 19) / 1.2 var(--ff-dmsans, sans-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: right;
+  color: color-mix(in srgb, var(--tv-text) 74%, transparent);
+}
+.cells {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 14);
+}
+.cell {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 7);
+  padding: calc(var(--u) * 17) calc(var(--u) * 19);
+  animation: up 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+}
+.cell small {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 9);
+  font: 700 calc(var(--u) * 16.5) / 1.15 var(--ff-jetbrains, monospace);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--c, var(--gold)) 85%, #fff);
+}
+.cell small svg {
+  flex: none;
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 24);
+}
+.cell b {
+  font: 400 calc(var(--u) * 40) / 1.02 var(--ff-russo, sans-serif);
+  color: var(--tv-text);
+  white-space: nowrap;
+}
+.cell b i {
+  font-style: normal;
+  font-size: 0.6em;
+  opacity: 0.8;
+}
+.cell em {
+  font-style: normal;
+  font-size: calc(var(--u) * 19.5);
+  line-height: 1.24;
+  color: color-mix(in srgb, var(--tv-text) 78%, transparent);
+}
+
+@keyframes up {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 22));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .big,
+  .cell {
+    animation: none;
+  }
+}

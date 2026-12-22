@@ -1,0 +1,140 @@
+/* The sun's road (Daylight Tracker, second design). */
+.root > :last-child {
+  grid-template-rows: auto minmax(calc(var(--u) * 330), 1fr) auto auto;
+}
+.hero {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: calc(var(--u) * 13);
+}
+.status {
+  font: 700 calc(var(--u) * 33) / 1.15 var(--ff-barlowc, sans-serif);
+  letter-spacing: 0.01em;
+  color: color-mix(in srgb, var(--tv-text) 92%, transparent);
+  text-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 10) rgb(0 0 0 / 0.85);
+}
+.status b {
+  margin-right: 0.25em;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.road {
+  min-height: calc(var(--u) * 330);
+}
+.year {
+  display: grid;
+  gap: calc(var(--u) * 13);
+  padding: calc(var(--u) * 18) calc(var(--u) * 22) calc(var(--u) * 40);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}
+.carpet {
+  position: relative;
+  height: calc(var(--u) * 132);
+}
+.carpet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--u) * 12);
+}
+.today {
+  position: absolute;
+  inset-block: calc(var(--u) * -6);
+  width: calc(var(--u) * 3);
+  margin-left: calc(var(--u) * -1.5);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 0 calc(var(--u) * 16) #fff;
+}
+.today b {
+  position: absolute;
+  left: 50%;
+  width: calc(var(--u) * 18);
+  height: calc(var(--u) * 18);
+  margin: calc(var(--u) * -9);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 calc(var(--u) * 5) color-mix(in srgb, var(--c) 45%, transparent),
+    0 0 calc(var(--u) * 26) var(--c);
+}
+.months {
+  position: absolute;
+  inset: calc(100% + var(--u) * 9) 0 auto;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  font: 700 calc(var(--u) * 17) / 1 var(--ff-jetbrains, monospace);
+  text-align: center;
+  color: color-mix(in srgb, var(--tv-text) 70%, transparent);
+}
+/* A story: everything stacked, the road tall. */
+@container tv (aspect-ratio < 0.7) {
+  .cells {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .carpet {
+    height: calc(var(--u) * 170);
+  }
+}
+/* A square or 4:5: the four times beside the length of the day, so the road keeps its height. */
+@container tv (0.7 <= aspect-ratio < 1.3) {
+  .root > :last-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(calc(var(--u) * 430), 1fr) auto;
+  }
+  .hero {
+    grid-area: 1 / 1;
+  }
+  .hero .pills {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cells {
+    grid-area: 1 / 2;
+    align-self: start;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, auto);
+    margin-top: calc(var(--u) * -96);
+  }
+  .cells > div {
+    padding: calc(var(--u) * 13) calc(var(--u) * 16);
+  }
+  .cells b {
+    font-size: calc(var(--u) * 35);
+  }
+  .road,
+  .year {
+    grid-column: 1 / -1;
+  }
+}
+@container tv (aspect-ratio >= 1.3) {
+  .root > :last-child {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hero {
+    grid-area: 1 / 1;
+    z-index: 1;
+  }
+  .road {
+    grid-area: 1 / 2;
+    margin-top: calc(var(--u) * -170);
+    min-height: 0;
+  }
+  .cells {
+    grid-area: 2 / 1;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .year {
+    grid-area: 2 / 2;
+  }
+}

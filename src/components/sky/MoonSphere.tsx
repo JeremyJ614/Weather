@@ -48,7 +48,8 @@ const TEX: Record<"page" | "hd", () => Promise<MoonTex>> = {
     }),
 };
 const loaded: Partial<Record<keyof typeof TEX, Promise<MoonTex>>> = {};
-function loadTexture(k: keyof typeof TEX) {
+/** A moon texture, decoded once (also for pictures drawn on a canvas). */
+export function moonTexture(k: keyof typeof TEX) {
   const p = (loaded[k] ??= TEX[k]());
   p.catch(() => {
     delete loaded[k];
@@ -86,7 +87,7 @@ export function MoonSphere({
   useEffect(() => {
     if (!on) return;
     let live = true;
-    loadTexture(hd ? "hd" : "page").then(
+    moonTexture(hd ? "hd" : "page").then(
       (t) => live && setTex(t),
       () => live && setFailed(true),
     );

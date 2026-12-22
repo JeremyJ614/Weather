@@ -3554,6 +3554,7 @@ export const SCENES: SceneDef[] = [
     sub: "Sunrise, sunset, the twilights and the year's curve",
     secs: 12,
     map: "none",
+    place: true,
     load: () => import("./Daylight"),
   },
   ...(
@@ -3662,6 +3663,7 @@ export const SCENES: SceneDef[] = [
     sub: "Where to go, what storms to expect, and how it could bust",
     secs: 15,
     map: "top",
+    maps: { hunt: "window" },
     load: () => import("./Chase"),
   },
   {

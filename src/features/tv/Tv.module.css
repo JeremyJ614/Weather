@@ -103,6 +103,12 @@
 .mapPane[data-rect="bottom"] {
   top: 50%;
 }
+/* A screen that sets the map into its own picture says where. */
+.mapPane[data-rect="window"] {
+  inset: var(--map-y, 0) auto auto var(--map-x, 0);
+  width: var(--map-w, 100%);
+  height: var(--map-h, 100%);
+}
 .mapPane[data-rect="none"] {
   visibility: hidden;
 }

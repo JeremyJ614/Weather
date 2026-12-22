@@ -85,6 +85,7 @@ export async function GET(req: Request) {
         lon: number;
         score: number;
         peak: string;
+        hour?: { motionMph?: number; motionTo?: number };
         mode: unknown;
         bust: unknown;
         spc: unknown;
@@ -103,6 +104,10 @@ export async function GET(req: Request) {
               lon: t.lon,
               score: t.score,
               peak: t.peak,
+              motion:
+                t.hour?.motionMph != null && t.hour.motionTo != null
+                  ? { mph: t.hour.motionMph, to: t.hour.motionTo }
+                  : null,
               mode: t.mode,
               bust: t.bust,
               spc: t.spc,

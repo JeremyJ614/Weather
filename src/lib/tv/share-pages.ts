@@ -6,6 +6,11 @@
 export const DEFAULT_LOOK: Record<string, string> = {
   "warn-reports": "board",
   mds: "map",
+  chase: "hunt",
+  daylight: "road",
+  "place-timing": "sky",
+  "place-rivers": "water",
+  "place-brief": "windows",
 };
 
 export const LOOKS: Record<
@@ -48,6 +53,30 @@ export const LOOKS: Record<
       hint: "Map with the strongest storm up close and the whole season's scale",
     },
   ],
+  chase: [
+    {
+      id: "map",
+      label: "A · Map",
+      hint: "Both targets on the map with storm mode and bust odds below",
+    },
+    {
+      id: "hunt",
+      label: "B · Driver's seat",
+      hint: "The storm to expect through the windshield, the score as a tachometer and the live map on the dash",
+    },
+  ],
+  daylight: [
+    {
+      id: "dial",
+      label: "A · Dial",
+      hint: "Today on a 24 hour ring, six times and the year's curve",
+    },
+    {
+      id: "road",
+      label: "B · The sun's road",
+      hint: "The living sky with the sun where it is right now, the twilights under the ground and every sky of the year",
+    },
+  ],
   "place-timing": [
     {
       id: "window",
@@ -58,6 +87,11 @@ export const LOOKS: Record<
       id: "graph",
       label: "B · 3D graph",
       hint: "The worst window with a swaying 3D graph of each hazard's chances by hour",
+    },
+    {
+      id: "sky",
+      label: "C · The storm line",
+      hint: "The next two days as one painted sky: storms build and fade at their hours over your town, with the worst window lit",
     },
   ],
   "place-rivers": [
@@ -70,6 +104,11 @@ export const LOOKS: Record<
       id: "d3",
       label: "B · 3D rivers",
       hint: "Stage now with a swaying 3D graph of the nearest gauges as a share of their flood stage",
+    },
+    {
+      id: "water",
+      label: "C · The river, cut open",
+      hint: "The real record is the water's surface: a boat where the river is now, a buoy at the crest and the town on the flood stage bank",
     },
   ],
   "fall-map": [
@@ -106,6 +145,11 @@ export const LOOKS: Record<
       id: "story",
       label: "B · Story",
       hint: "The day in a line each, with the hour-by-hour rain chart",
+    },
+    {
+      id: "windows",
+      label: "C · Four windows",
+      hint: "Morning, afternoon, evening and night as four painted views of the day's own weather",
     },
   ],
   "place-air": [

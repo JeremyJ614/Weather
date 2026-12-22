@@ -1,0 +1,149 @@
+/* The river, cut open (River & Flood Gauges, second design). */
+.root > :last-child {
+  grid-template-rows: auto minmax(calc(var(--u) * 430), 1fr) auto auto;
+}
+.hero {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: calc(var(--u) * 13);
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 10);
+}
+.river {
+  min-height: calc(var(--u) * 430);
+}
+.more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 14);
+}
+.more > :only-child {
+  grid-column: 1 / -1;
+}
+.impact,
+.near {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 18) calc(var(--u) * 22);
+}
+.impact p {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 92) 1fr;
+  gap: calc(var(--u) * 12);
+}
+.impact p b {
+  font: 400 calc(var(--u) * 25) / 1.1 var(--ff-russo, sans-serif);
+  color: color-mix(in srgb, var(--c) 78%, #fff);
+}
+.impact p span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: calc(var(--u) * 19.5);
+  line-height: 1.28;
+  color: color-mix(in srgb, var(--tv-text) 88%, transparent);
+}
+.tubes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--u) * 12);
+}
+.tubes > div {
+  display: grid;
+  gap: calc(var(--u) * 7);
+}
+.tubes small {
+  overflow: hidden;
+  font-size: calc(var(--u) * 17);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tv-text) 78%, transparent);
+}
+.tube {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(var(--u) * 84);
+  overflow: hidden;
+  border-radius: calc(var(--u) * 14);
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+}
+.tube i {
+  position: absolute;
+  inset: auto 0 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 78%, #fff),
+    color-mix(in srgb, var(--c) 42%, #06142e) 24%,
+    #06142e
+  );
+}
+.tube b {
+  position: relative;
+  font: 400 calc(var(--u) * 25) / 1 var(--ff-russo, sans-serif);
+  color: #fff;
+  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 6) rgb(0 0 0 / 0.9);
+}
+@container tv (aspect-ratio < 0.7) {
+  .facts {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .more {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container tv (0.7 <= aspect-ratio < 1.3) {
+  .facts > div {
+    padding: calc(var(--u) * 13) calc(var(--u) * 15);
+  }
+  .facts b {
+    font-size: calc(var(--u) * 33);
+  }
+  .impact p:nth-of-type(3) {
+    display: none;
+  }
+  .tube {
+    height: calc(var(--u) * 74);
+  }
+}
+@container tv (aspect-ratio >= 1.3) {
+  .root > :last-child {
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .hero {
+    grid-area: 1 / 1;
+  }
+  .river {
+    grid-area: 1 / 2;
+    min-height: 0;
+    margin-top: calc(var(--u) * -140);
+  }
+  .facts {
+    grid-area: 2 / 1;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .facts b {
+    font-size: calc(var(--u) * 35);
+  }
+  .more {
+    grid-area: 2 / 2;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+  .tube {
+    height: calc(var(--u) * 116);
+  }
+}

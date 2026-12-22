@@ -16,6 +16,7 @@ import {
   useDone,
   usePlace,
 } from "./PlaceKit";
+import RiverCut from "./looks/RiverCut";
 import { LiveTerrain } from "./Terrain";
 import p from "./Place.module.css";
 
@@ -82,6 +83,10 @@ function useHydros(ids: (string | undefined)[]) {
 }
 
 export default function Rivers() {
+  return useScene().opt.look === "water" ? <RiverCut /> : <Stages />;
+}
+
+function Stages() {
   const ctx = useScene();
   const look = String(ctx.opt.look ?? "hydro");
   const worst = String(ctx.opt.pick ?? "nearest") === "worst";

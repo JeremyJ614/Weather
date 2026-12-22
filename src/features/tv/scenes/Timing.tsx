@@ -26,6 +26,7 @@ import {
   useDone,
   usePlace,
 } from "./PlaceKit";
+import StormLine from "./looks/StormLine";
 import { LiveTerrain } from "./Terrain";
 import p from "./Place.module.css";
 
@@ -60,6 +61,10 @@ const dayName = (d: string, i: number) =>
       });
 
 export default function Timing() {
+  return useScene().opt.look === "sky" ? <StormLine /> : <Window />;
+}
+
+function Window() {
   const ctx = useScene();
   const look = String(ctx.opt.look ?? "window");
   const pl = usePlace();

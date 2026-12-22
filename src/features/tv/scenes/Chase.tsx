@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BANDS, BUST_STEPS, bustStep } from "@/lib/chase/score";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useFeed, useMapScene, useScene } from "../core";
+import ChaseHunt from "./looks/ChaseHunt";
 import { drawAreas } from "./Spc";
 import s from "./Chase.module.css";
 
@@ -23,8 +24,12 @@ const band = (v: number) =>
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "numeric" });
 
-/** Storm Chasing Outlook as a TV page: both targets on the map, storm mode and bust odds below, the score in the corner. */
 export default function Chase() {
+  return useScene().opt.look === "hunt" ? <ChaseHunt /> : <TwoTargets />;
+}
+
+/** Storm Chasing Outlook as a TV page: both targets on the map, storm mode and bust odds below, the score in the corner. */
+function TwoTargets() {
   const ctx = useScene();
   const colors = useColors();
   const TC = [tvc(colors, "tv:chase:1"), tvc(colors, "tv:chase:2")];

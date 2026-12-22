@@ -440,6 +440,21 @@ export function installCapture(o: {
     g.restore();
   }
 
+  /** Entrances still playing jump to their end: a picture made right away has everything in it. */
+  function arrive() {
+    pic()
+      .querySelectorAll("[data-settle]")
+      .forEach((e) =>
+        e.getAnimations({ subtree: true }).forEach((a) => {
+          try {
+            a.finish();
+          } catch {
+            /* one that never ends keeps going */
+          }
+        }),
+      );
+  }
+
   async function mapPixels(scale: number) {
     const undo = sharpen(m, Math.round(pic().clientWidth * scale));
     try {
@@ -459,6 +474,7 @@ export function installCapture(o: {
     hasMap,
     snap: (scale, withBrand) =>
       dense(scale, async () => {
+        arrive();
         const url = hasMap()
           ? (await mapPixels(scale)).toDataURL("image/jpeg", 0.95)
           : CLEAR;

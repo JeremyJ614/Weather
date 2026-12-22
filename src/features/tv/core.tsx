@@ -94,6 +94,14 @@ export const clipSecs = (
   over: Record<string, string> = {},
 ) => (typeof d?.clip === "function" ? d.clip({ ...d.opt, ...over }) : d?.clip);
 
+/** "window": where the screen itself says (`--map-x`, `-y`, `-w`, `-h` on the picture). */
+export type MapArea = "full" | "top" | "bottom" | "none" | "window";
+/** Where the map sits for a screen in the design it is playing. */
+export const mapArea = (
+  d: Pick<SceneDef, "map" | "maps"> | undefined,
+  look: unknown,
+): MapArea | undefined => d && (d.maps?.[String(look)] ?? d.map);
+
 export type SceneDef = {
   id: string;
   group: string;
@@ -104,7 +112,9 @@ export type SceneDef = {
   sub?: string;
   secs: number;
   /** Where the shared map sits ("none" hides it). */
-  map: "full" | "top" | "bottom" | "none";
+  map: MapArea;
+  /** Designs (`opt.look`) that put the map somewhere else. */
+  maps?: Record<string, MapArea>;
   /** Off on low-tier devices (3D, globes). */
   heavy?: boolean;
   /** Starts switched off (the owner turns it on in Admin → Weather Center TV). */

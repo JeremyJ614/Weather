@@ -28,6 +28,7 @@ import { nextShowers } from "@/lib/sky/showers";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useFeed, useScene } from "../core";
 import b from "./Boards.module.css";
+import FourWindows from "./looks/FourWindows";
 import {
   Bars,
   Board,
@@ -53,7 +54,11 @@ import p from "./Place.module.css";
 type Mode = "brief" | "air" | "mosquito" | "astro";
 
 /* ------------------------------ Daily brief ------------------------------ */
-function BriefScreen({ pl, look }: { pl: Pl; look: string }) {
+function BriefScreen(o: { pl: Pl; look: string }) {
+  return o.look === "windows" ? <FourWindows pl={o.pl} /> : <Cards {...o} />;
+}
+
+function Cards({ pl, look }: { pl: Pl; look: string }) {
   const colors = useColors();
   const { data, failed } = useFeed<Brief>(
     `/api/brief?lat=${pl.lat}&lon=${pl.lon}`,
@@ -112,7 +117,7 @@ function BriefScreen({ pl, look }: { pl: Pl; look: string }) {
             c: tvc(colors, "tv:astro:sun"),
           },
           {
-            k: "Peak gust",
+            k: "Top wind",
             v: `${Math.round(x.gust)} mph`,
             sub: "Next 24 hours",
             c: wind,

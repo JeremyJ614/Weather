@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { usePlaces } from "@/features/location/usePlaces";
 import { seasonEvents, sunTimes } from "@/lib/sky/astro";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useScene } from "../core";
+import SunRoad from "./looks/SunRoad";
+import { useZone } from "./looks/Stage";
+import { useDone, usePlace } from "./PlaceKit";
+import { localDate, zonedMidnight } from "./video/clip";
 import b from "./Boards.module.css";
 import d from "./Daylight.module.css";
 
-const FALLBACK = { label: "Kansas City, MO", lat: 39.1, lon: -94.58 };
-const t = (x: Date | null) =>
-  x ? x.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "–";
 const len = (ms: number) =>
   `${Math.floor(ms / 3600_000)}h ${Math.round((ms % 3600_000) / 60_000)}m`;
 const frac = (x: Date | null, day0: number) =>
@@ -21,30 +21,34 @@ const frac = (x: Date | null, day0: number) =>
  * bands, how much it changed since yesterday, the next solstice or equinox, and the year's curve.
  */
 export default function Daylight() {
-  const ctx = useScene();
+  return useScene().opt.look === "road" ? <SunRoad /> : <Dial />;
+}
+
+function Dial() {
   const colors = useColors();
-  const { active } = usePlaces();
-  const place = active
-    ? { label: active.label, lat: active.lat, lon: active.lon }
-    : FALLBACK;
+  const place = usePlace();
+  // The place's own clock, not this device's.
+  const tz = useZone(place);
+  const t = (x: Date | null) =>
+    x
+      ? x.toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+          timeZone: tz ?? undefined,
+        })
+      : "–";
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const tick = () => setNow(new Date());
     tick();
     const i = setInterval(tick, 30_000);
-    ctx.done();
     return () => clearInterval(i);
-    // ctx.done is stable for this screen
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const info = useMemo(() => {
-    if (!now) return null;
-    const day0 = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    ).getTime();
+    const day0 =
+      now && tz ? zonedMidnight(localDate(now.getTime(), tz), tz) : null;
+    if (!now || day0 == null) return null;
     const today = sunTimes(
       new Date(day0 + 12 * 3600_000),
       place.lat,
@@ -66,7 +70,8 @@ export default function Daylight() {
       ...seasonEvents(now.getFullYear() + 1),
     ].find((e) => e.at.getTime() > now.getTime());
     return { day0, today, len: L(today), diff: L(today) - L(yest), year, next };
-  }, [now, place.lat, place.lon]);
+  }, [now, tz, place.lat, place.lon]);
+  useDone(!!info);
 
   if (!info || !now) return null;
   const { today, day0 } = info;
