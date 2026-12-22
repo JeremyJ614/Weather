@@ -220,7 +220,12 @@ export type Kit = {
   /** Jump to `from`, then drift slowly to `to` over the scene. */
   /** `follow`: the screen's subject moves day to day (chase targets, the day's sounding), so a saved
    * start view lends only its tilt, turn and zoom; the camera centers on the subject. */
-  shot: (from: Cam, to?: Cam, o?: { follow?: boolean }) => void;
+  /** `fixed`: the design frames the map itself, whatever start view is saved. */
+  shot: (
+    from: Cam,
+    to?: Cam,
+    o?: { follow?: boolean; fixed?: boolean },
+  ) => void;
   /** The camera that fits [w, s, e, n] in the picture, leaving room for the title and cards. */
   fit: (
     b: [number, number, number, number],
@@ -310,7 +315,7 @@ export function makeKit(
           pitch: view.pitch,
           bearing: view.bearing,
         };
-      } else if (view) {
+      } else if (view && !o?.fixed) {
         // The owner's start view: begin there, and keep the screen's own motion from it.
         const d = to && {
           x: to.center[0] - from.center[0],

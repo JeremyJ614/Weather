@@ -1,6 +1,13 @@
 import { geoPath, serviceLayer } from "@/lib/map/geo";
 import { getColors } from "@/lib/colors/server";
-import { VECTOR, colorFor, legendFor, rank } from "@/lib/map/products";
+import {
+  VECTOR,
+  colorFor,
+  eroFile,
+  eroNote,
+  legendFor,
+  rank,
+} from "@/lib/map/products";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 /** One national vector product, projected to our canvas: { title, valid, polys, legend }. */
@@ -11,10 +18,17 @@ export async function GET(req: Request) {
   const product = VECTOR.find((v) => v.id === id);
   if (!product) return Response.json({ error: "Unknown map" }, { status: 400 });
   try {
-    const [feats, colors] = await Promise.all([
+    const [found, colors] = await Promise.all([
       serviceLayer<Record<string, unknown>>(product.url, 1800),
       getColors(),
     ]);
+    // An empty flood day: WPC's own file says whether that is the forecast, and for when.
+    const own = found.length ? null : eroFile(id);
+    const feats = own
+      ? await serviceLayer<Record<string, unknown>>(own, 1800).catch(
+          () => found,
+        )
+      : found;
     const polys = feats
       .map((f) => ({
         c: colorFor(product.kind, f.properties, colors),
@@ -41,6 +55,7 @@ export async function GET(req: Request) {
     const valid =
       (p.VALID ? `${spc(p.VALID)} – ${spc(p.EXPIRE)}` : undefined) ??
       (p.valid_time as string | undefined) ??
+      (p.VALID_TIME as string | undefined) ??
       (p.valid_seas as string | undefined) ??
       (p.target as string | undefined) ??
       (p.start_date ? `${date(p.start_date)} – ${date(p.end_date)}` : null);
@@ -49,6 +64,7 @@ export async function GET(req: Request) {
         title: product.title,
         valid,
         polys,
+        ...(own && !polys.length ? { note: eroNote(p) } : {}),
         legend: legendFor(product.kind, colors),
       },
       {

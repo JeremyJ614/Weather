@@ -688,7 +688,21 @@ export function UsMap({
   return (
     <figure className={s.frame}>
       <figcaption className={board ? "sr-only" : s.cap}>
-        <span className={s.title}>{title}</span>
+        <span className={s.title}>
+          {/* A range such as "1–3" stays on one line, and no line starts with a dot. */}
+          {title
+            .replaceAll(" · ", "\u00a0· ")
+            .split(/(\d+–\d+)/)
+            .map((q, i) =>
+              i % 2 ? (
+                <span key={i} className="whitespace-nowrap">
+                  {q}
+                </span>
+              ) : (
+                q
+              ),
+            )}
+        </span>
         {sub && <span className={s.sub}>Valid {sub}</span>}
       </figcaption>
       {native && (

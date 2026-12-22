@@ -5,6 +5,7 @@ import { BANDS, BUST_STEPS, bustStep } from "@/lib/chase/score";
 import { tvc } from "@/lib/tv/colors";
 import { useColors, useFeed, useMapScene, useScene } from "../core";
 import ChaseHunt from "./looks/ChaseHunt";
+import ChaseMap from "./looks/ChaseMap";
 import { drawAreas } from "./Spc";
 import s from "./Chase.module.css";
 
@@ -25,7 +26,14 @@ const time = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: "numeric" });
 
 export default function Chase() {
-  return useScene().opt.look === "hunt" ? <ChaseHunt /> : <TwoTargets />;
+  const { look } = useScene().opt;
+  return look === "field" ? (
+    <ChaseMap />
+  ) : look === "hunt" ? (
+    <ChaseHunt />
+  ) : (
+    <TwoTargets />
+  );
 }
 
 /** Storm Chasing Outlook as a TV page: both targets on the map, storm mode and bust odds below, the score in the corner. */

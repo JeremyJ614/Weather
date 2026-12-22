@@ -6,6 +6,7 @@ import {
   PROB_STEPS,
   SPC_PALETTES,
   kindFor,
+  labelPct,
   levelIndex,
   probStep,
   type Hazard,
@@ -73,6 +74,10 @@ export async function GET(req: Request) {
             i: idx,
             label: pal[idx]?.label ?? label,
             fill: pal[idx]?.color ?? "#888888",
+            // SPC's own odds on a hazard line (5 for its "0.05"), for screens that name them.
+            ...(hz !== "cat" && !prob && !intense
+              ? { pct: labelPct(label) }
+              : {}),
           },
           geometry: round(f.geometry),
         },

@@ -314,6 +314,20 @@ export function legendFor(
   ];
 }
 
+/**
+ * WPC's own file for an Excessive Rainfall day. NOAA's map service sends nothing at all on a day
+ * with no risk, so this says whether that is the forecast ("None Expected") and for which hours.
+ */
+export const eroFile = (id: string) =>
+  /^ero[1-5]$/.test(id)
+    ? `https://www.wpc.ncep.noaa.gov/exper/eromap/geojson/Day${id.slice(3)}_Latest.geojson`
+    : null;
+/** What the map says on a day with no flood risk; null when WPC's file doesn't say so. */
+export const eroNote = (props?: Record<string, unknown>) =>
+  /none/i.test(String(props?.OUTLOOK ?? ""))
+    ? "The Weather Prediction Center expects no excessive rain anywhere in the lower 48 for this day."
+    : null;
+
 /** Draw order: weaker categories first so the strongest sit on top. */
 export function rank(
   kind: VectorProduct["kind"],

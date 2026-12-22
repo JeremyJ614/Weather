@@ -109,6 +109,11 @@
   width: var(--map-w, 100%);
   height: var(--map-h, 100%);
 }
+.mapPane[data-rect="window"] :global(.maplibregl-ctrl-bottom-right),
+.mapPane[data-rect="window"] :global(.mapboxgl-ctrl-bottom-right),
+.mapPane[data-rect="window"] :global(.mapboxgl-ctrl-bottom-left) {
+  bottom: var(--map-foot, 0);
+}
 .mapPane[data-rect="none"] {
   visibility: hidden;
 }
@@ -229,6 +234,15 @@
   }
   .headline {
     font-size: calc(var(--u) * 64);
+  }
+}
+/* A design whose map fills a square picture keeps its title to one line. */
+@container tv (0.95 <= aspect-ratio < 1.3) {
+  [data-pic]:has([data-one-line]) .title {
+    max-width: 94%;
+  }
+  [data-pic]:has([data-one-line]) .headline {
+    font-size: calc(var(--u) * 66);
   }
 }
 

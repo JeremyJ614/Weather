@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import {
   CloudLightning,
   Flag,
@@ -13,6 +13,7 @@ import {
 import {
   BANDS,
   BUST_STEPS,
+  CAT_NAMES,
   bandIndex,
   bustStep,
   hailName,
@@ -46,74 +47,24 @@ import {
   tag,
   town,
 } from "./art";
+import { Box, Stage, tone, useNow, useTitle, useZone } from "./Stage";
 import {
-  Box,
-  Stage,
-  type Boxes,
-  tone,
-  useNow,
-  useTitle,
-  useZone,
-} from "./Stage";
+  type At,
+  type ChaseOut,
+  HOUR,
+  type Projected,
+  type Target,
+  US,
+  away,
+  bare,
+  useMapPane,
+} from "./chaseKit";
 import { type Storm, body, kindOf, paintStorm, stirStorm } from "./storm";
 import s from "./Stage.module.css";
 import d from "./ChaseHunt.module.css";
 
-type Target = {
-  place: string;
-  lat: number;
-  lon: number;
-  score: number;
-  peak: string;
-  motion?: { mph: number; to: number } | null;
-  mode: { mode: string; flavor: string; hailIn: number; notes: string[] };
-  bust: { pct: number; reasons: string[] };
-  spc: { cat: number; torn: number; hail: number; wind: number };
-  why: string[];
-};
-type Out = {
-  day: string | null;
-  quiet: boolean;
-  spcTop: number;
-  targets: Target[];
-};
-const HOUR = 3_600_000;
-const CATS = [
-  "None",
-  "Thunder",
-  "Marginal",
-  "Slight",
-  "Enhanced",
-  "Moderate",
-  "High",
-];
-const US: Target = {
-  place: "",
-  lat: 38.6,
-  lon: -97.6,
-  score: 0,
-  peak: "",
-  mode: { mode: "", flavor: "n/a", hailIn: 0, notes: [] },
-  bust: { pct: 0, reasons: [] },
-  spc: { cat: 0, torn: 0, hail: 0, wind: 0 },
-  why: [],
-};
-
-/** The point `mi` miles from a target along a bearing (flat enough at this size). */
-const away = (t: { lat: number; lon: number }, deg: number, mi: number) => {
-  const a = (deg * Math.PI) / 180;
-  return [
-    t.lon + (Math.sin(a) * mi) / (69.1 * Math.cos((t.lat * Math.PI) / 180)),
-    t.lat + (Math.cos(a) * mi) / 69.1,
-  ] as [number, number];
-};
-const bare = (place: string) => place.replace(/^near /, "");
-type Projected = {
-  project?: (at: [number, number]) => { x: number; y: number };
-};
-
 /**
- * Storm Chasing Outlook, second design: the day from the driver's seat. Through the windshield is
+ * Storm Chasing Outlook, third design: the day from the driver's seat. Through the windshield is
  * the storm the outlook expects, painted from its own storm mode, hail and the light of the peak
  * hour, with the target's name on the road sign ahead. On the dash the chase score is the
  * tachometer and the screen beside it is the live map: SPC's areas, range rings around the target
@@ -123,10 +74,9 @@ export default function ChaseHunt() {
   const ctx = useScene();
   const colors = useColors();
   const layers = useRef<Layers>(null);
-  const pane = useRef<HTMLElement>(null);
-  const [seat, setSeat] = useState("");
+  const { seat, onBoxes } = useMapPane((box) => box("map"));
   const now = useNow(60_000);
-  const { data, failed } = useFeed<Out>("/api/tv/chase", 900_000);
+  const { data, failed } = useFeed<ChaseOut>("/api/tv/chase", 900_000);
   const { data: spc, failed: spcFailed } = useFeed<{ data: object }>(
     "/api/tv/spc?day=1&hazard=cat&intensity=0&prob=0",
     600_000,
@@ -141,7 +91,7 @@ export default function ChaseHunt() {
     data && !t ? "No Chase Targets Today" : null,
     data
       ? t
-        ? `SPC ${CATS[t.spc.cat]?.toLowerCase() ?? ""} risk day: where to go and what to expect`
+        ? `SPC ${CAT_NAMES[t.spc.cat]?.toLowerCase() ?? ""} risk day: where to go and what to expect`
         : "Nothing worth the drive. The outlook is rebuilt every morning."
       : null,
   );
@@ -205,35 +155,6 @@ export default function ChaseHunt() {
     },
     [ready, spc, colors, seat, t?.place],
   );
-  // The map's place goes back to where other screens expect it.
-  useEffect(
-    () => () => {
-      for (const k of ["x", "y", "w", "h"])
-        pane.current?.style.removeProperty(`--map-${k}`);
-    },
-    [],
-  );
-  const onBoxes = (box: Boxes, stage: HTMLElement) => {
-    const pic = stage.closest<HTMLElement>("[data-pic]");
-    const m = box("map");
-    if (!pic || !m.w) return;
-    pane.current = pic;
-    const a = stage.getBoundingClientRect();
-    const b = pic.getBoundingClientRect();
-    const k = stage.clientWidth / (a.width || 1);
-    const to = {
-      x: m.x + (a.left - b.left) * k,
-      y: m.y + (a.top - b.top) * k,
-      w: m.w,
-      h: m.h,
-    };
-    for (const [n, v] of Object.entries(to))
-      pic.style.setProperty(`--map-${n}`, `${v.toFixed(1)}px`);
-    const key = `${Math.round(m.w)}x${Math.round(m.h)}`;
-    if (key === seat) return;
-    ctx.map?.resize();
-    setSeat(key);
-  };
 
   if (!data)
     return failed ? (
@@ -559,7 +480,7 @@ export default function ChaseHunt() {
           <div>
             <span>
               <i style={{ background: cat(data.spcTop) }} />
-              SPC today: {CATS[data.spcTop]?.toLowerCase() ?? "none"}
+              SPC today: {CAT_NAMES[data.spcTop]?.toLowerCase() ?? "none"}
               {data.spcTop > 1 ? " risk" : ""}
             </span>
             {t && <span>Rings: 25 and 50 miles</span>}
@@ -861,13 +782,7 @@ function gauge(h: HudCtx, b: Win, score: number, color: (v: number) => string) {
 }
 
 /** The chase on the map: a radar sweep, range rings, a beam on each target, where storms go. */
-function targets(
-  h: HudCtx,
-  m: Win,
-  ts: Target[],
-  at: (p: [number, number]) => [number, number],
-  TC: string[],
-) {
+function targets(h: HudCtx, m: Win, ts: Target[], at: At, TC: string[]) {
   const { g, u, sec } = h;
   const ring = (t: Target, mi: number) => {
     g.beginPath();

@@ -1,11 +1,33 @@
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { chaseDay } from "@/lib/chase/engine";
+import { chaseDay, type ChaseDay, type Target } from "@/lib/chase/engine";
+import { PARAM_GROUPS, fillFor, valueOf } from "@/lib/chase/params";
 import { chaseDayList, latestFinished, verifyDay } from "@/lib/chase/verifyRun";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 export const maxDuration = 60;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The ingredients the chase map names, at a target's peak hour. */
+const MIX = ["cape", "shear", "srh", "lcl"];
+const mixOf = (t: Target) =>
+  t.hour
+    ? PARAM_GROUPS.flatMap((g) => g.rows)
+        .filter((r) => MIX.includes(r.id))
+        .flatMap((r) => {
+          const v = valueOf(r, t.hour);
+          if (v == null) return [];
+          return [
+            {
+              id: r.id,
+              v: Math.round(v),
+              unit: r.unit,
+              k: Math.round(fillFor(r, v) * 100) / 100,
+              word: r.read(v),
+            },
+          ];
+        })
+    : [];
 
 /**
  * GET /api/tv/chase → today's Storm Chasing Outlook for the TV (open to guests, so it plays
@@ -75,23 +97,7 @@ export async function GET(req: Request) {
       .select("data")
       .eq("day", chaseDay())
       .maybeSingle();
-    const day = (data?.data ?? null) as {
-      day: string;
-      quiet: boolean;
-      spcTop: number;
-      targets: {
-        place: string;
-        lat: number;
-        lon: number;
-        score: number;
-        peak: string;
-        hour?: { motionMph?: number; motionTo?: number };
-        mode: unknown;
-        bust: unknown;
-        spc: unknown;
-        why: string[];
-      }[];
-    } | null;
+    const day = (data?.data ?? null) as ChaseDay | null;
     return Response.json(
       day
         ? {
@@ -104,6 +110,9 @@ export async function GET(req: Request) {
               lon: t.lon,
               score: t.score,
               peak: t.peak,
+              /** The chance storms form near it in that hour. */
+              ci: t.hour?.ci ?? null,
+              mix: mixOf(t),
               motion:
                 t.hour?.motionMph != null && t.hour.motionTo != null
                   ? { mph: t.hour.motionMph, to: t.hour.motionTo }

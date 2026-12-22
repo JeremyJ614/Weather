@@ -10,6 +10,8 @@ export type Layer = {
   valid: string | null;
   polys: { c: string; d: string; k?: WarnKind }[];
   legend: Swatch[];
+  /** What to say when nothing is drawn, in plain words from the source. */
+  note?: string | null;
 };
 const cache = new Map<string, Promise<Layer>>();
 

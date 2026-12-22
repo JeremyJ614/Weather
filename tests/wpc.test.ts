@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { heatRiskDays } from "@/lib/weather/wpc";
-import { colorFor, legendFor, VECTOR } from "@/lib/map/products";
+import {
+  colorFor,
+  eroFile,
+  eroNote,
+  legendFor,
+  VECTOR,
+} from "@/lib/map/products";
 import { project, canvasToAlbers } from "@/lib/map/usAlbers";
 import { geoPath } from "@/lib/map/geo";
 
@@ -19,6 +25,17 @@ it("colors national map products", () => {
   expect(colorFor("drought", { outlook: "No_Drought" })).toBeNull();
   expect(legendFor("ero")).toHaveLength(4);
   expect(new Set(VECTOR.map((v) => v.id)).size).toBe(VECTOR.length);
+});
+
+it("reads WPC's own file on a day with no flood risk", () => {
+  expect(eroFile("ero5")).toMatch(/Day5_Latest\.geojson$/);
+  expect(eroFile("d1")).toBeNull();
+  // The empty day's one feature has no shape and level 0: it draws nothing and says so.
+  const none = { dn: 0, OUTLOOK: "None Expected" };
+  expect(colorFor("ero", none)).toBeNull();
+  expect(eroNote(none)).toMatch(/no excessive rain/);
+  expect(eroNote({ dn: 2, OUTLOOK: "Slight (At Least 15%)" })).toBeNull();
+  expect(eroNote()).toBeNull();
 });
 
 it("projects onto the Albers USA canvas", () => {

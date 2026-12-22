@@ -58,6 +58,7 @@ function Vector({
         sub={layer?.valid}
         legend={layer?.legend ?? []}
         status={status}
+        emptyNote={layer?.note}
         file={`sswx-${pick}`}
         active={top >= 0 ? layer?.legend[top].label : null}
         overlay={

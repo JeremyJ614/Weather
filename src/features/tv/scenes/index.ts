@@ -3663,7 +3663,7 @@ export const SCENES: SceneDef[] = [
     sub: "Where to go, what storms to expect, and how it could bust",
     secs: 15,
     map: "top",
-    maps: { hunt: "window" },
+    maps: { field: "window", hunt: "window" },
     load: () => import("./Chase"),
   },
   {

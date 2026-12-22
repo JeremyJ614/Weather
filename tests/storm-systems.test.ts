@@ -12,6 +12,8 @@ describe("storm systems", () => {
   it("reads WPC coded points and the bulletin", () => {
     expect(codedPoint("40100")).toEqual([-100, 40]);
     expect(codedPoint("4799")).toEqual([-99, 47]);
+    expect(codedPoint("4450955")).toEqual([-95.5, 44.5]);
+    expect(codedPoint("2811400")).toEqual([-140, 28.1]);
     const b = parseBulletin(
       "VALID 121506Z\nHIGHS 1030 40100 1025 4799\nLOWS 985 6081\nCOLD 4477 4378\n4180 4081\nTROF 3778 3579",
     );

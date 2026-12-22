@@ -13,8 +13,15 @@ export type Bulletin = {
   fronts: Front[];
 };
 
-/** "40100" → 40N 100W; "4799" → 47N 99W (two digit latitude, the rest west longitude). */
+/**
+ * "40100" → 40N 100W; "4799" → 47N 99W (two digit latitude, the rest west longitude). The high
+ * resolution bulletin has a tenth of a degree more: "4450955" → 44.5N 95.5W.
+ */
 export function codedPoint(t: string): [number, number] | null {
+  if (/^\d{7}$/.test(t)) {
+    const lon = -Number(t.slice(3)) / 10;
+    return lon < -180 ? null : [lon, Number(t.slice(0, 3)) / 10];
+  }
   if (!/^\d{4,5}$/.test(t)) return null;
   const lat = Number(t.slice(0, 2));
   const lon = -Number(t.slice(2));

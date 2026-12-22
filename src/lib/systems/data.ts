@@ -226,19 +226,29 @@ function story(tr: Track, times: string[], bomb: StormSystem["bomb"]) {
   return s;
 }
 
+/** WPC's surface analysis: the high resolution bulletin (a tenth of a degree), or the plain one. */
+async function bulletinNow(): Promise<Bulletin> {
+  for (const file of ["codsus_hr", "codsus"])
+    try {
+      const r = await fetch(
+        `https://www.wpc.ncep.noaa.gov/discussions/${file}`,
+        { cache: "no-store", signal: AbortSignal.timeout(20000) },
+      );
+      const b = parseBulletin(r.ok ? await r.text() : "");
+      if (b.fronts.length || b.centers.length) return b;
+    } catch {
+      /* the next file */
+    }
+  return { valid: null, centers: [], fronts: [] };
+}
+
 /** Hourly from the jobs runner: rebuilds when the stored copy is over 6 hours old. */
 export async function systemsTick(now = new Date()) {
   const old = await readJson<SystemsData | null>(FILE, null);
   if (old && now.getTime() - Date.parse(old.made) < 5.5 * 3600_000)
     return { fresh: true };
   const [bulletin, gfs, ec] = await Promise.all([
-    fetch("https://www.wpc.ncep.noaa.gov/discussions/codsus", {
-      cache: "no-store",
-      signal: AbortSignal.timeout(20000),
-    })
-      .then((r) => (r.ok ? r.text() : ""))
-      .then(parseBulletin)
-      .catch(() => ({ valid: null, centers: [], fronts: [] }) as Bulletin),
+    bulletinNow(),
     noaaGrid()
       .catch(() => null)
       .then((g) => g ?? grid("gfs_seamless").catch(() => null)),

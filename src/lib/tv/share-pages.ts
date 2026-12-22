@@ -6,7 +6,7 @@
 export const DEFAULT_LOOK: Record<string, string> = {
   "warn-reports": "board",
   mds: "map",
-  chase: "hunt",
+  chase: "field",
   daylight: "road",
   "place-timing": "sky",
   "place-rivers": "water",
@@ -60,8 +60,13 @@ export const LOOKS: Record<
       hint: "Both targets on the map with storm mode and bust odds below",
     },
     {
+      id: "field",
+      label: "B · Full chase map",
+      hint: "One big map: SPC areas, tornado odds, fronts, both targets and the storms' path with arrival times, and every number around it",
+    },
+    {
       id: "hunt",
-      label: "B · Driver's seat",
+      label: "C · Driver's seat",
       hint: "The storm to expect through the windshield, the score as a tachometer and the live map on the dash",
     },
   ],
