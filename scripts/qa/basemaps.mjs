@@ -14,7 +14,7 @@ const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(
 );
 const STYLES = (
   process.env.STYLES ||
-  "vip-gold,golden-slate,data-glass,satellite-3d,satellite-night,dot-matrix,night-lights,goes,classic"
+  "vip-gold,golden-slate,data-glass,satellite-3d,satellite-night,dot-matrix,night-lights,goes,storm-gray,titanium,true-earth,paper-relief,golden-hour"
 ).split(",");
 const CASES = (
   process.argv.slice(2).length

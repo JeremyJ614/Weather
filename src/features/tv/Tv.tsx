@@ -17,7 +17,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { MapCtl, ReadyMap } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
-import { isStyleId, type StyleId } from "@/features/map/styles/types";
+import { savedStyle, type StyleId } from "@/features/map/styles/types";
 import {
   DEFAULT_TRANSITION,
   MAX_WIDGETS,
@@ -207,12 +207,12 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     obs: false,
     kiosk: false,
   });
-  // `?base=storm-glass` (Jay's Social Corner, the render server): the map starts on that
+  // `?base=storm-gray` (Jay's Social Corner, the render server): the map starts on that
   // basemap, so picking a map reloads the screen cleanly instead of swapping styles under it.
   const [base] = useState<StyleId | undefined>(() => {
     if (typeof window === "undefined" || mode !== "full") return undefined;
     const b = new URLSearchParams(location.search).get("base");
-    return isStyleId(b) ? b : undefined;
+    return savedStyle(b) ?? undefined;
   });
   const [list, setList] = useState<Item[]>([]);
   const [pos, setPos] = useState(0);

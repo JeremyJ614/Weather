@@ -276,7 +276,7 @@ export function withRoads(spec: Spec, phone = false): Spec {
     return spec;
   const town = spec.layers.find((l) => l.id === "c-a") as
     { paint?: Record<string, unknown> } | undefined;
-  // A style with its own road color (Storm Glass, Data Glass, Paper Relief) keeps it.
+  // A style with its own road color (Storm Gray, Data Glass, Paper Relief) keeps it.
   const own = spec.layers.find((l) => l.id === "roads") as
     { paint?: Record<string, unknown> } | undefined;
   const line = hex(

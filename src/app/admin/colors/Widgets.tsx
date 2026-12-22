@@ -382,10 +382,10 @@ export const WIDGETS: Record<string, W> = {
   "map-dots": basemap("dot-matrix", [-97.5, 38.5], 3.4),
   "map-lights": basemap("night-lights", [-88, 37.5], 4.2),
   "map-goes": basemap("goes", [-88, 34], 3.4),
-  "map-storm": basemap("storm-glass", [-105.3, 39.7], 5.6),
+  "map-gray": basemap("storm-gray", [-105.3, 39.7], 5.6),
+  "map-titan": basemap("titanium", [-120.5, 38.2], 5.2),
   "map-earth": basemap("true-earth", [-112.1, 36.1], 8.4),
   "map-paper": basemap("paper-relief", [-121.7, 46.85], 8.2),
-  "map-blue": basemap("blueprint", [-73.985, 40.758], 14.2),
   "map-golden": basemap("golden-hour", [-119.55, 37.74], 9.4),
   // The real 7-day maps (today's build), drawn in the colors being edited.
   "sevenday-rain": ({ colors }) => (

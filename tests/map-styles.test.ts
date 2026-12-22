@@ -18,7 +18,7 @@ const mapboxSpec = require("mapbox-gl/dist/style-spec/index.cjs") as {
   validate: (s: unknown) => { message: string }[];
 };
 
-const ours = STYLE_IDS.filter((s) => s !== "classic");
+const ours = STYLE_IDS;
 
 describe("basemap styles (Fix list #43)", () => {
   for (const id of ours)
@@ -145,6 +145,23 @@ describe("Golden Slate (upgrade list B2)", () => {
     ) as Spec;
     expect(s.layers.find((l) => l.id === "bg")!.paint).toEqual({
       "background-color": "#112233",
+    });
+  });
+});
+
+describe("retired basemaps (W1, 2026-12-22)", () => {
+  it("moves a saved choice to the map that took its place", () => {
+    const s = cleanMapSettings({
+      default: "classic",
+      pages: { radar: "blueprint", home: "goes", x: "nope" },
+      national: { "winter-center": "storm-glass", "*": "vip-gold", y: "flat" },
+    });
+    expect(s.default).toBe("storm-gray");
+    expect(s.pages).toEqual({ radar: "titanium", home: "goes" });
+    expect(s.national).toEqual({
+      "winter-center": "storm-gray",
+      "*": "vip-gold",
+      y: "flat",
     });
   });
 });

@@ -45,15 +45,15 @@ export const STYLE_META: Record<
     desc: "Live clouds from GOES-East, updated every 10 minutes",
     terrain: false,
   },
-  classic: {
-    label: STYLE_LABEL.classic,
-    desc: "The plain dark map",
-    terrain: false,
+  "storm-gray": {
+    label: STYLE_LABEL["storm-gray"],
+    desc: "Neutral mid gray land with extra sharp 3D relief, so every data color glows on top",
+    terrain: true,
   },
-  "storm-glass": {
-    label: STYLE_LABEL["storm-glass"],
-    desc: "Deep blue black land lit from the edges, cyan rivers, ember roads and glowing state lines",
-    terrain: false,
+  titanium: {
+    label: STYLE_LABEL.titanium,
+    desc: "Brushed metal land and a sculpted sea floor in two-tone light, with glowing coasts, city embers and 3D buildings",
+    terrain: true,
   },
   "true-earth": {
     label: STYLE_LABEL["true-earth"],
@@ -63,11 +63,6 @@ export const STYLE_META: Record<
   "paper-relief": {
     label: STYLE_LABEL["paper-relief"],
     desc: "A warm paper map with clean relief, red roads, blue water and named peaks",
-    terrain: false,
-  },
-  blueprint: {
-    label: STYLE_LABEL.blueprint,
-    desc: "An architect's blueprint: white linework and every building raised in 3D",
     terrain: false,
   },
   "golden-hour": {

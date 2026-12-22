@@ -184,10 +184,10 @@ const WIDGET_IDS = new Set([
   "map-dots",
   "map-lights",
   "map-goes",
-  "map-storm",
+  "map-gray",
   "map-earth",
   "map-paper",
-  "map-blue",
+  "map-titan",
   "map-golden",
 ]);
 const WidgetPreview = dynamic(() =>

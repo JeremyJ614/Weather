@@ -1,4 +1,4 @@
-import { isStyleId } from "@/features/map/styles/types";
+import { savedStyle } from "@/features/map/styles/types";
 
 const num = (v: string | null, lo: number, hi: number, d: number) => {
   const n = Number(v);
@@ -45,7 +45,7 @@ export function renderArgs(search: string) {
     max: q.get("max") === "1",
     secs: num(q.get("secs"), 2, 120, 10),
     brand: q.get("brand") !== "0",
-    style: isStyleId(style) ? style : null,
+    style: savedStyle(style),
     view,
     w: Math.round(num(q.get("w"), 200, 4000, 1080)),
     h: Math.round(num(q.get("h"), 200, 4000, 1350)),

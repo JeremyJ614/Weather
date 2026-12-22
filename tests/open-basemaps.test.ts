@@ -44,8 +44,8 @@ describe("open basemaps (Z1)", () => {
   });
 
   it("recolor the tint on each library the way it can", () => {
-    const ml = buildStyle("maplibre", "storm-glass", {}, {}) as Spec;
-    const mb = buildStyle("mapbox", "storm-glass", {}, {}) as Spec;
+    const ml = buildStyle("maplibre", "storm-gray", {}, {}) as Spec;
+    const mb = buildStyle("mapbox", "storm-gray", {}, {}) as Spec;
     expect(ml.layers.find((l) => l.id === "tint")?.type).toBe("color-relief");
     expect(mb.layers.find((l) => l.id === "tint")?.type).toBe("raster");
     expect(ml.layers.filter((l) => l.type === "hillshade")).toHaveLength(1);
@@ -59,9 +59,9 @@ describe("open basemaps (Z1)", () => {
     expect(JSON.stringify(s.sources.eox)).toContain("2025");
   });
 
-  it("Blueprint thins its buildings on a phone", () => {
+  it("Titanium thins its buildings on a phone", () => {
     const find = (phone: boolean) =>
-      (buildStyle("maplibre", "blueprint", {}, { phone }) as Spec).layers.find(
+      (buildStyle("maplibre", "titanium", {}, { phone }) as Spec).layers.find(
         (l) => l.id === "buildings",
       )!;
     expect(find(false).minzoom).toBe(13);

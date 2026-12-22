@@ -51,22 +51,13 @@ const FONT = {
 };
 
 /** Elevation (meters) of each tint stop, per basemap; the colors are the editable ones. */
-export const STORM_M = [0, 1500, 2500, 3500, 4300];
+export const GRAY_M = [0, 600, 1500, 2500, 4000];
+export const TITAN_M = [-5500, -2500, -150, 0, 700, 1600, 2600, 4000];
 export const PAPER_M = [0, 500, 1200, 2000, 3000, 4300];
 export const GOLDEN_M = [0, 1200, 1800, 2400, 3000, 3800];
 
 const FLOW = ["river", "canal"];
 const MAJOR = ["motorway", "trunk", "primary"];
-const STREETS = [
-  "motorway",
-  "trunk",
-  "primary",
-  "secondary",
-  "tertiary",
-  "minor",
-  "service",
-  "busway",
-];
 const inList = (list: string[]) => [
   "match",
   ["get", "class"],
@@ -116,7 +107,10 @@ export function openStyle(
   const add = (...l: Layer[]) => L.push(...l);
   const bg = (color: string) =>
     add({ id: "bg", type: "background", paint: { "background-color": color } });
-  const needDem = () => (sources.dem = { ...demSource });
+  // A 128 px tile size asks for elevation one zoom deeper: four times the detail in the relief.
+  const fine = id === "storm-gray" || id === "titanium";
+  const needDem = () =>
+    (sources.dem = { ...demSource, ...(fine ? { tileSize: 128 } : {}) });
 
   /** The elevation tint: color-relief on MapLibre, a recolored Terrarium raster on Mapbox. */
   const tint = (meters: number[], keys: string[]) => {
@@ -201,14 +195,27 @@ export function openStyle(
     );
   };
 
-  const water = (fill: string, edge?: string) => {
+  const water = (fill: string, edge?: string, alpha = 1, glow = false) => {
     add({
       id: "water",
       type: "fill",
       source: "omt",
       "source-layer": "water",
-      paint: { "fill-color": fill },
+      paint: { "fill-color": fill, "fill-opacity": alpha },
     });
+    if (edge && glow)
+      add({
+        id: "water-glow",
+        type: "line",
+        source: "omt",
+        "source-layer": "water",
+        paint: {
+          "line-color": edge,
+          "line-opacity": zoom(2, 0.4, 8, 0.3, 13, 0.12),
+          "line-width": zoom(2, 4, 8, 9),
+          "line-blur": zoom(2, 4, 8, 8),
+        },
+      });
     if (edge)
       add({
         id: "water-edge",
@@ -366,33 +373,143 @@ export function openStyle(
       paint: { "fill-color": fill, "fill-opacity": alpha },
     });
 
-  let fogKey = "storm";
-  if (id === "storm-glass") {
-    bg(c("map:storm:land"));
+  /** County lines once the map is close enough to use them. */
+  const counties = (color: string) =>
+    add({
+      id: "county",
+      type: "line",
+      source: "omt",
+      "source-layer": "boundary",
+      minzoom: 7,
+      filter: [
+        "all",
+        ["==", ["get", "admin_level"], 6],
+        ["!=", ["get", "maritime"], 1],
+      ],
+      paint: {
+        "line-color": color,
+        "line-opacity": zoom(7, 0, 8, 0.28),
+        "line-width": 0.7,
+      },
+    });
+
+  let fogKey = "gray";
+  if (id === "storm-gray") {
+    bg(c("map:gray:land"));
     tint(
-      STORM_M,
-      [0, 1, 2, 3, 4].map((i) => `map:storm:relief:${i}`),
+      GRAY_M,
+      [0, 1, 2, 3, 4].map((i) => `map:gray:relief:${i}`),
     );
     shade({
-      dirs: [300, 330, 20],
-      alts: [40, 45, 35],
-      shadows: ["rgba(0,0,0,0.85)", "rgba(0,0,0,0.5)", "rgba(0,0,0,0.35)"],
-      highlights: [
-        c("map:storm:light"),
-        c("map:storm:light-mid"),
-        c("map:storm:light-low"),
+      dirs: [315, 350, 270],
+      alts: [42, 50, 35],
+      shadows: [
+        rgba(c("map:gray:shadow"), 0.75),
+        rgba(c("map:gray:shadow"), 0.35),
+        rgba(c("map:gray:shadow"), 0.25),
       ],
-      exaggeration: o.terrain ? 0.65 : 0.8,
+      highlights: [
+        rgba(c("map:gray:light"), 0.6),
+        rgba(c("map:gray:light"), 0.25),
+        rgba(c("map:gray:light"), 0.18),
+      ],
+      exaggeration: o.terrain ? 0.6 : 0.75,
     });
-    water(c("map:storm:water"));
-    rivers(c("map:storm:river"), 0.8, c("map:storm:river-glow"));
-    highways(c("map:storm:road"), 0.55);
+    water(c("map:gray:water"), c("map:gray:shore"), 1, true);
+    rivers(c("map:gray:river"), 0.9);
+    counties(c("map:gray:state"));
+    highways(c("map:gray:road"), 0.6);
     top({
-      state: c("map:storm:state"),
-      stateAlpha: 1,
-      nation: c("map:storm:nation"),
-      label: c("map:storm:label"),
-      halo: c("map:storm:halo"),
+      state: c("map:gray:state"),
+      stateAlpha: 0.72,
+      nation: c("map:gray:nation"),
+      label: c("map:gray:label"),
+      halo: c("map:gray:halo"),
+      glow: true,
+    });
+  } else if (id === "titanium") {
+    fogKey = "titan";
+    bg(c("map:titan:land"));
+    tint(TITAN_M, [
+      ...[0, 1, 2].map((i) => `map:titan:deep:${i}`),
+      ...[0, 1, 2, 3, 4].map((i) => `map:titan:relief:${i}`),
+    ]);
+    // Warm key light from the west, a cool rim from the east: metal, not paper.
+    shade({
+      dirs: [300, 95, 350],
+      alts: [38, 28, 55],
+      shadows: [
+        rgba(c("map:titan:shadow"), 0.8),
+        rgba(c("map:titan:shadow"), 0.3),
+        rgba(c("map:titan:shadow"), 0.25),
+      ],
+      highlights: [
+        rgba(c("map:titan:sun"), 0.7),
+        rgba(c("map:titan:rim"), 0.6),
+        rgba(c("map:titan:sun"), 0.14),
+      ],
+      exaggeration: o.terrain ? 0.7 : 0.9,
+    });
+    // The water is a tint, so the sea floor's ridges and canyons show through it.
+    water(c("map:titan:water"), c("map:titan:coast"), 0.3, true);
+    rivers(c("map:titan:river"), 0.6, c("map:titan:river"));
+    counties(c("map:titan:state"));
+    highways(c("map:titan:road"), 0.7);
+    // Each town sits in a soft pool of light sized by how big it is.
+    add({
+      id: "embers",
+      type: "circle",
+      source: "omt",
+      "source-layer": "place",
+      minzoom: 3,
+      maxzoom: 11,
+      filter: [
+        "all",
+        ["match", ["get", "class"], ["city", "town"], true, false],
+        ["<=", ["coalesce", ["get", "rank"], 99], 12],
+      ],
+      paint: {
+        "circle-color": c("map:titan:ember"),
+        "circle-blur": 1,
+        "circle-opacity": zoom(3, 0.5, 8, 0.3, 11, 0),
+        "circle-radius": [
+          "interpolate",
+          ["linear"],
+          ["coalesce", ["get", "rank"], 12],
+          1,
+          13,
+          6,
+          8,
+          12,
+          4,
+        ],
+      },
+    });
+    // Many extruded buildings are heavy on old phones, so a phone starts a zoom later and
+    // skips the small ones.
+    add({
+      id: "buildings",
+      type: "fill-extrusion",
+      source: "omt",
+      "source-layer": "building",
+      minzoom: o.phone ? 14 : 13,
+      ...(o.phone
+        ? { filter: [">=", ["coalesce", ["get", "render_height"], 0], 8] }
+        : {}),
+      paint: {
+        "fill-extrusion-color": c("map:titan:building"),
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.85,
+        "fill-extrusion-vertical-gradient": true,
+      },
+    });
+    top({
+      state: c("map:titan:state"),
+      stateAlpha: 0.8,
+      nation: c("map:titan:nation"),
+      label: c("map:titan:label"),
+      halo: c("map:titan:halo"),
       glow: true,
     });
   } else if (id === "true-earth") {
@@ -491,79 +608,6 @@ export function openStyle(
       halo: c("map:paper:halo"),
       dash: true,
     });
-  } else if (id === "blueprint") {
-    fogKey = "blue";
-    bg(c("map:blue:land"));
-    water(c("map:blue:water"), c("map:blue:edge"));
-    add({
-      id: "parks",
-      type: "line",
-      source: "omt",
-      "source-layer": "park",
-      minzoom: 8,
-      paint: {
-        "line-color": c("map:blue:park"),
-        "line-opacity": 0.6,
-        "line-width": 1,
-        "line-dasharray": [3, 2],
-      },
-    });
-    add({
-      id: "streets",
-      type: "line",
-      source: "omt",
-      "source-layer": "transportation",
-      minzoom: 6,
-      filter: inList(STREETS),
-      layout: { "line-join": "round" },
-      paint: {
-        "line-color": c("map:blue:road"),
-        "line-opacity": 0.55,
-        "line-width": zoom(6, 0.3, 12, 0.5, 16, 1.6),
-      },
-    });
-    // Many extruded buildings are heavy on old phones, so a phone starts a zoom later and
-    // skips the small ones.
-    const high: Layer[] = [
-      {
-        id: "buildings",
-        type: "fill-extrusion",
-        source: "omt",
-        "source-layer": "building",
-        minzoom: o.phone ? 14 : 13,
-        ...(o.phone
-          ? { filter: [">=", ["coalesce", ["get", "render_height"], 0], 8] }
-          : {}),
-        paint: {
-          "fill-extrusion-color": c("map:blue:building"),
-          "fill-extrusion-height": ["coalesce", ["get", "render_height"], 6],
-          "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.75,
-          "fill-extrusion-vertical-gradient": true,
-        },
-      },
-      {
-        id: "building-lines",
-        type: "line",
-        source: "omt",
-        "source-layer": "building",
-        minzoom: o.phone ? 15 : 14,
-        paint: {
-          "line-color": c("map:blue:outline"),
-          "line-opacity": 0.6,
-          "line-width": 0.5,
-        },
-      },
-    ];
-    add(...high);
-    top({
-      state: c("map:blue:state"),
-      stateAlpha: 0.6,
-      nation: c("map:blue:state"),
-      label: c("map:blue:label"),
-      halo: c("map:blue:halo"),
-      dash: true,
-    });
   } else {
     fogKey = "golden";
     bg(c("map:golden:land"));
@@ -608,7 +652,7 @@ export function openStyle(
       "high-color": sky,
       "space-color": haze,
       "horizon-blend": o.terrain ? 0.1 : 0.06,
-      "star-intensity": id === "golden-hour" || id === "storm-glass" ? 0.2 : 0,
+      "star-intensity": id === "golden-hour" || id === "titanium" ? 0.2 : 0,
     };
   else
     spec.sky = {

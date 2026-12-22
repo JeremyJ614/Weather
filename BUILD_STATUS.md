@@ -1,5 +1,7 @@
 # BUILD_STATUS
 
+**Now (2026-12-22):** Owner's Multi App Upgrade & Fix List (Weather W1-W14, Jay J1-J3, VD V1). W1 shipped: basemaps Storm Gray and Titanium replace Classic Dark, Storm Glass and Blueprint (row 452). 90 of 143 map screens and videos swept on both maps before the owner asked to push; the rest can be run with `npx tsx scripts/qa/basemap-sweep.mjs`. Next: W2 outages, W3 radar notices, W4 last-7-days playback, W5 share pictures in the tall designed layout.
+
 **Now (2026-12-21):** Owner's Upgrade & Fix List is complete. Weather W1-W14 shipped (bug log rows up to 449; W1 = Admin → Her Daily Brief, founder only: Andrea's hot-pink morning card for Huntsville, OH as picture/GIF/video/text). Jay J1-J4 shipped on JeremyJ614/Jay (J4: Jay's Vercel project still needs a VERCEL_API_TOKEN from the new account, owner step). Pre-existing test failures (seo x2, perks, chase-verify, one-location) are unrelated. Next: whatever the owner sends.
 - Owner action (W9-5): add `STRIPE_PUBLISHABLE_KEY` (pk_live_...) to Vercel env for in-site checkout, and register weather.sswx.space under Stripe → Payment method domains for Apple Pay.
 

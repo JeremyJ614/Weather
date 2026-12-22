@@ -5,9 +5,6 @@
  */
 export type MapProvider = "mapbox" | "maplibre";
 
-export const MAPBOX_STYLE = "mapbox://styles/mapbox/dark-v11";
-export const MAPLIBRE_STYLE = "https://tiles.openfreemap.org/styles/dark";
-
 /** The public, URL-restricted Mapbox token, or null. A secret `sk.` token is refused. */
 export function mapboxToken(
   raw: string | undefined = process.env.NEXT_PUBLIC_MAPBOX_TOKEN,

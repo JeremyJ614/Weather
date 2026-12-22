@@ -8,11 +8,10 @@ export const STYLE_IDS = [
   "dot-matrix",
   "night-lights",
   "goes",
-  "classic",
-  "storm-glass",
+  "storm-gray",
+  "titanium",
   "true-earth",
   "paper-relief",
-  "blueprint",
   "golden-hour",
 ] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
@@ -20,6 +19,16 @@ export const DEFAULT_STYLE: StyleId = "vip-gold";
 
 export const isStyleId = (v: unknown): v is StyleId =>
   typeof v === "string" && (STYLE_IDS as readonly string[]).includes(v);
+
+/** Basemaps taken out on 2026-12-22 and the one that took each one's place (W1). */
+const MOVED: Record<string, StyleId> = {
+  classic: "storm-gray",
+  "storm-glass": "storm-gray",
+  blueprint: "titanium",
+};
+/** A saved basemap choice as it stands today: a retired one becomes its successor, else null. */
+export const savedStyle = (v: unknown): StyleId | null =>
+  isStyleId(v) ? v : typeof v === "string" ? (MOVED[v] ?? null) : null;
 
 /** The name each basemap goes by in pickers (the descriptions live in ./meta). */
 export const STYLE_LABEL: Record<StyleId, string> = {
@@ -31,11 +40,10 @@ export const STYLE_LABEL: Record<StyleId, string> = {
   "dot-matrix": "Dot Matrix",
   "night-lights": "Night Lights",
   goes: "GOES-19 satellite",
-  classic: "Classic dark",
-  "storm-glass": "Storm Glass",
+  "storm-gray": "Storm Gray",
+  titanium: "Titanium",
   "true-earth": "True Earth",
   "paper-relief": "Paper Relief",
-  blueprint: "Blueprint",
   "golden-hour": "Golden Hour",
 };
 
@@ -45,10 +53,10 @@ export const STYLE_LABEL: Record<StyleId, string> = {
  * never spends a Mapbox load.
  */
 export const OPEN_STYLES = [
-  "storm-glass",
+  "storm-gray",
+  "titanium",
   "true-earth",
   "paper-relief",
-  "blueprint",
   "golden-hour",
 ] as const;
 export type OpenStyleId = (typeof OPEN_STYLES)[number];
@@ -57,7 +65,8 @@ export const isOpenStyle = (v: unknown): v is OpenStyleId =>
 
 /** How far 3D terrain stretches each basemap (the default is 1.45). */
 export const TERRAIN_STRETCH: Partial<Record<StyleId, number>> = {
-  "storm-glass": 1.35,
+  "storm-gray": 1.5,
+  titanium: 1.6,
   "true-earth": 1.25,
   "paper-relief": 1.3,
   "golden-hour": 1.2,

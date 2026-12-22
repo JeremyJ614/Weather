@@ -287,8 +287,7 @@ export function WeatherMap({
       pitch = cam?.pitch ?? 0;
       bearing = cam?.bearing ?? 0;
       first = R.firstStyle(page, forced, cfg.settings);
-      t3d =
-        !low && first !== "classic" && (v.terrain ?? R.terrainByDefault(first));
+      t3d = !low && (v.terrain ?? R.terrainByDefault(first));
       o = {
         terrain: t3d,
         sun: first === "golden-hour" ? await R.liveSun(...center) : undefined,

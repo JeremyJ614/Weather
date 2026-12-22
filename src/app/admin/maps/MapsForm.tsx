@@ -31,10 +31,10 @@ const COLOR_GROUP: Partial<Record<StyleId, string>> = {
   "dot-matrix": "Map · Dot Matrix",
   "night-lights": "Map · Night Lights",
   goes: "Map · GOES-19 satellite",
-  "storm-glass": "Map · Storm Glass",
+  "storm-gray": "Map · Storm Gray",
+  titanium: "Map · Titanium",
   "true-earth": "Map · True Earth",
   "paper-relief": "Map · Paper Relief",
-  blueprint: "Map · Blueprint",
   "golden-hour": "Map · Golden Hour",
 };
 
@@ -168,7 +168,7 @@ export function MapsForm({ settings }: { settings: MapSettings }) {
           </Link>
           .
         </p>
-        {STYLE_IDS.filter((id) => id !== "classic").map((id) => (
+        {STYLE_IDS.map((id) => (
           <label key={id} className="flex min-h-10 items-center gap-3 text-sm">
             <input
               type="checkbox"

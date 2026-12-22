@@ -262,7 +262,6 @@ export function setTerrain(
   keepPitch?: number,
 ) {
   const m = map as LooseMap;
-  if (style === "classic") return;
   try {
     m.setTerrain(
       on
@@ -290,5 +289,4 @@ export function setGlobe(map: unknown, provider: MapProvider, on: boolean) {
   }
 }
 
-export const offersTerrain = (s: StyleId) => s !== "classic";
 export const terrainByDefault = (s: StyleId) => STYLE_META[s].terrain;

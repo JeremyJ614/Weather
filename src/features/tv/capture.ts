@@ -68,6 +68,8 @@ export type TvHandle = {
   /** Shows or hides one of the screen's own map layers (the basemap regression check compares the
    * picture with and without the data); false when the map has no such layer. */
   show: (layer: string, on: boolean) => boolean;
+  /** Every layer on the map, bottom to top (the basemap sweep tells the screen's own apart). */
+  layers: () => string[];
 };
 
 declare global {
@@ -686,6 +688,10 @@ export function installCapture(o: {
       mm.setLayoutProperty(layer, "visibility", on ? "visible" : "none");
       mm.triggerRepaint();
       return true;
+    },
+    layers: () => {
+      const st = (o.map as unknown as { style?: { _order?: string[] } }).style;
+      return [...(st?._order ?? [])];
     },
     basemap: async (style) => {
       await o.ctl.swap(style);

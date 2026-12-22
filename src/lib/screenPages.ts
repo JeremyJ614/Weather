@@ -1,4 +1,4 @@
-import { isStyleId, type StyleId } from "@/features/map/styles/types";
+import { savedStyle, type StyleId } from "@/features/map/styles/types";
 import { FITS, type FitId } from "@/lib/tv/fits";
 
 /**
@@ -65,7 +65,7 @@ function cleanTab(v: unknown): ScreenTab | null {
   return {
     label: text(t.label, 40) || "Screen",
     scene,
-    base: typeof t.base === "string" && isStyleId(t.base) ? t.base : "",
+    base: savedStyle(t.base) ?? "",
     fit: (typeof t.fit === "string" && FIT_IDS.has(t.fit)
       ? t.fit
       : "wide") as FitId,

@@ -20,11 +20,7 @@ import {
   Waves,
   Wind,
 } from "lucide-react";
-import {
-  WeatherMap,
-  type AnyMap,
-  type ReadyMap,
-} from "@/features/map/WeatherMap";
+import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EARTH_KINDS, EARTH_LEVELS } from "@/lib/earth/colors";
 import type { Earth, EarthEvent, Kind } from "@/lib/earth/watch";
@@ -357,34 +353,6 @@ function icon(
   return g.getImageData(0, 0, n, n);
 }
 
-/** Recolors the base map our way: deep navy oceans, near-black land, gold borders, bright labels. */
-function stylize(map: AnyMap) {
-  // Both libraries share these calls; one loose type spares a union of their signatures.
-  const m = map as unknown as {
-    getStyle: () => { layers?: { id: string; type: string }[] } | undefined;
-    setPaintProperty: (id: string, k: string, v: unknown) => void;
-  };
-  for (const l of m.getStyle()?.layers ?? []) {
-    const id = l.id;
-    try {
-      if (l.type === "background")
-        m.setPaintProperty(id, "background-color", "#05070d");
-      else if (l.type === "fill" && /water|ocean|sea/.test(id))
-        m.setPaintProperty(id, "fill-color", "#0b1730");
-      else if (l.type === "fill" && /land|park|landuse|landcover/.test(id))
-        m.setPaintProperty(id, "fill-color", "#0a0d16");
-      else if (l.type === "line" && /admin|boundary|border/.test(id))
-        m.setPaintProperty(id, "line-color", "rgba(217,183,111,0.38)");
-      else if (l.type === "symbol") {
-        m.setPaintProperty(id, "text-color", "#e6e9f2");
-        m.setPaintProperty(id, "text-halo-color", "rgba(5,7,13,0.85)");
-      }
-    } catch {
-      /* a layer without that property */
-    }
-  }
-}
-
 export function EarthWatch({
   initial,
   colors,
@@ -497,7 +465,6 @@ export function EarthWatch({
       // The globe (switched on here so the shared map component stays as small as it was).
       if (r.provider === "mapbox") m.setProjection({ name: "globe" });
       else m.setProjection({ type: "globe" });
-      if (r.style === "classic") stylize(r.map);
       // Space around the globe: a soft atmosphere and stars (Mapbox) or sky (MapLibre).
       try {
         if (r.provider === "mapbox")

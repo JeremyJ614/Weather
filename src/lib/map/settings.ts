@@ -1,7 +1,7 @@
 import {
   DEFAULT_STYLE,
   STYLE_IDS,
-  isStyleId,
+  savedStyle,
   type StyleId,
 } from "@/features/map/styles/types";
 
@@ -48,7 +48,8 @@ export const REPLAY_BASES = [
 export type ReplayBase = (typeof REPLAY_BASES)[number];
 const isReplayBase = (v: unknown): v is ReplayBase =>
   (REPLAY_BASES as readonly unknown[]).includes(v);
-const isLook = (v: unknown): v is NationalLook => v === "flat" || isStyleId(v);
+const savedLook = (v: unknown): NationalLook | null =>
+  v === "flat" ? v : savedStyle(v);
 
 /** The pages with a national (US) map, for Admin → Maps. */
 export const NATIONAL_PAGES: { id: string; label: string }[] = [
@@ -162,8 +163,10 @@ export function cleanMapSettings(raw: unknown): MapSettings {
   const r = (raw ?? {}) as Record<string, unknown>;
   const pages: Record<string, StyleId> = {};
   if (r.pages && typeof r.pages === "object")
-    for (const [k, v] of Object.entries(r.pages as Record<string, unknown>))
-      if (PAGE_ID.test(k) && isStyleId(v)) pages[k] = v;
+    for (const [k, v] of Object.entries(r.pages as Record<string, unknown>)) {
+      const id = savedStyle(v);
+      if (id && PAGE_ID.test(k)) pages[k] = id;
+    }
   const accent: MapSettings["accent"] = {};
   if (r.accent && typeof r.accent === "object")
     for (const id of STYLE_IDS)
@@ -177,11 +180,15 @@ export function cleanMapSettings(raw: unknown): MapSettings {
     }
   const national: Record<string, NationalLook> = {};
   if (r.national && typeof r.national === "object")
-    for (const [k, v] of Object.entries(r.national as Record<string, unknown>))
-      if ((k === "*" || PAGE_ID.test(k)) && isLook(v)) national[k] = v;
+    for (const [k, v] of Object.entries(
+      r.national as Record<string, unknown>,
+    )) {
+      const look = savedLook(v);
+      if (look && (k === "*" || PAGE_ID.test(k))) national[k] = look;
+    }
   return {
     v: 1,
-    default: isStyleId(r.default) ? r.default : DEFAULT_STYLE,
+    default: savedStyle(r.default) ?? DEFAULT_STYLE,
     pages,
     accent,
     ...(Object.keys(views).length ? { views } : {}),
