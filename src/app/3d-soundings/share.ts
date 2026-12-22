@@ -2,13 +2,15 @@
  * 3D Soundings shares (owner's list #41). Two looks, both with the place on top:
  *  - Share: the 3D sounding big (held still at the viewer's angle), the key numbers, the plain
  *    reading and the key (1080×1350).
+ *    The picture is the tall designed page (W5): a storm dial, the 3D sounding in the lit frame,
+ *    the numbers, what to expect hazard by hazard, and the Skew-T beside the hodograph.
  *  - Social share: the 3D sounding first, then the Skew-T and hodograph side by side under it,
  *    with the numbers (1080×1920).
  * Balloons share a picture. Models share a picture, GIF or video that plays the run: between
  * forecast hours the profile is blended level by level and re-analyzed, so the soundings morph
  * smoothly instead of jumping. The 3D view never turns in a share. Drawn on the phone.
  */
-import { S, tokens } from "@/features/share/card";
+import { S, card, tokens } from "@/features/share/card";
 import type { Format } from "@/features/share/motion";
 import {
   backdrop,
@@ -28,7 +30,7 @@ import {
   SKEW_BOX,
   skewGridLayer,
 } from "@/features/soundings/canvasArt";
-import { explain } from "@/lib/soundings/explain";
+import { explain, heading, whatToExpect } from "@/lib/soundings/explain";
 import { SND_BANDS } from "@/lib/soundings/style";
 import { analyze, type Analysis, type Level } from "@/lib/soundings/thermo";
 
@@ -191,12 +193,163 @@ function wrap(g: Ctx, text: string, w: number) {
   return out;
 }
 
+const RISK = ["Unlikely", "Low", "Possible", "High"];
+const RISK_COLOR = ["#7c8499", "#4ade80", "#facc15", "#fb5a5a"];
+
+/** The Share picture (W5): one launch or forecast hour as a full designed page. */
+async function soundingCard(clip: SndClip, a: Analysis): Promise<Blob> {
+  const fr = clip.frames[clip.at];
+  const p = a[clip.parcel];
+  const c = clip.c;
+  const ex = whatToExpect(a);
+  const storms = ex.items.filter((x) =>
+    ["storms", "tornado", "hail", "wind"].includes(x.hazard),
+  );
+  const worst = Math.max(0, ...storms.map((x) => x.risk));
+  const k = await card(
+    "3D Sounding",
+    `${clip.source} · ${fr.when} · ${fr.tag}`,
+  );
+  const { g, t } = k;
+  k.hero({
+    frac: worst / 3,
+    color: RISK_COLOR[worst],
+    big: `${p.cape}`,
+    small: "CAPE J/kg",
+    kicker: clip.place,
+    name:
+      worst >= 3
+        ? "Severe setup"
+        : worst === 2
+          ? "Storms possible"
+          : worst === 1
+            ? "Low storm risk"
+            : "Quiet air",
+    body: ex.headline,
+  });
+
+  // The 3D sounding, held still, in the lit frame.
+  const FW = 968;
+  const FH = 800;
+  const cv = document.createElement("canvas");
+  cv.width = FW * S;
+  cv.height = FH * S;
+  const q = cv.getContext("2d")!;
+  q.scale(S, S);
+  const floor = q.createRadialGradient(
+    FW / 2,
+    FH * 0.72,
+    0,
+    FW / 2,
+    FH * 0.72,
+    FW * 0.7,
+  );
+  floor.addColorStop(0, "#1a2140");
+  floor.addColorStop(1, "#070912");
+  q.fillStyle = floor;
+  q.fillRect(0, 0, FW, FH);
+  let vmax = 40;
+  for (const w of a.wind)
+    if (w.z <= 12000) vmax = Math.max(vmax, Math.hypot(w.u, w.v));
+  if (a.rm) vmax = Math.max(vmax, Math.hypot(a.rm.u, a.rm.v));
+  q.save();
+  q.scale(2, 2);
+  draw3d(q, FW / 2, FH / 2, { a, parcel: p, c }, clip.view, {
+    fs: 1.05,
+    lw: 1,
+    glow: true,
+    zoom: 1.15,
+    ring: Math.ceil(vmax / 20) * 20,
+  });
+  q.restore();
+  k.frame(cv, 820);
+  k.legend(SND_BANDS.map((b) => [b.label, c(b.key)]));
+  k.tiles(
+    numbers(a, p, c).map(([label, v, color]) => ({ k: label, v, color })),
+  );
+  k.panel("What to expect", null, () => {
+    for (const x of ex.items.slice(0, 7)) {
+      const y = k.y;
+      const col = RISK_COLOR[x.risk];
+      k.font(800, 21);
+      g.fillStyle = t.text;
+      g.fillText(x.label, k.x, y + 24, k.w - 190);
+      g.textAlign = "right";
+      k.font(800, 17);
+      g.fillStyle = col;
+      g.fillText(RISK[x.risk].toUpperCase(), k.x + k.w, y + 23);
+      k.reset();
+      k.y = y + 36;
+      k.meter(x.risk / 3, col, [1 / 3, 2 / 3], 6);
+      k.gap(6);
+      k.text(x.text, { size: 19, alpha: 0.82, max: 3 });
+      k.gap(16);
+    }
+    const go = ex.motion ?? (worst ? heading(a.rm) : null);
+    if (go) k.chips([["Storms would head", go]]);
+  });
+
+  // Skew-T beside the hodograph.
+  const css = getComputedStyle(document.documentElement);
+  const ink = {
+    line: css.getPropertyValue("--line").trim() || "#2a2a36",
+    muted: t.muted,
+    font: t.sans,
+  };
+  const sc = Math.min(1.18, 540 / SKEW_BOX.w);
+  const sw = SKEW_BOX.w * sc;
+  const sh = SKEW_BOX.h * sc;
+  if (k.room > sh + 90) {
+    const y = k.y;
+    panel(g, t, k.x, y, sw + 24, sh + 56, 24, 0.25);
+    const hx = k.x + sw + 40;
+    const hw = k.w - sw - 40;
+    panel(g, t, hx, y, hw, sh + 56, 24, 0.25);
+    k.font(800, 14);
+    k.track(4);
+    g.fillStyle = t.accent;
+    g.fillText("SKEW-T", k.x + 20, y + 32);
+    g.fillText("HODOGRAPH", hx + 20, y + 32);
+    k.reset();
+    drawSkew(g, k.x + 12, y + 44, sc, skewGridLayer(sc * S, ink), a, p, c, ink);
+    const hs = Math.min(hw - 24, sh - 20);
+    drawHodo(
+      g,
+      hx + (hw - hs) / 2,
+      y + 44 + (sh - hs) / 2,
+      hs,
+      a,
+      c,
+      ink,
+      Math.ceil(vmax / 10) * 10,
+    );
+    k.reset();
+    k.y = y + sh + 56 + 22;
+    k.legend([
+      ["Temperature", c("temp")],
+      ["Dew point", c("dew")],
+      ["Parcel", c("parcel")],
+      ["CAPE", c("cape")],
+      ["CIN (cap)", c("cin")],
+    ]);
+  }
+  return k.finish(
+    `Source: ${clip.kind === "balloon" ? "NWS weather balloon" : "NCEP model sounding (BUFKIT)"} via the Iowa Environmental Mesonet, computed by SSWX. weather.sswx.space`,
+  );
+}
+
 export async function makeSounding(
   clip: SndClip,
   look: "card" | "social",
   f: Format,
   progress: (done: number, total: number) => void,
 ): Promise<Blob> {
+  if (f === "image" && look === "card") {
+    const a = analyze(clip.frames[clip.at].levels);
+    if (!a) throw new Error("no analysis");
+    progress(0, 1);
+    return soundingCard(clip, a);
+  }
   const t = await tokens();
   const mf = mono();
   const css = getComputedStyle(document.documentElement);

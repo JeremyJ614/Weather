@@ -47,7 +47,7 @@ export const STYLE_META: Record<
   },
   "storm-gray": {
     label: STYLE_LABEL["storm-gray"],
-    desc: "Neutral mid gray land with extra sharp 3D relief, so every data color glows on top",
+    desc: "Gunmetal gray land with extra sharp 3D relief, so every data color glows on top",
     terrain: true,
   },
   titanium: {

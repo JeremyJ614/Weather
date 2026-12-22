@@ -71,7 +71,15 @@ export default function MotionShare({
   }>();
   const out = made?.file === file ? made : undefined;
   const [err, setErr] = useState("");
-  useEffect(() => () => made && URL.revokeObjectURL(made.url), [made]);
+  // Let the file go only when another replaces it: reading a video's size updates `made`, and
+  // letting go then cancelled every "Save" of a video.
+  const held = made?.url;
+  useEffect(
+    () => () => {
+      if (held) URL.revokeObjectURL(held);
+    },
+    [held],
+  );
   const kinds = KINDS.filter(([f]) => formats.includes(f));
   // The latest props and whether a file is being made: a choice changed mid-make waits for
   // that make to end, then the file is made again with the new choice.

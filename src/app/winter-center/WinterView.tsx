@@ -13,6 +13,7 @@ import {
   Siren,
   Snowflake,
 } from "lucide-react";
+import { CardButtons } from "@/features/share/CardButtons";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { SnowPile } from "@/components/fx/SnowPile";
 import { GeoMap } from "@/features/hazards/GeoMap";
@@ -42,7 +43,13 @@ type Overlay = {
   note: string;
   bounds: [number, number, number, number];
 };
-type City = { city: string; total: number; days: number[] };
+type City = {
+  city: string;
+  lat: number;
+  lon: number;
+  total: number;
+  days: number[];
+};
 const weekday = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
 const hour = (t: string) =>
@@ -573,16 +580,23 @@ function Cities({ cities }: { cities: City[] | null }) {
     );
   const max = Math.max(...snowy.map((c) => c.total));
   return (
-    <ol className={s.cities}>
-      {snowy.map((c) => (
-        <li key={c.city}>
-          <span>{c.city}</span>
-          <i>
-            <em style={{ transform: `scaleX(${c.total / max})` }} />
-          </i>
-          <b>{c.total.toFixed(1)}″</b>
-        </li>
-      ))}
-    </ol>
+    <div className="grid gap-4">
+      <ol className={s.cities}>
+        {snowy.map((c) => (
+          <li key={c.city}>
+            <span>{c.city}</span>
+            <i>
+              <em style={{ transform: `scaleX(${c.total / max})` }} />
+            </i>
+            <b>{c.total.toFixed(1)}″</b>
+          </li>
+        ))}
+      </ol>
+      <CardButtons
+        file="sswx-snowfall-index"
+        title="Snowfall Index"
+        make={async () => (await import("./share")).snowfallCard(snowy)}
+      />
+    </div>
   );
 }

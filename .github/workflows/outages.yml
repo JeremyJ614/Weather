@@ -1,0 +1,45 @@
+name: Power outages
+
+# County outage numbers from the utilities' own public outage maps (scripts/outages.py), every 30
+# minutes, kept as the one data file of the `outages` branch: a single commit, replaced each time, the
+# way the daily data job keeps `data`. /api/outages reads it. Free: public repository, about 20
+# seconds a run.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/outages.py, .github/workflows/outages.yml]
+
+concurrency:
+  group: outages
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  outages:
+    if: ${{ vars.JOBS_OFF != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: scripts/outages.py
+          sparse-checkout-cone-mode: false
+      - name: Read every utility
+        run: python3 scripts/outages.py --out site
+      - name: Publish to the outages branch
+        run: |
+          cd site
+          git init -q -b outages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Never a Vercel deployment, whichever vercel.json Vercel reads.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add outages.json vercel.json
+          git commit -q -m "Outages $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" outages

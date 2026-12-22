@@ -26,12 +26,13 @@ type Area = {
 type Out = {
   updated: string;
   stale?: boolean;
+  source?: "utilities" | "odin";
   areas: { type: "FeatureCollection"; features: Area[] };
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-/** Power outages by county (DOE ODIN) with the five hardest-hit places. */
+/** Power outages by county (the utilities' own maps) with the five hardest-hit places. */
 export default function Outages() {
   const ctx = useScene();
   const { data, failed } = useFeed<Out>("/api/outages", 600_000);
@@ -112,7 +113,7 @@ export default function Outages() {
       <div className={`${t.card} ${s.side}`}>
         <div className={t.cardHead}>Power outages</div>
         <p style={{ fontSize: "calc(var(--u) * 22)" }}>
-          DOE&apos;s outage feed (ODIN) isn&apos;t answering right now.
+          The outage sources aren&apos;t answering right now.
         </p>
       </div>
     ) : null;
@@ -144,9 +145,9 @@ export default function Outages() {
         )}
       </div>
       <div className={s.foot}>
-        DOE ODIN ·{" "}
+        {data.source === "odin" ? "DOE ODIN" : "Utility outage maps"} ·{" "}
         {data.stale
-          ? `feed quiet since ${new Date(data.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+          ? `no new numbers since ${new Date(data.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
           : `updated ${ago(data.updated)}`}{" "}
         · only reporting utilities
       </div>

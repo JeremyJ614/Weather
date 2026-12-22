@@ -18,9 +18,11 @@ import { type StyleId } from "@/features/map/styles/types";
 import { readMapConfig } from "@/features/map/config";
 import { nationalFor } from "@/lib/map/settings";
 import { useZoom } from "./useZoom";
+import type { Frames } from "./frames";
 import type { GlHandle } from "./UsGl";
 import type { GeoIn } from "./geoWork";
 import type { SvgGeo } from "./svgGeo";
+import type { NationalCard, Story } from "./nationalShare";
 import s from "./UsMap.module.css";
 
 // The real-map view loads only when a viewer picks a basemap for the national map.
@@ -118,7 +120,7 @@ function settle(svg: SVGSVGElement) {
  * The live SVG as a decoded picture, 975×610. `prune` trims the copy (after the live
  * presentation was copied onto it), so the data layer can be taken alone.
  */
-async function svgImage(
+export async function svgImage(
   svg: SVGSVGElement,
   prune?: (clone: SVGSVGElement) => void,
 ) {
@@ -273,6 +275,7 @@ export function UsMap({
   cityNames = true,
   onView,
   onBasemap,
+  onFrames,
   tools,
   details,
   basemaps = true,
@@ -280,9 +283,12 @@ export function UsMap({
   emptyNote,
   active,
   scale,
+  story,
 }: {
   /** Draw the legend as a numbered risk scale (1–5 bars, the level on the map lit large). */
   scale?: boolean;
+  /** What the share picture says about the map: its headline, a line and a few numbers (W5). */
+  story?: Story;
   /** The legend entry drawn strongest on the map now; it is lit and the rest step back. */
   active?: string | null;
   /** What to say when the map has nothing drawn (the source's own words when it gives some). */
@@ -305,6 +311,11 @@ export function UsMap({
   /** Hears whether the data sits on a real basemap (true) or the flat map (false), so a page can
    * draw light amounts more faintly where a satellite or terrain map shows through (bug 317). */
   onBasemap?: (on: boolean) => void;
+  /**
+   * For a page that plays pictures (the 7-day maps): on a real basemap, hears the layer that plays
+   * them on the graphics chip, and leaves its own `<image>`s out of `children` (bug 454).
+   */
+  onFrames?: (f: Frames | null) => void;
   /** Deepest zoom (10× by default; tornado tracks go to 60×). */
   maxZoom?: number;
   /** Glides here whenever `key` changes (a picked track, say). */
@@ -555,17 +566,50 @@ export function UsMap({
     if (!svg.current) return;
     setBusy(true);
     try {
-      let png: Blob;
-      if (gl) {
-        const shot = await handle.current?.shot();
-        if (!shot) return;
-        png = await shotPng(shot, title, sub ?? "", legend, !!card);
-      } else {
-        png = await toPng(svg.current, title, sub ?? "", legend, !!card);
-      }
-      let blob = card ? await card(png) : png;
-      if (withDetails && details?.length)
-        blob = await (await import("./details")).addDetails(blob, details);
+      // Drawn fresh for the picture, on the basemap this page is set to (W5).
+      const { nationalCard, nationalMap, viewBox } =
+        await import("./nationalShare");
+      const box = view && viewBox(view);
+      const paper = readLook(page);
+      const map: NationalCard["map"] =
+        paper !== "flat"
+          ? {
+              style: paper,
+              vec: native
+                ? null
+                : (await import("./svgGeo")).svgToGeo(
+                    svg.current,
+                    720 / (box ? view!.w : 975),
+                  ),
+              geo: native ? (geo ?? null) : null,
+              pic: native ? null : pic,
+              tilt: gl && tilt,
+              bounds: box || undefined,
+            }
+          : { flat: await svgImage(svg.current) };
+      const blob = card
+        ? await card(
+            await new Promise<Blob>((ok, no) =>
+              nationalMap(map).then(
+                (c) =>
+                  c.toBlob(
+                    (b) => (b ? ok(b) : no(new Error("empty"))),
+                    "image/png",
+                  ),
+                no,
+              ),
+            ),
+          )
+        : await nationalCard({
+            title,
+            sub: sub ?? null,
+            legend,
+            scale: !!scale,
+            active: active ?? null,
+            story,
+            details: withDetails ? details : undefined,
+            map,
+          });
       const name = `${file}.png`;
       const f = new File([blob], name, { type: "image/png" });
       if (share && navigator.canShare?.({ files: [f] })) {
@@ -622,6 +666,7 @@ export function UsMap({
         {tools && <div className={s.tools}>{tools}</div>}
         <svg
           ref={svg}
+          data-view={view ? `${view.x} ${view.y} ${view.w}` : undefined}
           viewBox={vb}
           xmlns="http://www.w3.org/2000/svg"
           className={`${s.svg} ${onTap ? s.picker : ""} ${live ? s.live : ""} ${gl ? s.off : ""}`}
@@ -721,6 +766,8 @@ export function UsMap({
               onTap={onTap}
               onView={onView}
               onHandle={(h) => (handle.current = h)}
+              nation={base.nation}
+              onFrames={onFrames}
             />
           </div>
         )}

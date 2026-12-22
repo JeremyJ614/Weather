@@ -6,7 +6,8 @@
       "claude/*": false,
       "jay/*": false,
       "agent/*": false,
-      "data": false
+      "data": false,
+      "outages": false
     }
   },
   "crons": [

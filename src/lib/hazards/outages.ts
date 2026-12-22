@@ -1,9 +1,13 @@
 /**
- * Power Outage Map (Fix list #43 spec §6): DOE ODIN areas colored by customers out. Not by the
- * share out: ODIN's "customers served" is each utility's whole service area (PacifiCorp's is
- * 1.9 million), not the county's, so a share would make every outage look tiny.
+ * Power Outage Map (Fix list #43 spec §6): counties colored by customers out.
  *
- * Source (2026-12-15, bug 308): the old `odin.ornl.gov/odi/map` API answers 404. ODIN now publishes
+ * Source (2026-12-22, bug 453): ODIN went quiet on 2026-12-08, so the numbers now come straight
+ * from the utilities' own outage maps (`scripts/outages.py`, every 30 minutes, kept on this
+ * repository's `outages` branch), with customers served per county, so a share out is real.
+ * `adaptUtilities` puts that file in ODIN's row shape. ODIN is still read when it's fresh, for
+ * the counties no utility file covers, or when the file can't be read.
+ *
+ * ODIN itself (2026-12-15, bug 308): the old `odin.ornl.gov/odi/map` API answers 404. ODIN now publishes
  * one row per utility per county on ORNL's open data portal (`odin-real-time-outages-county`);
  * `adaptOdin` sums those rows into one area per county in the shape the page, the API and the TV
  * scene already use. No finer (H3) data is published there, so the map is county only.
@@ -38,6 +42,26 @@ export type OutScale = (typeof OUT_SCALES)[number];
 export const ODIN_DATASET =
   "https://ornl.opendatasoft.com/api/explore/v2.1/catalog/datasets/odin-real-time-outages-county";
 export const ODIN_EXPORT = `${ODIN_DATASET}/exports/geojson?select=county,state,name,utility_id,metersaffected,reportedstarttime,estimatedrestorationtime,cause,causekind,communitydescriptor,geom`;
+/** The utilities' file (.github/workflows/outages.yml). */
+export const UTILITY_FILE =
+  "https://raw.githubusercontent.com/JeremyJ614/Weather/outages/outages.json";
+export type UtilityFile = {
+  built: string;
+  utilities: {
+    name: string;
+    out: number;
+    served: number | null;
+    counties: number;
+  }[];
+  /** Utilities that didn't answer this time. */
+  missing: string[];
+  /** FIPS → [name, state], every county reported on, zero out included. */
+  counties: Record<string, [string, string]>;
+  /** [FIPS, utility, out, served, restoration estimate] */
+  rows: [string, string, number, number | null, string | null][];
+  geo: Record<string, { type: string; coordinates: unknown }>;
+};
+
 /** Older than this, the page and the screen say the feed has gone quiet. */
 export const STALE_MS = 3 * 3_600_000;
 
@@ -51,6 +75,8 @@ export type OdinRow = {
     name?: string | null;
     utility_id?: string | null;
     metersaffected?: number | null;
+    /** Customers this utility serves in this county (the utilities' file only). */
+    metersserved?: number | null;
     reportedstarttime?: string | null;
     estimatedrestorationtime?: string | null;
     cause?: string | null;
@@ -61,7 +87,7 @@ export type OdinRow = {
 export type OutUtility = {
   name: string;
   out: number;
-  /** Not in the open data; kept so older cached answers still read. */
+  /** Customers it serves in this county; null when the source doesn't say. */
   served: number | null;
   /** Earliest reported start in this county (ISO). */
   since: string | null;
@@ -75,6 +101,8 @@ export type OutFeature = {
     id: string;
     name: string;
     out: number;
+    /** Customers served there by the utilities listed; 0 when any of them doesn't say. */
+    served: number;
     /** JSON of OutUtility[] (MapLibre properties must be flat). */
     utilities: string;
     precision: string;
@@ -197,6 +225,7 @@ export function adaptOdin(
       cause: null,
     };
     u.out += out;
+    if (p.metersserved) u.served = (u.served ?? 0) + p.metersserved;
     u.since = earlier(u.since, since);
     u.ert = later(u.ert, ertOf(p.estimatedrestorationtime));
     const cause = p.cause?.trim();
@@ -219,6 +248,9 @@ export function adaptOdin(
               )
             : `Part of ${a.state || "the area"}`,
           out: a.out,
+          served: [...a.utils.values()].every((u) => u.served)
+            ? [...a.utils.values()].reduce((t, u) => t + (u.served ?? 0), 0)
+            : 0,
           utilities: JSON.stringify(
             [...a.utils.values()].sort((x, y) => y.out - x.out),
           ),
@@ -235,3 +267,28 @@ export function adaptOdin(
     .sort((x, y) => x.properties.out - y.properties.out);
   return { total, reporting: utilities.size, newest, features };
 }
+
+/** The utilities' file as ODIN rows, so one adapter draws both. */
+export const utilityRows = (f: UtilityFile): OdinRow[] =>
+  f.rows
+    .filter((r) => r[2] > 0)
+    .map(([fips, name, out, served, ert]) => ({
+      geometry: f.geo[fips] ?? null,
+      properties: {
+        communitydescriptor: fips,
+        county: f.counties[fips]?.[0],
+        state: f.counties[fips]?.[1],
+        name,
+        metersaffected: out,
+        // A row that says more are out than it serves is a reporting quirk: no share from it.
+        metersserved: served && served >= out ? served : null,
+        estimatedrestorationtime: ert ? JSON.stringify({ ert }) : null,
+      },
+    }));
+
+/** ODIN rows for the counties the utilities' file says nothing about (never counted twice). */
+export const odinGaps = (rows: OdinRow[], f: UtilityFile) =>
+  rows.filter((r) => {
+    const id = r.properties?.communitydescriptor?.trim();
+    return !!id && !f.counties[id];
+  });

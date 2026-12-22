@@ -3,18 +3,8 @@
  * the accent with every tornado path in its rating color, the record in three tiles, and the
  * source. Drawn on the phone when someone taps Share.
  */
-import { tokens } from "@/features/share/card";
-import {
-  backdrop,
-  canvas,
-  foot,
-  masthead,
-  panel,
-  place,
-  png,
-  stat,
-  SW,
-} from "@/features/share/studio";
+import { S, card } from "@/features/share/card";
+import { openStage, shareStyle } from "@/features/share/stage";
 
 export type CountyCard = {
   name: string;
@@ -33,47 +23,48 @@ export type CountyCard = {
   through: string;
 };
 
-export async function makeCountyCard(d: CountyCard): Promise<Blob> {
-  const t = await tokens();
-  const { c, g } = canvas();
-  backdrop(g, t);
-  masthead(g, t, "Tornado Database");
-  place(g, t, `${d.name}, ${d.st}`, 48, 122, 26);
-  g.font = `800 64px ${t.disp}`;
-  g.fillStyle = t.text;
-  g.fillText(
-    `${d.n.toLocaleString("en-US")} tornado${d.n === 1 ? "" : "es"}`,
-    48,
-    206,
-    SW - 96,
-  );
-  g.font = `600 22px ${t.sans}`;
-  g.fillStyle = t.muted;
-  g.fillText(`since 1950 in ${d.name}, ${d.stateName}`, 48, 244, SW - 96);
+const W = 968;
+const H = 700;
 
-  // The map: county framed with room around it, true to scale at its latitude.
-  const X = 48,
-    Y = 280,
-    W = SW - 96,
-    H = 690;
-  panel(g, t, X, Y, W, H, 30, 0.45);
+/** The county lit in the accent on the page's basemap, every path in its rating's color. */
+async function countyMap(d: CountyCard, accent: string) {
+  const cv = document.createElement("canvas");
+  cv.width = W * S;
+  cv.height = H * S;
+  const g = cv.getContext("2d")!;
+  g.scale(S, S);
+  g.fillStyle = "#0a0e1a";
+  g.fillRect(0, 0, W, H);
+  // Without a basemap: framed with room around it, true to scale at its latitude.
   const [x0, y0, x1, y1] = d.box;
-  const pw = (x1 - x0) * 0.2,
-    ph = (y1 - y0) * 0.2;
-  const bx = [x0 - pw, y0 - ph, x1 + pw, y1 + ph];
-  const k = Math.cos((((bx[1] + bx[3]) / 2) * Math.PI) / 180);
+  const k = Math.cos((((y0 + y1) / 2) * Math.PI) / 180);
   const sc = Math.min(
-    (W - 60) / ((bx[2] - bx[0]) * k),
-    (H - 60) / (bx[3] - bx[1]),
+    (W - 120) / ((x1 - x0) * k || 1),
+    (H - 120) / (y1 - y0 || 1),
   );
-  const at = (lon: number, lat: number): [number, number] => [
-    X + W / 2 + (lon - (bx[0] + bx[2]) / 2) * k * sc,
-    Y + H / 2 - (lat - (bx[1] + bx[3]) / 2) * sc,
+  let at = (lon: number, lat: number): [number, number] => [
+    W / 2 + (lon - (x0 + x1) / 2) * k * sc,
+    H / 2 - (lat - (y0 + y1) / 2) * sc,
   ];
-  g.save();
-  g.beginPath();
-  g.roundRect(X, Y, W, H, 30);
-  g.clip();
+  const style = shareStyle("severe-weather-history");
+  const st = style
+    ? await openStage({
+        style,
+        w: W,
+        h: H,
+        scale: S,
+        bounds: d.box as [number, number, number, number],
+        padding: 60,
+      }).catch(() => null)
+    : null;
+  if (st)
+    try {
+      await st.settle();
+      await st.draw(g, 0, 0);
+      at = st.at;
+    } catch {
+      /* the plain ground */
+    }
   const ring = () => {
     g.beginPath();
     for (const r of d.outline)
@@ -84,19 +75,19 @@ export async function makeCountyCard(d: CountyCard): Promise<Blob> {
       }
     g.closePath();
   };
+  // Everything outside the county steps back, so the eye lands on it.
+  g.save();
   ring();
-  g.fillStyle = "rgba(255,255,255,0.045)";
+  g.rect(W, 0, -W, H);
+  g.fillStyle = "rgba(4,6,12,0.42)";
   g.fill("evenodd");
+  g.restore();
   for (const { m, p: parts } of [...d.tracks].sort((p, q) => p.m - q.m)) {
     const col = d.colors[String(m)] ?? "#9aa0b8";
     const w = 3 + Math.max(0, m) * 1.6;
     const [ax, ay] = at(parts[0][0], parts[0][1]);
-    g.strokeStyle = col;
     g.lineCap = "round";
     g.lineJoin = "round";
-    g.shadowColor = col;
-    g.shadowBlur = 14;
-    g.lineWidth = w;
     g.beginPath();
     for (const p of parts)
       for (let i = 0; i + 1 < p.length; i += 2) {
@@ -104,6 +95,14 @@ export async function makeCountyCard(d: CountyCard): Promise<Blob> {
         if (i) g.lineTo(px === ax && py === ay ? px + 0.1 : px, py);
         else g.moveTo(px, py);
       }
+    // A dark casing first, so a path reads on any basemap.
+    g.strokeStyle = "rgba(4,6,12,0.7)";
+    g.lineWidth = w + 3;
+    g.stroke();
+    g.strokeStyle = col;
+    g.shadowColor = col;
+    g.shadowBlur = 14;
+    g.lineWidth = w;
     g.stroke();
     g.shadowBlur = 0;
     g.fillStyle = col;
@@ -112,39 +111,74 @@ export async function makeCountyCard(d: CountyCard): Promise<Blob> {
     g.fill();
   }
   ring();
-  g.strokeStyle = t.accent;
+  g.strokeStyle = accent;
   g.lineWidth = 3;
-  g.shadowColor = t.accent;
+  g.shadowColor = accent;
   g.shadowBlur = 18;
   g.stroke();
-  g.restore();
+  g.shadowBlur = 0;
+  st?.close();
+  return cv;
+}
 
-  // The record.
-  const tiles = [
-    ["On record", d.n.toLocaleString("en-US"), "since 1950", undefined],
-    [
-      "Strongest",
-      d.top?.r ?? "None",
-      d.top?.day ?? "",
-      d.top ? d.colors[String(d.top.m)] : undefined,
-    ],
-    [
-      "Most recent",
-      d.last ? d.last.day.slice(-4) : "Never",
-      d.last ? `${d.last.r}, ${d.last.day.replace(/, \d{4}$/, "")}` : "",
-      undefined,
-    ],
-  ] as const;
-  const tw = (SW - 96 - 24) / 3;
-  tiles.forEach(([k2, v, sub, color], i) => {
-    const x = 48 + i * (tw + 12);
-    panel(g, t, x, 1000, tw, 200, 24, 0.3);
-    stat(g, t, k2, v, x + 24, 1044, { color, size: 54, max: tw - 48, sub });
-  });
-  foot(
-    g,
-    t,
-    `NOAA tornado record and NWS damage surveys, 1950 to ${d.through} · weather.sswx.space/severe-weather-history`,
+export async function makeCountyCard(d: CountyCard): Promise<Blob> {
+  const c = await card(
+    "Tornado Database",
+    `${d.name}, ${d.stateName} · since 1950`,
   );
-  return png(c);
+  const color = d.top ? d.colors[String(d.top.m)] : undefined;
+  c.hero({
+    frac: d.top ? Math.max(0, d.top.m) / 5 : 0,
+    color: color ?? c.t.accent,
+    big: d.top?.r ?? "None",
+    small: "strongest",
+    kicker: `${d.name}, ${d.st}`,
+    name: `${d.n.toLocaleString("en-US")} tornado${d.n === 1 ? "" : "es"}`,
+    body: d.top
+      ? `The strongest on record was rated ${d.top.r} on ${d.top.day}.${d.last ? ` The most recent was ${d.last.r} on ${d.last.day}.` : ""}`
+      : "No tornado is on record here.",
+  });
+  c.frame(await countyMap(d, c.t.accent), 760);
+  const rated = [5, 4, 3, 2, 1, 0, -1]
+    .map((m) => ({ m, n: d.tracks.filter((t) => t.m === m).length }))
+    .filter((x) => x.n);
+  const label = (m: number) => (m < 0 ? "Unrated" : `EF${m}`);
+  c.legend(rated.map(({ m }) => [label(m), d.colors[String(m)] ?? "#9aa0b8"]));
+  c.tiles([
+    { k: "On record", v: d.n.toLocaleString("en-US"), sub: "since 1950" },
+    { k: "Strongest", v: d.top?.r ?? "None", sub: d.top?.day, color },
+    {
+      k: "Most recent",
+      v: d.last ? d.last.day.slice(-4) : "Never",
+      sub: d.last ? `${d.last.r}, ${d.last.day.replace(/, \d{4}$/, "")}` : "",
+    },
+  ]);
+  if (rated.length)
+    c.panel("By rating", null, () => {
+      const most = Math.max(...rated.map((x) => x.n));
+      const g = c.g;
+      for (const { m, n } of rated) {
+        const y = c.y;
+        const x0 = c.x;
+        const w0 = c.w;
+        c.font(700, 21);
+        g.fillStyle = c.t.text;
+        g.fillText(label(m), x0, y + 24);
+        c.x = x0 + 120;
+        c.w = w0 - 210;
+        c.y = y + 11;
+        c.meter(n / most, d.colors[String(m)] ?? "#9aa0b8");
+        c.x = x0;
+        c.w = w0;
+        g.textAlign = "right";
+        c.font(800, 24, true);
+        g.fillStyle = c.t.text;
+        g.fillText(String(n), x0 + w0, y + 26);
+        c.reset();
+        c.y = y + 42;
+      }
+    });
+  return c.finish(
+    `Source: NOAA tornado record and NWS damage surveys, 1950 to ${d.through}. weather.sswx.space/severe-weather-history`,
+  );
 }

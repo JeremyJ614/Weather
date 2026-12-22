@@ -1,7 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
-
 import { useEffect, useState } from "react";
 import {
   CloudHail,
@@ -16,6 +14,7 @@ import { usePlaces } from "@/features/location/usePlaces";
 import { Picker } from "@/features/maps/Section";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
 import { RiskCities } from "@/features/maps/RiskCities";
+import type { Story } from "@/features/maps/nationalShare";
 import type { Hazard } from "@/lib/colors/spc";
 
 import s from "./Spc.module.css";
@@ -329,6 +328,16 @@ export function OutlookView({
             : null
         }
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
+        story={
+          data
+            ? outlookStory(
+                data,
+                day,
+                days.find((x) => x.d === day)?.label ?? `Day ${day}`,
+                t,
+              )
+            : undefined
+        }
         scale
         zoomable
         overlay={
@@ -381,6 +390,104 @@ export function OutlookView({
   );
 }
 
+/** What the outlook's share picture says: the highest level drawn, in its own color (W5). */
+function outlookStory(
+  d: Outlook,
+  day: number,
+  dayName: string,
+  t: (typeof TYPES)[number],
+): Story {
+  const levels = d.legend.filter((l) => /level \d/i.test(l.label));
+  const levelOf = (c: string) => levels.findIndex((l) => l.color === c) + 1;
+  const at = Math.max(0, ...d.polys.map((p) => levelOf(p.c)));
+  const top = levels[at - 1];
+  const word = top?.label.split(" · ")[1];
+  const thunder = !top && d.polys.length > 0;
+  const what =
+    t.hazard === "torn"
+      ? "tornadoes"
+      : t.hazard === "hail"
+        ? "large hail"
+        : t.hazard === "wind"
+          ? "damaging wind"
+          : "severe storms";
+  return {
+    page: "SPC Outlook",
+    color: top?.color,
+    dial: {
+      frac: at / Math.max(1, levels.length),
+      big: String(at),
+      small: `of ${levels.length || 5}`,
+      kicker: `Highest on the map · ${dayName}`,
+    },
+    name: top
+      ? `Level ${at}${word ? ` · ${word}` : ""}`
+      : thunder
+        ? "Thunder only"
+        : "No risk areas",
+    body: !top
+      ? (d.note ??
+        (thunder
+          ? "General thunderstorms are possible, but the Storm Prediction Center expects no severe storms."
+          : `The Storm Prediction Center has no risk of ${what} on this map.`))
+      : t.intensity
+        ? `Inside the shaded area, any ${what} could be stronger than usual. This is how strong, not how likely.`
+        : t.hazard === "cat" && day <= 3
+          ? "The Storm Prediction Center's severe thunderstorm outlook. Higher levels mean more storms, stronger storms, or both."
+          : `The chance of ${what} within about 25 miles of any spot in the shaded area.`,
+    // Each hazard's own top level, from the same outlook.
+    tiles:
+      day <= 2
+        ? async () => {
+            const all = await Promise.all(
+              (["torn", "hail", "wind"] as const).map(
+                (h) =>
+                  load(
+                    `/api/spc/outlook?day=${day}&hazard=${h}&intensity=0`,
+                  ) as Promise<(Outlook & { topPct?: number | null }) | null>,
+              ),
+            );
+            return all.flatMap((o, i) =>
+              o
+                ? [
+                    {
+                      k: ["Tornado", "Large hail", "Damaging wind"][i],
+                      v:
+                        o.topPct != null
+                          ? `${o.topPct}%`
+                          : (o.top?.split(" · ")[0] ?? "None"),
+                      sub: o.top ?? "no risk area",
+                      color: o.legend.find((l) => l.label === o.top)?.color,
+                    },
+                  ]
+                : [],
+            );
+          }
+        : undefined,
+    where: {
+      areas: d.polys
+        .filter((p) => !p.sig && levelOf(p.c) > 0)
+        .map((p) => ({ d: p.d, level: levelOf(p.c) })),
+      names: levels.map((l) => l.label.split(" · ")[0]),
+    },
+    panels: [
+      {
+        label: "What to do with it",
+        bullets: top
+          ? [
+              "Have two ways to get warnings, one of them loud enough to wake you.",
+              "Know where you'd go: the lowest floor, away from windows.",
+              "Outlooks are redrawn through the day, so check back before storms arrive.",
+            ]
+          : [
+              "Outlooks are redrawn through the day, so check back if you have plans outside.",
+            ],
+      },
+    ],
+    source: "NOAA Storm Prediction Center",
+  };
+}
+
 type Prob = {
   valid: string | null;
   polys: { c: string; d: string; o: number }[];
@@ -388,6 +495,72 @@ type Prob = {
   top: number;
   note?: string | null;
 };
+
+/** What the storm probability's share picture says (W5). */
+function probStory(
+  d: Prob,
+  day: number,
+  days: { d: number; label: string }[],
+  steps: Step[],
+): Story {
+  const st = d.top ? steps[d.top - 1] : null;
+  const nameOf = (n: number) =>
+    days.find((x) => x.d === n)?.label ?? `Day ${n}`;
+  return {
+    page: "Storm Probability",
+    color: st?.color,
+    dial: {
+      frac: d.top / steps.length,
+      big: String(d.top),
+      small: `of ${steps.length}`,
+      kicker: `Highest on the map · ${nameOf(day)}`,
+    },
+    name: st?.label ?? "Quiet",
+    body: st
+      ? `${st.note}. The chance of a tornado, damaging wind or large hail near any spot in the shaded area.`
+      : (d.note ?? "No severe storms are expected in the lower 48."),
+    // The days around it, on the same scale.
+    tiles: async () => {
+      const near = days
+        .map((x) => x.d)
+        .filter((n) => n !== day)
+        .sort((a, b) => Math.abs(a - day) - Math.abs(b - day) || a - b)
+        .slice(0, 3)
+        .sort((a, b) => a - b);
+      const all = await Promise.all(
+        near.map((n) => load(`/api/spc/probability?day=${n}`)),
+      );
+      return (all as (Prob | null)[]).flatMap((o, i) =>
+        o
+          ? [
+              {
+                k: nameOf(near[i]),
+                v: o.top ? `Level ${o.top}` : "Quiet",
+                sub: o.top ? steps[o.top - 1].label : "no risk drawn",
+                color: o.top ? steps[o.top - 1].color : undefined,
+              },
+            ]
+          : [],
+      );
+    },
+    where: {
+      areas: d.polys.map((p) => ({
+        d: p.d,
+        level: steps.findIndex((x) => x.color === p.c) + 1,
+      })),
+      names: steps.map((x) => `Level ${x.level}`),
+    },
+    panels: [
+      {
+        label: "Reading the scale",
+        bullets: [...steps]
+          .reverse()
+          .map((x) => `${x.level} · ${x.label}: ${x.note}`),
+      },
+    ],
+    source: "Storm Prediction Center outlooks on SSWX's five-step scale",
+  };
+}
 
 /** Probability: VIP's five-step severe probability map and scale, Days 1–8. */
 export function ProbabilityView({
@@ -434,6 +607,7 @@ export function ProbabilityView({
             : null
         }
         file={`sswx-severe-probability-day${day}`}
+        story={data ? probStory(data, day, days, steps) : undefined}
         scale
         zoomable
         overlay={

@@ -24,11 +24,19 @@ type Data = {
   note?: string;
   reporting: number;
   total: number;
+  source?: "utilities" | "odin";
+  covers?: {
+    utilities: string[];
+    counties: number;
+    served: number;
+    missing: string[];
+  };
   areas: Fc;
 };
 type Area = {
   name: string;
   out: number;
+  served: number;
   utilities: Partial<OutUtility>[];
   precision: string;
 };
@@ -47,9 +55,14 @@ type M = {
 };
 
 const n = (v: number) => v.toLocaleString();
+const share = (out: number, served: number) => {
+  const p = (out / served) * 100;
+  return p < 0.1 ? "under 0.1%" : `${p.toFixed(p < 10 ? 1 : 0)}%`;
+};
 const areaOf = (p: Props): Area => ({
   name: String(p.name),
   out: Number(p.out),
+  served: Number(p.served) || 0,
   utilities: JSON.parse(String(p.utilities)),
   precision: String(p.precision),
 });
@@ -65,7 +78,7 @@ const ago = (iso: string) =>
   Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
 
 /**
- * Power Outages (Fix list #43 spec §6): DOE ODIN counties filled by customers out, outlined and
+ * Power Outages (Fix list #43 spec §6): counties filled by customers out, outlined and
  * glowing; tap one for its numbers. Says plainly when the feed has gone quiet (bug 308).
  */
 export function OutageMap({ colors }: { colors?: Colors }) {
@@ -146,8 +159,8 @@ export function OutageMap({ colors }: { colors?: Colors }) {
   if (res === "error")
     return (
       <p className="text-sm text-muted">
-        DOE&apos;s outage feed (ODIN) isn&apos;t answering right now. Try again
-        in a few minutes.
+        The outage sources aren&apos;t answering right now. Try again in a few
+        minutes.
       </p>
     );
   const swatch = (key: string, def: string) =>
@@ -193,7 +206,7 @@ export function OutageMap({ colors }: { colors?: Colors }) {
           <span>
             <b>Numbers as of {when(ok.d.updated)}.</b>{" "}
             {ok.d.note ??
-              "ODIN hasn't sent new numbers since then, so these may be out of date."}
+              "New numbers haven't come in since then, so these may be out of date."}
           </span>
         </p>
       )}
@@ -229,13 +242,14 @@ export function OutageMap({ colors }: { colors?: Colors }) {
               </div>
               <p className="text-sm">
                 <b>{n(sel.out)}</b> customers without power
+                {sel.served > 0 && ` (${share(sel.out, sel.served)})`}
               </p>
               {sel.utilities.map((u) => (
                 <div key={u.name} className="grid text-xs text-muted">
                   <span>
                     <b className="text-text">{u.name}</b>: {n(u.out ?? 0)} out
                     {u.served
-                      ? ` (${(((u.out ?? 0) / u.served) * 100).toFixed(1)}% of its ${n(u.served)} customers)`
+                      ? ` (${share(u.out ?? 0, u.served)} of its ${n(u.served)} customers here)`
                       : ""}
                   </span>
                   {(u.since || u.ert || u.cause) && (
@@ -256,7 +270,7 @@ export function OutageMap({ colors }: { colors?: Colors }) {
                 {ok.d.stale
                   ? `As of ${when(ok.d.updated)}`
                   : `Updated ${ok.age < 1 ? "just now" : `${ok.age} min ago`}`}{" "}
-                · DOE ODIN
+                · {ok.d.source === "odin" ? "DOE ODIN" : "Utility outage maps"}
               </p>
             </section>
           )}
@@ -275,10 +289,25 @@ export function OutageMap({ colors }: { colors?: Colors }) {
         ))}
       </div>
       <p className="text-xs text-muted">
-        Only utilities that report to ODIN are shown
-        {ok ? ` (${n(ok.d.reporting)} with customers out)` : ""}. Others show no
-        data, not zero. ODIN publishes county totals only.
+        {ok?.d.covers
+          ? `Covers ${n(ok.d.covers.utilities.length)} utilities and state feeds in ${n(ok.d.covers.counties)} counties. A place outside them shows no data, not zero.`
+          : "Only utilities that share their numbers are shown. Others show no data, not zero."}
       </p>
+      {ok?.d.covers && (
+        <details className="panel p-3 text-xs">
+          <summary className="min-h-6 cursor-pointer font-semibold text-accent">
+            Which utilities are on this map?
+          </summary>
+          <p className="mt-2 leading-relaxed text-muted">
+            {ok.d.covers.utilities.join(" · ")}
+          </p>
+          {ok.d.covers.missing.length > 0 && (
+            <p className="mt-2 leading-relaxed text-muted">
+              Not answering this time: {ok.d.covers.missing.join(" · ")}
+            </p>
+          )}
+        </details>
+      )}
       {top.length > 0 && (
         <section className="grid gap-1">
           <h3 className="text-sm font-semibold">Most customers out</h3>
@@ -306,9 +335,10 @@ export function OutageMap({ colors }: { colors?: Colors }) {
         </section>
       )}
       <p className="text-xs text-muted">
-        From the Department of Energy&apos;s ODIN feed (Oak Ridge National
-        Laboratory open data), checked every 10 minutes
-        {ok ? `; last sent ${when(ok.d.updated)}` : ""}.
+        {ok?.d.source === "odin"
+          ? "From the Department of Energy's ODIN feed (Oak Ridge National Laboratory open data)"
+          : "Read from the utilities' own public outage maps about every half hour, and from Cal OES for California"}
+        {ok ? `; last read ${when(ok.d.updated)}` : ""}.
       </p>
     </div>
   );

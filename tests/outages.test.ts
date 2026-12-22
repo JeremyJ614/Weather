@@ -4,8 +4,11 @@ import {
   adaptOdin,
   bandOf,
   ertOf,
+  odinGaps,
   utilityName,
+  utilityRows,
   type OdinRow,
+  type UtilityFile,
 } from "@/lib/hazards/outages";
 
 /** Contract test (bug 308): the real ODIN open data row shape, trimmed. A change at the source
@@ -76,5 +79,56 @@ describe("ODIN county feed adapter", () => {
     );
     expect(ertOf("not json")).toBeNull();
     expect(ertOf('{"ert": "soon"}')).toBeNull();
+  });
+});
+
+describe("the utilities' own file (bug 453)", () => {
+  const square = {
+    type: "MultiPolygon",
+    coordinates: [
+      [
+        [
+          [0, 0],
+          [1, 0],
+          [1, 1],
+          [0, 0],
+        ],
+      ],
+    ],
+  };
+  const file: UtilityFile = {
+    built: "2026-12-22T07:00:00Z",
+    utilities: [],
+    missing: [],
+    counties: { "53033": ["King", "WA"], "13121": ["Fulton", "GA"] },
+    rows: [
+      ["53033", "Puget Sound Energy", 9000, null, null],
+      ["53033", "Seattle City Light", 1000, null, null],
+      ["13121", "Georgia Power", 200, 10000, "2026-12-22T09:00:00Z"],
+    ],
+    geo: { "53033": square, "13121": square },
+  };
+
+  it("sums utilities per county and only gives a share when customers served are known", () => {
+    const res = adaptOdin(utilityRows(file), fill);
+    const [ga, wa] = res.features.map((f) => f.properties);
+    expect(wa).toMatchObject({
+      name: "King County, WA",
+      out: 10000,
+      served: 0,
+    });
+    expect(ga).toMatchObject({ out: 200, served: 10000 });
+    expect(JSON.parse(ga.utilities)[0].ert).toBe("2026-12-22T09:00:00Z");
+    expect(res.total).toBe(10200);
+  });
+
+  it("lets ODIN add only counties the file doesn't cover", () => {
+    const odin = ["53033", "48201"].map((id) => ({
+      geometry: square,
+      properties: { communitydescriptor: id, metersaffected: 5, name: "X" },
+    }));
+    expect(
+      odinGaps(odin, file).map((r) => r.properties.communitydescriptor),
+    ).toEqual(["48201"]);
   });
 });

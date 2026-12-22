@@ -263,6 +263,51 @@ export function ExtremesView({
             legend={CARDS.map((c) => ({ label: c.label, color: col(c.color) }))}
             status="ready"
             file="sswx-climate-extremes"
+            story={{
+              page: "Climate Extremes",
+              color: col("high"),
+              dial: {
+                frac: m.hot[0] ? Math.max(0, m.hot[0].value) / 134 : 0,
+                big: m.hot[0] ? `${Math.round(m.hot[0].value)}°` : "–",
+                small: "hottest now",
+                kicker: "Across the country right now",
+              },
+              name:
+                m.hot[0] && m.cold[0]
+                  ? `${Math.round(m.hot[0].value - m.cold[0].value)}° apart`
+                  : "Live extremes",
+              body:
+                m.hot[0] && m.cold[0]
+                  ? `Hottest in ${m.hot[0].name}, ${m.hot[0].st}. Coldest in ${m.cold[0].name}, ${m.cold[0].st}, at ${Math.round(m.cold[0].value)}°F.`
+                  : undefined,
+              tiles: CARDS.filter((x) => x.m !== "hot").flatMap((x) => {
+                const top = m[x.m][0];
+                return top
+                  ? [
+                      {
+                        k: x.m === "humid" ? "Highest dew point" : x.label,
+                        v: `${x.m === "pressure" ? top.value.toFixed(1) : Math.round(top.value)}${x.unit}`,
+                        sub: `${top.name}, ${top.st}`,
+                        color: col(x.color),
+                      },
+                    ]
+                  : [];
+              }),
+              panels: [
+                {
+                  label: "The runners-up",
+                  bullets: CARDS.flatMap((x) => {
+                    const next = m[x.m].slice(1, 4);
+                    return next.length
+                      ? [
+                          `${x.label}: ${next.map((n) => `${n.name}, ${n.st} (${x.m === "pressure" ? n.value.toFixed(1) : Math.round(n.value)}${x.unit})`).join("; ")}`,
+                        ]
+                      : [];
+                  }),
+                },
+              ],
+              source: "NWS and FAA surface stations",
+            }}
             overlay={CARDS.map((c) => {
               const top = m[c.m][0];
               return top?.x != null && top.y != null ? (

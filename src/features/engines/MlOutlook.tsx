@@ -32,6 +32,7 @@ import {
   type MlView,
 } from "@/lib/ml/outlook";
 import { regionName } from "@/lib/tornado/alley";
+import type { Story } from "@/features/maps/nationalShare";
 import s from "./MlOutlook.module.css";
 
 const VIEWS: { id: MlView; icon: React.ReactNode }[] = [
@@ -48,6 +49,35 @@ type SpcLayer = {
   legend: Swatch[];
   top: string | null;
 };
+
+/** What the official map's share picture says (W5). */
+function spcStory(d: SpcLayer, day: number): Story {
+  const steps = d.legend.filter((l) => /level \d/i.test(l.label));
+  const at = steps.findIndex((l) => l.label === d.top) + 1;
+  return {
+    page: "SPC Outlook",
+    color: steps[at - 1]?.color,
+    dial: {
+      frac: at / Math.max(1, steps.length),
+      big: String(at),
+      small: `of ${steps.length || 5}`,
+      kicker: `Highest on the map · Day ${day}`,
+    },
+    name: at ? steps[at - 1].label : "No severe risk",
+    body: "The official outlook from the Storm Prediction Center.",
+    where: {
+      areas: d.polys
+        .filter((p) => !p.sig)
+        .map((p) => ({
+          d: p.d,
+          level: steps.findIndex((l) => l.color === p.c) + 1,
+        }))
+        .filter((p) => p.level),
+      names: steps.map((l) => l.label.split(" · ")[0]),
+    },
+    source: "NOAA Storm Prediction Center",
+  };
+}
 
 /** The palette both maps share: SPC's categorical colors, or the hazard's likelihood steps. */
 export function mlPalette(colors: Colors, view: MlView): Swatch[] {
@@ -198,6 +228,45 @@ export function MlOutlook({ colors }: { colors: Colors }) {
             legend={view === "cat" ? pal.slice(1) : pal}
             status={ours.length ? "ready" : "empty"}
             file={`sswx-probability-day${day}-${view}`}
+            story={{
+              page: "SSWX Outlook",
+              color: ours.length
+                ? ours.reduce((a, b) => (b.level > a.level ? b : a)).c
+                : undefined,
+              dial: {
+                frac: ours.length
+                  ? Math.max(...ours.map((x) => x.level)) /
+                    (view === "cat" ? pal.length - 1 : pal.length)
+                  : 0,
+                big: view === "cat" ? String(top) : `${top}%`,
+                small: view === "cat" ? `of ${pal.length - 1}` : "highest",
+                kicker: `Our model · ${dayName(d.from)}`,
+              },
+              name: topWord.replace(/^\w/, (x) => x.toUpperCase()),
+              body: "Drawn by the computer model SSWX trained on years of forecasts and storm reports. Experimental, not official.",
+              tiles: [
+                {
+                  k: "Tornado",
+                  v: `${topOf(d, "torn")}%`,
+                  sub: "highest chance",
+                },
+                { k: "Hail", v: `${topOf(d, "hail")}%`, sub: "highest chance" },
+                { k: "Wind", v: `${topOf(d, "wind")}%`, sub: "highest chance" },
+              ],
+              where: {
+                areas: ours.map((x) => ({ d: x.d, level: x.level })),
+                names: (view === "cat" ? pal.slice(1) : pal).map(
+                  (x) => x.label,
+                ),
+              },
+              panels: [
+                {
+                  label: "Next to the official outlook",
+                  text: `The Storm Prediction Center says: ${spc && spc !== "error" ? (spc.top ?? "no severe risk") : "see spc.noaa.gov"}. Always follow the Storm Prediction Center and your local National Weather Service office.`,
+                },
+              ],
+              source: "SSWX experimental model on NOAA GFS data",
+            }}
             basemaps={false}
             overlay={
               <RiskCities
@@ -241,6 +310,7 @@ export function MlOutlook({ colors }: { colors: Colors }) {
                     : "empty"
             }
             file={`sswx-spc-vs-ai-day${day}-${view}`}
+            story={spc && spc !== "error" ? spcStory(spc, day) : undefined}
             basemaps={false}
           >
             {spc &&

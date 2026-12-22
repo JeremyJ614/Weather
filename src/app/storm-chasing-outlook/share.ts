@@ -1,5 +1,5 @@
-import { toPng } from "@/features/maps/UsMap";
-import { bitmap, card as base, type Card } from "@/features/share/card";
+import { pageMap } from "@/features/maps/nationalShare";
+import { card as base, type Card } from "@/features/share/card";
 import type { ChaseDay, Target } from "@/lib/chase/engine";
 import { PARAM_GROUPS, fillFor, valueOf } from "@/lib/chase/params";
 import {
@@ -87,8 +87,10 @@ export async function overviewCard(o: {
   rank: number;
 }) {
   const { day, tone } = o;
-  const svg = document.querySelector<SVGSVGElement>("[data-chase-map] svg");
-  const map = svg ? await toPng(svg, "", "", [], true) : null;
+  const svg = document.querySelector("[data-chase-map]");
+  const map = svg
+    ? await pageMap(svg, "storm-chasing-outlook").catch(() => null)
+    : null;
   const t1 = day.targets[0];
   const c = await base(
     TITLE,
@@ -116,7 +118,7 @@ export async function overviewCard(o: {
   ]);
   if (map) {
     c.label("Today's targets", c.t.muted, "center");
-    c.frame(await bitmap(map), 700);
+    c.frame(map, 760);
     c.legend([
       ...day.targets.map(
         (t) =>

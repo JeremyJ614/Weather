@@ -13,6 +13,8 @@ export type Check = {
   ok: boolean;
   ms: number;
   detail: string;
+  /** Checks that serve the same picture: while one of them answers, viewers lose nothing. */
+  group?: string;
 };
 
 export type Health = {
@@ -25,6 +27,13 @@ export type Health = {
   /** Ids that were failing, at each check. */
   history: { at: string; bad: string[] }[];
 };
+
+/**
+ * Is a failing check covered by a healthy source that shows the same thing? The site switches to
+ * it by itself, so the owner isn't alerted: System health still lists the source as down (W3).
+ */
+export const covered = (c: Check, all: Check[]) =>
+  !c.ok && !!c.group && all.some((o) => o.ok && o.group === c.group);
 
 export const FAILS_BEFORE_ALERT = 3;
 export const REALERT_MS = 6 * 3600_000;
@@ -51,7 +60,7 @@ export function advance(
   for (const c of checks) {
     fails[c.id] = c.ok ? 0 : (p.fails[c.id] ?? 0) + 1;
     const last = alerted[c.id] ? Date.parse(alerted[c.id]) : null;
-    if (!c.ok && fails[c.id] >= FAILS_BEFORE_ALERT) {
+    if (!c.ok && fails[c.id] >= FAILS_BEFORE_ALERT && !covered(c, checks)) {
       if (last === null || now.getTime() - last >= REALERT_MS) {
         alertNow.push(c);
         alerted[c.id] = now.toISOString();

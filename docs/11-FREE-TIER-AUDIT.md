@@ -205,6 +205,11 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - `/embed/history` and `/api/public/tornadoes`: no new dependency, cron or stored file. Both read the same NWS DAT query the archive already caches (finished years a week, this year an hour), answer with CDN cache headers for the same times, and sit behind the heavy rate limit (90 a minute per address). The proxy skips `/api/public/`, so no session refresh runs on them. Embed HTML is about the size of one year's tracks at one decimal (state outlines rounded to whole units).
 - Chase Log Season Wrapped: reads each saved chase's payload once (five at a time, only on the signed in log, only for chases not measured before) and remembers the numbers in the browser (`sswx-chase-facts-v1`), so a returning visit costs no extra database reads. The share card is drawn in the browser; nothing is uploaded or stored.
 
+## Power outages from the utilities (W2, 2026-12-22)
+- New GitHub job `outages.yml`, twice an hour, about 20 seconds a run (public repository, so Actions minutes are free). Keeps one stored file, `outages.json` (about 190 kB), as the only commit of the `outages` branch, replaced each run, so the repository does not grow. The branch never deploys on Vercel (its own `vercel.json` and the main one say so).
+- `/api/outages` reads that file at most once per 10 minutes per edge region (`s-maxage=600`), `no-store`, so no Runtime Cache writes. Replaces most of the ODIN reads below.
+- Share pictures (W5), the previous-week players (W4) and radar failover (W3) run in the visitor's browser: no dependency, cron, poll, function call or stored file added.
+
 ## Power outages source move (N6, 2026-12-15)
 - `/api/outages` fetches ODIN's county GeoJSON export from ORNL's open data portal (about 3 MB raw, about 370 kB after it is summed per county and rounded) plus the dataset's metadata, at most once per 10 minutes per edge region (`s-maxage=600`, `stale-if-error`). No new dependency, cron, poll or stored file. `no-store` on the fetch, so no Runtime Cache writes.
 

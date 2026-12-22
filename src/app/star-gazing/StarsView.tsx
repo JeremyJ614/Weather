@@ -285,7 +285,13 @@ export function StarsView({ colors }: { colors: Colors }) {
             id: "sg-hours",
             label: "Hour by Hour",
             icon: <BarChart3 aria-hidden />,
-            panel: <Hours hours={hours} c={c} />,
+            panel: (
+              <Hours
+                hours={hours}
+                c={c}
+                night={() => nightCard(hours, place, c)}
+              />
+            ),
           },
           {
             id: "sg-targets",

@@ -4,7 +4,7 @@
  * the viewer has pulled up, totals counting up at the places that got the most, the reports
  * as they came in, the time, the color scale and the sources. The picture is the week's
  * total; the GIF and video play the week piling up. Every frame is drawn here from the map's
- * own data, never read off the screen.
+ * own data, on the basemap the page is set to (W5), never read off the screen.
  */
 import { S, tokens } from "@/features/share/card";
 import {
@@ -14,6 +14,9 @@ import {
   type Format,
   type Sink,
 } from "@/features/share/motion";
+import { addFrames, type Frames } from "@/features/maps/frames";
+import { openStage, shareStyle, type Stage } from "@/features/share/stage";
+import { unproject } from "@/lib/map/usAlbers";
 import { inches, tickAt, TICKS } from "./codes";
 import type { Meta } from "./SevenDayMap";
 
@@ -26,6 +29,12 @@ const CH = 610;
 // 20 frames a second (owner, Fix it List #40: smooth, not choppy).
 const GIF_FRAMES = 120;
 const GIF_MS = 50;
+/**
+ * GIF width: a GIF keeps every frame uncompressed-ish in memory while it's made, and 120 frames at
+ * 2160 across ran phones out, so it "sometimes didn't work" (bug 454). 1080 is what the social
+ * apps show a GIF at; the picture and the video stay 2160.
+ */
+const GIF_W = 1080;
 const FPS = 30;
 const SECS = 8;
 const HOLD_MS = 2200;
@@ -91,15 +100,77 @@ function headline(m: Meta): [string, string, string] {
   return ["LAST 7 DAYS", `OF ${noun}`, `${d(m.start)} TO ${d(m.end)}`];
 }
 
-async function bitmap(url: string) {
-  return createImageBitmap(await (await fetch(url)).blob());
-}
+/** A step's picture: its address for the map, and decoded when the card draws it itself. */
+type Pic = { url: string; bmp: ImageBitmap | null };
+const pic = async (url: string, decode: boolean): Promise<Pic> => ({
+  url,
+  bmp: decode ? await createImageBitmap(await (await fetch(url)).blob()) : null,
+});
 
 /** Make the picture, GIF or video; `progress` hears each frame. */
 export async function makeSevenDay(
   c: SevenDayClip,
   f: Format,
   progress: (done: number, total: number) => void,
+): Promise<Blob> {
+  const page = c.meta.kind === "rain" ? "flooding-outlook" : "winter-center";
+  const style = shareStyle(page);
+  // The page's basemap, or the app's own drawing when it's set to flat or can't start here.
+  const stage = style ? await stageFor(c, style).catch(() => null) : null;
+  try {
+    return await make(c, f, progress, stage);
+  } finally {
+    stage?.stage.close();
+  }
+}
+
+type Set = { stage: Stage; frames: Frames };
+
+/** What the viewer has pulled up, on a real map the size of the card's map area. */
+async function stageFor(
+  c: SevenDayClip,
+  style: NonNullable<ReturnType<typeof shareStyle>>,
+): Promise<Set> {
+  const b = await loadBase();
+  const v = c.view;
+  const h = (v.w * CH) / CW;
+  // Zoomed out, frame the lower 48; zoomed in, exactly what's on screen.
+  const whole = v.w > CW * 0.92;
+  const q = [
+    [v.x, v.y],
+    [v.x + v.w, v.y],
+    [v.x, v.y + h],
+    [v.x + v.w, v.y + h],
+  ].map(([x, y]) => unproject(x, y));
+  const bounds: [number, number, number, number] = whole
+    ? [-124.9, 24.4, -66.8, 49.6]
+    : [
+        Math.min(...q.map((p) => p.lon)),
+        Math.min(...q.map((p) => p.lat)),
+        Math.max(...q.map((p) => p.lon)),
+        Math.max(...q.map((p) => p.lat)),
+      ];
+  const stage = await openStage({
+    style,
+    w: W,
+    h: MAP_H,
+    scale: S,
+    bounds,
+    padding: whole ? 14 : 0,
+  });
+  try {
+    return { stage, frames: addFrames(stage.map, b.nation) };
+  } catch (e) {
+    stage.close();
+    throw e;
+  }
+}
+
+async function make(
+  c: SevenDayClip,
+  f: Format,
+  progress: (done: number, total: number) => void,
+  live: Set | null,
 ): Promise<Blob> {
   const t = await tokens();
   const b = await loadBase();
@@ -113,6 +184,13 @@ export async function makeSevenDay(
   const n = m.steps.length;
   const box = frame(c);
   const k = W / box.w;
+  /** A canvas position on the card. */
+  const spot = (x: number, y: number): [number, number] => {
+    if (!live) return [(x - box.x) * k, MAP_Y + (y - box.y) * k];
+    const q = unproject(x, y);
+    const p = live.stage.at(q.lon, q.lat);
+    return [p[0], MAP_Y + p[1]];
+  };
   const [big, mid, small] = headline(m);
   const tickMax = TICKS[m.kind].at(-1)!;
   const out = document.createElement("canvas");
@@ -139,8 +217,7 @@ export async function makeSevenDay(
       if (picks.length >= 10) break;
       const v = city[5].at(-1) ?? 0;
       if (v < least) break;
-      const x = (city[2] - box.x) * k;
-      const y = MAP_Y + (city[3] - box.y) * k;
+      const [x, y] = spot(city[2], city[3]);
       if (x < 12 || x > W - 12 || y < MAP_Y + 40 || y > MAP_Y + MAP_H - 30)
         continue;
       g.font = valueFont;
@@ -168,12 +245,11 @@ export async function makeSevenDay(
     }
   }
 
-  const draw = (
-    a: ImageBitmap,
-    bImg: ImageBitmap | null,
-    mix: number,
-    s: number,
-  ) => {
+  // Report spots don't move between frames.
+  const dots = m.reports.map((r) => spot(r.x, r.y));
+  const peak = spot(m.max.x, m.max.y);
+
+  const draw = async (a: Pic, bImg: Pic | null, mix: number, s: number) => {
     // s: the step as a fraction (for the clock, the counts and the reports).
     const step = Math.min(n - 1, Math.floor(s));
     const frac = s - step;
@@ -196,33 +272,45 @@ export async function makeSevenDay(
     g.beginPath();
     g.rect(0, MAP_Y, W, MAP_H);
     g.clip();
-    g.setTransform(k * S, 0, 0, k * S, -box.x * k * S, (MAP_Y - box.y * k) * S);
-    g.fillStyle = land;
-    g.fill(nation);
-    g.fillStyle = "rgba(0,0,0,0.18)";
-    g.fill(nation);
-    g.save();
-    g.clip(nation);
-    g.imageSmoothingQuality = "high";
-    g.drawImage(a, 0, 0, CW, CH);
-    if (bImg && mix > 0) {
-      g.globalAlpha = mix;
-      g.drawImage(bImg, 0, 0, CW, CH);
+    if (live) {
+      await live.frames.mix(a.url, bImg?.url ?? null, bImg ? mix : 0);
+      await live.stage.draw(g, 0, MAP_Y);
+    } else {
+      g.setTransform(
+        k * S,
+        0,
+        0,
+        k * S,
+        -box.x * k * S,
+        (MAP_Y - box.y * k) * S,
+      );
+      g.fillStyle = land;
+      g.fill(nation);
+      g.fillStyle = "rgba(0,0,0,0.18)";
+      g.fill(nation);
+      g.save();
+      g.clip(nation);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(a.bmp!, 0, 0, CW, CH);
+      if (bImg && mix > 0) {
+        g.globalAlpha = mix;
+        g.drawImage(bImg.bmp!, 0, 0, CW, CH);
+        g.globalAlpha = 1;
+      }
+      g.restore();
+      g.lineJoin = "round";
+      g.strokeStyle = "rgba(255,255,255,0.24)";
+      g.lineWidth = 1.3 / k;
+      g.stroke(states);
+      g.strokeStyle = t.accent;
+      g.globalAlpha = 0.22;
+      g.lineWidth = 9 / k;
+      g.stroke(nation);
+      g.globalAlpha = 0.75;
+      g.lineWidth = 1.8 / k;
+      g.stroke(nation);
       g.globalAlpha = 1;
     }
-    g.restore();
-    g.lineJoin = "round";
-    g.strokeStyle = "rgba(255,255,255,0.24)";
-    g.lineWidth = 1.3 / k;
-    g.stroke(states);
-    g.strokeStyle = t.accent;
-    g.globalAlpha = 0.22;
-    g.lineWidth = 9 / k;
-    g.stroke(nation);
-    g.globalAlpha = 0.75;
-    g.lineWidth = 1.8 / k;
-    g.stroke(nation);
-    g.globalAlpha = 1;
     g.setTransform(S, 0, 0, S, 0, 0);
     // Reports so far.
     const hrs =
@@ -233,10 +321,9 @@ export async function makeSevenDay(
     g.fillStyle = rc;
     g.shadowColor = rc;
     g.shadowBlur = 8;
-    for (const r of m.reports) {
+    for (const [i, r] of m.reports.entries()) {
       if (r.t > hrs) continue;
-      const x = (r.x - box.x) * k;
-      const y = MAP_Y + (r.y - box.y) * k;
+      const [x, y] = dots[i];
       if (x < -5 || x > W + 5 || y < MAP_Y - 5 || y > MAP_Y + MAP_H + 5)
         continue;
       g.globalAlpha = hrs - r.t < 12 ? 1 : 0.6;
@@ -248,8 +335,7 @@ export async function makeSevenDay(
     g.shadowBlur = 0;
     // The biggest total, ringed, once the week is in.
     if (s >= n - 1.001 && m.max.in > 0) {
-      const x = (m.max.x - box.x) * k;
-      const y = MAP_Y + (m.max.y - box.y) * k;
+      const [x, y] = peak;
       g.strokeStyle = c.marks.max;
       g.shadowColor = c.marks.max;
       g.shadowBlur = 16;
@@ -389,22 +475,29 @@ export async function makeSevenDay(
   const urls = k > 1.4 && f !== "image" ? await c.sharp() : c.urls;
   if (f === "image") {
     progress(0, 1);
-    const last = await bitmap(urls[n - 1]);
-    const blob = await png(draw(last, null, 0, n - 1));
-    last.close();
+    const last = await pic(urls[n - 1], !live);
+    await live?.frames.mix(last.url, null, 0);
+    await live?.stage.settle();
+    const blob = await png(await draw(last, null, 0, n - 1));
+    last.bmp?.close();
     return blob;
   }
   const total = f === "gif" ? GIF_FRAMES : FPS * SECS;
-  const cache = new Map<number, ImageBitmap>();
+  const cache = new Map<number, Pic>();
+  if (live) {
+    // Every tile and name in place before the first frame.
+    await live.frames.mix(urls[0], null, 0);
+    await live.stage.settle();
+  }
   const get = async (i: number) => {
     let bmp = cache.get(i);
     if (!bmp) {
-      bmp = await bitmap(urls[i]);
+      bmp = await pic(urls[i], !live);
       cache.set(i, bmp);
       // Keep two: the step and the one after it.
       for (const [j, old] of cache)
         if (j < i - 1) {
-          old.close();
+          old.bmp?.close();
           cache.delete(j);
         }
     }
@@ -421,12 +514,19 @@ export async function makeSevenDay(
     let sink: Sink | null;
     if (f === "gif") {
       // Full 1080p, one palette from the first, middle and last frames, only changed pixels.
+      const gh = Math.round((GIF_W * H) / W);
+      const small = document.createElement("canvas");
+      small.width = GIF_W;
+      small.height = gh;
+      const sg = small.getContext("2d", { willReadFrequently: true })!;
       const sample: ImageData[] = [];
-      for (const i of [total - 1, Math.floor(total / 2), 0])
-        sample.push(
-          (await at(i)).getContext("2d")!.getImageData(0, 0, W * S, H * S),
-        );
-      sink = await gifSink(W * S, H * S, true, sample);
+      for (const i of [total - 1, Math.floor(total / 2), 0]) {
+        sg.drawImage(await at(i), 0, 0, GIF_W, gh);
+        sample.push(sg.getImageData(0, 0, GIF_W, gh));
+      }
+      for (const p of cache.values()) p.bmp?.close();
+      cache.clear();
+      sink = await gifSink(GIF_W, gh, true, sample);
     } else
       sink = (await mp4Sink(W * S, H * S, FPS)) ?? recordSink(W * S, H * S);
     if (!sink) throw new Error("no encoder");
@@ -442,6 +542,6 @@ export async function makeSevenDay(
     progress(total, total);
     return await sink.done();
   } finally {
-    for (const bmp of cache.values()) bmp.close();
+    for (const p of cache.values()) p.bmp?.close();
   }
 }

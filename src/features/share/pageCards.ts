@@ -17,7 +17,9 @@ import {
   type Report,
   type ReportKind,
 } from "@/lib/warnings/reports";
+import { nationalStage, NH, NK, NW } from "@/features/maps/nationalShare";
 import { card, type Card, type Tile } from "./card";
+import { shareStyle } from "./stage";
 
 /**
  * The share cards for Earth Watch, Satellite Studio, Storm Timing Index and Warnings &
@@ -342,7 +344,56 @@ type Warn = { event: string; rank: number; states: string[]; headline: string };
 
 const SEVERE: ReportKind[] = ["tornado", "funnel", "hail", "wind", "flood"];
 
-/** The U.S. as a picture: nation, state lines, warning polygons, then report dots. */
+/** The same on the page's basemap (W5): warnings as real map shapes, then the report dots. */
+async function usOnMap(
+  polys: Poly[],
+  reports: Report[],
+  kindColor: Record<ReportKind, string>,
+) {
+  const style = shareStyle("warnings-reports");
+  if (!style) return null;
+  const w = NW;
+  const h = NH;
+  const st = await nationalStage(
+    {
+      style,
+      vec: null,
+      pic: null,
+      tilt: false,
+      geo: {
+        fills: polys.map((p) => ({ d: p.d, fill: p.c, line: p.c, lw: 1.1 })),
+      },
+    },
+    h,
+  );
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = w * NK;
+    cv.height = Math.round(h * NK);
+    const g = cv.getContext("2d")!;
+    g.scale(NK, NK);
+    await st.draw(g, 0, 0);
+    const order = [...SEVERE].reverse();
+    for (const r of reports
+      .filter((x) => SEVERE.includes(x.kind))
+      .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))) {
+      const [x, y] = st.at(r.lon, r.lat);
+      if (x < 0 || x > w || y < 0 || y > h) continue;
+      g.fillStyle = kindColor[r.kind];
+      g.strokeStyle = "rgba(0,0,0,0.8)";
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(x, y, r.kind === "tornado" ? 5 : 2.8, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    return cv;
+  } finally {
+    st.close();
+  }
+}
+
+/** The U.S. as a flat picture: nation, state lines, warning polygons, then report dots. */
 async function usPicture(
   c: Card,
   polys: Poly[],
@@ -444,7 +495,8 @@ export async function warnReportsCard(o: {
     body: `Tornado ${tor} · Severe thunderstorm ${svr} · Flash flood ${ff}. ${sev} severe storm report${sev === 1 ? "" : "s"} in the last 24 hours.`,
   });
   c.frame(
-    await createImageBitmap(await usPicture(c, polys, reports, o.kindColor)),
+    (await usOnMap(polys, reports, o.kindColor).catch(() => null)) ??
+      (await usPicture(c, polys, reports, o.kindColor)),
     1100,
   );
   const counts = SEVERE.map((k) => ({
@@ -471,6 +523,8 @@ export async function warnReportsCard(o: {
     })),
     3,
   );
+  // The biggest of each, once each: the same report often comes in twice.
+  const seen = new Set<string>();
   const worst = reports
     .filter(
       (r) =>
@@ -478,7 +532,18 @@ export async function warnReportsCard(o: {
         (r.kind === "hail" && (r.mag ?? 0) >= 2) ||
         (r.kind === "wind" && (r.mag ?? 0) >= 75),
     )
-    .slice(0, 4);
+    .sort(
+      (a, b) =>
+        SEVERE.indexOf(a.kind) - SEVERE.indexOf(b.kind) ||
+        (b.mag ?? 0) - (a.mag ?? 0),
+    )
+    .filter((r) => {
+      const key = `${r.kind}${r.city || r.county}${r.st}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 6);
   if (worst.length)
     c.panel("Biggest reports", null, () =>
       c.bullets(
@@ -487,9 +552,13 @@ export async function warnReportsCard(o: {
             `${KIND[r.kind].label}${magnitude(r) ? ` ${magnitude(r)}` : ""}: ${r.city || r.county}, ${r.st}`,
         ),
         c.t.accent,
-        4,
+        6,
       ),
     );
+  const far = items.filter((w) =>
+    w.states?.some((x) => x === "AK" || x === "HI"),
+  ).length;
+  if (far) c.chips([["Alaska and Hawaii, not on the map", `${far} alerts`]]);
   return c.finish(
     `NWS alerts (api.weather.gov) and Local Storm Reports (Iowa Environmental Mesonet). Reports are unverified until surveyed. ${SITE}`,
   );

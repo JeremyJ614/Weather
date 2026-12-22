@@ -59,6 +59,18 @@ export type Now = {
   wind: Wind | null;
 };
 const SECTOR = { lat0: 30, lat1: 85, lon0: -170, lon1: -50 };
+/** The oval picture's corners, clockwise from the northwest. */
+const SECTOR_BOX: [
+  [number, number],
+  [number, number],
+  [number, number],
+  [number, number],
+] = [
+  [SECTOR.lon0, SECTOR.lat1],
+  [SECTOR.lon1, SECTOR.lat1],
+  [SECTOR.lon1, SECTOR.lat0],
+  [SECTOR.lon0, SECTOR.lat0],
+];
 const now = () => Date.now();
 const hr = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
@@ -323,17 +335,7 @@ export function OvalMap({
     if (!m || !ready || !o) return;
     const url = ovalImage(o, a);
     if (!url) return;
-    const coords: [
-      [number, number],
-      [number, number],
-      [number, number],
-      [number, number],
-    ] = [
-      [SECTOR.lon0, SECTOR.lat1],
-      [SECTOR.lon1, SECTOR.lat1],
-      [SECTOR.lon1, SECTOR.lat0],
-      [SECTOR.lon0, SECTOR.lat0],
-    ];
+    const coords = SECTOR_BOX;
     const src = m.getSource("oval") as ImageSource | undefined;
     if (src) src.updateImage({ url, coordinates: coords });
     else {
@@ -424,7 +426,23 @@ export function OvalMap({
           const { auroraCard } = await import("./share");
           return auroraCard({
             shot,
-            accent: a("p20"),
+            oval: (() => {
+              const url = o && ovalImage(o, a);
+              return url
+                ? {
+                    url,
+                    coordinates: SECTOR_BOX,
+                    lines: [
+                      { c: a("edge"), w: 2, runs: runs(o.edge) },
+                      { c: a("view"), w: 3.5, runs: runs(o.view) },
+                    ],
+                  }
+                : null;
+            })(),
+            you: active
+              ? { lat: active.lat, lon: active.lon, label: active.label }
+              : null,
+            south: o?.view.length ? Math.min(...o.view.map((p) => p[1])) : null,
             kp: k,
             band,
             kpColor: band && kc ? kc(band.key) : a("p20"),

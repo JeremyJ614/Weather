@@ -135,11 +135,11 @@ export function SkyMap({
           const { starsCard } = await import("./share");
           return starsCard({
             map,
-            accent: c("excellent"),
             title,
-            legend: SKY_BANDS.map(
-              (b) => [`${b.label} ${b.min}+`, c(b.key)] as [string, string],
-            ),
+            legend: SKY_BANDS.map((b) => ({
+              label: `${b.label} ${b.min}+`,
+              color: c(b.key),
+            })),
             night: night(),
           });
         }}

@@ -5,6 +5,8 @@
  * tiles and panels. Drawn on the phone and loaded only when someone shares, so it costs the
  * server nothing and no page carries it until it's used.
  */
+import { lit } from "@/lib/colors/lit";
+
 type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
 export type Tokens = {
@@ -287,25 +289,48 @@ export class Card {
   }) {
     const r = 150;
     const top = this.y;
-    this.ring(this.x + r + 6, top + r + 6, r, o.frac, o.color, o.big, o.small);
+    // The data's own color lights the whole opening, and is lifted until it reads on black
+    // (W5: a deep purple "Good" was nearly invisible).
+    const tone = lit(o.color);
+    const wash = this.g.createRadialGradient(
+      this.x + r,
+      top + r,
+      0,
+      this.x + r,
+      top + r,
+      620,
+    );
+    wash.addColorStop(0, tone);
+    wash.addColorStop(1, "transparent");
+    this.g.globalAlpha = 0.13;
+    this.g.fillStyle = wash;
+    this.g.fillRect(0, Math.max(0, top - 330), W, 960);
+    this.g.globalAlpha = 1;
+    this.ring(this.x + r + 6, top + r + 6, r, o.frac, tone, o.big, o.small);
     const x0 = this.x;
     const w0 = this.w;
     this.x = x0 + r * 2 + 50;
     this.w = w0 - (r * 2 + 50);
-    this.y = top + 22;
+    // The words sit centered against the dial.
+    this.font(800, 52, true);
+    const names = Math.min(2, this.wrap(o.name, this.w).length);
+    this.font(400, 22);
+    const lines = o.body ? Math.min(6, this.wrap(o.body, this.w).length) : 0;
+    this.y =
+      top + Math.max(6, (r * 2 + 12 - (34 + names * 60 + 24 + lines * 33)) / 2);
     this.label(o.kicker, this.t.muted);
-    this.glow(22, o.color);
+    this.glow(22, tone);
     this.text(o.name, {
       size: 52,
       weight: 800,
       disp: true,
-      color: o.color,
+      color: tone,
       lh: 1.1,
       max: 2,
     });
     this.gap(8);
     if (o.body)
-      this.text(o.body, { size: 22, color: this.t.text, alpha: 0.86, max: 5 });
+      this.text(o.body, { size: 22, color: this.t.text, alpha: 0.86, max: 6 });
     this.x = x0;
     this.w = w0;
     this.y = Math.max(this.y, top + r * 2 + 12) + 30;
@@ -315,21 +340,30 @@ export class Card {
   tiles(items: Tile[], cols = 3) {
     const g = this.g;
     const gapX = 16;
-    const tw = (this.w - gapX * (cols - 1)) / cols;
+    // A short last row stretches to the full width, so no empty hole is left (W5).
+    const rowsN = Math.ceil(items.length / cols);
+    const lastN = items.length - (rowsN - 1) * cols;
     const th = items.some((t) => t.sub) ? 142 : 116;
     items.forEach((t, i) => {
+      const row = Math.floor(i / cols);
+      const n = row === rowsN - 1 ? lastN : cols;
+      const tw = (this.w - gapX * (n - 1)) / n;
       const x = this.x + (i % cols) * (tw + gapX);
-      const y = this.y + Math.floor(i / cols) * (th + gapX);
-      g.fillStyle = "rgba(255,255,255,0.035)";
+      const y = this.y + row * (th + gapX);
+      const tone = t.color && lit(t.color);
+      const face = g.createLinearGradient(x, y, x, y + th);
+      face.addColorStop(0, "rgba(255,255,255,0.06)");
+      face.addColorStop(1, "rgba(255,255,255,0.02)");
+      g.fillStyle = face;
       this.rr(x, y, tw, th, 18);
       g.fill();
       g.strokeStyle = this.t.line;
       g.lineWidth = 1.5;
       this.rr(x + 0.75, y + 0.75, tw - 1.5, th - 1.5, 18);
       g.stroke();
-      if (t.color) {
-        g.fillStyle = t.color;
-        this.glow(12, t.color);
+      if (tone) {
+        g.fillStyle = tone;
+        this.glow(12, tone);
         this.rr(x + 20, y + 18, 30, 4, 2);
         g.fill();
         this.reset();
@@ -345,8 +379,8 @@ export class Card {
         size -= 2;
         this.font(800, size, true);
       }
-      g.fillStyle = t.color ?? this.t.text;
-      if (t.color) this.glow(16, t.color);
+      g.fillStyle = tone ?? this.t.text;
+      if (tone) this.glow(16, tone);
       g.fillText(t.v, x + 20, y + 90);
       this.reset();
       if (t.sub) {
@@ -496,13 +530,60 @@ export class Card {
         g.fillStyle = b.col;
         this.rr(x, this.y + 3, 16, 16, 4);
         g.fill();
-        g.fillStyle = this.t.muted;
+        // A bright rim, so the darkest colors still show on the dark card.
+        g.strokeStyle = lit(b.col);
+        g.lineWidth = 1.5;
+        g.stroke();
+        g.fillStyle = this.t.text;
         g.fillText(b.l, x + 26, this.y + 18);
         x += b.w + 26;
       }
       this.y += 34;
     }
     this.y += 14;
+  }
+
+  /** A numbered risk scale: bars climbing left to right, the day's level tall, lit and named. */
+  levels(
+    items: { label: string; color: string; outline?: boolean }[],
+    active: string | null,
+  ) {
+    const g = this.g;
+    const n = items.length;
+    const gap = 10;
+    const w = (this.w - gap * (n - 1)) / n;
+    let deep = 0;
+    items.forEach((l, i) => {
+      const on = l.label === active;
+      const x = this.x + i * (w + gap);
+      const h = on ? 58 : 16 + (i / Math.max(1, n - 1)) * 20;
+      const tone = lit(l.color);
+      g.globalAlpha = on || !active ? 1 : 0.62;
+      g.fillStyle = l.color;
+      if (on) this.glow(34, tone);
+      this.rr(x, this.y + 58 - h, w, h, 9);
+      g.fill();
+      g.shadowBlur = 0;
+      g.strokeStyle = tone;
+      g.lineWidth = on ? 3 : 1.5;
+      if (l.outline) g.setLineDash([9, 7]);
+      g.stroke();
+      g.setLineDash([]);
+      g.textAlign = "center";
+      this.font(on ? 800 : 600, on ? 19 : 16);
+      g.fillStyle = on ? tone : this.t.text;
+      const words = l.label
+        .split(" · ")
+        .flatMap((x) => this.wrap(x, w + 4))
+        .slice(0, 3);
+      words.forEach((x2, k) =>
+        g.fillText(x2, x + w / 2, this.y + 86 + k * 22, w + 8),
+      );
+      deep = Math.max(deep, words.length);
+      g.globalAlpha = 1;
+    });
+    this.reset();
+    this.y += 86 + deep * 22 + 18;
   }
 
   /** Pills with a label and a bold value, wrapping. */

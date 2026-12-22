@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Share2 } from "lucide-react";
-import { toPng, type Swatch } from "@/features/maps/UsMap";
+import type { Swatch } from "@/features/maps/UsMap";
 
 type Story = {
   title: string;
@@ -30,8 +30,18 @@ export function ShareStory(p: Story & { file: string }) {
     setBusy(true);
     setNote("");
     try {
-      const svg = document.querySelector<SVGSVGElement>("[data-otd-map] svg");
-      const map = svg ? await toPng(svg, p.mapTitle, "", p.legend, true) : null;
+      const svg = document.querySelector("[data-otd-map]");
+      const map = svg
+        ? await (
+            await import("@/features/maps/nationalShare")
+          )
+            .pageMap(svg, "on-this-day")
+            .then(
+              (c) =>
+                new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png")),
+            )
+            .catch(() => null)
+        : null;
       const card = await draw(p, map);
       const url = `${location.origin}/on-this-day`;
       const text = `${p.title}\n${p.headline}\n\n${p.paragraphs.join("\n\n")}\n\nRead it on SSWX Weather Center: ${url}`;

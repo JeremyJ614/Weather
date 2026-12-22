@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Pause, Play, Snowflake, X } from "lucide-react";
 import { UsMap } from "@/features/maps/UsMap";
+import type { Frames } from "@/features/maps/frames";
 import type { Colors } from "@/lib/colors/pick";
 import { dataFetch, dataUrls, latest } from "@/lib/data/branch";
 import {
@@ -158,6 +159,8 @@ export function SevenDayMap({
   const bottom = useRef<SVGImageElement>(null);
   const top = useRef<SVGImageElement>(null);
   const shown = useRef(-1);
+  /** Plays the pictures when the map is a real basemap (null on the flat one). */
+  const chip = useRef<Frames | null>(null);
 
   const ramp = useMemo(() => stops(kind, colors), [kind, colors]);
   const marks = useMemo(() => markColors(colors), [colors]);
@@ -268,6 +271,13 @@ export function SevenDayMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, kind, lutKey, onMap, tries]);
 
+  // The map can be ready after the first picture is: put up whatever is showing.
+  const hearFrames = useCallback((f: Frames | null) => {
+    chip.current = f;
+    const u = urls.current[shown.current];
+    if (f && u) void f.show(u);
+  }, []);
+
   const n = meta?.steps.length ?? 0;
   const stepMs = kind === "rain" ? 260 : 760;
 
@@ -276,10 +286,17 @@ export function SevenDayMap({
     const b = bottom.current;
     const t = top.current;
     const u = urls.current[k];
-    if (!b || !t || !u) return;
+    if (!u || (!onMap && (!b || !t))) return;
     const from = shown.current;
     shown.current = k;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (onMap) {
+      const smooth = fade && !reduce && k === from + 1;
+      void chip.current?.show(u, smooth ? Math.round(stepMs * 0.9) : 0);
+      chip.current?.ready(urls.current.slice(k + 1, k + 4).filter(Boolean));
+      return;
+    }
+    if (!b || !t) return;
     if (!fade || reduce || k !== from + 1) {
       b.setAttribute("href", u);
       t.style.transition = "none";
@@ -459,6 +476,7 @@ export function SevenDayMap({
         maxZoom={12}
         onView={setView}
         onBasemap={setOnMap}
+        onFrames={hearFrames}
         onTap={preview ? undefined : tap}
         overlay={
           meta && (
@@ -513,25 +531,29 @@ export function SevenDayMap({
           )
         }
       >
-        <image
-          ref={bottom}
-          x={0}
-          y={0}
-          width={W}
-          height={H}
-          preserveAspectRatio="none"
-          className={s.frame}
-        />
-        <image
-          ref={top}
-          x={0}
-          y={0}
-          width={W}
-          height={H}
-          preserveAspectRatio="none"
-          className={s.frame}
-          style={{ opacity: 0 }}
-        />
+        {!onMap && (
+          <>
+            <image
+              ref={bottom}
+              x={0}
+              y={0}
+              width={W}
+              height={H}
+              preserveAspectRatio="none"
+              className={s.frame}
+            />
+            <image
+              ref={top}
+              x={0}
+              y={0}
+              width={W}
+              height={H}
+              preserveAspectRatio="none"
+              className={s.frame}
+              style={{ opacity: 0 }}
+            />
+          </>
+        )}
       </UsMap>
 
       {picked && (

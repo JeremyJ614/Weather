@@ -3100,7 +3100,7 @@ export const SCENES: SceneDef[] = [
     id: "outages",
     group: "Hazards & Droughts",
     name: "Power Outages",
-    kick: "DOE ODIN",
+    kick: "Utility outage maps",
     title: "Power Outages",
     sub: "Customers without power, county by county",
     secs: 12,

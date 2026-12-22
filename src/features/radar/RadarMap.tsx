@@ -43,15 +43,13 @@ const Rotation = dynamic(() => import("./Rotation").then((m) => m.Rotation), {
 const OPACITY = 0.85;
 const now = () => Date.now();
 const ageOf = (p: Product, f: string) =>
-  p.source === "iem"
+  p.source === "realearth"
     ? f
-      ? Number(f.slice(2, 4))
+      ? reAge(f, now())
       : 0
-    : p.source === "wms"
-      ? 0
-      : f
-        ? reAge(f, now())
-        : 0;
+    : f
+      ? Number(f.slice(2, 4))
+      : 0;
 
 /**
  * Live radar, MRMS and satellite on the interactive map, every product looping: IEM
@@ -101,7 +99,7 @@ export function RadarMap() {
     };
   }, [prod, bust]);
   const frames =
-    prod.source === "iem"
+    prod.source !== "realearth"
       ? LOOP
       : times?.code === prod.code && times.t.length
         ? times.t

@@ -537,7 +537,7 @@ export function EarthWatch({
               g === "clouds" && l.includes("GeoColor") ? 0.92 : 0.6,
             );
       add("rain-0", still(...RAIN), RAIN[1], 0.85);
-      // IEM unreachable (feed watch): every frame shows NOAA's latest mosaic instead.
+      // IEM unreachable (feed watch): every frame comes from NOAA's own mosaic instead.
       watchFeeds();
       const iemDown = feedBad("iem");
       for (const i of frames) {
@@ -545,7 +545,11 @@ export function EarthWatch({
         add(
           `radar-${i}`,
           iemDown
-            ? tileUrl(NOAA_BREF, Math.floor(Date.now() / 300_000))
+            ? tileUrl(
+                NOAA_BREF,
+                Math.floor(Date.now() / 300_000),
+                back ? `-m${String(back).padStart(2, "0")}m` : "",
+              )
             : `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913${back ? `-m${String(back).padStart(2, "0")}m` : ""}/{z}/{x}/{y}.png`,
           10,
           0.85,

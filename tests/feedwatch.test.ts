@@ -6,6 +6,7 @@ import {
   type Check,
   type Health,
 } from "@/lib/ops/feedwatch";
+import { NOAA_BREF, tileUrl } from "@/lib/radar/products";
 import { tileVerdict } from "@/lib/radar/health";
 
 const c = (id: string, ok: boolean): Check => ({
@@ -40,6 +41,32 @@ describe("feed watch alerts", () => {
     expect(soon.alertNow).toHaveLength(0);
     const late = advance(h, [c("iem", false)], T(6 * 60 + 30));
     expect(late.alertNow).toHaveLength(1);
+  });
+
+  it("stays quiet while a source showing the same picture answers (W3)", () => {
+    const g = (id: string, ok: boolean): Check => ({
+      ...c(id, ok),
+      group: "m",
+    });
+    let h: Health = EMPTY;
+    let sent = 0;
+    for (let k = 0; k < 60; k++) {
+      const r = advance(h, [g("iem", false), g("noaa", true)], T(k * 10));
+      sent += r.alertNow.length;
+      h = r.next;
+    }
+    expect(sent).toBe(0);
+    expect(h.fails.iem).toBe(60);
+    const both = advance(h, [g("iem", false), g("noaa", false)], T(700));
+    expect(both.alertNow.map((x) => x.id)).toEqual(["iem"]);
+  });
+
+  it("NOAA's stand-in loops like IEM", () => {
+    const back = tileUrl(NOAA_BREF, 1, "-m25m");
+    const t = Date.parse(/&time=([^&]+)/.exec(back)![1]);
+    expect(Math.round((Date.now() - t) / 60_000)).toBeLessThanOrEqual(26);
+    expect(Math.round((Date.now() - t) / 60_000)).toBeGreaterThanOrEqual(25);
+    expect(tileUrl(NOAA_BREF, 1)).not.toContain("&time=");
   });
 
   it("says it's back, once", () => {

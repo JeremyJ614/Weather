@@ -373,19 +373,28 @@ export const CITIES: [string, number, number][] = [
 
 /** Each city's snowfall over the next 5 days (inches), most first. */
 export async function citySnow(): Promise<
-  { city: string; total: number; days: number[] }[] | null
+  | {
+      city: string;
+      lat: number;
+      lon: number;
+      total: number;
+      days: number[];
+    }[]
+  | null
 > {
   const j = await get<{ daily: { snowfall_sum: number[] } }[]>(
     `https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map((c) => c[1]).join(",")}&longitude=${CITIES.map((c) => c[2]).join(",")}&daily=snowfall_sum&forecast_days=5&precipitation_unit=inch&timezone=auto`,
     3600,
   );
   if (!Array.isArray(j)) return null;
-  return CITIES.map(([city], i) => {
+  return CITIES.map(([city, lat, lon], i) => {
     const days = (j[i]?.daily?.snowfall_sum ?? []).map(
       (x) => Math.round((x ?? 0) * 10) / 10,
     );
     return {
       city,
+      lat,
+      lon,
       days,
       total: Math.round(days.reduce((a, x) => a + x, 0) * 10) / 10,
     };

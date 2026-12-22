@@ -20,6 +20,7 @@ import {
   foot,
   SW,
 } from "@/features/share/studio";
+import { openStage, shareStyle } from "@/features/share/stage";
 import { project } from "@/lib/map/usAlbers";
 import {
   leafColor,
@@ -106,13 +107,51 @@ export async function makeFall(
   const land = css.getPropertyValue("--surface2").trim() || "#151826";
   const mf = mono();
   const [leaf, veins] = mapleLeaf();
-  const pts = report.sites.map((s) => ({ ...project(s[0], s[1]), t: s[2] }));
-  const stops = timeline(report.start, report.end).filter((x) => x <= asOf);
-  if (stops.at(-1) !== asOf) stops.push(asOf);
-  const t0 = stops[0];
   const k = SW / CW;
   const ox = 0;
   const oy = MAP_Y + (MAP_H - CH * k) / 2;
+  // The page's own basemap (W5), drawn once: only the leaves move. Flat when it's set to flat.
+  const ground = document.createElement("canvas");
+  ground.width = SW * S;
+  ground.height = MAP_H * S;
+  let onMap: ((lon: number, lat: number) => [number, number]) | null = null;
+  const style = shareStyle("dashboard");
+  if (style)
+    try {
+      const st = await openStage({
+        style,
+        w: SW,
+        h: MAP_H,
+        scale: S,
+        bounds: [-125.2, 24.2, -66.4, 49.7],
+        padding: 10,
+      });
+      try {
+        await st.settle();
+        const q = ground.getContext("2d")!;
+        q.scale(S, S);
+        await st.draw(q, 0, 0);
+        const spots = new Map<string, [number, number]>();
+        for (const s of report.sites)
+          spots.set(`${s[0]},${s[1]}`, st.at(s[0], s[1]));
+        onMap = (lon, lat) => spots.get(`${lon},${lat}`)!;
+      } finally {
+        st.close();
+      }
+    } catch {
+      onMap = null;
+    }
+  const pts = report.sites.map((s) => {
+    if (onMap) {
+      const [x, y] = onMap(s[0], s[1]);
+      return { x, y: y + MAP_Y, t: s[2] };
+    }
+    const a = project(s[0], s[1]);
+    return { x: ox + a.x * k, y: oy + a.y * k, t: s[2] };
+  });
+  const stops = timeline(report.start, report.end).filter((x) => x <= asOf);
+  if (stops.at(-1) !== asOf) stops.push(asOf);
+  const t0 = stops[0];
   const final = seasonStats(report, asOf);
   const weekMax = Math.max(1, ...final.weeks.map((w) => w.n));
   const amber = leafColor(14);
@@ -122,23 +161,38 @@ export async function makeFall(
   const draw = (now: number, u: number, moving: boolean) => {
     backdrop(g, t, red);
     // Map.
+    if (onMap) {
+      g.drawImage(ground, 0, MAP_Y, SW, MAP_H);
+      for (const [a, z] of [
+        [MAP_Y, MAP_Y + 50],
+        [MAP_Y + MAP_H, MAP_Y + MAP_H - 50],
+      ]) {
+        const f2 = g.createLinearGradient(0, a, 0, z);
+        f2.addColorStop(0, t.bg);
+        f2.addColorStop(1, "transparent");
+        g.fillStyle = f2;
+        g.fillRect(0, Math.min(a, z), SW, 50);
+      }
+    }
     g.save();
-    g.setTransform(k * S, 0, 0, k * S, ox * S, oy * S);
-    g.fillStyle = land;
-    g.fill(nation);
-    g.fillStyle = "rgba(0,0,0,0.22)";
-    g.fill(nation);
-    g.lineJoin = "round";
-    g.strokeStyle = "rgba(255,255,255,0.16)";
-    g.lineWidth = 1.1 / k;
-    g.stroke(states);
-    g.strokeStyle = amber;
-    g.globalAlpha = 0.2;
-    g.lineWidth = 10 / k;
-    g.stroke(nation);
-    g.globalAlpha = 0.7;
-    g.lineWidth = 1.8 / k;
-    g.stroke(nation);
+    if (!onMap) {
+      g.setTransform(k * S, 0, 0, k * S, ox * S, oy * S);
+      g.fillStyle = land;
+      g.fill(nation);
+      g.fillStyle = "rgba(0,0,0,0.22)";
+      g.fill(nation);
+      g.lineJoin = "round";
+      g.strokeStyle = "rgba(255,255,255,0.16)";
+      g.lineWidth = 1.1 / k;
+      g.stroke(states);
+      g.strokeStyle = amber;
+      g.globalAlpha = 0.2;
+      g.lineWidth = 10 / k;
+      g.stroke(nation);
+      g.globalAlpha = 0.7;
+      g.lineWidth = 1.8 / k;
+      g.stroke(nation);
+    }
     g.globalAlpha = 1;
     g.restore();
     // Reports: old ones small, fresh ones big with a halo (drawn last, on top).
@@ -146,8 +200,7 @@ export async function makeFall(
     for (const p of pts) {
       if (p.t > now) continue;
       const age = (now - p.t) / DAY;
-      const x = ox + p.x * k;
-      const y = oy + p.y * k;
+      const { x, y } = p;
       // Sites outside the lower 48's frame (Canada, far offshore) stay off the card.
       if (y < MAP_Y || y > MAP_Y + MAP_H || x < 4 || x > SW - 4) continue;
       if (age < 5) {

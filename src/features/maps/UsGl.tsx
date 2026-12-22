@@ -8,6 +8,7 @@ import type { StyleId } from "@/features/map/styles/types";
 import { TERRAIN_SOURCE } from "@/features/map/styles/types";
 import { warpedUrl, type Warped } from "@/lib/map/albersWarp";
 import { MAP_H, MAP_W, project, unproject } from "@/lib/map/usAlbers";
+import { addFrames, type Frames } from "./frames";
 import { geoJson } from "./geoFeed";
 import { paintGeo } from "./geoLayers";
 import type { GeoIn, GeoOut } from "./geoWork";
@@ -96,6 +97,8 @@ export default function UsGl({
   onView,
   onHandle,
   onPainted,
+  nation,
+  onFrames,
 }: {
   style: StyleId;
   page: string;
@@ -117,6 +120,9 @@ export default function UsGl({
   onView?: (v: { x: number; y: number; w: number; cssW: number }) => void;
   onHandle: (h: GlHandle | null) => void;
   onPainted?: () => void;
+  /** The country's outline on our canvas, and who plays pictures inside it (`frames.ts`). */
+  nation?: string;
+  onFrames?: (f: Frames | null) => void;
 }) {
   const map = useRef<MaplibreMap | null>(null);
   const built = useRef<GeoOut | null>(null);
@@ -150,6 +156,7 @@ export default function UsGl({
     view,
     onHandle,
     onPainted,
+    onFrames,
     relief: !!relief,
     tilt: !!tilt,
     native: geo !== undefined,
@@ -162,6 +169,7 @@ export default function UsGl({
       view,
       onHandle,
       onPainted,
+      onFrames,
       relief: !!relief,
       tilt: !!tilt,
       native: geo !== undefined,
@@ -273,7 +281,10 @@ export default function UsGl({
 
   useEffect(() => {
     const c = cb;
-    return () => c.current.onHandle(null);
+    return () => {
+      c.current.onHandle(null);
+      c.current.onFrames?.(null);
+    };
   }, []);
 
   const ready = (r: ReadyMap) => {
@@ -326,6 +337,9 @@ export default function UsGl({
       zoomOut: () => m.zoomOut(),
       reset: home,
     });
+    // Before the page's own shapes, so its dots and labels sit over the pictures.
+    if (nation && cb.current.onFrames)
+      cb.current.onFrames(addFrames(m, nation));
     if (wantVec.current) putVec(wantVec.current);
     else if (want.current) void put(want.current);
     m.on("styleimagemissing", (e: { id: string }) => {

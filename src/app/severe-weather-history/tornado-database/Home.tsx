@@ -132,6 +132,11 @@ export function TornadoHome({
   const strong = mineTracks.filter((t) =>
     ["EF3", "EF4", "EF5"].includes(t.ef),
   ).length;
+  const rate = (t: Track) => Number(t.ef.slice(2)) || 0;
+  const best = mineTracks.reduce<Track | null>(
+    (a, t) => (!a || rate(t) > rate(a) ? t : a),
+    null,
+  );
   const deaths = mineTracks.reduce((a, t) => a + t.deaths, 0);
   const newest = mineTracks.reduce((a, t) => (t.date > a ? t.date : a), "");
 
@@ -179,6 +184,42 @@ export function TornadoHome({
           )}
           status={status}
           file={`sswx-tornado-paths-${st ?? "us"}-${year}`}
+          story={
+            st && status === "ready"
+              ? {
+                  page: "Tornado Database",
+                  color: best ? c(best.ef) : undefined,
+                  dial: {
+                    frac: best ? (Number(best.ef.slice(2)) || 0) / 5 : 0,
+                    big: best?.ef ?? "–",
+                    small: "strongest",
+                    kicker: `${stateName(st)} · ${year - 1} to today`,
+                  },
+                  name: `${mineTracks.length.toLocaleString("en-US")} tornado${mineTracks.length === 1 ? "" : "es"}`,
+                  body: `Every surveyed path in ${stateName(st)} since January ${year - 1}, colored by its rating.`,
+                  tiles: [
+                    {
+                      k: "EF3 or stronger",
+                      v: String(strong),
+                      color: strong ? c("EF3") : undefined,
+                    },
+                    { k: "Deaths", v: String(deaths) },
+                    { k: "Newest surveyed", v: newest ? longDay(newest) : "–" },
+                  ],
+                  panels: [
+                    {
+                      label: "By rating",
+                      bullets: counts.map(
+                        ({ ef, n }) =>
+                          `${ef}: ${n} (${Math.round((n / mineTracks.length) * 100)}%)`,
+                      ),
+                    },
+                  ],
+                  fit: mineTracks.map((t) => t.d),
+                  source: "NWS damage surveys",
+                }
+              : undefined
+          }
           view={view}
           maxZoom={40}
           geo={status === "ready" ? geo : null}

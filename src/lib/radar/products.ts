@@ -51,7 +51,7 @@ export type Product = {
   id: string;
   label: string;
   group: "Radar" | "MRMS" | "Satellite";
-  /** IEM codes support a 50-minute loop; RealEarth products show the latest image; "wms" is NOAA's own server (the backup, latest image only). */
+  /** IEM codes support a 50-minute loop; RealEarth products show the latest image; "wms" is NOAA's own server (the backup; it loops like IEM). */
   source: "iem" | "realearth" | "wms";
   code: string;
   desc: string;
@@ -161,8 +161,8 @@ export const PRODUCTS: Product[] = [
 ];
 
 /**
- * NOAA's own national reflectivity mosaic (NWS GeoServer): the last-resort radar when both IEM
- * and RealEarth are down. Latest image only; allows browsers (CORS *). Never in the picker.
+ * NOAA's own national reflectivity mosaic (NWS GeoServer): stands in, loop and all, whenever IEM
+ * or RealEarth's radar is down. Allows browsers (CORS *). Never in the picker.
  */
 export const NOAA_BREF: Product = {
   id: "noaa-bref",
@@ -170,22 +170,18 @@ export const NOAA_BREF: Product = {
   group: "Radar",
   source: "wms",
   code: "conus_bref_qcd",
-  desc: "Where it is raining and how hard, from NOAA's own radar mosaic. Latest image only.",
+  desc: "Where it is raining and how hard, from NOAA's own radar mosaic. Loops the last 50 minutes.",
   legend: REFL,
 };
 
-const PRODUCT_BY_ID = new Map(PRODUCTS.map((p) => [p.id, p]));
-
 /**
  * The product to actually draw for the one the viewer picked, given which feeds are down:
- * IEM's mosaic falls back to RealEarth's MRMS composite (which loops) and then NOAA's own
- * image; RealEarth's radar products fall back to IEM's mosaic and then NOAA's. Satellite has no
+ * IEM's mosaic falls back to NOAA's own mosaic, the same product with the same loop; RealEarth's radar products fall back to IEM's mosaic and then NOAA's. Satellite has no
  * second source, so it stays and the page says so.
  */
 export function pickProduct(p: Product): Product {
   if (p.source === "iem" && feedBad("iem")) {
-    const re = PRODUCT_BY_ID.get("nexrcomp");
-    return re && !feedBad("realearth") ? re : NOAA_BREF;
+    return NOAA_BREF;
   }
   if (
     p.source === "realearth" &&
@@ -226,8 +222,14 @@ export const LOOP = [
 
 /** Tile URL for one frame: an IEM loop suffix, or a RealEarth time ("YYYYMMDD.HHMMSS"). */
 export function tileUrl(p: Product, bust: number, frame = ""): string {
-  if (p.source === "wms")
-    return `https://opengeo.ncep.noaa.gov/geoserver/conus/${p.code}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${p.code}&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}&_=${bust}`;
+  if (p.source === "wms") {
+    // NOAA keeps two hours of frames and answers with the nearest one to `time` (W3).
+    const back = Number(/^-m(\d+)m$/.exec(frame)?.[1] ?? 0);
+    const time = back
+      ? `&time=${new Date(Math.floor((Date.now() - back * 60_000) / 60_000) * 60_000).toISOString()}`
+      : "";
+    return `https://opengeo.ncep.noaa.gov/geoserver/conus/${p.code}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${p.code}&styles=&format=image/png&transparent=true&crs=EPSG:3857&width=256&height=256&bbox={bbox-epsg-3857}${time}&_=${bust}`;
+  }
   if (p.source === "iem")
     return `https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/${p.code}${frame}/{z}/{x}/{y}.png?_=${bust}`;
   return frame

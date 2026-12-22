@@ -288,6 +288,9 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
   const dots: Feat[] = [];
   const labels: Feat[] = [];
   let failed = false;
+  // Canvas units whatever size (or zoom) the drawing is on screen: a small flat map read as it
+  // stood put every shape hundreds of miles northwest on the share picture.
+  const toCanvas = svg.getScreenCTM()?.inverse();
   const halo = new WeakMap<Element, { c: string }>();
 
   const walk = (el: Element, op: number) => {
@@ -322,8 +325,9 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
       return;
     }
     if (halo.get(el)?.c === "") return;
-    const m = (el as SVGGraphicsElement).getCTM();
-    if (!m) return;
+    const at = (el as SVGGraphicsElement).getScreenCTM();
+    if (!at) return;
+    const m = toCanvas ? toCanvas.multiply(at) : at;
     const sc = scaleOf(m);
     const fill = paintOf(cs.fill, svg);
     const stroke = paintOf(cs.stroke, svg);
@@ -349,7 +353,8 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
       const g = el.parentElement?.closest(
         "g[transform]",
       ) as SVGGraphicsElement | null;
-      const gm = g?.getCTM();
+      const gs = g?.getScreenCTM();
+      const gm = gs && toCanvas ? toCanvas.multiply(gs) : gs;
       const base = gm ? apply(gm, 0, 0) : at;
       const size = Math.max(
         10,

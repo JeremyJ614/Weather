@@ -409,7 +409,7 @@ export function openStyle(
         rgba(c("map:gray:shadow"), 0.25),
       ],
       highlights: [
-        rgba(c("map:gray:light"), 0.6),
+        rgba(c("map:gray:light"), 0.42),
         rgba(c("map:gray:light"), 0.25),
         rgba(c("map:gray:light"), 0.18),
       ],
@@ -444,8 +444,8 @@ export function openStyle(
         rgba(c("map:titan:shadow"), 0.25),
       ],
       highlights: [
-        rgba(c("map:titan:sun"), 0.7),
-        rgba(c("map:titan:rim"), 0.6),
+        rgba(c("map:titan:sun"), 0.46),
+        rgba(c("map:titan:rim"), 0.4),
         rgba(c("map:titan:sun"), 0.14),
       ],
       exaggeration: o.terrain ? 0.7 : 0.9,

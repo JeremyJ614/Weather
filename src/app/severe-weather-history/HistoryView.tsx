@@ -931,6 +931,55 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
           file={
             cm ? cm.file : `sswx-tornado-tracks-${period.replace(/[=&]/g, "-")}`
           }
+          story={
+            cm || !data || data === "error"
+              ? undefined
+              : {
+                  page: "Severe Weather History",
+                  color: strongest[0] ? c(strongest[0].ef) : undefined,
+                  dial: {
+                    frac: strongest[0]
+                      ? Math.max(0, Number(strongest[0].ef.slice(2)) || 0) / 5
+                      : 0,
+                    big: strongest[0]?.ef ?? "0",
+                    small: "strongest",
+                    kicker: `Surveyed tornadoes · ${label ?? ""}`,
+                  },
+                  name: `${shown.length.toLocaleString("en-US")} tornado${shown.length === 1 ? "" : "es"}`,
+                  body: strongest[0]
+                    ? `The strongest was rated ${strongest[0].ef} on ${day(strongest[0].date)} and stayed on the ground for ${strongest[0].miles} miles.`
+                    : "No surveyed tornadoes in this period.",
+                  tiles: [
+                    {
+                      k: "EF3 or stronger",
+                      v: String(strong),
+                      color: strong ? c("EF3") : undefined,
+                    },
+                    {
+                      k: "Longest track",
+                      v: longest ? `${longest.miles} mi` : "–",
+                      sub: longest
+                        ? `${longest.ef} · ${day(longest.date)}`
+                        : undefined,
+                    },
+                    {
+                      k: "Deaths",
+                      v: String(deaths),
+                      sub: `${hurt.toLocaleString("en-US")} hurt`,
+                    },
+                  ],
+                  panels: [
+                    {
+                      label: "Strongest tornadoes",
+                      bullets: strongest.map(
+                        (t) =>
+                          `${t.ef} in ${t.st}, ${day(t.date)}: ${t.miles} miles long${t.deaths ? `, ${t.deaths} ${t.deaths === 1 ? "death" : "deaths"}` : ""}`,
+                      ),
+                    },
+                  ].filter((x) => x.bullets.length),
+                  source: "NOAA tornado record and NWS damage surveys",
+                }
+          }
           maxZoom={60}
           towns
           geo={geo}

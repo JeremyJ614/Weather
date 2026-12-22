@@ -3,6 +3,8 @@
 import { InfoScrub } from "@/components/charts/InfoScrub";
 import { lit } from "@/lib/colors/lit";
 import { bandOf, type skyScore, type SkyHour } from "@/lib/sky/score";
+import { CardButtons } from "@/features/share/CardButtons";
+import type { Night } from "./share";
 import s from "./Stars.module.css";
 
 const hr = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric" });
@@ -12,9 +14,11 @@ const day = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short" });
 export function Hours({
   hours,
   c,
+  night,
 }: {
   hours: (SkyHour & { f: ReturnType<typeof skyScore> })[];
   c: (k: string) => string;
+  night: () => Night | null;
 }) {
   if (!hours.length)
     return <p className={s.muted}>Pick a place to see its next 36 hours.</p>;
@@ -123,6 +127,24 @@ export function Hours({
           ]}
         />
       </svg>
+      <CardButtons
+        file="sswx-stargazing-hours"
+        title="Stargazing, hour by hour"
+        make={async () =>
+          (await import("./share")).hoursCard({
+            hours: hours.map((h) => ({
+              at: h.at,
+              score: h.score,
+              color: c(bandOf(h.score).key),
+              dark: h.f.factors[0].value,
+              why: h.f.limiting
+                ? `${h.f.limiting.label}: ${h.f.limiting.detail}`
+                : "Clear and dark",
+            })),
+            night: night(),
+          })
+        }
+      />
       <p className={s.muted}>
         Shaded columns are dark hours. Each bar is that hour&apos;s score out of
         100.

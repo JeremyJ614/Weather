@@ -200,13 +200,20 @@ export async function gifSink(
   // One palette for every frame: 255 colors from the sample, the 256th kept for "unchanged".
   let shared: number[][] | null = null;
   if (sample?.length) {
+    // Every third pixel each way is plenty to pick 255 colors from, and a ninth of the memory
+    // (three full 2160-wide frames at once is what ran phones out, bug 454).
     const all = new Uint8ClampedArray(
-      sample.reduce((n, d) => n + d.data.length, 0),
+      sample.reduce(
+        (n, d) => n + Math.ceil(d.width / 3) * Math.ceil(d.height / 3) * 4,
+        0,
+      ),
     );
     let at = 0;
     for (const d of sample) {
-      all.set(d.data, at);
-      at += d.data.length;
+      const from = new Uint32Array(d.data.buffer);
+      const to = new Uint32Array(all.buffer);
+      for (let y = 0; y < d.height; y += 3)
+        for (let x = 0; x < d.width; x += 3) to[at++] = from[y * d.width + x];
     }
     shared = quantize(all, 255, { format });
     while (shared.length < 255) shared.push([0, 0, 0]);
