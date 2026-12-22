@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/auth/viewer";
+import { withHints } from "@/lib/weatherdle/make";
 import type { WdState } from "./WeatherdleView";
 
 type Out = { state: WdState } | { error: string };
@@ -31,16 +32,18 @@ export async function wdGuess(word: string): Promise<Out> {
   if (error) return { error: said(error) };
   const state = data as WdState;
   if (state.solved) revalidatePath("/leaderboard");
-  return { state };
+  return { state: await withHints(state) };
 }
 
-/** Shows today's hint (a quarter off a solve). */
+/** Shows today's better hint (a quarter off a solve). */
 export async function wdHint(): Promise<Out> {
   const [sb, viewer] = await Promise.all([supabaseServer(), getViewer()]);
   const { data, error } = viewer.lens
     ? await sb.rpc("lens_weatherdle_hint", { p_user: viewer.id! })
     : await sb.rpc("weatherdle_hint");
-  return error ? { error: said(error) } : { state: data as WdState };
+  return error
+    ? { error: said(error) }
+    : { state: await withHints(data as WdState) };
 }
 
 /** Today's game again (after the word was still being picked). */
@@ -49,5 +52,7 @@ export async function wdState(): Promise<Out> {
   const { data, error } = viewer.lens
     ? await sb.rpc("lens_weatherdle_state", { p_user: viewer.id! })
     : await sb.rpc("weatherdle_state");
-  return error ? { error: said(error) } : { state: data as WdState };
+  return error
+    ? { error: said(error) }
+    : { state: await withHints(data as WdState) };
 }

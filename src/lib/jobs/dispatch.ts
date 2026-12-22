@@ -1,29 +1,34 @@
 import "server-only";
 
+type JobEvent = "stormscope" | "hq-share" | "social-render" | "outages";
+
 /**
  * Starts a GitHub Actions job right away (`repository_dispatch`): StormScope
- * scans and high-quality shares. Needs GITHUB_DISPATCH_TOKEN (a token with Contents: write on
+ * scans, high-quality shares and the half-hourly outage read. Needs GITHUB_DISPATCH_TOKEN (a token with Contents: write on
  * the Weather repo); without it the jobs workflow's schedule starts them within minutes.
  * GitHub wants a JSON content type and a User-Agent, or it turns the call down.
  */
-export async function dispatch(
-  event: "stormscope" | "hq-share" | "social-render",
-) {
+export async function dispatch(event: JobEvent) {
   return (await dispatchWhy(event)).ok;
 }
 
 /** Same, with GitHub's answer: 401/403 means GITHUB_DISPATCH_TOKEN expired or lost access. */
 export async function dispatchWhy(
-  event: "stormscope" | "hq-share" | "social-render",
+  event: JobEvent,
 ): Promise<{ ok: boolean; status: number | "no-token" | "error" }> {
   // One quick second try on a blip (a timeout or GitHub's 5xx), so a clip never falls to the hourly run.
   const first = await once(event);
-  if (first.ok || first.status === "no-token" || (typeof first.status === "number" && first.status < 500)) return first;
+  if (
+    first.ok ||
+    first.status === "no-token" ||
+    (typeof first.status === "number" && first.status < 500)
+  )
+    return first;
   return once(event);
 }
 
 async function once(
-  event: "stormscope" | "hq-share" | "social-render",
+  event: JobEvent,
 ): Promise<{ ok: boolean; status: number | "no-token" | "error" }> {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) return { ok: false, status: "no-token" };

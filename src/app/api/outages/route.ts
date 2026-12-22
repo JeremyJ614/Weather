@@ -1,5 +1,7 @@
+import { after } from "next/server";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
+import { dispatch } from "@/lib/jobs/dispatch";
 import {
   adaptOdin,
   ODIN_DATASET,
@@ -39,6 +41,16 @@ type Body = {
 };
 let last: Body | null = null;
 
+/** A missed half-hourly read is asked for again by whoever looks next (at most every 10 minutes). */
+const LATE_MS = 45 * 60_000;
+let asked = 0;
+function askAgain(built: string | undefined) {
+  if (built && Date.now() - Date.parse(built) < LATE_MS) return;
+  if (Date.now() - asked < 10 * 60_000) return;
+  asked = Date.now();
+  after(() => dispatch("outages"));
+}
+
 const HEAD = {
   "Cache-Control":
     "public, s-maxage=600, stale-while-revalidate=1200, stale-if-error=86400",
@@ -71,6 +83,7 @@ export async function GET() {
       ).catch(() => null),
       getColors(),
     ]);
+    askAgain(file?.built);
     const sent = meta?.metas?.default?.data_processed;
     const odinAt = typeof sent === "string" ? sent : null;
     // The 3 MB export is only read when it can add something: it's fresh, or it's all we have.

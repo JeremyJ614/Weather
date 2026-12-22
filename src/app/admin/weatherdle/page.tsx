@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { gameDate } from "@/lib/game/score";
+import { splitHints } from "@/lib/weatherdle/words";
 import { WeatherdleAdmin, type Row } from "./WeatherdleAdmin";
 
 export const metadata: Metadata = {
@@ -40,9 +41,13 @@ export default async function WeatherdleAdminPage() {
     if (p.solved) c.solved++;
     count.set(p.day, c);
   }
-  const rows: Row[] = ((words ?? []) as Omit<Row, "played" | "solved">[]).map(
-    (w) => ({ ...w, ...(count.get(w.day) ?? { played: 0, solved: 0 }) }),
-  );
+  const rows: Row[] = (
+    (words ?? []) as Omit<Row, "played" | "solved" | "brief">[]
+  ).map((w) => ({
+    ...w,
+    ...splitHints(w.hint, w.word),
+    ...(count.get(w.day) ?? { played: 0, solved: 0 }),
+  }));
   const hints =
     (settings?.value as { hints?: boolean } | null)?.hints !== false;
   return (

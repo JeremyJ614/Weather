@@ -7,6 +7,8 @@ import { clearWord, saveWord, setHints, type SaveState } from "./actions";
 export type Row = {
   day: string;
   word: string;
+  /** The free hint, then the better one. */
+  brief: string;
   hint: string;
   source: string;
   played: number;
@@ -46,8 +48,8 @@ export function WeatherdleAdmin({
         <span className="grid flex-1 gap-0.5">
           <b>Hints</b>
           <small className="text-muted">
-            Players can reveal a one-line hint, which takes a quarter off their
-            points. {hints ? "On." : "Off."}
+            Every game starts with a brief free hint, and players can get a
+            better one for a quarter of their points. {hints ? "On." : "Off."}
           </small>
           {err && (
             <small role="alert" className="text-accent">
@@ -106,12 +108,22 @@ export function WeatherdleAdmin({
           />
         </label>
         <label className="grid gap-1 text-sm">
-          Hint (shown only when hints are on and a player asks)
+          Free hint (a few words everyone starts with; left empty, it is written
+          from the word)
+          <input
+            name="brief"
+            maxLength={44}
+            placeholder="A cloud chasers look for"
+            className={field}
+          />
+        </label>
+        <label className="grid gap-1 text-sm">
+          Better hint (one full sentence, shown to players who pay for it)
           <input
             name="hint"
             required
             minLength={4}
-            maxLength={200}
+            maxLength={150}
             className={field}
           />
         </label>
@@ -148,7 +160,12 @@ export function WeatherdleAdmin({
                   {SOURCE[r.source] ?? r.source} · {r.word.length} letters
                 </small>
               </span>
-              <small className="text-muted">{r.hint}</small>
+              <small className="text-muted">
+                <b>Free:</b> {r.brief}
+              </small>
+              <small className="text-muted">
+                <b>Better:</b> {r.hint}
+              </small>
               <small>
                 {r.day > today
                   ? "Not played yet"

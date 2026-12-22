@@ -8,7 +8,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { Delete, Lightbulb, Share2 } from "lucide-react";
+import { Delete, Lightbulb, Share2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { MARK, WORDLE_COLORS, type MarkKey } from "@/lib/weatherdle/colors";
@@ -21,6 +21,9 @@ export type WdState = {
   length: number | null;
   tries?: number;
   hints: boolean;
+  /** The brief hint every game starts with. */
+  brief?: string | null;
+  /** The better hint, once it is paid for. */
   hint?: string | null;
   hint_used?: boolean;
   guesses?: { word: string; marks: string }[];
@@ -199,7 +202,8 @@ export function WeatherdleView({
       <section className={s.signin}>
         <p>
           Sign in to play Weatherdle: a new weather word every day, any length,
-          six tries. Every solve counts toward the Leaderboard.
+          six tries. A free hint gets you started, and every solve counts toward
+          the Leaderboard.
         </p>
         <Link href="/login?next=/wx-games">
           <Button variant="primary">Sign in to play</Button>
@@ -281,27 +285,50 @@ export function WeatherdleView({
         )}
       </section>
 
-      {st.hints && !done && !st.hint_used && (
-        <button
-          type="button"
-          className={s.hintBtn}
-          disabled={pending}
-          onClick={() =>
-            start(async () => {
-              const r = await wdHint();
-              if ("error" in r) setMsg(r.error);
-              else setSt(r.state);
-            })
-          }
-        >
-          <Lightbulb aria-hidden /> Need a hint? It takes a quarter off your
-          points.
-        </button>
-      )}
-      {st.hint && !done && (
-        <p className={s.hint}>
-          <Lightbulb aria-hidden /> {st.hint}
-        </p>
+      {st.hints && !done && (st.brief || st.hint || !st.hint_used) && (
+        <section className={s.hints} aria-label="Hints">
+          {st.brief && (
+            <p className={s.free}>
+              <Lightbulb aria-hidden />
+              <span>
+                <small>Free hint</small>
+                {st.brief}
+              </span>
+            </p>
+          )}
+          {st.hint ? (
+            <p className={s.better}>
+              <Sparkles aria-hidden />
+              <span>
+                <small>Better hint</small>
+                {st.hint}
+              </span>
+            </p>
+          ) : (
+            !st.hint_used && (
+              <button
+                type="button"
+                className={s.ask}
+                disabled={pending}
+                onClick={() =>
+                  start(async () => {
+                    const r = await wdHint();
+                    if ("error" in r) setMsg(r.error);
+                    else setSt(r.state);
+                  })
+                }
+              >
+                <Sparkles aria-hidden />
+                <span>
+                  <b>Get a better hint</b>
+                  <small>
+                    A full description, for a quarter of your points
+                  </small>
+                </span>
+              </button>
+            )
+          )}
+        </section>
       )}
 
       <Board
@@ -324,7 +351,7 @@ export function WeatherdleView({
           {st.hint && <p className={s.about}>{st.hint}</p>}
           <p className={s.score}>
             {st.solved
-              ? `${guesses.length}/${st.tries ?? 6}${st.hint_used ? " with the hint" : ""} · +${(st.points ?? 0).toLocaleString()} points`
+              ? `${guesses.length}/${st.tries ?? 6}${st.hint_used ? " with the better hint" : ""} · +${(st.points ?? 0).toLocaleString()} points`
               : "Not this time. A new word arrives at midnight Eastern."}
           </p>
           <Button variant="primary" onClick={share}>
@@ -377,9 +404,9 @@ export function WeatherdleView({
       )}
       <p className={s.fine}>
         Any letters count as a guess. 300 points on the first try down to 100 on
-        the sixth, 10 more for each letter past five; the hint takes a quarter
-        off. Solves count toward the Leaderboard with the Forecast Game and
-        Daily Trivia.
+        the sixth, 10 more for each letter past five. The first hint is free;
+        the better one takes a quarter off. Solves count toward the Leaderboard
+        with the Forecast Game and Daily Trivia.
       </p>
     </div>
   );

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { gameDate } from "@/lib/game/score";
-import { checkWord } from "@/lib/weatherdle/words";
+import { checkWord, joinHints } from "@/lib/weatherdle/words";
 
 export type SaveState = { error?: string; saved?: string } | null;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -12,7 +12,7 @@ const done = () => {
   revalidatePath("/wx-games");
 };
 
-/** Hints on or off for everyone (the hint costs a quarter of a solve's points). */
+/** Hints on or off for everyone (the first is free; the better one costs a quarter of a solve). */
 export async function setHints(on: boolean): Promise<{ error?: string }> {
   const { supabase } = await requireAdmin("weatherdle");
   const { error } = await supabase
@@ -36,11 +36,11 @@ export async function saveWord(_: SaveState, fd: FormData): Promise<SaveState> {
   const today = gameDate();
   if (!DAY.test(day) || day < today)
     return { error: "Pick today or a day ahead." };
-  const pick = checkWord(fd.get("word"), fd.get("hint"));
+  const pick = checkWord(fd.get("word"), fd.get("hint"), fd.get("brief"));
   if (!pick)
     return {
       error:
-        "Use one word of 3 to 14 letters, and a hint of at least a few words that doesn't name it.",
+        "Use one word of 3 to 14 letters, and a better hint of at least a few words that doesn't name it.",
     };
   if (day === today) {
     const { count } = await supabase
@@ -54,7 +54,10 @@ export async function saveWord(_: SaveState, fd: FormData): Promise<SaveState> {
   }
   const { error } = await supabase
     .from("weatherdle_words")
-    .upsert({ day, ...pick, source: "admin" }, { onConflict: "day" });
+    .upsert(
+      { day, word: pick.word, hint: joinHints(pick), source: "admin" },
+      { onConflict: "day" },
+    );
   if (error) return { error: "Couldn't save. Try again." };
   await supabase.rpc("log_admin", {
     p_action: "weatherdle_word",
@@ -62,7 +65,9 @@ export async function saveWord(_: SaveState, fd: FormData): Promise<SaveState> {
     p_detail: { length: pick.word.length },
   });
   done();
-  return { saved: `${pick.word} is set for ${day}.` };
+  return {
+    saved: `${pick.word} is set for ${day}. Free hint: "${pick.brief}".`,
+  };
 }
 
 /** Clears a future day's word, so the daily pick fills it instead. */

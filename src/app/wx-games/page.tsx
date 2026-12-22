@@ -12,7 +12,7 @@ import { gameDate, previousGameDate } from "@/lib/game/score";
 import { scoreIfDue } from "@/lib/game/run";
 import { healDay } from "@/lib/trivia/generate";
 import { getColors } from "@/lib/colors/server";
-import { healWord } from "@/lib/weatherdle/make";
+import { healWord, withHints } from "@/lib/weatherdle/make";
 import type { Guess } from "./GameView";
 import type { TriviaQ } from "./TriviaView";
 import { GameView, TriviaView } from "./Lazy";
@@ -133,6 +133,7 @@ export default async function WxGames() {
     trivia = (t.data ?? []) as TriviaQ[];
     if (!t.error && !trivia.length) after(() => healDay(today));
   }
+  if (word) word = await withHints(word);
   // Yesterday's Forecast Game round is scored by the first visit after SPC's day closes.
   if (viewer.signedIn) after(() => scoreIfDue().catch(() => null));
   return (

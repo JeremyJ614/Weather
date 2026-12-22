@@ -206,6 +206,7 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - Chase Log Season Wrapped: reads each saved chase's payload once (five at a time, only on the signed in log, only for chases not measured before) and remembers the numbers in the browser (`sswx-chase-facts-v1`), so a returning visit costs no extra database reads. The share card is drawn in the browser; nothing is uploaded or stored.
 
 ## Power outages from the utilities (W2, 2026-12-22)
+- Started on time by the site (bug 481): `/api/cron/notify`, which already runs every 10 minutes, sends one small request to GitHub on the hour and the half hour (48 a day, after its answer). No new cron or poll. `/api/outages` sends one only when a read was missed, at most every 10 minutes per server.
 - New GitHub job `outages.yml`, twice an hour, about 20 seconds a run (public repository, so Actions minutes are free). Keeps one stored file, `outages.json` (about 190 kB), as the only commit of the `outages` branch, replaced each run, so the repository does not grow. The branch never deploys on Vercel (its own `vercel.json` and the main one say so).
 - `/api/outages` reads that file at most once per 10 minutes per edge region (`s-maxage=600`), `no-store`, so no Runtime Cache writes. Replaces most of the ODIN reads below.
 - Share pictures (W5), the previous-week players (W4) and radar failover (W3) run in the visitor's browser: no dependency, cron, poll, function call or stored file added.

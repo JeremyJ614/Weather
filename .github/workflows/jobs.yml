@@ -88,6 +88,13 @@ jobs:
           age=$(python3 -c "import sys,datetime as d;b=sys.argv[1];print(int((d.datetime.now(d.UTC)-d.datetime.strptime(b,'%Y-%m-%dT%H:%MZ').replace(tzinfo=d.UTC)).total_seconds()//3600) if b else 99)" "$built")
           echo "winds built $built ($age h ago)"
           if [ "$age" -ge 6 ]; then gh workflow run winds.yml --ref main; fi
+      # The site starts this every half hour; this is for when it couldn't.
+      - name: Power outages
+        run: |
+          built=$(curl -s https://raw.githubusercontent.com/${{ github.repository }}/outages/outages.json | python3 -c "import json,sys;print(json.load(sys.stdin).get('built',''))" || true)
+          age=$(python3 -c "import sys,datetime as d;b=sys.argv[1];print(int((d.datetime.now(d.UTC)-d.datetime.fromisoformat(b.replace('Z','+00:00'))).total_seconds()//60) if b else 9999)" "$built" || echo 9999)
+          echo "outages built $built ($age min ago)"
+          if [ "$age" -ge 60 ]; then gh api -X POST "repos/${{ github.repository }}/dispatches" -f event_type=outages; fi
 
   run:
     # On by default; set the repository variable JOBS_OFF to 1 to pause.
