@@ -155,18 +155,18 @@ export default function StoryDesk({
             {st ? `${mss(p * st.secs)} of ${mss(st.secs)}` : "Loading the film"}
           </span>
         </div>
-        {/* Always there, so nothing under a finger moves as the radar comes in. */}
+        {/* Always there, so nothing under a finger moves as it loads. */}
         <p
           className={s.radar}
           role="status"
-          title="It plays while the radar arrives. A picture or video waits for all of it."
+          title="It starts once every radar scan and all of its map are in."
         >
-          {!st || !st.want
+          {!st
             ? "Radar"
-            : st.loaded < 1
-              ? `Radar ${Math.round(st.loaded * 100)}%`
-              : "Radar ready"}
-          <i style={{ transform: `scaleX(${st?.want ? st.loaded : 0})` }} />
+            : st.loading
+              ? `Loading ${Math.floor(st.loaded * 100)}%`
+              : "All loaded"}
+          <i style={{ transform: `scaleX(${st ? st.loaded : 0})` }} />
         </p>
       </div>
 

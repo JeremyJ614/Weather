@@ -97,7 +97,8 @@ export function MapsForm({ settings }: { settings: MapSettings }) {
             </select>
           </label>
         ))}
-        <Button type="submit" name="reset" value="1" disabled={pending}>
+        {/* Never "reset": a control by that name hides the form's own reset(), which React calls. */}
+        <Button type="submit" name="clear" value="1" disabled={pending}>
           Reset every page to the default
         </Button>
       </section>

@@ -27,6 +27,8 @@ export type Show = {
   vel01: number;
   /** The line's slant (its lean in fractions of the picture's width). */
   slant: number;
+  /** A circle on the ground: velocity inside it, reflectivity around it (`vel01` is ignored). */
+  ring?: { at: [number, number]; km: number } | null;
 };
 
 /** A round window onto the radar anywhere on the picture (the scope in the corner). */
@@ -63,6 +65,7 @@ void main() {
 
 const FRAG = `#version 300 es
 precision highp float;
+precision highp sampler2D;
 in vec2 v_km;
 uniform sampler2D u_a, u_b, u_ma, u_mb, u_lut;
 uniform vec4 u_ga, u_gb, u_gma, u_gmb;   // first gate km, spacing km, gates, rows
@@ -77,13 +80,15 @@ uniform vec3 u_disc;                     // the scope: middle and radius (pixels
 uniform vec2 u_rain;                     // dBZ where velocity starts to show and is fully there
 uniform vec4 u_clip;                     // side, x at the bottom, x at the top, height (pixels)
 uniform vec2 u_reach;
+uniform vec4 u_ring;                     // km from the radar, radius, 1 inside only, -1 outside only
 out vec4 outColor;
 
 float code(sampler2D t, vec4 g, int gate, int row) {
   if (gate < 0 || float(gate) >= g.z) return 0.0;
   int rows = int(g.w);
   row = row < 0 ? row + rows : row >= rows ? row - rows : row;
-  return floor(texelFetch(t, ivec2(gate, row), 0).r * 255.0 + 0.5);
+  // Not texelFetch: some phones' graphics chips read the wrong place with it.
+  return floor(textureLod(t, (vec2(float(gate), float(row)) + 0.5) / g.zw, 0.0).r * 255.0 + 0.5);
 }
 
 // Reflectivity between four gates. Nothing measured counts as well below the scale, so an edge
@@ -139,6 +144,11 @@ void main() {
   if (u_clip.x < -0.5 && gl_FragCoord.x >= x) discard;
   float far = length(v_km);
   if (far > u_reach.y) discard;
+  if (u_ring.w != 0.0) {
+    float q = smoothstep(u_ring.z - 0.12, u_ring.z + 0.12, length(v_km - u_ring.xy));
+    edge *= u_ring.w > 0.0 ? 1.0 - q : q;
+    if (edge <= 0.0) discard;
+  }
   float a = edge * u_alpha * (1.0 - smoothstep(u_reach.x, u_reach.y, far));
   float v;
   if (u_kind == 0) {
@@ -178,6 +188,8 @@ type On = {
   motion: Motion | null;
   alpha: number;
   face?: (s: L3Scan) => void;
+  ring?: { at: [number, number]; km: number };
+  side?: -1 | 1;
 };
 const SAME = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
@@ -212,18 +224,117 @@ export class RadarFilm {
     },
   };
   private broken = false;
+  private next: L3Scan[] = [];
+  /** The scan last looked at for a first proof that the radar shows, and whether there is one. */
+  private tried: L3Scan | null = null;
+  private proved = false;
 
   constructor(
     id: string,
     private refStops: readonly Stop[],
     private velStops: readonly Stop[],
+    /** The radar can't be drawn on this device, and why. */
+    private onFault: (why: string) => void = () => {},
   ) {
     this.id = id;
   }
 
-  set(s: Show | null, scope: Scope | null = null) {
+  /** `next`: scans about to be needed, put on the graphics card a frame at a time before they are. */
+  set(s: Show | null, scope: Scope | null = null, next: L3Scan[] = []) {
     this.s = s;
     this.sc = scope;
+    this.next = next;
+  }
+
+  private fault(gl: WebGL2RenderingContext, why: string) {
+    const x = gl.getExtension("WEBGL_debug_renderer_info");
+    const chip = String(
+      gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "",
+    );
+    this.onFault(`${why} [${chip}]`);
+  }
+
+  /**
+   * Draws the strongest rain of a scan into a few pixels of its own and reads them back: a phone
+   * whose graphics chip draws nothing says nothing, and the film would play without its radar.
+   */
+  private prove(gl: WebGL2RenderingContext, s: L3Scan) {
+    this.tried = s;
+    let top = 0;
+    let at = -1;
+    for (let i = 0; i < s.data.length; i += 7)
+      if (s.data[i] > top) {
+        top = s.data[i];
+        at = i;
+      }
+    // A dry scan proves nothing: the next one is looked at.
+    if (s.lo + (top - 2) * s.step < 25) return;
+    this.proved = true;
+    const az = ((Math.floor(at / s.gates) + 0.5) / s.rows) * Math.PI * 2;
+    const r = (s.first + ((at % s.gates) + 0.5) * s.spacing) / 1000;
+    const N = 8;
+    const was = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer;
+    const port = gl.getParameter(gl.VIEWPORT) as Int32Array;
+    const cut = gl.isEnabled(gl.SCISSOR_TEST);
+    const t = gl.createTexture();
+    const f = gl.createFramebuffer();
+    gl.activeTexture(gl.TEXTURE0);
+    this.keepUnpack(gl, () => {
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        N,
+        N,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        null,
+      );
+      this.params(gl, gl.NEAREST);
+    });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.COLOR_ATTACHMENT0,
+      gl.TEXTURE_2D,
+      t,
+      0,
+    );
+    gl.viewport(0, 0, N, N);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(this.p);
+    gl.uniform3f(this.u.u_disc, 0, 0, 0);
+    gl.uniform2f(this.u.u_rain, 4, 17);
+    gl.uniformMatrix4fv(this.u.u_m, false, SAME);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE);
+    this.one(
+      gl,
+      {
+        m: SAME,
+        motion: null,
+        alpha: 1,
+        face: () =>
+          this.square(gl, 0, 0, 1, 1, Math.sin(az) * r, Math.cos(az) * r, 0.2),
+      },
+      { a: s, b: s, k: 0 },
+      0,
+      [0, 0, 0, N],
+      null,
+      1,
+      { a: s, b: s, k: 0 },
+    );
+    const px = new Uint8Array(N * N * 4);
+    gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, was);
+    gl.viewport(port[0], port[1], port[2], port[3]);
+    if (cut) gl.enable(gl.SCISSOR_TEST);
+    gl.deleteFramebuffer(f);
+    gl.deleteTexture(t);
+    if (!px.some((x) => x > 8)) this.fault(gl, "the chip draws it blank");
   }
 
   onAdd(map: GlMap, gl: WebGL2RenderingContext) {
@@ -232,7 +343,10 @@ export class RadarFilm {
     this.mesh.clear();
     this.tex.clear();
     this.p = program(gl, this.id, VERT, FRAG);
-    if (!this.p) return;
+    if (!this.p) {
+      this.fault(gl, "the chip refuses its drawing code");
+      return;
+    }
     const n = gl.getProgramParameter(this.p, gl.ACTIVE_UNIFORMS) as number;
     for (let i = 0; i < n; i++) {
       const a = gl.getActiveUniform(this.p, i)!;
@@ -358,7 +472,7 @@ export class RadarFilm {
       this.tex.set(s, hit);
       return hit;
     }
-    if (this.tex.size >= 10) {
+    if (this.tex.size >= 14) {
       const [old, t] = this.tex.entries().next().value!;
       gl.deleteTexture(t);
       this.tex.delete(old);
@@ -433,10 +547,21 @@ export class RadarFilm {
   render(gl: WebGL2RenderingContext, o: unknown) {
     if (this.broken || !this.p || !this.s || !this.map) return;
     try {
-      borrowed(gl, () => this.draw(gl, matrixOf(o)));
+      borrowed(gl, () => {
+        const first = this.proved ? null : this.s!.ref?.a;
+        if (first && first !== this.tried) this.prove(gl, first);
+        this.draw(gl, matrixOf(o));
+        // One a frame, so the scan that comes next is never sent in the frame that shows it.
+        const s = this.next.find((x) => !this.tex.has(x));
+        if (s) {
+          gl.activeTexture(gl.TEXTURE0);
+          this.texture(gl, s);
+        }
+      });
     } catch (e) {
       this.broken = true;
       console.error(`${this.id}: switched off after a drawing error`, e);
+      this.fault(gl, `drawing stopped: ${e instanceof Error ? e.message : e}`);
     }
   }
 
@@ -455,21 +580,30 @@ export class RadarFilm {
     const at = (1 - v) * (W + Math.abs(lean)) - Math.abs(lean) / 2;
     const clip = (side: number) => [side, at - lean / 2, at + lean / 2, H];
     const on = { m, motion: s.motion, alpha: s.alpha };
+    const all = [0, 0, 0, H];
+    if (s.ring && s.vel) {
+      if (s.ref)
+        this.pair(gl, { ...on, ring: s.ring, side: -1 }, s.ref, 0, all, null);
+      this.pair(gl, { ...on, ring: s.ring, side: 1 }, s.vel, 1, all, s.ref);
+      return;
+    }
     if (s.ref && v < 0.999)
       this.pair(gl, on, s.ref, 0, clip(v > 0.001 ? -1 : 0), null);
     if (s.vel && v > 0.001)
       this.pair(gl, on, s.vel, 1, clip(v < 0.999 ? 1 : 0), s.ref);
   }
 
-  private drawScope(gl: WebGL2RenderingContext, s: Scope) {
-    if (s.alpha < 0.01) return;
-    const W = gl.drawingBufferWidth;
-    const H = gl.drawingBufferHeight;
-    const r = s.r * W;
-    gl.useProgram(this.p);
-    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
-    gl.uniform3f(this.u.u_disc, s.x * W, (1 - s.y) * H, r);
-    gl.uniform2f(this.u.u_rain, -2, 10);
+  /** A square of the picture (its middle and half sides) showing the ground round (e, n) km from a radar. */
+  private square(
+    gl: WebGL2RenderingContext,
+    x: number,
+    y: number,
+    rx: number,
+    ry: number,
+    e: number,
+    n: number,
+    km: number,
+  ) {
     if (!this.quad) {
       const vao = gl.createVertexArray()!;
       const buf = gl.createBuffer()!;
@@ -483,29 +617,43 @@ export class RadarFilm {
       gl.bindVertexArray(null);
       this.quad = { vao, buf };
     }
-    const { vao, buf } = this.quad;
+    const v: number[] = [];
+    for (const [i, j] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ])
+      v.push(x + i * rx, y + j * ry, e + i * km, n + j * km);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad.buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v));
+    gl.bindVertexArray(this.quad.vao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  private drawScope(gl: WebGL2RenderingContext, s: Scope) {
+    if (s.alpha < 0.01) return;
+    const W = gl.drawingBufferWidth;
+    const H = gl.drawingBufferHeight;
+    const r = s.r * W;
+    gl.useProgram(this.p);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    gl.uniform3f(this.u.u_disc, s.x * W, (1 - s.y) * H, r);
+    gl.uniform2f(this.u.u_rain, -2, 10);
     /** The scope's square on the picture, and the ground under it in km from a radar. */
     const face = (scan: L3Scan) => {
       const c = polar(scan, s.at[0], s.at[1]);
       const a = (c.az * Math.PI) / 180;
-      const e = (Math.sin(a) * c.range) / 1000;
-      const n = (Math.cos(a) * c.range) / 1000;
-      const x = s.x * 2 - 1;
-      const y = 1 - s.y * 2;
-      const rx = s.r * 2;
-      const ry = (r / H) * 2;
-      const v: number[] = [];
-      for (const [i, j] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-      ])
-        v.push(x + i * rx, y + j * ry, e + i * s.km, n + j * s.km);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v));
-      gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      this.square(
+        gl,
+        s.x * 2 - 1,
+        1 - s.y * 2,
+        s.r * 2,
+        (r / H) * 2,
+        (Math.sin(a) * c.range) / 1000,
+        (Math.cos(a) * c.range) / 1000,
+        s.km,
+      );
     };
     gl.uniformMatrix4fv(this.u.u_m, false, SAME);
     gl.uniform1i(this.u.u_kind, 2);
@@ -617,6 +765,18 @@ export class RadarFilm {
     gl.uniform2f(u.u_motion, on.motion?.e ?? 0, on.motion?.n ?? 0);
     const r = kind ? VEL : REF;
     gl.uniform2f(u.u_scale, r[0], 1 / (r[1] - r[0]));
+    if (on.ring) {
+      const c = polar(a, on.ring.at[0], on.ring.at[1]);
+      const z = (c.az * Math.PI) / 180;
+      const r = c.range / 1000;
+      gl.uniform4f(
+        u.u_ring,
+        Math.sin(z) * r,
+        Math.cos(z) * r,
+        on.ring.km,
+        on.side!,
+      );
+    } else gl.uniform4f(u.u_ring, 0, 0, 0, 0);
     gl.uniform1f(u.u_alpha, on.alpha * weight);
     gl.uniform1i(u.u_kind, kind);
     gl.uniform4f(u.u_clip, clip[0], clip[1], clip[2], clip[3]);

@@ -20,7 +20,7 @@ export async function saveMaps(_: MapsState, fd: FormData): Promise<MapsState> {
   const { supabase } = await requireAdmin("maps");
   const def = fd.get("default");
   if (!isStyleId(def)) return { error: "Pick a default map." };
-  const reset = fd.get("reset") === "1";
+  const reset = fd.get("clear") === "1";
   const pages: MapSettings["pages"] = {};
   if (!reset)
     for (const p of MAP_PAGES) {

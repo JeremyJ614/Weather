@@ -9,11 +9,13 @@
  */
 export const L3_BUCKET = "https://unidata-nexrad-level3.s3.amazonaws.com";
 
-export type L3Kind = "ref" | "vel";
+export type L3Kind = "ref" | "vel" | "top";
 /** Products tried in order: super resolution first, then the older one degree ones. */
 export const L3_PRODUCTS: Record<L3Kind, string[]> = {
   ref: ["N0B", "N0Q"],
   vel: ["N0G", "N0U"],
+  // Enhanced echo tops: how high the storms reach, once a volume (product 135, about 20 KB).
+  top: ["EET"],
 };
 
 export type L3Scan = {
@@ -29,7 +31,7 @@ export type L3Scan = {
   spacing: number;
   gates: number;
   rows: number;
-  /** value = lo + (code - 2) * step (dBZ, or m/s: negative is toward the radar). */
+  /** value = lo + (code - 2) * step (dBZ; m/s, negative is toward the radar; thousands of feet). */
   lo: number;
   step: number;
   /** One byte a gate, row after row from north clockwise. 0 nothing measured, 1 range folded. */
@@ -69,12 +71,14 @@ const SPACING: Record<number, number> = {
   154: 250,
   94: 1000,
   99: 250,
+  135: 1000,
 };
 const KIND: Record<number, L3Kind> = {
   153: "ref",
   94: "ref",
   154: "vel",
   99: "vel",
+  135: "top",
 };
 
 /**
@@ -99,8 +103,9 @@ export function readLevel3(
   const lon = v.getInt32(24) / 1000;
   const day = v.getUint16(40);
   const sec = v.getUint32(42);
-  const lo = hw(31) / 10;
-  const step = hw(32) / 10;
+  // Heights carry a mask and an offset there instead: whole thousands of feet from code 2 up.
+  const lo = kind === "top" ? 0 : hw(31) / 10;
+  const step = kind === "top" ? 1 : hw(32) / 10;
   const sym = v.getUint32(108) * 2;
   let body = file.subarray(at + sym);
   if (body[0] === 0x42 && body[1] === 0x5a && body[2] === 0x68)
@@ -142,6 +147,8 @@ export function readLevel3(
       }
     p += n;
   }
+  // The top bit says the echo went on above the highest scan: the height itself is under it.
+  if (kind === "top") for (let i = 0; i < data.length; i++) data[i] &= 127;
   return {
     site,
     kind,
@@ -226,10 +233,6 @@ export function readMotion(f: Uint8Array): { e: number; n: number } | null {
   return null;
 }
 
-/**
- * How hard the air is turning around a place: the fastest wind away from the radar less the
- * fastest toward it within `r` meters (m/s), or null where the scan saw too little.
- */
 /** How much of a circle has rain in it (0 to 1), from a reflectivity scan: is there anything to look at? */
 export function wetShare(s: L3Scan, lat: number, lon: number, km: number) {
   let wet = 0;
@@ -248,6 +251,43 @@ export function wetShare(s: L3Scan, lat: number, lon: number, km: number) {
   return wet / all;
 }
 
+/**
+ * The highest storm within `km` of a place: thousands of feet, and where it stands. Null when
+ * nothing there reached 15,000 feet.
+ */
+export function topNear(s: L3Scan, lat: number, lon: number, km = 14) {
+  const c = polar(s, lat, lon);
+  const a0 = (c.az * Math.PI) / 180;
+  const e0 = (Math.sin(a0) * c.range) / 1000;
+  const n0 = (Math.cos(a0) * c.range) / 1000;
+  let ft = 15;
+  let e = 0;
+  let n = 0;
+  let sum = 0;
+  for (let y = -km; y <= km; y++)
+    for (let x = -km; x <= km; x++) {
+      if (x * x + y * y > km * km) continue;
+      const r = Math.hypot(e0 + x, n0 + y) * 1000;
+      const v = valueAt(s, (Math.atan2(e0 + x, n0 + y) * 180) / Math.PI, r);
+      if (v == null || v < ft) continue;
+      if (v > ft) sum = e = n = 0;
+      ft = v;
+      sum++;
+      e += x;
+      n += y;
+    }
+  if (!sum) return null;
+  return {
+    ft,
+    lat: lat + n / sum / 111.195,
+    lon: lon + e / sum / (111.195 * Math.cos((lat * Math.PI) / 180)),
+  };
+}
+
+/**
+ * How hard the air is turning around a place: the fastest wind away from the radar less the
+ * fastest toward it within `r` meters (m/s), or null where the scan saw too little.
+ */
 export function spinAt(
   s: L3Scan,
   lat: number,

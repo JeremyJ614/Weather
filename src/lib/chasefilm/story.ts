@@ -51,6 +51,8 @@ export type StoryOpts = {
   /** 0 (never slows) to 4 (nearly all of it spent beside the tornadoes). */
   slow: number;
   part: "all" | "storm";
+  /** Longest the opening may run, seconds (3 when left out). */
+  open?: number;
 };
 
 export type Film = {
@@ -252,7 +254,8 @@ export function buildFilm(input: FilmChase, o: StoryOpts): Film | null {
   w = blur(w, 180 / DT);
 
   const secs = Math.max(6, o.secs);
-  const lead = Math.min(3, Math.max(1.6, secs * 0.1));
+  const open = o.open ?? 3;
+  const lead = Math.min(open, Math.max(1.6, (secs * open) / 30));
   const tail = Math.min(4.4, Math.max(2.2, secs * 0.13));
   const n = Math.round(secs * HZ) + 1;
   const i0 = Math.round(lead * HZ);

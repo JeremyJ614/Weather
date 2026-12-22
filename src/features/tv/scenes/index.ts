@@ -2370,6 +2370,7 @@ export const SCENES: SceneDef[] = [
     clip: (o) => Math.min(120, Math.max(8, Number(o.len) || 36)),
     map: "full",
     gl: "maplibre",
+    flat: true,
     own: true,
     off: true,
     social: true,

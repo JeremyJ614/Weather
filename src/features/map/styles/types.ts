@@ -98,6 +98,8 @@ export type StyleOpts = {
   sun?: { azimuth: number; altitude: number };
   /** Narrow screens get a smaller label set. */
   phone?: boolean;
+  /** No hills: not one elevation file is loaded (a film that crosses whole states). */
+  flat?: boolean;
 };
 
 /**

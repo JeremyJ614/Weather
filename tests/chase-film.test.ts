@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   hourPrefix,
   keysOf,
@@ -41,6 +41,12 @@ import {
   mercY,
 } from "@/lib/chasefilm/camera";
 import { SCENES } from "@/features/tv/scenes";
+import { Flight } from "@/features/chasefilm/flight";
+import { Reel, type ReelState } from "@/features/chasefilm/reel";
+import { STYLE_IDS, buildStyle } from "@/features/map/styles";
+
+/* The archive's own packing is not what is tested here. */
+vi.mock("bz2", () => ({ decompress: (b: Uint8Array) => b }));
 
 /** A small reflectivity file as NOAA lays one out: heading, message header, 360 rows of 8 gates. */
 function file(code: number, value: (row: number, gate: number) => number) {
@@ -357,5 +363,141 @@ describe("switches recorded while it plays", () => {
     ]);
     expect(radar(0.52).was).toBe("vel");
     expect(cueAt(c, CUE.view, "director", 0.31).now).toBe("behind");
+  });
+});
+
+/** A map source as the map library keeps one: tiles in view, tiles kept, requests that take a while. */
+class FakeTiles {
+  view = new Map<string, { state: string; age: number }>();
+  kept = new Map<string, { state: string; age: number }>();
+  asked: string[] = [];
+  aborted = 0;
+  bad = new Set(["57"]);
+  _maxTileCacheSize = 0 as number | null;
+  _maxTileCacheZoomLevels = 5 as number | null;
+  _inViewTiles = {
+    getAllIds: () => [...this.view.keys()],
+    getTileById: (id: string) => this.view.get(id),
+  };
+  update(at: { x: number }) {
+    const want = [String(at.x), String(at.x + 1)];
+    for (const id of want)
+      if (!this.view.has(id)) {
+        const had = this.kept.get(id);
+        this.kept.delete(id);
+        if (!had) this.asked.push(id);
+        this.view.set(id, had ?? { state: "loading", age: 0 });
+      }
+    this._cleanUpVectorTiles(want);
+  }
+  _cleanUpVectorTiles(want: unknown) {
+    for (const [id, t] of this.view)
+      if (!(want as string[]).includes(id)) {
+        this.view.delete(id);
+        if (t.state === "loaded") this.kept.set(id, t);
+        else this.aborted++;
+      }
+  }
+  _reloadTile(id: string, state: string) {
+    this.asked.push(id);
+    this.view.set(id, { state, age: 0 });
+  }
+  network() {
+    for (const [id, t] of this.view)
+      if (t.state === "loading" && ++t.age > 3) {
+        t.state = this.bad.has(id) ? "errored" : "loaded";
+        this.bad.delete(id);
+      }
+  }
+}
+
+describe("everything is loaded before it plays", () => {
+  let now: ReelState;
+  beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: [
+        "performance",
+        "Date",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+      ],
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("has the whole map along the camera's way, dozens at a time, and asks again for a lost piece", () => {
+    const tiles = new FakeTiles();
+    const m = { style: { tileManagers: { omt: tiles } }, transform: { x: 0 } };
+    const fly = new Flight(m as never, "mid");
+    const cams = Array.from({ length: 300 }, (_, x) => ({
+      x,
+      y: 0,
+      zoom: 9,
+      pitch: 0,
+      bearing: 0,
+    }));
+    fly.plan(cams, cams[0]);
+    const aim = (c: { x: number }) => void (m.transform = c);
+    let [frames, most] = [0, 0];
+    while (!fly.step(aim) && frames++ < 2_000) {
+      most = Math.max(
+        most,
+        [...tiles.view.values()].filter((t) => t.state === "loading").length,
+      );
+      tiles.network();
+      fly.drew();
+      vi.advanceTimersByTime(16);
+    }
+    expect(fly.p).toBe(1);
+    expect(frames).toBeLessThan(400);
+    expect(most).toBeGreaterThan(12);
+    expect(most).toBeLessThanOrEqual(26);
+    expect(tiles.aborted).toBe(0);
+    // Every piece once, and the lost one once more.
+    expect(tiles.asked.length).toBe(302);
+    tiles.asked = [];
+    for (const c of cams) tiles.update(c);
+    expect(tiles.asked).toEqual([]);
+    fly.release();
+    expect(tiles._maxTileCacheZoomLevels).toBe(5);
+    expect(Object.keys(tiles)).not.toContain("_cleanUpVectorTiles");
+  });
+
+  it("waits for an archive that is down instead of calling it a day without radar", async () => {
+    let down = true;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (down) throw new TypeError("network");
+      const p = /prefix=(\w+)/.exec(url)?.[1];
+      return new Response(
+        p
+          ? ["04", "19", "34", "49"].map((x) => `<Key>${p}${x}_10</Key>`).join()
+          : (file(153, () => 120) as BodyInit),
+      );
+    });
+    const reel = new Reel(true, (s) => (now = s));
+    void reel.plan(make(), "none");
+    await vi.advanceTimersByTimeAsync(12_000);
+    expect(now).toMatchObject({ full: false, trouble: true, want: 0 });
+    down = false;
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(now.want).toBeGreaterThan(12);
+    expect(now).toMatchObject({ full: true, trouble: false, have: now.want });
+    reel.close();
+  });
+
+  it("runs on a map without one elevation file", () => {
+    for (const id of STYLE_IDS) {
+      const s = buildStyle("maplibre", id, undefined, { flat: true });
+      const kinds = Object.values(s.sources).map((x) => x.type);
+      expect(kinds, id).not.toContain("raster-dem");
+      for (const l of s.layers)
+        if (l.source) expect(s.sources[String(l.source)], l.id).toBeDefined();
+    }
+    expect(SCENES.find((x) => x.id === "chase-replay")?.flat).toBe(true);
   });
 });

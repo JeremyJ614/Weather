@@ -10,7 +10,9 @@ export type StoryState = {
   sec: number;
   secs: number;
   playing: boolean;
-  /** 0 to 1 of the radar scans loaded, and how many. */
+  /** The loading screen is up: it plays once all of it is in. */
+  loading: boolean;
+  /** 0 to 1 of the radar and the map loaded, and how many scans. */
   loaded: number;
   have: number;
   want: number;
@@ -31,6 +33,8 @@ export type StoryHandle = {
   seek: (p: number) => void;
   /** Options (`view`, `radar`, `len`…) changed while it plays. */
   set: (o: Record<string, string>) => void;
+  /** Milliseconds until it has been seen once through (0: it has). The TV moves on after that. */
+  left: () => number;
 };
 
 declare global {

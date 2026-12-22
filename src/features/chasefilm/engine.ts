@@ -50,8 +50,10 @@ import {
 } from "@/lib/chasefilm/story";
 import { stamp } from "@/features/tv/scenes/video/clip";
 import * as H from "./hud";
+import { Flight } from "./flight";
 import { LineFilm, type Stroke } from "./LineFilm";
-import { RadarFilm, type Pair } from "./RadarFilm";
+import { loader } from "./loader";
+import { RadarFilm, type Pair, type Show } from "./RadarFilm";
 import { Reel, type ReelState } from "./reel";
 
 /**
@@ -70,6 +72,24 @@ export type FilmOpts = {
   cues: Cue[];
 };
 
+const cueKey = (c: Cue[]) =>
+  c
+    .filter((x) => x.key in CUE.view)
+    .map((x) => `${x.p}${x.key}`)
+    .join();
+
+/** Screen pixels one pixel of the page gets, where the page is framed and scaled down too. */
+function seenAt() {
+  let k = 1;
+  try {
+    const f = window.frameElement as HTMLElement | null;
+    if (f?.offsetWidth) k = f.getBoundingClientRect().width / f.offsetWidth;
+  } catch {
+    /* framed by another site: as it is */
+  }
+  return (window.devicePixelRatio || 1) * (k || 1);
+}
+
 export type WarnPoly = {
   kind: "tornado" | "severe" | "emergency";
   from: number;
@@ -77,14 +97,22 @@ export type WarnPoly = {
   ring: [number, number][];
 };
 
-export type EngineState = ReelState & { playing: boolean; sec: number };
+export type EngineState = ReelState & {
+  playing: boolean;
+  sec: number;
+  /** Not everything is in yet: the loading screen is up. */
+  loading: boolean;
+  /** 0 to 1 of the radar and the map together. */
+  all: number;
+};
 
-type GMap = TvMap & {
+export type GMap = TvMap & {
   getPixelRatio?: () => number;
   setPixelRatio?: (n: number) => void;
   getTerrain?: () => unknown;
   setTerrain?: (t: null) => void;
   triggerRepaint: () => void;
+  redraw?: () => void;
   project: (l: [number, number]) => { x: number; y: number };
   setPadding?: (p: object) => void;
   moveLayer?: (id: string) => void;
@@ -96,8 +124,12 @@ const WARN_KEY = {
   severe: "severe",
   emergency: "emergency",
 } as const;
-/** The share of the scans that must be in before the drive starts (they arrive evenly over the day). */
-const ENOUGH = 0.45;
+/** The warnings are drawn when they are in; their archive never holds the film longer than this. */
+const WARN_WAIT = 20_000;
+/** The map's sharpness behind the loading screen: the same tiles, for a tenth of the drawing. */
+const LOW = 0.4;
+/** How long the loading screen takes to lift, ms. */
+const LIFT = 480;
 /** How tall a tornado stands on the picture, at least (1080 across). */
 const FUNNEL = 250;
 const POINTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
@@ -140,48 +172,76 @@ export class FilmEngine {
   protected reel: Reel;
   /** The frame on the picture. */
   now: Moment | null = null;
-  private began = performance.now();
   protected reelState: ReelState = {
     p: 0,
     have: 0,
     want: 0,
     bytes: 0,
     full: false,
+    trouble: false,
   };
-  private m: GMap;
-  private paths = new Map<ViewId, Path>();
-  private sec = 0;
-  private from = 0;
-  private playing = true;
-  private raf = 0;
-  private radar: RadarFilm;
-  private lines = new LineFilm("film-lines");
-  private ghost = new LineFilm("film-ghost");
-  private warnLine = new LineFilm("film-warn");
-  private funnels: FunnelLayer | null = null;
-  private wasRatio: number | null = null;
-  private home: { base: Cam } | null = null;
-  private dead = false;
-  private swap: { cam: Cam; at: number } | null = null;
-  private lastCam: Cam | null = null;
-  private windows: [number, number][] = [];
-  private eye = { lat: new Float64Array(0), lon: new Float64Array(0) };
-  private cards: { i: number; a: number; b: number }[] = [];
-  private ticks: H.Tick[] = [];
-  private marks: H.DockState["marks"] = [];
-  private spins = new Map<string, number | null>();
-  private sunAt = -1;
-  private sun:
+  /* Nothing plays until all of it is in: every scan, and the map along the camera's whole way. */
+  protected open = false;
+  protected flight: Flight;
+  /** The way (and the owner's own framing of it) whose map is in, and the one being loaded. */
+  protected flown = "";
+  protected flownHome = "";
+  protected flying = "";
+  protected skin: unknown = null;
+  /** The second it goes on from, and the picture it stopped on. */
+  protected resume = 0;
+  protected shot: HTMLCanvasElement | null = null;
+  protected wantShot = false;
+  protected lackAt = 0;
+  protected homeWas = "";
+  protected begun = performance.now();
+  protected lifted = -1e9;
+  protected bar = 0;
+  protected warm = 0;
+  protected rounds = 0;
+  /** The chase whose warnings are in (its start), and whether the lettering is. */
+  protected warned = NaN;
+  protected lettered = false;
+  /** Why this device can't draw the radar, when it can't. */
+  noRadar: string | null = null;
+  /** A picture or a file is being made: the writing is drawn at its full sharpness. */
+  protected fine = 0;
+  protected m: GMap;
+  protected paths = new Map<ViewId, Path>();
+  protected sec = 0;
+  protected from = 0;
+  protected playing = true;
+  protected raf = 0;
+  protected radar: RadarFilm;
+  protected lines = new LineFilm("film-lines");
+  protected ghost = new LineFilm("film-ghost");
+  protected warnLine = new LineFilm("film-warn");
+  protected funnels: FunnelLayer | null = null;
+  protected wasRatio: number | null = null;
+  /** The map's sharpness while the film plays (while it loads nobody sees it: see `prepare`). */
+  protected ratio = 1;
+  protected home: { base: Cam } | null = null;
+  protected dead = false;
+  protected swap: { cam: Cam; at: number } | null = null;
+  protected lastCam: Cam | null = null;
+  protected windows: [number, number][] = [];
+  protected eye = { lat: new Float64Array(0), lon: new Float64Array(0) };
+  protected cards: { i: number; a: number; b: number }[] = [];
+  protected ticks: H.Tick[] = [];
+  protected marks: H.DockState["marks"] = [];
+  protected spins = new Map<string, number | null>();
+  protected sunAt = -1;
+  protected sun:
     | ((
         d: Date,
         lat: number,
         lon: number,
       ) => { azimuth: number; altitude: number })
     | null = null;
-  private fonts: { font: HudCtx["font"]; ink: string } | null = null;
+  protected fonts: { font: HudCtx["font"]; ink: string } | null = null;
 
   constructor(
-    private o: {
+    protected o: {
       map: TvMap;
       provider: MapProvider;
       canvas: HTMLCanvasElement;
@@ -195,12 +255,18 @@ export class FilmEngine {
     this.m = o.map as GMap;
     this.look = o.look;
     this.opts = o.opts;
-    this.lay = H.layOf(1080, 1350);
+    this.lay = this.layout(1080, 1350);
     this.pic = this.picOf();
-    this.radar = new RadarFilm("film-radar", o.look.ref, o.look.vel);
+    this.flight = new Flight(this.m, o.tier);
+    this.radar = new RadarFilm("film-radar", o.look.ref, o.look.vel, (why) => {
+      this.noRadar = why;
+      // To the admin's error inbox: nobody can see from here what a phone does not draw.
+      reportError(new Error(`Chase film: ${why}`));
+      this.say();
+    });
     this.reel = new Reel(o.tier === "low", (s) => {
       this.reelState = s;
-      this.o.onState({ ...s, playing: this.playing, sec: this.sec });
+      this.say();
       this.m.triggerRepaint();
     });
     if (o.provider === "maplibre") this.funnels = new FunnelLayer();
@@ -208,12 +274,14 @@ export class FilmEngine {
       this.sun = x.sunPosition;
       this.sunAt = -1;
     });
-    // A tilted map with a radar on it is a lot of pixels: past this a phone gains nothing.
-    const most = o.tier === "low" ? 1.15 : o.tier === "mid" ? 1.6 : 2;
+    // A tilted map with a radar on it is a lot of pixels: past what the screen shows (the Social
+    // Corner's preview is a full-size page scaled down) they only cost smoothness.
+    const cap = o.tier === "low" ? 1.15 : o.tier === "mid" ? 1.6 : 2;
+    const most = Math.min(cap, Math.max(1, seenAt() * 1.25));
     const r = this.m.getPixelRatio?.();
-    if (r && r > most) {
+    if (r) {
       this.wasRatio = r;
-      this.m.setPixelRatio!(most);
+      this.ratio = Math.min(r, most);
     }
     this.m.stop();
     this.restart = this.restart.bind(this);
@@ -221,8 +289,9 @@ export class FilmEngine {
     window.addEventListener("sswx:clip", this.restart);
     window.addEventListener("resize", this.paint);
     this.m.on("render", this.paint);
-    void document.fonts?.ready.then(() => {
+    void (document.fonts?.ready ?? Promise.resolve()).then(() => {
       this.fonts = null;
+      this.lettered = true;
     });
     const loop = () => {
       if (this.dead) return;
@@ -232,6 +301,17 @@ export class FilmEngine {
     this.raf = requestAnimationFrame(loop);
   }
 
+  protected layers() {
+    return [
+      "film-scope",
+      "funnels",
+      "film-lines",
+      "film-ghost",
+      "film-warn",
+      "film-radar",
+    ];
+  }
+
   destroy() {
     this.dead = true;
     cancelAnimationFrame(this.raf);
@@ -239,16 +319,16 @@ export class FilmEngine {
     window.removeEventListener("resize", this.paint);
     this.m.off("render", this.paint);
     this.reel.close();
-    for (const id of [
-      "film-scope",
-      "funnels",
-      "film-lines",
-      "film-ghost",
-      "film-warn",
-      "film-radar",
-    ])
+    this.flight.release();
+    for (const id of this.layers())
       try {
         if (this.m.getLayer(id)) this.m.removeLayer(id);
+      } catch {
+        /* the style went first */
+      }
+    for (const id of this.hills)
+      try {
+        this.m.setLayoutProperty(id, "visibility", "visible");
       } catch {
         /* the style went first */
       }
@@ -264,30 +344,41 @@ export class FilmEngine {
   /* ---------- What to play */
 
   setFilm(f: Film) {
-    // A new pace keeps its place in the chase.
+    // A new pace keeps its place in the chase, and the picture it was on while it loads.
     const at = this.film && this.now ? this.now.t : null;
     const same = this.film?.chase.T0 === f.chase.T0;
+    this.shut(same);
+    const keep = at != null && same && this.sec > this.film!.lead;
     this.film = f;
+    this.rounds = 0;
     this.sunAt = -1;
     this.paths.clear();
     this.spins.clear();
-    if (at != null && same && this.sec > this.film.lead) this.go(filmAt(f, at));
-    else this.go(0);
-    if (!same) this.began = performance.now();
+    this.go(keep ? filmAt(f, at) : 0);
+    this.resume = this.sec;
+    if (!same) this.bar = 0;
     this.windows = this.velWindows(f);
     this.cards = this.cardPlan(f);
     this.eyes(f);
     this.timeline(f);
     this.strokes(f);
     this.measure(true);
+    if (this.now) this.now = this.moment(this.sec);
     this.loadRadar();
   }
 
   setOpts(o: FilmOpts) {
     const was = this.opts;
+    if (
+      this.film &&
+      (was.view !== o.view || cueKey(was.cues) !== cueKey(o.cues))
+    ) {
+      // A camera it has not flown yet: its map comes in first.
+      if (this.flown !== this.wayKey(o)) this.shut(true);
+      else if (this.lastCam)
+        this.swap = { cam: this.lastCam, at: performance.now() };
+    }
     this.opts = o;
-    if (was.view !== o.view && this.lastCam)
-      this.swap = { cam: this.lastCam, at: performance.now() };
     if (
       was.radar !== o.radar ||
       was.scope !== o.scope ||
@@ -297,6 +388,7 @@ export class FilmEngine {
   }
 
   setWarnings(w: WarnPoly[]) {
+    this.warned = this.film?.chase.T0 ?? NaN;
     this.warnLine.load(
       w.map((p) => ({
         pts: [...p.ring, p.ring[0]].map(([lon, lat]) => [
@@ -312,7 +404,7 @@ export class FilmEngine {
     );
   }
 
-  private loadRadar() {
+  protected loadRadar() {
     const f = this.film;
     if (!f) return;
     const { radar, scope, cues } = this.opts;
@@ -328,23 +420,35 @@ export class FilmEngine {
         : uses.has("auto") || scope
           ? "storm"
           : "none";
-    void this.reel.plan(f, vel, !(uses.size === 1 && uses.has("off")));
+    void this.reel.plan(
+      f,
+      vel,
+      !(uses.size === 1 && uses.has("off")),
+      this.wantsTops(),
+    );
+  }
+
+  /** Whether the film shows how high the storms stand. */
+  protected wantsTops() {
+    return false;
   }
 
   /* ---------- The clock */
 
-  private restart() {
+  protected restart() {
     this.playing = true;
     this.swap = null;
+    this.resume = 0;
     this.go(0);
   }
-  private go(sec: number) {
+  protected go(sec: number) {
     this.sec = sec;
     this.from = performance.now() - sec * 1000;
   }
   play() {
     if (this.film && this.sec >= this.film.secs) this.sec = 0;
     this.playing = true;
+    if (!this.open) this.resume = this.sec;
     this.go(this.sec);
     this.say();
   }
@@ -356,21 +460,173 @@ export class FilmEngine {
     if (!this.film) return;
     this.swap = null;
     this.go(clamp01(p) * this.film.secs);
-  }
-  whole(ms: number) {
-    return this.reel.whole(ms);
+    if (!this.open) {
+      this.resume = this.sec;
+      if (this.now) this.now = this.moment(this.sec);
+    }
   }
   state(): EngineState {
-    return { ...this.reelState, playing: this.playing, sec: this.sec };
+    return {
+      ...this.reelState,
+      playing: this.playing,
+      sec: this.sec,
+      loading: !this.open,
+      all: this.open ? 1 : this.bar,
+    };
   }
-  private say() {
+  protected say() {
     this.o.onState(this.state());
+  }
+  /** Milliseconds until it has been seen once through (the TV's turn waits for that). */
+  left() {
+    if (!this.film || this.rounds > 0) return 0;
+    if (!this.open) return performance.now() - this.begun < 90_000 ? 3_000 : 0;
+    return Math.max(0, (this.film.secs + 1.2 - this.sec) * 1000);
+  }
+
+  /* ---------- Loading: all of it, then the film */
+
+  /** The camera's way, as a name: the same one is never loaded twice. */
+  protected wayKey(o: FilmOpts) {
+    const f = this.film!;
+    return [
+      f.chase.T0,
+      f.from,
+      f.to,
+      f.secs,
+      f.lead,
+      this.pic.w,
+      this.pic.h,
+      o.view,
+      cueKey(o.cues),
+    ].join("|");
+  }
+  protected homeKey() {
+    const h = window.__sswxHome;
+    return h
+      ? [...h.center, h.zoom, h.pitch, h.bearing]
+          .map((x) => x.toFixed(3))
+          .join()
+      : "";
+  }
+
+  /** What the film still needs. */
+  protected lack(): "" | "radar" | "way" | "home" {
+    if (this.flown !== this.wayKey(this.opts) || this.skin !== this.m.style)
+      return "way";
+    if (
+      !this.reelState.full ||
+      !this.lettered ||
+      (this.opts.warn &&
+        this.warned !== this.film!.chase.T0 &&
+        performance.now() - this.begun < WARN_WAIT)
+    )
+      return "radar";
+    return this.flownHome !== this.homeKey() ? "home" : "";
+  }
+
+  /** Stops the film where it is and brings the loading screen up over the picture it was on. */
+  protected shut(shot: boolean) {
+    if (this.open && shot && this.now) {
+      // A map's picture can only be read while it draws (see `paint`).
+      this.wantShot = true;
+      this.m.redraw?.();
+      this.wantShot = false;
+    } else if (!shot) this.shot = null;
+    if (this.open) {
+      this.begun = performance.now();
+      this.bar = 0;
+      this.resume = Math.min(this.sec, this.film?.secs ?? 0);
+    }
+    this.open = false;
+    this.flying = "";
+    this.warm = 0;
+    this.lackAt = 0;
+    this.swap = null;
+    this.say();
+  }
+
+  /** One frame of loading. True when all of it is in and the film goes on. */
+  protected prepare(): boolean {
+    const f = this.film!;
+    const way = `${this.wayKey(this.opts)}#${this.homeKey()}`;
+    if (this.flying !== way || this.skin !== this.m.style) {
+      this.flying = way;
+      this.skin = this.m.style;
+      const cams: Cam[] = [];
+      for (let t = 0; t <= f.secs; t += 0.1)
+        cams.push(this.placed(this.moment(t).cam));
+      this.flight.plan(cams, this.placed(this.moment(this.resume).cam));
+    }
+    this.now ??= this.moment(this.resume);
+    this.put();
+    const map = this.flight.step((c) => this.point(c));
+    this.dense(map ? this.ratio : LOW);
+    if (map) {
+      this.flown = this.wayKey(this.opts);
+      this.flownHome = this.homeKey();
+    }
+    const lack = !map || this.lack();
+    // The bar only ever goes forward, whatever is added to the list on the way.
+    this.bar = Math.max(
+      this.bar,
+      (this.reelState.full ? 1 : this.reelState.p) * 0.6 +
+        this.flight.p * 0.38 +
+        (lack ? 0 : 0.02),
+    );
+    this.m.triggerRepaint();
+    if (lack) {
+      this.radar.set(null);
+      this.funnels?.setFrame([], 0, {
+        enabled: false,
+        maxFunnels: 0,
+        heightScale: 1,
+        steps: 1,
+      });
+      return false;
+    }
+    // Everything is here: the first picture is drawn behind the screen until the graphics card has
+    // all of it, so not even the first frame stutters.
+    const m = this.moment(this.resume);
+    this.now = m;
+    this.aim(m.cam);
+    this.set(m);
+    if (++this.warm < 14) return false;
+    this.open = true;
+    this.lifted = performance.now();
+    this.go(this.resume);
+    this.say();
+    return true;
+  }
+
+  protected dense(r: number) {
+    const now = this.m.getPixelRatio?.();
+    if (now && Math.abs(now - r) > 0.01) this.m.setPixelRatio?.(r);
+  }
+
+  /** Resolves once the film has everything it shows (true), or `ms` later (false). */
+  whole(ms: number): Promise<boolean> {
+    const t0 = performance.now();
+    return new Promise((ok) => {
+      const look = () => {
+        if (this.dead) return ok(false);
+        if (this.film && this.open && !this.lack()) return ok(true);
+        if (performance.now() - t0 > ms) return ok(false);
+        setTimeout(look, 120);
+      };
+      look();
+    });
+  }
+  /** Drawn at full sharpness from here on (a file reads the writing off the screen). */
+  sharp(on: boolean) {
+    this.fine = on ? performance.now() : 0;
+    this.m.triggerRepaint();
   }
 
   /* ---------- Worked out once for a film */
 
   /** When "automatic" turns the map to velocity: the closest approaches (or the strongest tornado). */
-  private velWindows(f: Film): [number, number][] {
+  protected velWindows(f: Film): [number, number][] {
     const s = f.approaches
       .filter((a) => a.metres < 19_500 && a.at >= f.from && a.at <= f.to)
       .map((a) => ({
@@ -401,7 +657,7 @@ export class FilmEngine {
   }
 
   /** Which tornado's card is up when: the nearest one, each for long enough to read. */
-  private cardPlan(f: Film) {
+  protected cardPlan(f: Film) {
     const runs: { i: number; a: number; b: number }[] = [];
     let cur: { i: number; a: number; b: number } | null = null;
     for (let s = Math.round(f.lead * HZ); s < f.n; s++) {
@@ -442,7 +698,7 @@ export class FilmEngine {
   }
 
   /** The middle of the velocity scope: the tornado while there is one near, the car otherwise. */
-  private eyes(f: Film) {
+  protected eyes(f: Film) {
     const lat = new Float64Array(f.n);
     const lon = new Float64Array(f.n);
     for (let i = 0; i < f.n; i++) {
@@ -469,7 +725,7 @@ export class FilmEngine {
     return clamp01((sec - f.lead) / (f.secs - f.lead - f.tail));
   }
 
-  private timeline(f: Film) {
+  protected timeline(f: Film) {
     this.ticks = [];
     const T0 = f.chase.T0;
     for (
@@ -494,7 +750,7 @@ export class FilmEngine {
       }));
   }
 
-  private strokes(f: Film) {
+  protected strokes(f: Film) {
     const route: [number, number, number][] = f.chase.track.map((q) => [
       mercX(q[2]),
       mercY(q[1]),
@@ -526,7 +782,12 @@ export class FilmEngine {
     this.lines.load([{ pts: route, color: c, width: 8, glow: 0.8 }, ...torn]);
   }
 
-  private picOf(): Pic {
+  /** Where the words sit for the picture's shape. */
+  protected layout(w: number, h: number): H.Lay {
+    return H.layOf(w, h);
+  }
+
+  protected picOf(): Pic {
     const L = this.lay;
     const c = this.o?.canvas;
     const w = c?.clientWidth || 1080;
@@ -543,13 +804,13 @@ export class FilmEngine {
   }
 
   /** The picture's size, and with it every camera path, when it changes. */
-  private measure(force = false) {
+  protected measure(force = false) {
     const c = this.o.canvas;
     const w = c.clientWidth;
     const h = c.clientHeight;
     if (!w || !h) return false;
     if (force || w !== this.pic.w || h !== this.pic.h) {
-      this.lay = H.layOf(w, h);
+      this.lay = this.layout(w, h);
       this.pic = this.picOf();
       this.paths.clear();
       if (this.film) {
@@ -566,10 +827,14 @@ export class FilmEngine {
     return true;
   }
 
+  /** The camera's way through the film for one view. */
+  protected path(v: ViewId): Path {
+    return buildPath(this.film!, v, this.pic);
+  }
   protected pathOf(v: ViewId): Path {
     let p = this.paths.get(v);
     if (!p) {
-      p = buildPath(this.film!, v, this.pic);
+      p = this.path(v);
       this.paths.set(v, p);
     }
     return p;
@@ -601,6 +866,29 @@ export class FilmEngine {
       ease((v - f.lead + 0.45) / 0.45) * (1 - ease((v - endAt - 0.1) / 0.4));
     const hero = 1 - ease((v - f.lead + 1.0) / 0.55);
 
+    const on = this.switches(v, s);
+    ra *= on.show;
+    return {
+      sec: v,
+      s,
+      t,
+      line,
+      radar: { t: rt, a: ra },
+      p: this.driveP(f, v),
+      hero,
+      play,
+      finale,
+      vel01: on.vel01,
+      mode: on.mode,
+      view: on.view,
+      cam: on.cam,
+    };
+  }
+
+  /** The radar and the camera in force at a second of film, with the switches recorded for it. */
+  protected switches(v: number, s: number) {
+    const f = this.film!;
+    let show = 1;
     const p = v / f.secs;
     const cue = cueAt(
       this.opts.cues,
@@ -622,8 +910,8 @@ export class FilmEngine {
     };
     const ck = ease((cue.since * f.secs) / 0.6);
     const vel01 = lerp(share(cue.was), share(cue.now), ck);
-    if (cue.now === "off") ra *= 1 - (cue.was === "off" ? 1 : ck);
-    else if (cue.was === "off") ra *= ck;
+    if (cue.now === "off") show *= 1 - (cue.was === "off" ? 1 : ck);
+    else if (cue.was === "off") show *= ck;
 
     const vc = cueAt(
       this.opts.cues,
@@ -635,82 +923,82 @@ export class FilmEngine {
     const vk = ease((vc.since * f.secs) / 1.1);
     if (vk < 1 && vc.was !== vc.now)
       cam = mix(camAt(this.pathOf(vc.was), s), cam, vk);
-    return {
-      sec: v,
-      s,
-      t,
-      line,
-      radar: { t: rt, a: ra },
-      p: this.driveP(f, v),
-      hero,
-      play,
-      finale,
-      vel01,
-      mode: cue.now,
-      view: vc.now,
-      cam,
-    };
+    return { vel01, show, mode: cue.now, view: vc.now, cam };
   }
 
-  private tick() {
+  protected tick() {
     const f = this.film;
     if (!f || !this.measure()) return;
+    if (this.m.style?._loaded === false) return;
+    const filming = !!window.__sswxClock?.running();
+    if (this.open && !filming) {
+      const lack = this.lack();
+      const now = performance.now();
+      if (!lack) this.lackAt = 0;
+      else {
+        // The owner is still dragging the map: loaded once it rests.
+        const home = this.homeKey();
+        if (lack === "home" && home !== this.homeWas) {
+          this.homeWas = home;
+          this.lackAt = now;
+        }
+        this.lackAt ||= now;
+        if (now - this.lackAt > (lack === "home" ? 700 : 120)) this.shut(true);
+      }
+    }
+    if (!this.open && !this.prepare()) return;
     if (this.playing) {
       this.sec = (performance.now() - this.from) / 1000;
-      // The opening waits until there is radar to follow the drive with, so the map never runs
-      // ahead of it (a file waits for every scan).
-      const wait = f.lead * 0.46;
-      if (
-        this.sec > wait &&
-        this.sec < f.lead &&
-        this.reelState.p < ENOUGH &&
-        performance.now() - this.began < 25_000
-      )
-        this.go(wait);
       // The last picture holds a moment, then around again.
-      if (this.sec > f.secs + 1.4) this.go(0);
+      if (this.sec > f.secs + 1.4) {
+        this.rounds++;
+        this.go(0);
+      }
     }
     const m = this.moment(this.sec);
     this.now = m;
     this.aim(m.cam);
-    if (this.m.style?._loaded === false) return;
     this.put();
     this.set(m);
     this.m.triggerRepaint();
   }
 
   /** The film's camera with whatever the owner changed laid over it. */
-  private aim(c: Cam) {
-    const h = window.__sswxHome;
-    const base = this.home?.base;
+  protected aim(c: Cam) {
     if (this.swap) {
       const k = (performance.now() - this.swap.at) / 900;
       if (k >= 1) this.swap = null;
       else c = mix(this.swap.cam, c, ease(k));
     }
     this.lastCam = c;
-    let cam = c;
-    if (h && base) {
-      const x = mercX(h.center[0]);
-      const y = mercY(h.center[1]);
-      const px = 512 * 2 ** h.zoom;
-      // A place picked from the list, not a nudge: the camera stays there.
-      if (Math.abs(x - base.x) * 360 > 3 || Math.abs(y - base.y) * 360 > 3)
-        cam = { x, y, zoom: h.zoom, pitch: h.pitch, bearing: h.bearing };
-      else
-        cam = nudge(
-          c,
-          {
-            zoom: h.zoom - base.zoom,
-            pitch: h.pitch,
-            bearing: h.bearing,
-            dx: ((x - base.x) * px) / this.pic.w,
-            dy: ((y - base.y) * px) / this.pic.h,
-          },
-          this.pic,
-        );
-    }
-    const { top, bottom, left, right } = this.pic;
+    this.point(this.placed(c));
+  }
+
+  protected placed(c: Cam): Cam {
+    const h = window.__sswxHome;
+    const base = this.home?.base;
+    if (!h || !base) return c;
+    const x = mercX(h.center[0]);
+    const y = mercY(h.center[1]);
+    const px = 512 * 2 ** h.zoom;
+    // A place picked from the list, not a nudge: the camera stays there.
+    if (Math.abs(x - base.x) * 360 > 3 || Math.abs(y - base.y) * 360 > 3)
+      return { x, y, zoom: h.zoom, pitch: h.pitch, bearing: h.bearing };
+    return nudge(
+      c,
+      {
+        zoom: h.zoom - base.zoom,
+        pitch: h.pitch,
+        bearing: h.bearing,
+        dx: ((x - base.x) * px) / this.pic.w,
+        dy: ((y - base.y) * px) / this.pic.h,
+      },
+      this.pic,
+    );
+  }
+
+  protected point(cam: Cam) {
+    const { top, bottom, left, right } = this.pads(cam);
     this.m.jumpTo({
       center: [lonOf(cam.x), latOf(cam.y)],
       zoom: cam.zoom,
@@ -720,11 +1008,17 @@ export class FilmEngine {
     });
   }
 
+  /** The room round the picture's middle for a camera. */
+  protected pads(_c: Cam): Pick<Pic, "top" | "bottom" | "left" | "right"> {
+    return this.pic;
+  }
+
   /** Puts the film's layers on the map, and back again after a new basemap dropped them. */
-  private put() {
+  protected put() {
     const m = this.m;
     if (m.getTerrain?.()) m.setTerrain?.(null);
     if (m.getLayer("film-lines")) return;
+    this.flat();
     const label = (
       m.getStyle?.() as { layers?: { id: string; type: string }[] } | undefined
     )?.layers?.find((l) => l.type === "symbol")?.id;
@@ -746,8 +1040,34 @@ export class FilmEngine {
     }
   }
 
+  /**
+   * No hills on a chase film (the owner's pick): their elevation was over a thousand of the
+   * thirteen hundred files a film had to load, and half a gigabyte of a phone's memory.
+   */
+  protected flat() {
+    const style = this.m.getStyle?.() as
+      | {
+          layers?: {
+            id: string;
+            source?: string;
+            layout?: { visibility?: string };
+          }[];
+          sources?: Record<string, { type: string }>;
+        }
+      | undefined;
+    for (const l of style?.layers ?? [])
+      if (
+        style?.sources?.[l.source ?? ""]?.type === "raster-dem" &&
+        l.layout?.visibility !== "none"
+      ) {
+        this.m.setLayoutProperty(l.id, "visibility", "none");
+        this.hills.push(l.id);
+      }
+  }
+  protected hills: string[] = [];
+
   /** Place names sized for a post on a phone (the page is drawn at the post's full size). */
-  private bigLabels() {
+  protected bigLabels() {
     const k = 1.55 * (this.lay.u || 1);
     const grow = (v: unknown): unknown => {
       if (typeof v === "number") return v * k;
@@ -865,9 +1185,24 @@ export class FilmEngine {
     };
   }
 
-  private wet(s: L3Scan, at: number) {
+  protected wet(s: L3Scan, at: number) {
     return wetShare(s, read(this.eye.lat, at), read(this.eye.lon, at), 28);
   }
+
+  /** What the radar on the ground shows. */
+  protected show(m: Moment, ref: Pair | null, motion: Motion | null): Show {
+    return {
+      ref,
+      vel: this.pair("vel", m.radar.t),
+      motion,
+      alpha: 0.88 * m.radar.a,
+      vel01: this.reel.has("vel") ? m.vel01 : 0,
+      slant: 0.16,
+    };
+  }
+
+  /** The smallest a tornado stands on the picture (1080 across). */
+  protected funnelPx = FUNNEL;
 
   protected set(m: Moment) {
     const f = this.film!;
@@ -877,14 +1212,7 @@ export class FilmEngine {
     const sc = this.scopeNow(m);
     const { scope } = this.lay;
     this.radar.set(
-      {
-        ref,
-        vel: this.pair("vel", m.radar.t),
-        motion,
-        alpha: 0.88 * m.radar.a,
-        vel01: this.reel.has("vel") ? m.vel01 : 0,
-        slant: 0.16,
-      },
+      this.show(m, ref, motion),
       sc && {
         pair: sc.pair,
         kind: sc.kind,
@@ -897,6 +1225,10 @@ export class FilmEngine {
         r: (scope.r * H.scopeSize(sc.k)) / this.pic.w,
         alpha: H.scopeAlpha(sc.k),
       },
+      [
+        ...this.reel.soon("ref", f.chase.T0 + m.radar.t),
+        ...this.reel.soon("vel", f.chase.T0 + m.radar.t),
+      ],
     );
     const rate =
       (f.time[Math.min(f.n - 1, s + 3)] - f.time[Math.max(0, s - 3)]) *
@@ -919,7 +1251,7 @@ export class FilmEngine {
         maxFunnels: 8,
         heightScale: 1.25,
         steps: this.o.tier === "low" ? 26 : 46,
-        minHeightPx: FUNNEL * this.lay.u,
+        minHeightPx: this.funnelPx * this.lay.u,
         minRadiusPx: 7 * this.lay.u,
         pxPerYd: 0.016 * this.lay.u,
         steady: !!window.__sswxClock?.running(),
@@ -938,14 +1270,21 @@ export class FilmEngine {
 
   /* ---------- Drawn over the map, in the same instant it is */
 
-  private paint() {
-    if (this.dead || !this.film || !this.now) return;
+  protected paint() {
+    if (this.dead || !this.film) return;
+    this.flight.drew();
     const c = this.o.canvas;
     const W = c.clientWidth;
     const Ht = c.clientHeight;
     if (!W || !Ht) return;
+    const filming = !!window.__sswxClock?.running();
+    // A file that was being made is long done, and nobody said so.
+    if (this.fine && !filming && performance.now() - this.fine > 60_000)
+      this.fine = 0;
     const dpr = Math.min(
-      window.devicePixelRatio || 1,
+      this.fine || filming
+        ? window.devicePixelRatio || 1
+        : Math.max(1, seenAt() * 1.25),
       this.o.tier === "low" ? 1.25 : 2,
     );
     const pw = Math.round(W * dpr);
@@ -978,11 +1317,48 @@ export class FilmEngine {
       h: Ht,
       u: this.lay.u,
       portrait: Ht > W,
-      sec: this.now.sec,
+      sec: this.now?.sec ?? 0,
       font: this.fonts.font,
       ink: this.fonts.ink,
     };
-    this.draw(h, this.now);
+    if (this.open && this.now) this.draw(h, this.now);
+    if (this.wantShot) this.freeze(c);
+    // The loading screen, and its going. Never in a file: that is only made once all is in.
+    const now = performance.now();
+    const k = this.open ? 1 - (now - this.lifted) / LIFT : 1;
+    if (k <= 0) this.shot = this.wantShot ? this.shot : null;
+    else if (!filming && !this.wantShot)
+      loader(
+        h,
+        this.lay,
+        this.film,
+        this.look,
+        {
+          p: this.open ? 1 : this.bar,
+          have: this.reelState.have,
+          want: this.reelState.want,
+          map: this.open ? 1 : this.flight.p,
+          trouble: this.reelState.trouble,
+          shot: this.shot,
+          t: (now - this.begun) / 1000,
+        },
+        ease(k),
+      );
+  }
+
+  /** Keeps the picture on the screen now, for the loading screen to stand on. */
+  protected freeze(words: HTMLCanvasElement) {
+    const map = this.m.getCanvas?.();
+    const w = Math.min(900, words.width);
+    const h = Math.round((w * words.height) / words.width);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    if (!g || !map) return;
+    g.drawImage(map, 0, 0, w, h);
+    g.drawImage(words, 0, 0, w, h);
+    this.shot = c;
   }
 
   protected spot(lat: number, lon: number): H.Spot {
@@ -1081,15 +1457,18 @@ export class FilmEngine {
     }
     if (full) this.extras(h, m, i);
     H.finale(h, L, f, K, some ? m.finale : 0, m.sec - (f.secs - f.tail) - 0.55);
-    const r = this.reelState;
-    if (!r.full && r.want && !window.__sswxClock?.running())
-      H.loading(
-        h,
-        L,
-        K,
-        r.p,
-        `Loading the radar: ${r.have} of ${r.want} scans`,
-      );
+    this.says(h);
+  }
+
+  /** What the viewer has to know when there is no radar to see. */
+  protected says(h: HudCtx) {
+    if (this.opts.radar === "off" || window.__sswxClock?.running()) return;
+    const text = this.noRadar
+      ? "This device can't draw the radar"
+      : !this.reelState.want && this.sec < this.film!.lead + 3
+        ? "The archive has no radar for this day"
+        : "";
+    if (text) H.notice(h, this.lay, text);
   }
 
   protected dirTo(foe: number, i: number) {
@@ -1209,7 +1588,7 @@ export class FilmEngine {
   }
 
   /** The scale, the nearest tornado's card and the scope. */
-  private extras(h: HudCtx, m: Moment, i: number) {
+  protected extras(h: HudCtx, m: Moment, i: number) {
     const f = this.film!;
     const L = this.lay;
     const K = this.look;

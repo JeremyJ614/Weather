@@ -127,6 +127,8 @@ export type SceneDef = {
   clip?: number | ((opt: Record<string, string | number | boolean>) => number);
   /** The free map engine only (its own 3D drawing needs it), whatever basemap is picked. */
   gl?: "maplibre";
+  /** A map without hills: a film that crosses whole states would load over a thousand files of them. */
+  flat?: boolean;
   /** Options the screen can change while it plays (Social Corner: no reload; `window.__sswxStory`). */
   live?: string[];
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */

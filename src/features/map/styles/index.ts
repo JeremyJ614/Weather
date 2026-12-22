@@ -16,15 +16,26 @@ export function buildStyle(
   colors: Colors | undefined,
   opts: StyleOpts = {},
 ): Spec {
-  // Every built style carries the road network, route numbers and state names (./roads).
-  if (isOpenStyle(id))
-    return withRoads(openStyle(provider, id, colors, opts), opts.phone);
-  return withRoads(
-    provider === "mapbox"
+  const spec = isOpenStyle(id)
+    ? openStyle(provider, id, colors, opts)
+    : provider === "mapbox"
       ? mapboxStyle(id, colors, opts)
-      : maplibreStyle(id, colors, opts),
-    opts.phone,
-  );
+      : maplibreStyle(id, colors, opts);
+  // Every built style carries the road network, route numbers and state names (./roads).
+  const full = withRoads(spec, opts.phone);
+  return opts.flat ? flat(full) : full;
+}
+
+/** The style without its elevation: no hill shading, and no 3D ground to switch on. */
+function flat(s: Spec): Spec {
+  const hills = (id: unknown) => s.sources[String(id)]?.type === "raster-dem";
+  return {
+    ...s,
+    layers: s.layers.filter((l) => !hills(l.source)),
+    sources: Object.fromEntries(
+      Object.entries(s.sources).filter(([id]) => !hills(id)),
+    ),
+  };
 }
 
 /** What a style keeps doing after it loads (Dot Matrix loads its dots). Returns a cleanup. */

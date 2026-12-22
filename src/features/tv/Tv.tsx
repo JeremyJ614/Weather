@@ -215,11 +215,12 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     const b = new URLSearchParams(location.search).get("base");
     return savedStyle(b) ?? undefined;
   });
-  // A screen that draws its own 3D scenery picks the map engine, which has to be known before the map starts.
-  const [engine] = useState<MapProvider | undefined>(() => {
+  // A screen that draws its own 3D scenery picks the map engine, and a film a map without hills:
+  // both have to be known before the map starts.
+  const [asks] = useState<SceneDef | undefined>(() => {
     if (typeof window === "undefined" || mode !== "full") return undefined;
     const one = new URLSearchParams(location.search).get("scene");
-    return one ? SCENE_BY_ID.get(one)?.gl : undefined;
+    return one ? SCENE_BY_ID.get(one) : undefined;
   });
   const [list, setList] = useState<Item[]>([]);
   const [pos, setPos] = useState(0);
@@ -450,6 +451,9 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       timer = setTimeout(async () => {
         if (gone) return;
         if (document.hidden) return arm(4000);
+        // A film that loads before it plays gets its turn in full.
+        const left = window.__sswxStory?.left() ?? 0;
+        if (left > 250) return arm(Math.min(60_000, left));
         const n = step.current++;
         const nxt = list[(pos + 1) % list.length];
         await stinger.current?.play(
@@ -519,7 +523,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
   );
 
   const onReady = ({ map: m, ctl, provider }: ReadyMap) => {
-    if (document.documentElement.dataset.tier === "high") ctl.terrain(true);
+    if (document.documentElement.dataset.tier === "high" && !asks?.flat)
+      ctl.terrain(true);
     // Keep the map credit small (the "i" stays on screen, as the tile licenses ask).
     root.current
       ?.querySelector(".maplibregl-compact-show")
@@ -809,7 +814,8 @@ export function Tv({ settings: given, mode = "full" }: Props) {
                 style={base ?? "vip-gold"}
                 actions={false}
                 page="tv"
-                prefer={mode === "embed" ? "maplibre" : engine}
+                prefer={mode === "embed" ? "maplibre" : asks?.gl}
+                flat={asks?.flat}
                 onReady={onReady}
               />
               <div className={s.vignette} />

@@ -1008,36 +1008,18 @@ export function divide(
   g.restore();
 }
 
-/** While the scans arrive: never in a file, which waits for all of them. */
-export function loading(
-  h: HudCtx,
-  L: Lay,
-  look: Look,
-  p: number,
-  text: string,
-) {
+/** One line the viewer has to know (there is no radar to see, and why). */
+export function notice(h: HudCtx, L: Lay, text: string) {
   const { g, u } = h;
-  const W = 420 * u;
-  const x = (h.w - W) / 2;
-  const y = L.y0 + 150 * u;
   g.save();
-  glass(h, x, y, W, 62 * u, 16 * u, "rgba(255,255,255,0.13)", 0.88);
-  label(h, text, x + 22 * u, y + 28 * u, 17, h.ink, {
-    space: 0.4,
-    weight: 600,
-  });
-  rr(g, x + 22 * u, y + 40 * u, W - 44 * u, 7 * u, 3.5 * u);
-  g.fillStyle = "rgba(255,255,255,0.16)";
-  g.fill();
-  rr(
-    g,
-    x + 22 * u,
-    y + 40 * u,
-    Math.max(7 * u, (W - 44 * u) * clamp01(p)),
-    7 * u,
-    3.5 * u,
-  );
-  g.fillStyle = look.route;
-  g.fill();
+  g.font = `600 ${24 * u}px ${h.font.body}`;
+  g.letterSpacing = "0px";
+  const W = g.measureText(text).width + 56 * u;
+  const x = (h.w - W) / 2;
+  const y = L.y0 + 158 * u;
+  glass(h, x, y, W, 58 * u, 16 * u, "rgba(255,255,255,0.18)", 0.9);
+  g.textAlign = "left";
+  g.fillStyle = h.ink;
+  g.fillText(text, x + 28 * u, y + 37 * u);
   g.restore();
 }

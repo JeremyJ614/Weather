@@ -56,6 +56,8 @@ type Props = {
   colors?: Colors;
   /** "maplibre" skips Mapbox (free tiles, no map load spent): homepage TV. */
   prefer?: MapProvider;
+  /** No hills and no 3D ground: not one elevation file is loaded (the chase films). */
+  flat?: boolean;
   /** Opens with this view instead of the page's saved one (Admin → Maps view editor). */
   view?: MapView;
   /** Hears that this phone can't start the map (no WebGL), so a page can draw its own. */
@@ -82,6 +84,7 @@ export function WeatherMap({
   style: forced,
   colors: extra,
   prefer,
+  flat,
   view: viewProp,
   onFail,
 }: Props) {
@@ -131,6 +134,7 @@ export function WeatherMap({
     page,
     extra,
     prefer,
+    flat,
     viewProp,
     onFail,
   });
@@ -141,6 +145,7 @@ export function WeatherMap({
       ? rt.current?.themeAccent()
       : undefined,
     phone: window.matchMedia("(max-width: 639px)").matches,
+    flat,
   });
 
   useEffect(() => {
@@ -148,7 +153,7 @@ export function WeatherMap({
     if (!el) return;
     let map: AnyMap | null = null;
     let disposed = false;
-    const { onReady, forced, page, extra, prefer, viewProp, onFail } =
+    const { onReady, forced, page, extra, prefer, flat, viewProp, onFail } =
       init.current;
     const low = document.documentElement.dataset.tier === "low";
     const params = new URLSearchParams(location.search);
@@ -184,7 +189,7 @@ export function WeatherMap({
         swap: (next, so = {}) =>
           new Promise<void>((done) => {
             if (b.style === next) return done();
-            const t = !low && (so.terrain ?? R.terrainByDefault(next));
+            const t = !low && !flat && (so.terrain ?? R.terrainByDefault(next));
             R.swapBasemap(
               m,
               b,
@@ -195,6 +200,7 @@ export function WeatherMap({
                 terrain: t,
                 readable: so.readable ?? true,
                 phone: window.matchMedia("(max-width: 639px)").matches,
+                flat,
               },
               () => {
                 R.setTerrain(m, t, next);
@@ -202,7 +208,7 @@ export function WeatherMap({
               },
             );
           }),
-        terrain: (on) => R.setTerrain(m, on && !low, b.style),
+        terrain: (on) => R.setTerrain(m, on && !low && !flat, b.style),
         globe: (on) => R.setGlobe(m, p, on),
       };
       onReady?.({ map: m, provider: p, style: first, ctl });
@@ -293,13 +299,14 @@ export function WeatherMap({
       pitch = cam?.pitch ?? 0;
       bearing = cam?.bearing ?? 0;
       first = R.firstStyle(page, forced, cfg.settings);
-      t3d = !low && (v.terrain ?? R.terrainByDefault(first));
+      t3d = !low && !flat && (v.terrain ?? R.terrainByDefault(first));
       o = {
         terrain: t3d,
         sun: first === "golden-hour" ? await R.liveSun(...center) : undefined,
         readable: true,
         accent: cfg.settings.accent[first] ? R.themeAccent() : undefined,
         phone: window.matchMedia("(max-width: 639px)").matches,
+        flat,
       };
       const token = mapboxToken();
       // `?maplibre=1` tries the fallback maps without spending a Mapbox load.
