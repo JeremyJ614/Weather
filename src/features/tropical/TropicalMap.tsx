@@ -215,6 +215,14 @@ export function TropicalMap({
     vis("areas-line", t.odds);
   }, [t]);
 
+  /** Whether a label's layer is on. */
+  const on = (l: Label) =>
+    l.kind === "storm"
+      ? t.labels
+      : l.kind === "odds"
+        ? t.labels && t.odds
+        : t.recon;
+
   const ready = ({ map: any }: ReadyMap) => {
     // Mapbox and MapLibre share these calls; MapLibre's types describe both.
     const m = any as unknown as MaplibreMap;
@@ -440,35 +448,45 @@ export function TropicalMap({
           label="Tropical outlook map"
           className="h-[60dvh] min-h-80"
           onReady={ready}
+          legend={
+            t.sst
+              ? {
+                  scale: {
+                    colors: SST_KEY.map((k) => k.color),
+                    ticks: SST_KEY.map((k) => `${k.c}°C`),
+                    name: "Sea surface temperature",
+                  },
+                }
+              : undefined
+          }
+          pins={labels.filter(on).map((l) => ({
+            lon: l.lon,
+            lat: l.lat,
+            text: l.text,
+            color: l.color ?? "#ffffff",
+            bare: l.kind !== "storm",
+          }))}
         />
         <div className={s.overlay} aria-hidden>
-          {labels
-            .filter((l) =>
-              l.kind === "storm"
-                ? t.labels
-                : l.kind === "odds"
-                  ? t.labels && t.odds
-                  : t.recon,
-            )
-            .map((l) => (
-              <span
-                key={l.key}
-                ref={(el) => {
-                  if (el)
-                    nodes.current.set(l.key, { el, lon: l.lon, lat: l.lat });
-                  else nodes.current.delete(l.key);
-                }}
-                className={s[l.kind]}
-                data-active={l.active || undefined}
-                style={{
-                  transform: `translate(${l.x}px, ${l.y}px)`,
-                  ["--c" as string]: l.color,
-                }}
-              >
-                {l.kind === "storm" && <i />}
-                {l.kind === "storm" ? <b>{l.text}</b> : l.text}
-              </span>
-            ))}
+          {labels.filter(on).map((l) => (
+            <span
+              key={l.key}
+              ref={(el) => {
+                if (el)
+                  nodes.current.set(l.key, { el, lon: l.lon, lat: l.lat });
+                else nodes.current.delete(l.key);
+              }}
+              className={s[l.kind]}
+              data-active={l.active || undefined}
+              style={{
+                transform: `translate(${l.x}px, ${l.y}px)`,
+                ["--c" as string]: l.color,
+              }}
+            >
+              {l.kind === "storm" && <i />}
+              {l.kind === "storm" ? <b>{l.text}</b> : l.text}
+            </span>
+          ))}
         </div>
         {peel && (
           <button

@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, Share2 } from "lucide-react";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
+import { CardButtons } from "@/features/share/CardButtons";
 import type { ChaseRow } from "./ChaseLogView";
 import {
   NEAR_MI,
@@ -203,13 +203,46 @@ function Tile({
 
 /** Draws the season as a 1080×1350 image (the size social apps like) and shares or saves it. */
 function ShareCard({ sum, ef }: { sum: Season; ef: (k: string) => string }) {
-  const [state, setState] = useState<"" | "busy" | "saved">("");
-  const canShare =
-    typeof navigator !== "undefined" &&
-    typeof navigator.canShare === "function" &&
-    navigator.canShare({
-      files: [new File([""], "x.png", { type: "image/png" })],
+  const tiles: [string, number][] = [
+    ["Miles driven", sum.miles],
+    ["Storms intercepted", sum.storms],
+    ["Tornadoes seen", sum.seen],
+    [sum.days === 1 ? "Chase day" : "Chase days", sum.days],
+  ];
+  const lines: [string, string][] = [];
+  if (sum.best)
+    lines.push(["Best chase", `${sum.best.title} · ${fmtDay(sum.best.day)}`]);
+  if (sum.strongest) lines.push(["Strongest seen", sum.strongest]);
+  if (sum.closest !== null)
+    lines.push(["Closest approach", `${sum.closest.toFixed(1)} mi`]);
+  if (sum.month) lines.push(["Busiest month", sum.month]);
+
+  /** Only the season's numbers (W18). */
+  const numbers = async () => {
+    const { card } = await import("@/features/share/card");
+    const c = await card("", "", undefined, [`${sum.year} chase season`]);
+    c.data(() => {
+      c.tiles(
+        tiles.map(([k, n]) => ({ k, v: n.toLocaleString("en-US") })),
+        2,
+      );
+      const { g, t } = c;
+      for (const [k, v] of lines) {
+        c.font(600, 21);
+        g.fillStyle = t.muted;
+        g.fillText(k, c.x, c.y + 26);
+        c.font(700, 24);
+        g.textAlign = "right";
+        g.fillStyle = t.text;
+        g.fillText(v, c.x + c.w, c.y + 26, c.w - 250);
+        c.reset();
+        c.y += 46;
+      }
     });
+    if (sum.byEf.length)
+      c.legend(sum.byEf.map(([k, n]) => [`${k} · ${n}`, ef(k)]));
+    return c.finish("");
+  };
 
   const draw = () => {
     const css = getComputedStyle(document.body);
@@ -257,12 +290,6 @@ function ShareCard({ sum, ef }: { sum: Season; ef: (k: string) => string }) {
     x.fillStyle = C.accent;
     x.fillText("Wrapped", 120, 370);
 
-    const tiles: [string, number][] = [
-      ["Miles driven", sum.miles],
-      ["Storms intercepted", sum.storms],
-      ["Tornadoes seen", sum.seen],
-      [sum.days === 1 ? "Chase day" : "Chase days", sum.days],
-    ];
     tiles.forEach(([label, n], i) => {
       const tx = 120 + (i % 2) * 430;
       const ty = 430 + Math.floor(i / 2) * 230;
@@ -295,13 +322,6 @@ function ShareCard({ sum, ef }: { sum: Season; ef: (k: string) => string }) {
       }
       y += 120;
     }
-    const lines: [string, string][] = [];
-    if (sum.best)
-      lines.push(["Best chase", `${sum.best.title} · ${fmtDay(sum.best.day)}`]);
-    if (sum.strongest) lines.push(["Strongest seen", sum.strongest]);
-    if (sum.closest !== null)
-      lines.push(["Closest approach", `${sum.closest.toFixed(1)} mi`]);
-    if (sum.month) lines.push(["Busiest month", sum.month]);
     for (const [k, val] of lines.slice(0, 3)) {
       x.fillStyle = C.muted;
       x.font = `600 26px ${body}`;
@@ -317,58 +337,20 @@ function ShareCard({ sum, ef }: { sum: Season; ef: (k: string) => string }) {
     x.fillStyle = C.muted;
     x.font = `600 26px ${body}`;
     x.fillText("weather.sswx.space/chasing-log", 120, 1230);
-    return c;
-  };
-
-  const go = async () => {
-    setState("busy");
-    const blob = await new Promise<Blob | null>((r) =>
-      draw().toBlob(r, "image/png"),
+    return new Promise<Blob>((ok, no) =>
+      c.toBlob((b) => (b ? ok(b) : no(new Error("empty"))), "image/png"),
     );
-    if (!blob) return setState("");
-    const file = new File([blob], `chase-season-${sum.year}.png`, {
-      type: "image/png",
-    });
-    if (canShare) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: `My ${sum.year} chase season`,
-          text: `${plural(sum.miles, "mile")} driven, ${plural(sum.storms, "storm")} intercepted, ${plural(sum.seen, "tornado", "tornadoes")} seen. weather.sswx.space/chasing-log`,
-        });
-        return setState("");
-      } catch {
-        // Closed the share sheet: fall through to saving the image.
-      }
-    }
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(file);
-    a.download = file.name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    setState("saved");
-    setTimeout(() => setState(""), 2000);
   };
 
   return (
-    <button
-      type="button"
-      className={s.primary}
-      disabled={state === "busy" || sum.partial}
-      onClick={() => void go()}
-    >
-      {canShare ? (
-        <Share2 className="size-4" aria-hidden />
-      ) : (
-        <Download className="size-4" aria-hidden />
-      )}
-      <span>
-        {state === "saved"
-          ? "Saved"
-          : canShare
-            ? "Share your season card"
-            : "Save your season card"}
-      </span>
-    </button>
+    <CardButtons
+      make={(plain) => (plain ? numbers() : draw())}
+      only="data"
+      file={`chase-season-${sum.year}`}
+      title={`My ${sum.year} chase season`}
+      text={`${plural(sum.miles, "mile")} driven, ${plural(sum.storms, "storm")} intercepted, ${plural(sum.seen, "tornado", "tornadoes")} seen. weather.sswx.space/chasing-log`}
+      label="Share your season card"
+      off={sum.partial}
+    />
   );
 }

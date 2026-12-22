@@ -312,8 +312,10 @@ export function PatternsView({
             <CardButtons
               file={`sswx-weather-patterns-${p.id}`}
               title={`Weather Patterns · ${p.label}`}
-              make={async () =>
+              only={p.series.length > 1 ? "chart" : "data"}
+              make={async (plain) =>
                 (await import("./share")).periodCard({
+                  plain,
                   p,
                   range: range(p),
                   color: c,
@@ -489,8 +491,10 @@ export function PatternsView({
             <CardButtons
               file={`sswx-season-so-far-${season.year}`}
               title="Weather Patterns · Season so far"
-              make={async () =>
+              only="data"
+              make={async (plain) =>
                 (await import("./share")).seasonCard({
+                  plain,
                   season,
                   range:
                     season.since && season.through

@@ -7,6 +7,7 @@
  * storm with its name, strength and the land glow it leaves. Loaded only when someone shares.
  */
 import { S, tokens, type Tokens } from "@/features/share/card";
+import { plainKey, plainTop } from "@/features/share/studio";
 import {
   gifSink,
   mp4Sink,
@@ -31,11 +32,11 @@ export type Clip = {
   /** A storm named on the globe. */
   label?: { lat: number; lon: number; text: string; sub: string };
   foot: string;
+  /** The strengths on the globe and their colors. */
+  key: [label: string, color: string][];
 };
 
 const W = 1080;
-const H = 1350;
-const TOP = 118;
 const G = 1080;
 /**
  * GIF: frames and their timing (20 frames a second, owner: smooth, not choppy); video: frames
@@ -49,7 +50,9 @@ const HOLD_MS = 1800;
 
 type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
-function framer(t: Tokens, clip: Clip) {
+function framer(t: Tokens, clip: Clip, plain: boolean) {
+  const H = plain ? 1240 : 1350;
+  const TOP = plain ? 104 : 118;
   const out = document.createElement("canvas");
   out.width = W * S;
   out.height = H * S;
@@ -60,49 +63,53 @@ function framer(t: Tokens, clip: Clip) {
       .getPropertyValue("--font-mono")
       .trim() || "ui-monospace, monospace";
   return (globe: HTMLCanvasElement, h: number, frac: number) => {
-    g.globalAlpha = 1;
-    g.shadowBlur = 0;
-    g.letterSpacing = "0px";
-    g.fillStyle = t.bg;
-    g.fillRect(0, 0, W, H);
-    // The page's glow, top left, and the globe stage behind the planet.
-    const glow = g.createRadialGradient(0, 0, 0, 0, 0, 640);
-    glow.addColorStop(0, t.accent);
-    glow.addColorStop(1, "transparent");
-    g.globalAlpha = 0.14;
-    g.fillStyle = glow;
-    g.fillRect(0, 0, W, H);
-    g.globalAlpha = 1;
-    const stage = g.createRadialGradient(
-      W / 2,
-      TOP + G * 0.45,
-      0,
-      W / 2,
-      TOP + G * 0.45,
-      G * 0.62,
-    );
-    stage.addColorStop(0, "rgba(40,60,110,0.22)");
-    stage.addColorStop(1, "rgba(4,6,11,0)");
-    g.fillStyle = stage;
-    g.fillRect(0, TOP, W, G);
+    const [big, tag] = clip.counter(h);
+    if (plain) plainTop(g, t, [clip.title, clip.sub, big], W, H);
+    else {
+      g.globalAlpha = 1;
+      g.shadowBlur = 0;
+      g.letterSpacing = "0px";
+      g.fillStyle = t.bg;
+      g.fillRect(0, 0, W, H);
+      // The page's glow, top left, and the globe stage behind the planet.
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, 640);
+      glow.addColorStop(0, t.accent);
+      glow.addColorStop(1, "transparent");
+      g.globalAlpha = 0.14;
+      g.fillStyle = glow;
+      g.fillRect(0, 0, W, H);
+      g.globalAlpha = 1;
+      const stage = g.createRadialGradient(
+        W / 2,
+        TOP + G * 0.45,
+        0,
+        W / 2,
+        TOP + G * 0.45,
+        G * 0.62,
+      );
+      stage.addColorStop(0, "rgba(40,60,110,0.22)");
+      stage.addColorStop(1, "rgba(4,6,11,0)");
+      g.fillStyle = stage;
+      g.fillRect(0, TOP, W, G);
 
-    // Title, sub line and the link.
-    g.textAlign = "left";
-    g.font = `800 38px ${t.disp}`;
-    g.shadowColor = t.accent;
-    g.shadowBlur = 18;
-    g.fillStyle = t.text;
-    g.fillText(clip.title, 40, 62, W - 380);
-    g.shadowBlur = 0;
-    g.font = `600 21px ${t.sans}`;
-    g.fillStyle = t.muted;
-    g.fillText(clip.sub, 40, 96, W - 80);
-    g.textAlign = "right";
-    g.font = `700 16px ${t.sans}`;
-    g.letterSpacing = "3px";
-    g.fillStyle = t.accent;
-    g.fillText("WEATHER.SSWX.SPACE", W - 40, 60);
-    g.letterSpacing = "0px";
+      // Title, sub line and the link.
+      g.textAlign = "left";
+      g.font = `800 38px ${t.disp}`;
+      g.shadowColor = t.accent;
+      g.shadowBlur = 18;
+      g.fillStyle = t.text;
+      g.fillText(clip.title, 40, 62, W - 380);
+      g.shadowBlur = 0;
+      g.font = `600 21px ${t.sans}`;
+      g.fillStyle = t.muted;
+      g.fillText(clip.sub, 40, 96, W - 80);
+      g.textAlign = "right";
+      g.font = `700 16px ${t.sans}`;
+      g.letterSpacing = "3px";
+      g.fillStyle = t.accent;
+      g.fillText("WEATHER.SSWX.SPACE", W - 40, 60);
+      g.letterSpacing = "0px";
+    }
 
     g.drawImage(globe, 0, TOP, G, G);
     // Place names (when Places is on) and Storm View's name and strength over the storm, at
@@ -134,8 +141,12 @@ function framer(t: Tokens, clip: Clip) {
       g.letterSpacing = "0px";
     }
 
+    if (plain) {
+      plainKey(g, t, clip.key, TOP + G + 36);
+      return out;
+    }
+
     // The counter: the year (or the storm's date) large, its tag, and a lit timeline.
-    const [big, tag] = clip.counter(h);
     const y = TOP + G + 12;
     g.textAlign = "left";
     g.font = `700 58px ${mono}`;
@@ -189,8 +200,11 @@ export async function makeGlobe(
   progress: (done: number, total: number) => void,
   /** How much longer than the quickest clip to play (owner's list #42: tracks came too fast). */
   slow = 1,
+  /** Only the globe, its key and its date (W18). */
+  plain = false,
 ): Promise<Blob> {
-  const draw = framer(await tokens(), clip);
+  const draw = framer(await tokens(), clip, plain);
+  const H = plain ? 1240 : 1350;
   const g = clip.globe;
   // A GIF holds the camera still (Storm View frames the whole path), so each frame stores
   // only what changed; the video follows the storm.

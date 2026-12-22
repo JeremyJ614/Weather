@@ -33,6 +33,7 @@ const CPC =
   "https://mapservices.weather.noaa.gov/vector/rest/services/hazards/cpc_weather_hazards/MapServer/export";
 /** WSSI's storm-total image by component, and the image for the first `h` hours. */
 const wssi = (name: string, key: string) => ({
+  key: WSSI_KEY,
   url: `${WSSI}/web_CONUS_WSSI_Maximum_${name}.png`,
   hours: [24, 48, 72],
   at: (h: number) => `${WSSI}/web_CONUS_r24_${key}_f${h}.png`,
@@ -63,6 +64,62 @@ export const OVERLAY_GROUPS = [
 ] as const;
 type Group = (typeof OVERLAY_GROUPS)[number]["id"];
 
+type Key = [label: string, color: string][];
+// NOAA draws these pictures: their keys are its own, read from each service's legend.
+const WSSI_KEY: Key = [
+  ["Winter weather", "#d2dfe7"],
+  ["Minor", "#faf5a3"],
+  ["Moderate", "#f7962f"],
+  ["Major", "#e61f26"],
+  ["Extreme", "#7853a1"],
+];
+const DEPTH_KEY: Key = [
+  ["0.4–2 in", "#abc1bf"],
+  ["2–4 in", "#66c1c4"],
+  ["4–10 in", "#63a9cb"],
+  ["10–20 in", "#5079c8"],
+  ["20–39 in", "#3c3fc2"],
+  ["39–59 in", "#5720c3"],
+  ["59–98 in", "#7d01bb"],
+  ["98–197 in", "#b404b1"],
+  ["197 in or more", "#a91377"],
+];
+const SWE_KEY: Key = [
+  ["Under 0.2 in", "#80a5c0"],
+  ["0.2–0.4 in", "#5f7eb5"],
+  ["0.4–1 in", "#4448ab"],
+  ["1–2 in", "#462ca7"],
+  ["2–4 in", "#501490"],
+  ["4–6 in", "#8722a4"],
+  ["6–10 in", "#9b3394"],
+  ["10–20 in", "#bd589a"],
+  ["20 in or more", "#bd7290"],
+];
+const WWO_KEY: Key = [
+  ["10–30%", "#a3ff73"],
+  ["30–50%", "#4c7300"],
+  ["50–70%", "#00a9e6"],
+  ["70–90%", "#33edff"],
+  ["Over 90%", "#fa0000"],
+];
+const CPC_RAIN_KEY: Key = [
+  ["Heavy rain", "#267300"],
+  ["Heavy precipitation", "#00e6a8"],
+  ["Heavy snow", "#0084a8"],
+  ["Freezing rain or ice", "#ff00c5"],
+  ["Flooding possible", "#e8beff"],
+  ["Flooding likely", "#df73ff"],
+  ["Flooding under way", "#4d0073"],
+  ["Severe weather", "#e69800"],
+];
+const CPC_TEMP_KEY: Key = [
+  ["Dangerous heat", "#a80000"],
+  ["Dangerous cold", "#005ce6"],
+  ["Frost or freeze", "#c500ff"],
+  ["High winds", "#cdaa66"],
+  ["Large waves", "#ffd47f"],
+];
+
 /** Image overlays by id: where each comes from and its bounds (west, south, east, north). */
 export const OVERLAYS: Record<
   string,
@@ -72,6 +129,7 @@ export const OVERLAYS: Record<
     note: string;
     url: string;
     bounds: [number, number, number, number];
+    key: Key;
     hours?: number[];
     at?: (h: number) => string;
   }
@@ -79,7 +137,7 @@ export const OVERLAYS: Record<
   "wssi-overall": {
     group: "wssi",
     label: "Overall impact",
-    note: "WSSI impact: limited, minor, moderate, major, extreme.",
+    note: "WSSI impact, from winter weather in the area up to extreme.",
     ...wssi("Overall", "WSSI_Overall"),
     bounds: WSSI_BOUNDS,
   },
@@ -115,6 +173,7 @@ export const OVERLAYS: Record<
     group: "snow",
     label: "Snow on the ground",
     note: "Modelled snow depth now (NOHRSC).",
+    key: DEPTH_KEY,
     url: nohrsc(0),
     bounds: CONUS,
   },
@@ -122,6 +181,7 @@ export const OVERLAYS: Record<
     group: "snow",
     label: "Water in the snowpack",
     note: "Snow water equivalent now: how much water the snow holds (NOHRSC).",
+    key: SWE_KEY,
     url: nohrsc(4),
     bounds: CONUS,
   },
@@ -140,6 +200,7 @@ export const OVERLAYS: Record<
         group: "outlook" as const,
         label: `Day ${d}`,
         note: `WPC Winter Weather Outlook, day ${d}: the chance of disruptive winter weather this far out.`,
+        key: WWO_KEY,
         url: exportOf(WWO, layer),
         bounds: CONUS,
       },
@@ -148,21 +209,24 @@ export const OVERLAYS: Record<
   "cpc-p37": {
     group: "cpc",
     label: "3–7 day precipitation",
-    note: "CPC: where precipitation is favored above or below normal, days 3–7.",
+    note: "CPC hazards: where heavy rain, snow, ice, flooding or severe weather could strike, days 3–7.",
+    key: CPC_RAIN_KEY,
     url: exportOf(CPC, 4),
     bounds: CONUS,
   },
   "cpc-t37": {
     group: "cpc",
     label: "3–7 day temperature",
-    note: "CPC: where temperatures are favored above or below normal, days 3–7.",
+    note: "CPC hazards: where heat, cold, frost, high wind or large waves could turn dangerous, days 3–7.",
+    key: CPC_TEMP_KEY,
     url: exportOf(CPC, 1),
     bounds: CONUS,
   },
   "cpc-p814": {
     group: "cpc",
     label: "8–14 day precipitation",
-    note: "CPC: the same call a week further out.",
+    note: "CPC hazards: the same call a week further out.",
+    key: CPC_RAIN_KEY,
     url: exportOf(CPC, 6),
     bounds: CONUS,
   },

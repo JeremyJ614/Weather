@@ -1011,7 +1011,7 @@ export function EarthWatch({
     layers.has("clouds") || layers.has("ir") || layers.has("radar");
 
   /** The open event's own share picture. */
-  const eventPicture = async (e: EarthEvent) =>
+  const eventPicture = async (e: EarthEvent, plain: boolean) =>
     (await import("@/features/share/eventCard")).eventCard({
       map: ready!.map,
       event: e,
@@ -1029,6 +1029,7 @@ export function EarthWatch({
         n: (data?.counts[k.id] ?? 0) - (k.id === e.kind ? 1 : 0),
         color: kindColor(k.id),
       })),
+      plain,
     });
 
   return (
@@ -1177,33 +1178,39 @@ export function EarthWatch({
             ? `${sel.title} close up on the globe, where on Earth it is, how big it is and what it's doing, as a 2160-pixel picture. Close the event to share the whole globe.`
             : "The globe as it is now with its overlays, the biggest event and what's happening, as a 2160-pixel picture. Tap an event to share that one."
         }
-        make={async () => {
-          if (sel) return eventPicture(sel);
-          return (await import("@/features/share/pageCards")).earthCard({
-            map: ready!.map,
-            layers: LAYERS.filter((l) => layers.has(l.id)).map((l) => ({
-              label: l.label,
-              grade: l.grade,
-            })),
-            kinds: EARTH_KINDS.map((k) => ({
-              id: k.id,
-              label: k.label,
-              color: kindColor(k.id),
-            })),
-            counts: data?.counts ?? {},
-            levels: EARTH_LEVELS.map((l, i) => ({
-              label: l.label,
-              color: levelColor(i + 1),
-            })),
-            biggest: biggest
-              ? {
-                  title: biggest.title,
-                  place: biggest.place,
-                  level: biggest.level,
-                  story: biggest.story,
-                }
-              : null,
-          });
+        only="globe"
+        make={async (plain) => {
+          if (sel) return eventPicture(sel, plain);
+          // A turning globe never has all of its tiles: it holds still for its picture.
+          setSpin(false);
+          return (await import("@/features/share/pageCards")).earthCard(
+            {
+              map: ready!.map,
+              layers: LAYERS.filter((l) => layers.has(l.id)).map((l) => ({
+                label: l.label,
+                grade: l.grade,
+              })),
+              kinds: EARTH_KINDS.map((k) => ({
+                id: k.id,
+                label: k.label,
+                color: kindColor(k.id),
+              })),
+              counts: data?.counts ?? {},
+              levels: EARTH_LEVELS.map((l, i) => ({
+                label: l.label,
+                color: levelColor(i + 1),
+              })),
+              biggest: biggest
+                ? {
+                    title: biggest.title,
+                    place: biggest.place,
+                    level: biggest.level,
+                    story: biggest.story,
+                  }
+                : null,
+            },
+            plain,
+          );
         }}
       />
 
@@ -1255,7 +1262,7 @@ export function EarthWatch({
           kc={kindColor(sel.kind)}
           lc={levelColor(sel.level)}
           onClose={() => choose(null)}
-          make={ready ? () => eventPicture(sel) : null}
+          make={ready ? (plain) => eventPicture(sel, plain) : null}
         />
       )}
 
@@ -1318,7 +1325,7 @@ function EventCard({
   lc: string;
   onClose: () => void;
   /** Draws this event's share picture; null until the globe is up. */
-  make: (() => Promise<Blob>) | null;
+  make: ((plain: boolean) => Promise<Blob>) | null;
 }) {
   const kind = EARTH_KINDS.find((k) => k.id === e.kind);
   return (
@@ -1361,6 +1368,7 @@ function EventCard({
       {make && (
         <CardButtons
           make={make}
+          only="globe"
           file={fileOf(e)}
           title={e.title}
           className="mt-3"

@@ -6,7 +6,7 @@
  * total; the GIF and video play the week piling up. Every frame is drawn here from the map's
  * own data, on the basemap the page is set to (W5), never read off the screen.
  */
-import { S, tokens } from "@/features/share/card";
+import { S, bareLine, mapCredit, tokens } from "@/features/share/card";
 import {
   gifSink,
   mp4Sink,
@@ -21,8 +21,6 @@ import { inches, tickAt, TICKS } from "./codes";
 import type { Meta } from "./SevenDayMap";
 
 const W = 1080;
-const H = 1350;
-const MAP_Y = 262;
 const MAP_H = 900;
 const CW = 975;
 const CH = 610;
@@ -90,6 +88,17 @@ const fmtWhen = (iso: string) =>
     })
     .toUpperCase();
 
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** "Mon, Dec 21, 6 PM": the plain version's running time. */
+const clock = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+  });
+
 /** The headline: "LAST 7 DAYS / OF RAIN", then the dates (owner: no single place's total). */
 function headline(m: Meta): [string, string, string] {
   const noun = m.kind === "rain" ? "RAIN" : "SNOW";
@@ -112,13 +121,15 @@ export async function makeSevenDay(
   c: SevenDayClip,
   f: Format,
   progress: (done: number, total: number) => void,
+  /** Only the map, its key and its time (W18). */
+  plain = false,
 ): Promise<Blob> {
   const page = c.meta.kind === "rain" ? "flooding-outlook" : "winter-center";
   const style = shareStyle(page);
   // The page's basemap, or the app's own drawing when it's set to flat or can't start here.
   const stage = style ? await stageFor(c, style).catch(() => null) : null;
   try {
-    return await make(c, f, progress, stage);
+    return await make(c, f, progress, stage, plain);
   } finally {
     stage?.stage.close();
   }
@@ -171,7 +182,10 @@ async function make(
   f: Format,
   progress: (done: number, total: number) => void,
   live: Set | null,
+  plain: boolean,
 ): Promise<Blob> {
+  const H = plain ? 1112 : 1350;
+  const MAP_Y = plain ? 104 : 262;
   const t = await tokens();
   const b = await loadBase();
   const nation = new Path2D(b.nation);
@@ -259,13 +273,15 @@ async function make(
     g.letterSpacing = "0px";
     g.fillStyle = t.bg;
     g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(0, 0, 0, 0, 0, 700);
-    glow.addColorStop(0, t.accent);
-    glow.addColorStop(1, "transparent");
-    g.globalAlpha = 0.12;
-    g.fillStyle = glow;
-    g.fillRect(0, 0, W, H);
-    g.globalAlpha = 1;
+    if (!plain) {
+      const glow = g.createRadialGradient(0, 0, 0, 0, 0, 700);
+      glow.addColorStop(0, t.accent);
+      glow.addColorStop(1, "transparent");
+      g.globalAlpha = 0.12;
+      g.fillStyle = glow;
+      g.fillRect(0, 0, W, H);
+      g.globalAlpha = 1;
+    }
 
     // The map, framed.
     g.save();
@@ -380,58 +396,72 @@ async function make(
       g.letterSpacing = "0px";
     }
     g.restore();
-    // A fade where the map meets the header and the legend.
-    for (const [y0, y1] of [
-      [MAP_Y, MAP_Y + 60],
-      [MAP_Y + MAP_H, MAP_Y + MAP_H - 60],
-    ]) {
-      const fade = g.createLinearGradient(0, y0, 0, y1);
-      fade.addColorStop(0, t.bg);
-      fade.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = fade;
-      g.fillRect(0, Math.min(y0, y1), W, 60);
-    }
+    if (plain) {
+      if (live) mapCredit(g, t, W - 12, MAP_Y + MAP_H - 10);
+      bareLine(
+        g,
+        t,
+        W,
+        m.kind === "rain"
+          ? "Rain in the last 7 days"
+          : "Snow in the last 7 days",
+        `${day(m.start)} to ${day(m.end)} · ${m.source}`,
+        f === "image" ? undefined : clock(m.steps[step]),
+      );
+    } else {
+      // A fade where the map meets the header and the legend.
+      for (const [y0, y1] of [
+        [MAP_Y, MAP_Y + 60],
+        [MAP_Y + MAP_H, MAP_Y + MAP_H - 60],
+      ]) {
+        const fade = g.createLinearGradient(0, y0, 0, y1);
+        fade.addColorStop(0, t.bg);
+        fade.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = fade;
+        g.fillRect(0, Math.min(y0, y1), W, 60);
+      }
 
-    // Headline.
-    g.textAlign = "left";
-    g.font = `700 15px ${t.sans}`;
-    g.letterSpacing = "5px";
-    g.fillStyle = t.accent;
-    g.fillText(`SSWX WEATHER CENTER · LAST 7 DAYS`, 48, 62);
-    g.textAlign = "right";
-    g.fillText("WEATHER.SSWX.SPACE", W - 48, 62);
-    g.textAlign = "left";
-    g.letterSpacing = "0px";
-    g.font = `800 76px ${t.disp}`;
-    g.shadowColor = t.accent;
-    g.shadowBlur = 26;
-    g.fillStyle = t.accent;
-    g.fillText(big, 48, 146, W - 96);
-    const bw = Math.min(W - 96, g.measureText(big).width);
-    g.shadowBlur = 0;
-    g.fillStyle = t.text;
-    g.fillText(` ${mid}`, 48 + bw, 146, Math.max(80, W - 96 - bw));
-    g.font = `700 26px ${t.sans}`;
-    g.fillStyle = t.text;
-    g.fillText(small, 48, 190, W - 96);
-    // The clock and a lit progress line.
-    g.font = `700 17px ${mono}`;
-    g.letterSpacing = "2px";
-    g.fillStyle = t.muted;
-    g.fillText(
-      `${m.kind === "rain" ? "RAINFALL" : "SNOWFALL"} SO FAR · ${fmtWhen(m.steps[step])}`,
-      48,
-      232,
-      W - 96,
-    );
-    g.letterSpacing = "0px";
-    g.fillStyle = "rgba(255,255,255,0.08)";
-    g.fillRect(48, 246, W - 96, 4);
-    g.fillStyle = t.accent;
-    g.shadowColor = t.accent;
-    g.shadowBlur = 10;
-    g.fillRect(48, 246, Math.max(6, (W - 96) * Math.min(1, s / (n - 1))), 4);
-    g.shadowBlur = 0;
+      // Headline.
+      g.textAlign = "left";
+      g.font = `700 15px ${t.sans}`;
+      g.letterSpacing = "5px";
+      g.fillStyle = t.accent;
+      g.fillText(`SSWX WEATHER CENTER · LAST 7 DAYS`, 48, 62);
+      g.textAlign = "right";
+      g.fillText("WEATHER.SSWX.SPACE", W - 48, 62);
+      g.textAlign = "left";
+      g.letterSpacing = "0px";
+      g.font = `800 76px ${t.disp}`;
+      g.shadowColor = t.accent;
+      g.shadowBlur = 26;
+      g.fillStyle = t.accent;
+      g.fillText(big, 48, 146, W - 96);
+      const bw = Math.min(W - 96, g.measureText(big).width);
+      g.shadowBlur = 0;
+      g.fillStyle = t.text;
+      g.fillText(` ${mid}`, 48 + bw, 146, Math.max(80, W - 96 - bw));
+      g.font = `700 26px ${t.sans}`;
+      g.fillStyle = t.text;
+      g.fillText(small, 48, 190, W - 96);
+      // The clock and a lit progress line.
+      g.font = `700 17px ${mono}`;
+      g.letterSpacing = "2px";
+      g.fillStyle = t.muted;
+      g.fillText(
+        `${m.kind === "rain" ? "RAINFALL" : "SNOWFALL"} SO FAR · ${fmtWhen(m.steps[step])}`,
+        48,
+        232,
+        W - 96,
+      );
+      g.letterSpacing = "0px";
+      g.fillStyle = "rgba(255,255,255,0.08)";
+      g.fillRect(48, 246, W - 96, 4);
+      g.fillStyle = t.accent;
+      g.shadowColor = t.accent;
+      g.shadowBlur = 10;
+      g.fillRect(48, 246, Math.max(6, (W - 96) * Math.min(1, s / (n - 1))), 4);
+      g.shadowBlur = 0;
+    }
 
     // The color scale.
     const ly = MAP_Y + MAP_H + 22;
@@ -457,12 +487,13 @@ async function make(
     for (const v of TICKS[m.kind])
       g.fillText(String(v), 48 + (W - 96) * tickAt(v, tickMax), ly + 62);
     g.font = `500 15px ${t.sans}`;
-    g.fillText(
-      `${m.source} · reports: National Weather Service via the Iowa Environmental Mesonet`,
-      W / 2,
-      H - 24,
-      W - 80,
-    );
+    if (!plain)
+      g.fillText(
+        `${m.source} · reports: National Weather Service via the Iowa Environmental Mesonet`,
+        W / 2,
+        H - 24,
+        W - 80,
+      );
     return out;
   };
 

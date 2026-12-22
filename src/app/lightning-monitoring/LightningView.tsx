@@ -493,6 +493,14 @@ function LoopMap({ times }: { times: string[] | null }) {
           label="Lightning map"
           className="h-[55dvh] min-h-80"
           onReady={onReady}
+          when={frames[idx] ? tm(frames[idx]) : undefined}
+          legend={{
+            scale: {
+              colors: LT_CLASSES.map((k) => `rgb(${k.rgb.join(",")})`),
+              ticks: LT_CLASSES.map((k) => k.v),
+              name: "Strikes per km² per minute ×1,000",
+            },
+          }}
         />
         {frames[idx] && <span className={s.stamp}>{tm(frames[idx])}</span>}
       </div>

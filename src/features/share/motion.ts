@@ -40,6 +40,8 @@ export type Reel = {
   art?: (k: number) => Promise<HTMLCanvasElement | null>;
   /** The model and the field, for the map-first GIF and video's top line. */
   brand?: [string, string];
+  /** What it is and when, for the map by itself (W18). */
+  plain: [title: string, sub: string];
 };
 
 export type Format = "image" | "gif" | "video";
@@ -48,8 +50,6 @@ export type Format = "image" | "gif" | "video";
 // all at the same size, the most phones' video encoders take at this shape).
 const FW = 1080;
 const FH = 1350;
-const PW = FW * S;
-const PH = FH * S;
 const even = (n: number) => Math.round(n / 2) * 2;
 
 /** At most `max` frames, evenly spaced and always ending on the last. */
@@ -168,6 +168,40 @@ async function framer(r: Reel) {
       max: 1,
     });
     return c.paint(FH, out);
+  };
+}
+
+/**
+ * Only the map, its time and its key (W18), whatever the map's shape. A tall phone map is laid
+ * out narrower, so the file stays within what phones' video encoders take.
+ */
+async function bareFramer(r: Reel) {
+  const t = await tokens();
+  const out = document.createElement("canvas");
+  let c: Card | null = null;
+  let H = 0;
+  return (shot: HTMLCanvasElement, k: number) => {
+    if (!c) {
+      const key = !r.legend ? 20 : "scale" in r.legend ? 130 : 110;
+      c = new Card(t, {
+        bare: true,
+        width: Math.min(
+          FW,
+          even(((1890 - 104 - key) * shot.width) / shot.height),
+        ),
+      });
+    }
+    const [time, tag] = r.label(k);
+    c.restart();
+    c.header(r.plain[0], `${r.plain[1]} · ${tag.toLowerCase()}`, time);
+    // A model's own drawing carries no basemap, so no map credit.
+    c.frame(shot, 0, 0, !r.art);
+    if (r.legend)
+      if ("scale" in r.legend)
+        c.scale(r.legend.scale, r.legend.ticks, r.legend.name);
+      else c.legend(r.legend.swatches);
+    H ||= even(c.y + 10);
+    return c.paint(H, out);
   };
 }
 
@@ -395,9 +429,11 @@ export async function make(
   r: Reel,
   f: Format,
   progress: (done: number, total: number) => void,
+  /** Only the map, its time and its key (W18). */
+  plain = false,
 ): Promise<Blob> {
-  if (r.art && f !== "image") return focused(r, f, progress);
-  const draw = await framer(r);
+  if (r.art && f !== "image") return focused(r, f, progress, plain);
+  const draw = await (plain ? bareFramer(r) : framer(r));
   // The map renders sharper while the file is made, then goes back as it was.
   const undo = sharpen(r.map as unknown as AnyMap);
   try {
@@ -419,13 +455,17 @@ async function makeFrames(
     await settle(r.map);
     return png(draw(await grab(r.map), r.at, r.at, r.count));
   }
-  const sink =
-    f === "gif"
-      ? await gifSink(PW, PH, true)
-      : ((await mp4Sink(PW, PH)) ??
-        (await mp4Sink(even(PW * 0.75), even(PH * 0.75))) ??
-        recordSink(PW, PH));
-  if (!sink) throw new Error("no encoder");
+  const open = async (w: number, h: number) => {
+    if (f === "gif") return gifSink(w, h, true);
+    // A tall map alone can pass the card's size: never more pixels than phones are known to take.
+    const k = Math.min(1, Math.sqrt((FW * S * FH * S) / (w * h)));
+    return (
+      (await mp4Sink(even(w * k), even(h * k))) ??
+      (await mp4Sink(even(w * k * 0.75), even(h * k * 0.75))) ??
+      recordSink(w, h)
+    );
+  };
+  let sink: Sink | null = null;
   const ks = pickFrames(r.count, f === "gif" ? 30 : 48);
   try {
     for (let i = 0; i < ks.length; i++) {
@@ -433,8 +473,11 @@ async function makeFrames(
       if (!(await r.show(ks[i]))) continue;
       await settle(r.map);
       const frame = draw(await grab(r.map), ks[i], i, ks.length);
+      sink ??= await open(frame.width, frame.height);
+      if (!sink) throw new Error("no encoder");
       await sink.add(frame, i === ks.length - 1 ? r.delay * 3 : r.delay);
     }
+    if (!sink) throw new Error("no frames");
     progress(ks.length, ks.length);
     return await sink.done();
   } finally {
@@ -537,10 +580,18 @@ async function focused(
   r: Reel,
   f: Format,
   progress: (done: number, total: number) => void,
+  plain: boolean,
 ): Promise<Blob> {
   const ks = pickFrames(r.count, f === "gif" ? 30 : 48);
   const fps = 20;
-  let draw: Awaited<ReturnType<typeof focusFramer>> | null = null;
+  let draw:
+    | ((
+        art: HTMLCanvasElement,
+        k: number,
+        idx: number,
+        total: number,
+      ) => HTMLCanvasElement)
+    | null = null;
   let sink: Sink | null = null;
   let prev: HTMLCanvasElement | null = null;
   let mix: HTMLCanvasElement | null = null;
@@ -548,7 +599,7 @@ async function focused(
     progress(i, ks.length);
     const art = await r.art!(ks[i]);
     if (!art) continue;
-    draw ??= await focusFramer(r, art);
+    draw ??= plain ? await bareFramer(r) : await focusFramer(r, art);
     const frame = draw(art, ks[i], i, ks.length);
     if (!sink) {
       sink =

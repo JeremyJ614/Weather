@@ -199,6 +199,12 @@ export function TrackMap({
       center={center}
       zoom={zoom}
       label={label}
+      legend={{
+        items: INTENSITY.map((t) => [
+          t.short,
+          pick(colors, `trop:${t.key}`, t.color),
+        ]),
+      }}
       className="h-[46dvh] min-h-72"
       onReady={onReady}
     />

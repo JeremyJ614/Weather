@@ -56,6 +56,17 @@ function thin<
   return [...best.values()];
 }
 
+/** The map's lines, in the key's order. */
+const KEYS = [
+  ["cold", "Cold front"],
+  ["warm", "Warm front"],
+  ["stnry", "Stationary"],
+  ["trof", "Trough"],
+  ["gfs", "GFS track"],
+  ["ec", "ECMWF track"],
+  ["bomb", "Bomb cyclone"],
+] as const;
+
 export function SystemsView({ colors }: { colors: Colors }) {
   const c = (k: string) => pick(colors, k, sysDef(k));
   const [d, setD] = useState<Data | "error" | null>(null);
@@ -288,6 +299,21 @@ export function SystemsView({ colors }: { colors: Colors }) {
           className="h-[58dvh] min-h-80"
           onReady={onReady}
           file="sswx-storm-systems"
+          when={data ? when(data.times[t]!) : undefined}
+          legend={{ items: KEYS.map(([k, l]) => [l, c(`systems:${k}`)]) }}
+          pins={pins.map((p) => ({
+            lon: p.lon,
+            lat: p.lat,
+            text: p.text,
+            letter: p.kind === "S" ? undefined : p.kind,
+            color: c(
+              p.kind === "H"
+                ? "systems:high"
+                : p.bomb
+                  ? "systems:bomb"
+                  : "systems:low",
+            ),
+          }))}
         />
         <div className={s.overlay} ref={overlay} aria-hidden>
           {pins.map((p) => (
@@ -363,25 +389,13 @@ export function SystemsView({ colors }: { colors: Colors }) {
 
       {data && (
         <div className={s.legend}>
-          {(
-            ["cold", "warm", "stnry", "trof", "gfs", "ec", "bomb"] as const
-          ).map((k) => (
+          {KEYS.map(([k, l]) => (
             <span key={k}>
               <i
                 style={{ background: c(`systems:${k}`) }}
                 data-dash={k === "ec" || undefined}
               />
-              {
-                {
-                  cold: "Cold front",
-                  warm: "Warm front",
-                  stnry: "Stationary",
-                  trof: "Trough",
-                  gfs: "GFS track",
-                  ec: "ECMWF track",
-                  bomb: "Bomb cyclone",
-                }[k]
-              }
+              {l}
             </span>
           ))}
         </div>

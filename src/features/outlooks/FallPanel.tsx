@@ -214,10 +214,10 @@ export function FallPanel({ report }: { report: FallReport | null }) {
           gif: "The color sweeping south",
           video: "MP4 · 9 s · 2160 × 2700",
         }}
-        build={async (f, progress) => {
+        build={async (f, progress, plain) => {
           setPlaying(false);
           const { makeFall } = await import("./fallShare");
-          return makeFall(report, asOf, f, progress);
+          return makeFall(report, asOf, f, progress, plain);
         }}
       />
     </div>

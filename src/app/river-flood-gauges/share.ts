@@ -6,7 +6,7 @@
  * 6-hour trend, the crest and flood stage, and the gauge's flood-stage ladder. Drawn on the
  * phone when someone taps Share.
  */
-import { tokens } from "@/features/share/card";
+import { S, stamp, tokens } from "@/features/share/card";
 import {
   backdrop,
   canvas,
@@ -15,12 +15,14 @@ import {
   mono,
   panel,
   place,
+  plainTop,
   png,
   stat,
   SW,
 } from "@/features/share/studio";
 import type { Gauge, Hydro } from "@/lib/rivers/data";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
+import { placeOf } from "./words";
 
 const label = (lvl: string) =>
   GAUGE_LEVELS.find((l) => l.key === lvl)?.label ?? lvl;
@@ -39,62 +41,78 @@ export async function makeGauge(
   c: (lvl: string) => string,
   /** The page's 3D view as drawn now (owner's list #42: pick which graph to share). */
   three?: HTMLCanvasElement | null,
+  /** Only the graph, the time and the flood stages (W18). */
+  plain = false,
 ): Promise<Blob> {
   const accent = c(g.level === "normal" ? "normal" : g.level);
   const t = await tokens();
   const mf = mono();
-  const { c: cv, g: x } = canvas();
+  const PH = 640;
+  const { c: cv, g: x } = canvas(SW, plain ? 104 + PH + 56 : undefined);
   const u = d.units || g.units;
-  backdrop(x, t, accent);
-  masthead(x, t, "River & Flood Gauges");
-  place(x, t, `${g.name}, ${g.state}`, 48, 124, 24, SW - 96);
-  // The river, big and lit.
-  x.font = `800 72px ${t.disp}`;
-  x.shadowColor = t.accent;
-  x.shadowBlur = 24;
-  x.fillStyle = t.accent;
-  x.fillText((g.river || g.name).toUpperCase(), 48, 210, SW - 96);
-  x.shadowBlur = 0;
-  // Category chip and the stage now.
   const last = d.observed.at(-1);
   const stage = last?.v ?? g.stage;
-  const chip = label(g.level).toUpperCase();
-  x.font = `800 20px ${t.sans}`;
-  x.letterSpacing = "3px";
-  const cw = x.measureText(chip).width + 44;
-  x.beginPath();
-  x.roundRect(48, 238, cw, 46, 23);
-  x.fillStyle = "rgba(255,255,255,0.04)";
-  x.fill();
-  x.strokeStyle = accent;
-  x.lineWidth = 2;
-  x.shadowColor = accent;
-  x.shadowBlur = 16;
-  x.stroke();
-  x.shadowBlur = 0;
-  x.fillStyle = accent;
-  x.fillText(chip, 70, 269);
-  x.letterSpacing = "0px";
-  if (stage != null && g.flood != null) {
-    const diff = Math.round((stage - g.flood) * 10) / 10;
-    x.font = `700 21px ${t.sans}`;
-    x.fillStyle = t.text;
-    x.fillText(
-      diff >= 0
-        ? `${diff} ${u} over flood stage`
-        : `${-diff} ${u} below flood stage`,
-      48 + cw + 18,
-      269,
-      SW - 96 - cw - 18,
+  if (plain)
+    plainTop(
+      x,
+      t,
+      [
+        [g.river, placeOf(g)].filter(Boolean).join(" · "),
+        `${label(g.level)} · ${last ? stamp(new Date(last.t)) : stamp()}`,
+        stage == null ? undefined : `${stage} ${u}`,
+      ],
+      SW,
+      cv.height / S,
     );
+  else {
+    backdrop(x, t, accent);
+    masthead(x, t, "River & Flood Gauges");
+    place(x, t, `${g.name}, ${g.state}`, 48, 124, 24, SW - 96);
+    // The river, big and lit.
+    x.font = `800 72px ${t.disp}`;
+    x.shadowColor = t.accent;
+    x.shadowBlur = 24;
+    x.fillStyle = t.accent;
+    x.fillText((g.river || g.name).toUpperCase(), 48, 210, SW - 96);
+    x.shadowBlur = 0;
+    // Category chip and the stage now.
+    const chip = label(g.level).toUpperCase();
+    x.font = `800 20px ${t.sans}`;
+    x.letterSpacing = "3px";
+    const cw = x.measureText(chip).width + 44;
+    x.beginPath();
+    x.roundRect(48, 238, cw, 46, 23);
+    x.fillStyle = "rgba(255,255,255,0.04)";
+    x.fill();
+    x.strokeStyle = accent;
+    x.lineWidth = 2;
+    x.shadowColor = accent;
+    x.shadowBlur = 16;
+    x.stroke();
+    x.shadowBlur = 0;
+    x.fillStyle = accent;
+    x.fillText(chip, 70, 269);
+    x.letterSpacing = "0px";
+    if (stage != null && g.flood != null) {
+      const diff = Math.round((stage - g.flood) * 10) / 10;
+      x.font = `700 21px ${t.sans}`;
+      x.fillStyle = t.text;
+      x.fillText(
+        diff >= 0
+          ? `${diff} ${u} over flood stage`
+          : `${-diff} ${u} below flood stage`,
+        48 + cw + 18,
+        269,
+        SW - 96 - cw - 18,
+      );
+    }
   }
 
   // The hydrograph.
-  const PX = 30;
-  const PY = 306;
-  const PW = SW - 60;
-  const PH = 640;
-  panel(x, t, PX, PY, PW, PH, 30, 0.35);
+  const PX = plain ? 0 : 30;
+  const PY = plain ? 104 : 306;
+  const PW = plain ? SW : SW - 60;
+  if (!plain) panel(x, t, PX, PY, PW, PH, 30, 0.35);
   const marks = (
     [
       ["action", g.action],
@@ -331,6 +349,30 @@ export async function makeGauge(
     x.fillText("SOLID: OBSERVED  ·  DASHED: NWS FORECAST", P.l, PY + PH - 18);
   }
 
+  // The flood stages, each in its color.
+  const ladder = (ly: number) => {
+    let lx = 48;
+    x.font = `700 15px ${t.sans}`;
+    for (const [k, v] of marks) {
+      const name = k === "minor" ? "Flood" : k[0].toUpperCase() + k.slice(1);
+      const txt = `${name} ${v}`;
+      x.fillStyle = c(k);
+      x.shadowColor = c(k);
+      x.shadowBlur = 8;
+      x.beginPath();
+      x.roundRect(lx, ly - 12, 22, 10, 5);
+      x.fill();
+      x.shadowBlur = 0;
+      x.fillStyle = t.text;
+      x.fillText(txt, lx + 30, ly - 2);
+      lx += x.measureText(txt).width + 64;
+    }
+  };
+  if (plain) {
+    ladder(PY + PH + 30);
+    return png(cv);
+  }
+
   // Tiles.
   const ty = PY + PH + 30;
   const tw = (SW - 96) / 4;
@@ -397,22 +439,7 @@ export async function makeGauge(
   );
   // The ladder.
   const ly = ty + 140;
-  let lx = 48;
-  x.font = `700 15px ${t.sans}`;
-  for (const [k, v] of marks) {
-    const name = k === "minor" ? "Flood" : k[0].toUpperCase() + k.slice(1);
-    const txt = `${name} ${v}`;
-    x.fillStyle = c(k);
-    x.shadowColor = c(k);
-    x.shadowBlur = 8;
-    x.beginPath();
-    x.roundRect(lx, ly - 12, 22, 10, 5);
-    x.fill();
-    x.shadowBlur = 0;
-    x.fillStyle = t.text;
-    x.fillText(txt, lx + 30, ly - 2);
-    lx += x.measureText(txt).width + 64;
-  }
+  ladder(ly);
   // In words: where it stands, which way it's going and what the forecast says.
   const cat = (v: number) => {
     const m = [...marks].reverse().find((q) => v >= q[1]);

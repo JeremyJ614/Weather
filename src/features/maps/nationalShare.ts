@@ -1,5 +1,5 @@
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { S, card, type Tile } from "@/features/share/card";
+import { S, card, type Bare, type Tile } from "@/features/share/card";
 import { SW } from "@/features/share/studio";
 import { openStage, shareStyle, type Stage } from "@/features/share/stage";
 import type { StyleId } from "@/features/map/styles/types";
@@ -55,6 +55,8 @@ export type NationalCard = {
         bounds?: Box;
       }
     | { flat: CanvasImageSource };
+  /** Only the map, its title and its key (W18). */
+  plain?: boolean;
 };
 
 type Box = [number, number, number, number];
@@ -233,17 +235,18 @@ export async function nationalCard(o: NationalCard): Promise<Blob> {
   const frame = st?.fit && "style" in o.map && (await around(st.fit));
   const [map, tiles, cities] = await Promise.all([
     nationalMap(frame ? { ...o.map, bounds: frame } : o.map),
-    typeof st?.tiles === "function" ? st.tiles().catch(() => []) : st?.tiles,
-    st?.where ? citiesIn(st.where).catch(() => []) : [],
+    o.plain
+      ? undefined
+      : typeof st?.tiles === "function"
+        ? st.tiles().catch(() => [])
+        : st?.tiles,
+    st?.where && !o.plain ? citiesIn(st.where).catch(() => []) : [],
   ]);
+  const when = o.sub && (/\d/.test(o.sub) ? `Valid ${o.sub}` : o.sub);
   return poster({
+    bare: o.plain && [o.title, when || undefined],
     page: st?.page ?? o.title,
-    sub: [
-      st ? o.title : null,
-      o.sub && (/\d/.test(o.sub) ? `Valid ${o.sub}` : o.sub),
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    sub: [st ? o.title : null, when].filter(Boolean).join(" · "),
     story: st,
     legend: o.legend,
     scale: o.scale,
@@ -281,9 +284,11 @@ export async function poster(o: {
   tiles?: Tile[];
   panels?: Panel[];
   source: string;
+  /** Only the map and its key, under this line (W18). */
+  bare?: Bare | false;
 }): Promise<Blob> {
   const st = o.story;
-  const c = await card(o.page, o.sub, st?.color && lit(st.color));
+  const c = await card(o.page, o.sub, st?.color && lit(st.color), o.bare);
   if (st)
     c.hero({
       ...st.dial,
@@ -296,7 +301,7 @@ export async function poster(o: {
   if (o.scale && o.legend.length) c.levels(o.legend, o.active ?? null);
   else if (o.legend.length) c.legend(o.legend.map((l) => [l.label, l.color]));
   if (o.tiles?.length) c.tiles(o.tiles, o.tiles.length % 3 === 1 ? 2 : 3);
-  for (const p of o.panels ?? []) {
+  for (const p of o.bare ? [] : (o.panels ?? [])) {
     if (c.room < 260) break;
     c.panel(p.label, null, () => {
       if (p.text) c.text(p.text, { size: 21, alpha: 0.9 });

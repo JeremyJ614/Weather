@@ -708,7 +708,7 @@ export function SevenDayMap({
                 gif: "The week piling up",
                 video: "MP4 · 8 s · 2160 × 2700",
               }}
-              build={async (f, progress) => {
+              build={async (f, progress, plain) => {
                 setPlaying(false);
                 const { makeSevenDay } = await import("./share");
                 return makeSevenDay(
@@ -723,6 +723,7 @@ export function SevenDayMap({
                   },
                   f,
                   progress,
+                  plain,
                 );
               }}
             />

@@ -433,6 +433,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                   key={look}
                   file={`sswx-sounding-${look === "social" ? "social-" : ""}${src.toLowerCase()}`}
                   frames={model ? model.hours.length : 1}
+                  only="chart"
                   formats={model ? ["image", "gif", "video"] : ["image"]}
                   label={look === "social" ? "Social share" : "Share"}
                   heading={
@@ -471,7 +472,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                       ))}
                     </div>
                   }
-                  build={async (f, progress) => {
+                  build={async (f, progress, plain) => {
                     setPlaying(false);
                     const { makeSounding, placeName } = await import("./share");
                     const at = src === "RAOB" ? site : model;
@@ -519,6 +520,7 @@ export function SoundingsView({ colors }: { colors: Colors }) {
                       look,
                       f,
                       progress,
+                      plain,
                     );
                   }}
                 />

@@ -413,7 +413,16 @@ export function OvalMap({
         className="h-[55dvh] min-h-80"
         onReady={onReady}
         file="sswx-aurora-forecast"
-        card={async (shot) => {
+        card={async (shot, plain) => {
+          const legend = [...AURORA_RAMP, ...AURORA_LINES].map(
+            (r) => [r.label, a(r.key)] as [string, string],
+          );
+          if (plain)
+            return (await import("@/features/share/liveCard")).liveCard(
+              shot,
+              { label: "Aurora forecast", key: { items: legend } },
+              true,
+            );
           const k = kp?.now?.kp ?? null;
           const band = k != null ? kpBand(k) : null;
           const peak = (kp?.bars ?? [])
@@ -448,9 +457,7 @@ export function OvalMap({
             kpColor: band && kc ? kc(band.key) : a("p20"),
             peak,
             forecast: o ? hr(o.forecast) : null,
-            legend: [...AURORA_RAMP, ...AURORA_LINES].map(
-              (r) => [r.label, a(r.key)] as [string, string],
-            ),
+            legend,
           });
         }}
       />

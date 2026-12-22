@@ -308,3 +308,4 @@ What changed, with nothing taken away from any page:
 - 2026-12-22 (W15b): no new service. A chase film asks for its map before it plays (about 170 OpenFreeMap tiles, the ones it would have asked for while playing) and no longer reads elevation tiles (about 1,300 fewer files a film from the AWS open bucket). Nothing of it goes through Vercel.
 - Storm Chase Replay 3D (W16): storm heights (EET, about 5 to 22 KB a scan) come from the same public NEXRAD Level III archive, straight to the browser; nothing stored, no new route, cron or dependency.
 - Polar Plunge (W17): same thermal file on the data branch as before, drawn on the viewer's device; no new route, cron, file or dependency.
+- Plain second download on every share (W18): drawn on the viewer's device from the map or chart already on screen; no new route, cron, stored file or dependency.

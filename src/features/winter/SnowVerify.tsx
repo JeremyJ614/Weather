@@ -116,7 +116,14 @@ export function SnowVerify({ colors }: { colors: Colors }) {
               <figcaption>Forecast: odds of 4″+</figcaption>
               <GeoMap
                 url={`/api/winter/verify?date=${date}&part=forecast`}
-                label="Forecast snow odds"
+                label="Forecast odds of 4 inches of snow"
+                when={nice(date)}
+                legend={{
+                  items: PROB.map((p, i) => [
+                    p.label,
+                    pick(colors, `winter:prob:${i + 1}`, p.color),
+                  ]),
+                }}
                 className="h-[42dvh] min-h-64"
               />
               <div className={s.legend}>
@@ -141,6 +148,13 @@ export function SnowVerify({ colors }: { colors: Colors }) {
               <GeoMap
                 url={`/api/winter/verify?date=${date}&part=observed`}
                 label="Observed snow reports"
+                when={nice(date)}
+                legend={{
+                  items: OBS_BANDS.map((b, i) => [
+                    b.label,
+                    pick(colors, `winter:obs:${i}`, b.color),
+                  ]),
+                }}
                 className="h-[42dvh] min-h-64"
               />
               <div className={s.legend}>

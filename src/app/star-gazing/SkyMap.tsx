@@ -131,9 +131,10 @@ export function SkyMap({
         }))}
         status={!g ? "loading" : g === "error" ? "error" : "ready"}
         file={`sswx-stargazing-${view}`}
-        card={async (map) => {
+        card={async (map, plain) => {
           const { starsCard } = await import("./share");
           return starsCard({
+            plain,
             map,
             title,
             legend: SKY_BANDS.map((b) => ({

@@ -16,10 +16,10 @@ export function ShareCounty({ data }: { data: CountyCard }) {
       formats={["image"]}
       label="Share county card"
       heading="Your county card"
-      build={async (_f, progress) => {
+      build={async (_f, progress, plain) => {
         progress(0, 1);
         const { makeCountyCard } = await import("./share");
-        return makeCountyCard(data);
+        return makeCountyCard(data, plain);
       }}
     />
   );

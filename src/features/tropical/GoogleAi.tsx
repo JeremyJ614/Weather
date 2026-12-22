@@ -194,6 +194,12 @@ export function GoogleAi({
         center={[s0.lon, s0.lat]}
         zoom={4}
         label="Google DeepMind and NHC tracks"
+        legend={{
+          items: [
+            ["Google DeepMind", aiC],
+            ["NHC official", nhcC],
+          ],
+        }}
         className="h-[48dvh] min-h-72"
         onReady={onReady}
       />

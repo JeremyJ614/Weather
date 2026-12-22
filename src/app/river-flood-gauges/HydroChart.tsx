@@ -410,6 +410,7 @@ export function HydroChart({
         file={`sswx-river-${g.id.toLowerCase()}${shareThree ? "-3d" : ""}`}
         frames={1}
         formats={["image"]}
+        only="chart"
         label="Share this graph"
         remake={shareThree ? "3d" : "graph"}
         heading="Your river gauge picture"
@@ -442,7 +443,7 @@ export function HydroChart({
             ))}
           </div>
         }
-        build={async (_f, progress) => {
+        build={async (_f, progress, plain) => {
           progress(0, 1);
           const { makeGauge } = await import("./share");
           let cv: HTMLCanvasElement | null = null;
@@ -460,7 +461,7 @@ export function HydroChart({
               await new Promise((ok) => setTimeout(ok, 1200));
             } else await new Promise((ok) => setTimeout(ok, 250));
           }
-          return makeGauge(g, d, c, cv);
+          return makeGauge(g, d, c, cv, plain);
         }}
       />
     </figure>

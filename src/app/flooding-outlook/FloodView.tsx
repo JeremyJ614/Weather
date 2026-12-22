@@ -170,6 +170,13 @@ export function FloodView({
                     fit
                     url={url}
                     label={`Excessive rainfall outlook, ${dayName(day)}`}
+                    when={d?.valid ? `Valid ${d.valid}` : undefined}
+                    legend={{
+                      items: LEVELS.map((l, i) => [
+                        `${l.label} ${l.odds}`,
+                        color(i + 1),
+                      ]),
+                    }}
                     onPick={setPicked}
                   />
                   {picked && (

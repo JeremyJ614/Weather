@@ -13,9 +13,19 @@ import {
   Film,
   Image as Picture,
   Share2,
+  Sparkles,
   X,
 } from "lucide-react";
+import { reportError } from "@/features/replay/report";
 import type { Format, Reel } from "./motion";
+import {
+  ONLY,
+  OUTDATED,
+  outdated,
+  saveFile,
+  shareFile,
+  type Only,
+} from "./only";
 import s from "./MotionShare.module.css";
 
 const KINDS: [Format, string, typeof Film][] = [
@@ -27,7 +37,8 @@ const KINDS: [Format, string, typeof Film][] = [
 /**
  * Share for a looping map or a drawn card: pick a picture, a GIF or a video, watch it get made,
  * then share or save it. Loaded on its own, after the page. `formats` limits the choices
- * (picture-only shares); `label` names the button.
+ * (picture-only shares); `label` names the button. A switch at the top picks the designed
+ * version or only the map or the data (W18).
  */
 export default function MotionShare({
   reel,
@@ -40,7 +51,10 @@ export default function MotionShare({
   label = "Share",
   controls,
   remake,
+  only = "map",
 }: {
+  /** What the plain version is. */
+  only?: Only;
   /** Changes when a choice in `controls` changes the file: a picture is made again. */
   remake?: string;
   /** Extra choices shown in the sheet above the formats (a speed picker, say). */
@@ -52,6 +66,8 @@ export default function MotionShare({
   build?: (
     f: Format,
     progress: (done: number, total: number) => void,
+    /** Only the map or the data, its key and its time. */
+    plain: boolean,
   ) => Promise<Blob>;
   /** The line under each kind of file. */
   hints?: Partial<Record<Format, string>>;
@@ -70,7 +86,10 @@ export default function MotionShare({
     size?: [number, number];
   }>();
   const out = made?.file === file ? made : undefined;
+  const [plain, setPlain] = useState(false);
   const [err, setErr] = useState("");
+  const [old, setOld] = useState(false);
+  const [note, setNote] = useState("");
   // Let the file go only when another replaces it: reading a video's size updates `made`, and
   // letting go then cancelled every "Save" of a video.
   const held = made?.url;
@@ -81,28 +100,31 @@ export default function MotionShare({
     [held],
   );
   const kinds = KINDS.filter(([f]) => formats.includes(f));
+  /** The one format, when there is only one. */
+  const singles = kinds.length === 1 ? kinds[0][0] : null;
   // The latest props and whether a file is being made: a choice changed mid-make waits for
   // that make to end, then the file is made again with the new choice.
-  const latest = useRef({ build, reel, file });
+  const latest = useRef({ build, reel, file, plain });
   useEffect(() => {
-    latest.current = { build, reel, file };
+    latest.current = { build, reel, file, plain };
   });
   const busy = useRef(false);
   const again = useRef(false);
   const go = async (f: Format) => {
     if (busy.current) return;
     busy.current = true;
-    const { build, reel, file } = latest.current;
+    const { build, reel, file, plain } = latest.current;
     setErr("");
+    setNote("");
     setMade(undefined);
     setJob({ f, done: 0, total: 0 });
     try {
       const progress = (done: number, total: number) =>
         setJob({ f, done, total });
       const blob = build
-        ? await build(f, progress)
+        ? await build(f, progress, plain)
         : await Promise.all([import("./motion"), reel!()]).then(
-            ([{ make }, r]) => make(r, f, progress),
+            ([{ make }, r]) => make(r, f, progress, plain),
           );
       // Its real size, shown under the preview (pictures and GIFs here, video once it loads).
       const size =
@@ -116,11 +138,17 @@ export default function MotionShare({
               })
               .catch(() => undefined);
       setMade({ blob, url: URL.createObjectURL(blob), f, file, size });
-    } catch {
+    } catch (e) {
+      const stale = outdated(e);
+      setOld(stale);
+      // To the admin's Error inbox: a share that fails is never silent (W18).
+      if (!stale) reportError(e, { source: `share ${f}` });
       setErr(
-        f === "video"
-          ? "This device couldn't make a video. Try the GIF."
-          : "That didn't work this time. Try again in a moment.",
+        stale
+          ? OUTDATED
+          : f === "video"
+            ? "This device couldn't make a video. Try the GIF."
+            : "That didn't work this time. Try again in a moment.",
       );
     } finally {
       busy.current = false;
@@ -134,31 +162,39 @@ export default function MotionShare({
   const ext = out?.blob.type.split("/")[1] ?? "";
   const deliver = async (share: boolean) => {
     if (!out) return;
-    const f = new File([out.blob], `${file}.${ext}`, { type: out.blob.type });
-    try {
-      if (share && navigator.canShare?.({ files: [f] }))
-        return await navigator.share({
-          files: [f],
-          title: "SSWX Weather Center",
-        });
-    } catch {
-      return;
-    }
-    const a = document.createElement("a");
-    a.href = out.url;
-    a.download = f.name;
-    a.click();
+    const f = new File([out.blob], `${file}${plain ? `-${only}` : ""}.${ext}`, {
+      type: out.blob.type,
+    });
+    setNote("");
+    if (share)
+      return setNote(
+        await shareFile(f, plain ? {} : { title: "SSWX Weather Center" }),
+      );
+    saveFile(f);
+    setNote("Saved to your device.");
+  };
+  /** The other version: a picture is made again at once, a clip when it's tapped. */
+  const swap = (p: boolean) => {
+    if (p === plain) return;
+    const was = out?.f;
+    setPlain(p);
+    setMade(undefined);
+    setErr("");
+    setNote("");
+    if (singles && (busy.current || was || err)) {
+      if (busy.current) again.current = true;
+      else void Promise.resolve().then(() => go(singles));
+    } else if (was === "image") void Promise.resolve().then(() => go("image"));
   };
   const many = Math.min(frames, 48);
-  const only = kinds.length === 1 ? kinds[0][0] : null;
   // A choice changed (a graph picked, say): the file made before no longer matches it.
   const madeFor = useRef(remake);
   useEffect(() => {
     if (madeFor.current === remake) return;
     madeFor.current = remake;
-    if (!only || !open) return;
+    if (!singles || !open) return;
     if (busy.current) again.current = true;
-    else void Promise.resolve().then(() => go(only));
+    else void Promise.resolve().then(() => go(singles));
   });
   return (
     <div className={s.wrap}>
@@ -168,7 +204,7 @@ export default function MotionShare({
         aria-expanded={open}
         onClick={() => {
           // A picture-only share makes its file on the first tap.
-          if (!open && only && !out && !job) void go(only);
+          if (!open && singles && !out && !job) void go(singles);
           // Closing lets the file go: the next open is made from the map as it is then.
           if (open && !job) setMade(undefined);
           setOpen(!open);
@@ -198,8 +234,24 @@ export default function MotionShare({
               <X aria-hidden />
             </button>
           </div>
+          <div className={s.which} role="group" aria-label="Which version">
+            {[false, true].map((p) => {
+              const Icon = p ? ONLY[only].Icon : Sparkles;
+              return (
+                <button
+                  key={String(p)}
+                  type="button"
+                  aria-pressed={plain === p}
+                  disabled={!!job && !singles}
+                  onClick={() => swap(p)}
+                >
+                  <Icon aria-hidden /> {p ? ONLY[only].name : "Full card"}
+                </button>
+              );
+            })}
+          </div>
           {controls && <div className={s.controls}>{controls}</div>}
-          {!only && (
+          {!singles && (
             <div
               className={s.kinds}
               style={{ "--n": kinds.length } as CSSProperties}
@@ -249,13 +301,13 @@ export default function MotionShare({
           {err && (
             <p className="text-xs text-muted">
               {err}{" "}
-              {only && (
+              {(old || singles) && (
                 <button
                   type="button"
                   className="font-bold text-accent underline"
-                  onClick={() => go(only)}
+                  onClick={() => (old ? location.reload() : go(singles!))}
                 >
-                  Try again
+                  {old ? "Reload the page" : "Try again"}
                 </button>
               )}
             </p>
@@ -291,6 +343,11 @@ export default function MotionShare({
                   ? " · full quality"
                   : ""}
               </p>
+              {note && (
+                <p className={s.size} role="status">
+                  {note}
+                </p>
+              )}
               <div className={s.acts}>
                 <button
                   type="button"
@@ -306,11 +363,11 @@ export default function MotionShare({
                 >
                   <Download aria-hidden /> Save
                 </button>
-                {only && (
+                {singles && (
                   <button
                     type="button"
                     className={s.act}
-                    onClick={() => go(only)}
+                    onClick={() => go(singles)}
                   >
                     <Picture aria-hidden /> Redraw
                   </button>

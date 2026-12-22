@@ -296,6 +296,12 @@ function HazardMap({
             <GeoMap
               url="/api/hazards/map?layer=cpc"
               label="CPC hazards outlook map"
+              when={period === "3-7" ? "Days 3 to 7" : "Days 8 to 14"}
+              legend={{
+                items: [
+                  ...new Map(shown.map((h) => [h.label, hc(h.kind)])),
+                ].slice(0, 12),
+              }}
               filter={filter}
               onPick={setPicked}
             />

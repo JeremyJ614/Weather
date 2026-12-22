@@ -18,7 +18,7 @@ import {
   type ReportKind,
 } from "@/lib/warnings/reports";
 import { nationalStage, NH, NK, NW } from "@/features/maps/nationalShare";
-import { card, type Card, type Tile } from "./card";
+import { card, stamp, type Card, type Tile } from "./card";
 import { shareStyle } from "./stage";
 
 /**
@@ -98,23 +98,29 @@ async function contentPicture(map: AnyMap) {
 
 /* ───────────────────────────── Earth Watch ───────────────────────────── */
 
-export async function earthCard(o: {
-  map: AnyMap;
-  /** The layers on, with the page's own quality grade for each. */
-  layers: { label: string; grade: keyof typeof GRADE }[];
-  kinds: { id: string; label: string; color: string }[];
-  counts: Record<string, number>;
-  levels: { label: string; color: string }[];
-  biggest: {
-    title: string;
-    place: string;
-    level: number;
-    story: string;
-  } | null;
-}) {
+export async function earthCard(
+  o: {
+    map: AnyMap;
+    /** The layers on, with the page's own quality grade for each. */
+    layers: { label: string; grade: keyof typeof GRADE }[];
+    kinds: { id: string; label: string; color: string }[];
+    counts: Record<string, number>;
+    levels: { label: string; color: string }[];
+    biggest: {
+      title: string;
+      place: string;
+      level: number;
+      story: string;
+    } | null;
+  },
+  plain = false,
+) {
+  const names = o.layers.map((l) => l.label).join(" + ");
   const c = await card(
     "Earth Watch",
-    `${o.layers.map((l) => l.label).join(" + ") || "The globe"} · ${when()}`,
+    `${names || "The globe"} · ${when()}`,
+    undefined,
+    plain && [names || "Earth right now", stamp()],
   );
   if (o.biggest) {
     const lv = o.levels[o.biggest.level - 1];
@@ -137,6 +143,11 @@ export async function earthCard(o: {
     }))
     .filter((t) => t.v !== "0")
     .slice(0, 6);
+  if (plain) {
+    // The dots on the globe.
+    c.legend(tiles.map((t) => [`${t.k} ${t.v}`, t.color!]));
+    return c.finish("");
+  }
   if (tiles.length) {
     c.label("Happening now", c.t.muted, "center");
     c.tiles(tiles, 3);
@@ -150,20 +161,25 @@ export async function earthCard(o: {
 
 /* ─────────────────────────── Satellite Studio ─────────────────────────── */
 
-export async function satelliteCard(o: {
-  map: AnyMap;
-  product: string;
-  what: string;
-  /** The frame on screen (ISO) and how many are in the loop. */
-  time: string | null;
-  frames: number;
-  overlays: string[];
-}) {
+export async function satelliteCard(
+  o: {
+    map: AnyMap;
+    product: string;
+    what: string;
+    /** The frame on screen (ISO) and how many are in the loop. */
+    time: string | null;
+    frames: number;
+    overlays: string[];
+  },
+  plain = false,
+) {
   const at = o.time ? new Date(o.time) : null;
   const mins = at ? Math.max(0, Math.round((Date.now() - +at) / 60000)) : null;
   const c = await card(
     "Satellite Studio",
     `GOES-19 ${o.product}${at ? ` · ${at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })}` : ""}`,
+    undefined,
+    plain && [`GOES-19 ${o.product}`, stamp(at ?? undefined)],
   );
   c.frame(await mapPicture(o.map), 1250);
   c.tiles(
@@ -217,12 +233,15 @@ const hourOnly = (t: string) =>
     .toLocaleTimeString("en-US", { hour: "numeric" })
     .replace(" ", "");
 
-export async function timingCard(o: {
-  place: string;
-  hours: Hour[];
-  sun: { date: string; rise: string; set: string }[];
-  colors: { haz: Record<Haz, string>; risk: string[] };
-}) {
+export async function timingCard(
+  o: {
+    place: string;
+    hours: Hour[];
+    sun: { date: string; rise: string; set: string }[];
+    colors: { haz: Record<Haz, string>; risk: string[] };
+  },
+  plain = false,
+) {
   const { hours } = o;
   const top = Math.max(...hours.map((h) => h.threat));
   const ri = riskIndex(top);
@@ -232,6 +251,10 @@ export async function timingCard(o: {
     "Storm Timing Index",
     `${o.place} · next ${hours.length} hours`,
     tone,
+    plain && [
+      `Storm timing: ${o.place}`,
+      `Chance of each hazard, hour by hour · from ${stamp(new Date(`${hours[0].time}:00`))}`,
+    ],
   );
   const night = hours.map((h) => isNight(h.time, o.sun));
   c.hero({
@@ -264,58 +287,67 @@ export async function timingCard(o: {
     3,
   );
   // The hour-by-hour chance of each hazard, with the dark hours shaded.
-  c.panel("Hour by hour", null, () => {
-    const g = c.g;
-    const H = 300;
-    const x0 = c.x;
-    const w = c.w;
-    const y0 = c.y;
-    const pmax = Math.max(
-      10,
-      ...hours.flatMap((x) => HAZARDS.map((k) => x.prob[k])),
-    );
-    const X = (j: number) => x0 + (j / Math.max(1, hours.length - 1)) * w;
-    const Y = (v: number) => y0 + H - 34 - (v / pmax) * (H - 60);
-    g.fillStyle = "rgba(120,130,255,0.10)";
-    night.forEach((n, j) => {
-      if (n)
-        g.fillRect(X(j) - w / hours.length / 2, y0, w / hours.length, H - 30);
-    });
-    g.strokeStyle = c.t.line;
-    g.lineWidth = 1.5;
-    for (let i = 0; i <= 3; i++) {
-      const y = y0 + ((H - 34) * i) / 3 + 4;
-      g.beginPath();
-      g.moveTo(x0, y);
-      g.lineTo(x0 + w, y);
-      g.stroke();
-    }
-    for (const k of HAZARDS) {
-      const col = o.colors.haz[k] ?? HAZ[k].color;
-      g.beginPath();
-      hours.forEach((h, j) =>
-        j ? g.lineTo(X(j), Y(h.prob[k])) : g.moveTo(X(j), Y(h.prob[k])),
+  c.panel(
+    "Hour by hour",
+    null,
+    () => {
+      const g = c.g;
+      const H = 300;
+      const x0 = c.x;
+      const w = c.w;
+      const y0 = c.y;
+      const pmax = Math.max(
+        10,
+        ...hours.flatMap((x) => HAZARDS.map((k) => x.prob[k])),
       );
-      g.save();
-      c.glow(14, col);
-      g.strokeStyle = col;
-      g.lineWidth = 4;
-      g.lineJoin = "round";
-      g.stroke();
-      g.restore();
-    }
-    c.font(600, 17);
-    g.fillStyle = c.t.muted;
-    g.textAlign = "left";
-    const step = Math.max(1, Math.round(hours.length / 6));
-    hours.forEach((h, j) => {
-      if (j % step === 0) g.fillText(hourOnly(h.time), X(j), y0 + H - 6);
-    });
-    g.textAlign = "right";
-    g.fillText(`${Math.round(pmax)}%`, x0 + w, y0 + 2);
-    g.textAlign = "left";
-    c.y = y0 + H;
-  });
+      const X = (j: number) => x0 + (j / Math.max(1, hours.length - 1)) * w;
+      const Y = (v: number) => y0 + H - 34 - (v / pmax) * (H - 60);
+      g.fillStyle = "rgba(120,130,255,0.10)";
+      night.forEach((n, j) => {
+        if (n)
+          g.fillRect(X(j) - w / hours.length / 2, y0, w / hours.length, H - 30);
+      });
+      g.strokeStyle = c.t.line;
+      g.lineWidth = 1.5;
+      for (let i = 0; i <= 3; i++) {
+        const y = y0 + ((H - 34) * i) / 3 + 4;
+        g.beginPath();
+        g.moveTo(x0, y);
+        g.lineTo(x0 + w, y);
+        g.stroke();
+      }
+      for (const k of HAZARDS) {
+        const col = o.colors.haz[k] ?? HAZ[k].color;
+        g.beginPath();
+        hours.forEach((h, j) =>
+          j ? g.lineTo(X(j), Y(h.prob[k])) : g.moveTo(X(j), Y(h.prob[k])),
+        );
+        g.save();
+        c.glow(14, col);
+        g.strokeStyle = col;
+        g.lineWidth = 4;
+        g.lineJoin = "round";
+        g.stroke();
+        g.restore();
+      }
+      c.font(600, 17);
+      g.fillStyle = c.t.muted;
+      g.textAlign = "left";
+      const step = Math.max(1, Math.round(hours.length / 6));
+      hours.forEach((h, j) => {
+        if (j % step === 0) g.fillText(hourOnly(h.time), X(j), y0 + H - 6);
+      });
+      g.textAlign = "right";
+      g.fillText(`${Math.round(pmax)}%`, x0 + w, y0 + 2);
+      g.textAlign = "left";
+      c.y = y0 + H;
+      if (plain)
+        c.legend(
+          HAZARDS.map((k) => [HAZ[k].label, o.colors.haz[k] ?? HAZ[k].color]),
+        );
+    },
+    true,
+  );
   const per = days(hours.map((x) => ({ ...x, swti: x.threat }))).slice(0, 3);
   c.bullets(
     per.map((d, i) => {
@@ -458,9 +490,12 @@ async function usPicture(
   return cv;
 }
 
-export async function warnReportsCard(o: {
-  kindColor: Record<ReportKind, string>;
-}) {
+export async function warnReportsCard(
+  o: {
+    kindColor: Record<ReportKind, string>;
+  },
+  plain = false,
+) {
   const [wr, mr, rr] = await Promise.all([
     fetch("/api/warnings").then((r) => (r.ok ? r.json() : null)),
     fetch("/api/warnings/map").then((r) => (r.ok ? r.json() : null)),
@@ -476,6 +511,11 @@ export async function warnReportsCard(o: {
   const c = await card(
     "Warnings & Reports",
     `${when()} · last 24 hours of reports`,
+    undefined,
+    plain && [
+      "Warnings and storm reports",
+      `${stamp()} · reports from the last 24 hours`,
+    ],
   );
   const sev = reports.filter((r) => SEVERE.includes(r.kind)).length;
   const top = items.find((w) => w.event) ?? null;

@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Download, Share2 } from "lucide-react";
 import type { Map as MapboxMap } from "mapbox-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { Colors } from "@/lib/colors/pick";
 import type { MapView } from "@/lib/map/settings";
+import { CardButtons } from "@/features/share/CardButtons";
+import type { MapKey } from "@/features/share/card";
+import type { Pin } from "./snapshot";
 import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
 import { isOpenStyle, type StyleId, type StyleOpts } from "./styles/types";
@@ -41,13 +43,19 @@ type Props = {
   className?: string;
   /** Runs once the style has loaded; add sources and layers here. */
   onReady?: (ready: ReadyMap) => void;
-  /** Download/Share buttons (on unless a page turns them off); `file` names the PNG. */
+  /** The two share buttons (on unless a page turns them off); `file` names the PNG. */
   actions?: boolean;
-  /** Where the Download/Share buttons sit: the bottom corner (default) or the top right, clear of the credit line. */
+  /** Where they sit: the bottom corner (default) or the top right, clear of the credit line. */
   actionsAt?: "top" | "bottom";
   file?: string;
-  /** Any other page's own share card, drawn around the map's picture. */
-  card?: (shot: HTMLCanvasElement) => Promise<Blob>;
+  /** For its pictures: what the colors mean, the time on the map, the names laid over it. */
+  legend?: MapKey;
+  when?: string;
+  pins?: Pin[];
+  /** Runs before a picture is taken (a globe that turns on its own stops for it). */
+  onShare?: () => void;
+  /** A page's own share card, drawn around the map's picture; `plain`: only the map and its key. */
+  card?: (shot: HTMLCanvasElement, plain: boolean) => Promise<Blob>;
   /** Admin → Maps page id; defaults to the first part of the address. */
   page?: string;
   /** Forces a basemap (previews, Satellite Studio). */
@@ -79,6 +87,10 @@ export function WeatherMap({
   actions = true,
   actionsAt = "bottom",
   file,
+  legend,
+  when,
+  pins,
+  onShare,
   card,
   page: pageProp,
   style: forced,
@@ -103,27 +115,26 @@ export function WeatherMap({
   const live = useRef<AnyMap | null>(null);
   const base = useRef<Basemap | null>(null);
   const rt = useRef<Runtime | null>(null);
-  const [busy, setBusy] = useState(false);
-  const save = async (share: boolean) => {
-    if (!live.current || busy) return;
-    setBusy(true);
-    try {
-      const { mapPng, grab, saveOrShare } = await import("./snapshot");
-      const blob = card
-        ? await card(await grab(live.current))
-        : await mapPng(live.current, label);
-      const name =
-        file ??
-        `sswx-${label
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .slice(0, 40)}`;
-      await saveOrShare(blob, name, label, share);
-    } catch {
-      /* closed the share sheet, or the map wasn't drawn yet */
-    } finally {
-      setBusy(false);
-    }
+  /** The picture the share buttons give: the card, or only the map and its key. */
+  // Read the moment the picture is taken: a looping map moves on while one is being made.
+  const shown = useRef({ when, pins });
+  useEffect(() => {
+    shown.current = { when, pins };
+  });
+  const make = async (plain: boolean) => {
+    if (!live.current) throw new Error("the map isn't up yet");
+    onShare?.();
+    const { drawPins, mapShot } = await import("./snapshot");
+    const shot = await mapShot(live.current);
+    const at = shown.current;
+    if (at.pins?.length) drawPins(live.current, shot, at.pins);
+    return card
+      ? card(shot, plain)
+      : (await import("@/features/share/liveCard")).liveCard(
+          shot,
+          { label, when: at.when, key: legend },
+          plain,
+        );
   };
   // The first values are used to create the map; later changes are the page's to apply.
   const init = useRef({
@@ -393,31 +404,20 @@ export function WeatherMap({
       {/* Not absolutely positioned: the map libraries set position: relative on this element. */}
       <div ref={box} className="h-full w-full" />
       {actions && provider && (
-        <div
-          className={`absolute z-10 flex gap-1.5 ${actionsAt === "top" ? "top-2 right-2" : "bottom-9 left-2"}`}
-        >
-          {([false, true] as const).map((share) => (
-            <button
-              key={String(share)}
-              type="button"
-              disabled={busy}
-              onClick={() => save(share)}
-              aria-label={share ? "Share this map" : "Download this map"}
-              className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-bg/80 px-2.5 text-xs font-bold text-text backdrop-blur ${actionsAt === "top" ? "min-w-11 after:absolute after:-inset-0.5 relative" : ""}`}
-            >
-              {share ? (
-                <Share2 className="size-4 text-accent" aria-hidden />
-              ) : (
-                <Download className="size-4 text-accent" aria-hidden />
-              )}
-              <span
-                className={actionsAt === "top" ? "sr-only sm:not-sr-only" : ""}
-              >
-                {share ? "Share" : "Download"}
-              </span>
-            </button>
-          ))}
-        </div>
+        <CardButtons
+          make={make}
+          title={label}
+          file={
+            file ??
+            `sswx-${label
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .slice(0, 40)}`
+          }
+          label="Share"
+          look={actionsAt === "top" ? "corner" : "map"}
+          className={`absolute z-10 ${actionsAt === "top" ? "top-2 right-2" : "bottom-9 left-2"}`}
+        />
       )}
       {failed && (
         <p className="absolute inset-0 grid place-items-center p-4 text-center text-sm text-muted">

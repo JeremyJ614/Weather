@@ -7,6 +7,7 @@ import type {
   Map as MaplibreMap,
 } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import type { MapKey } from "@/features/share/card";
 import { inColors } from "@/lib/colors/cv";
 
 type Props = {
@@ -19,6 +20,9 @@ type Props = {
   className?: string;
   /** Zoom to what was drawn (for products that cover a small area). */
   fit?: boolean;
+  /** For its pictures: what the colors mean, and the time it covers. */
+  legend?: MapKey;
+  when?: string;
 };
 
 /** An interactive US map of one colored GeoJSON layer, loaded after the map is ready. */
@@ -29,6 +33,8 @@ export function GeoMap({
   onPick,
   className = "h-[56dvh] min-h-80",
   fit = false,
+  legend,
+  when,
 }: Props) {
   const map = useRef<MaplibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -144,6 +150,8 @@ export function GeoMap({
         center={[-97, 38.5]}
         zoom={2.9}
         label={label}
+        legend={legend}
+        when={when}
         className={className}
         onReady={onReady}
       />

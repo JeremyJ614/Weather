@@ -42,6 +42,10 @@ export async function tokens(accent?: string): Promise<Tokens> {
 
 export const W = 1080;
 const PAD = 56;
+/** The side margin of the words on a bare picture, whose map runs edge to edge. */
+const EDGE = 36;
+/** The basemaps' data credit, which every map picture has to carry. */
+const CREDIT = "Map © OpenStreetMap contributors, Mapbox";
 /** Drawn in 1080-wide units and saved at twice that: 2160 pixels across (Fix list #44 item 5). */
 export const S = 2;
 // 3800 × 2 tall at 2160 wide stays under phones' 16.7-million-pixel canvas limit.
@@ -53,20 +57,45 @@ export class Card {
   readonly g: Ctx;
   readonly t: Tokens;
   readonly pad = PAD;
+  /**
+   * Only the map or the data (W18): a line saying what and when, the picture edge to edge, its
+   * key. Every other block (dial, tiles, panels, words) is skipped unless it is drawn in `data`.
+   */
+  readonly bare: boolean;
+  /** How wide it is laid out; a bare loop may be narrower, to fit a tall map. */
+  readonly width: number;
   /** The box text and blocks fill: the page, or a panel's inside. */
-  x = PAD;
-  w = W - PAD * 2;
+  x: number;
+  w: number;
   y = 0;
   private c: HTMLCanvasElement;
+  private asked = 0;
 
-  constructor(t: Tokens) {
+  constructor(t: Tokens, o: { bare?: boolean; width?: number } = {}) {
     this.t = t;
+    this.bare = !!o.bare;
+    this.width = o.width ?? W;
+    this.x = this.bare ? EDGE : PAD;
+    this.w = this.width - this.x * 2;
     this.c = document.createElement("canvas");
-    this.c.width = W * S;
+    this.c.width = this.width * S;
     this.c.height = MAX_H * S;
     this.g = this.c.getContext("2d")! as Ctx;
     this.g.scale(S, S);
     this.g.textBaseline = "alphabetic";
+  }
+
+  /** Drawn on a bare picture too: the data itself. */
+  data(draw: () => void) {
+    this.asked++;
+    try {
+      draw();
+    } finally {
+      this.asked--;
+    }
+  }
+  private get skip() {
+    return this.bare && !this.asked;
   }
 
   font(weight: number, size: number, disp = false) {
@@ -90,7 +119,7 @@ export class Card {
     this.g.roundRect(x, y, w, h, r);
   }
   gap(n: number) {
-    this.y += n;
+    if (!this.skip) this.y += n;
   }
   /** Room left before the card's height cap; blocks stop drawing when it runs out. */
   get room() {
@@ -126,6 +155,7 @@ export class Card {
       track?: number;
     } = {},
   ) {
+    if (this.skip) return 0;
     const size = o.size ?? 22;
     const lh = size * (o.lh ?? 1.5);
     this.font(o.weight ?? 400, size, o.disp);
@@ -165,8 +195,12 @@ export class Card {
   }
 
   /** The link top left, the time top right, then SSWX Weather Center over the page's name. */
-  header(title: string, sub?: string) {
+  header(title: string, sub?: string, right?: string) {
     const g = this.g;
+    if (this.bare) {
+      this.y = bareLine(g, this.t, this.width, title, sub, right);
+      return;
+    }
     this.y = 58;
     this.font(700, 17);
     this.track(3);
@@ -197,7 +231,7 @@ export class Card {
     this.y += 86;
     let size = 76;
     this.font(800, size, true);
-    while (size > 44 && g.measureText(title).width > this.w) {
+    while (size > 30 && g.measureText(title).width > this.w) {
       size -= 4;
       this.font(800, size, true);
     }
@@ -287,6 +321,7 @@ export class Card {
     name: string;
     body?: string;
   }) {
+    if (this.skip) return;
     const r = 150;
     const top = this.y;
     // The data's own color lights the whole opening, and is lifted until it reads on black
@@ -304,7 +339,7 @@ export class Card {
     wash.addColorStop(1, "transparent");
     this.g.globalAlpha = 0.13;
     this.g.fillStyle = wash;
-    this.g.fillRect(0, Math.max(0, top - 330), W, 960);
+    this.g.fillRect(0, Math.max(0, top - 330), this.width, 960);
     this.g.globalAlpha = 1;
     this.ring(this.x + r + 6, top + r + 6, r, o.frac, tone, o.big, o.small);
     const x0 = this.x;
@@ -338,6 +373,7 @@ export class Card {
 
   /** Stat tiles in a grid; the value shrinks to fit its tile. */
   tiles(items: Tile[], cols = 3) {
+    if (this.skip) return;
     const g = this.g;
     const gapX = 16;
     // A short last row stretches to the full width, so no empty hole is left (W5).
@@ -394,6 +430,7 @@ export class Card {
 
   /** A glowing bar, `frac` full, with optional tick marks (fractions). */
   meter(frac: number, color: string, ticks: number[] = [], h = 14) {
+    if (this.skip) return;
     const g = this.g;
     g.fillStyle = "rgba(255,255,255,0.06)";
     this.rr(this.x, this.y, this.w, h, h / 2);
@@ -423,8 +460,22 @@ export class Card {
     img: CanvasImageSource & { width: number; height: number },
     maxH = 1100,
     crop = 0,
+    /** Bare pictures: false when it isn't a map, so it carries no map credit. */
+    credit = true,
   ) {
     const g = this.g;
+    if (this.bare) {
+      const h = Math.round((img.height * this.width) / img.width);
+      const y = this.y + 6;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, y, this.width, h);
+      if (credit) {
+        mapCredit(g, this.t, this.width - 12, y + h - 10);
+        this.reset();
+      }
+      this.y = y + h + 24;
+      return { x: 0, y, w: this.width, h };
+    }
     const k = Math.min(this.w / img.width, maxH / (img.height * (1 - crop)));
     const mw = Math.round(img.width * k);
     const mh = Math.round(Math.min(img.height * k, maxH));
@@ -472,7 +523,7 @@ export class Card {
   /** A color scale: the gradient bar, its ticks under it, and its name. */
   scale(colors: string[], ticks: (string | number)[], name: string) {
     const g = this.g;
-    this.label(name, this.t.muted, "center");
+    this.data(() => this.label(name, this.t.muted, "center"));
     const grad = g.createLinearGradient(this.x, 0, this.x + this.w, 0);
     colors.forEach((col, i) =>
       grad.addColorStop(i / Math.max(1, colors.length - 1), col),
@@ -480,39 +531,56 @@ export class Card {
     g.fillStyle = grad;
     this.rr(this.x, this.y, this.w, 16, 8);
     g.fill();
-    this.y += 40;
-    this.font(600, 16);
-    g.fillStyle = this.t.muted;
+    this.y += this.bare ? 46 : 40;
+    this.font(600, this.bare ? 23 : 16);
+    g.fillStyle = this.bare ? this.t.text : this.t.muted;
+    // The ends always, and between them each number that has room of its own.
+    const last = ticks.length - 1;
+    const wide = (i: number) => g.measureText(String(ticks[i])).width;
+    const at = (i: number) => this.x + (this.w * i) / Math.max(1, last);
+    let free = -Infinity;
     ticks.forEach((t, i) => {
-      g.textAlign =
-        i === 0 ? "left" : i === ticks.length - 1 ? "right" : "center";
-      g.fillText(
-        String(t),
-        this.x + (this.w * i) / Math.max(1, ticks.length - 1),
-        this.y,
-      );
+      const w = wide(i);
+      const from = i === 0 ? at(i) : i === last ? at(i) - w : at(i) - w / 2;
+      if (
+        i > 0 &&
+        i < last &&
+        (from < free || from + w + 14 > at(last) - wide(last))
+      )
+        return;
+      g.textAlign = "left";
+      g.fillText(String(t), from, this.y);
+      free = from + w + 14;
     });
     this.reset();
     this.y += 24;
   }
 
+  /** A map's key, whichever kind it has. */
+  key(k?: MapKey | null) {
+    if (k?.scale) this.scale(k.scale.colors, k.scale.ticks, k.scale.name);
+    if (k?.items?.length) this.legend(k.items);
+  }
+
   /** Wipe the drawing to draw the next frame of an animation. */
   restart() {
-    this.g.clearRect(0, 0, W, MAX_H);
+    this.g.clearRect(0, 0, this.width, MAX_H);
     this.reset();
-    this.x = PAD;
-    this.w = W - PAD * 2;
+    this.x = this.bare ? EDGE : PAD;
+    this.w = this.width - this.x * 2;
     this.y = 0;
   }
 
   /** Color keys, wrapping, centred line by line. */
   legend(items: [string, string][]) {
     const g = this.g;
-    this.font(600, 19);
+    // Under a map on its own the key is read on a phone: larger there.
+    const z = this.bare ? 1.35 : 1;
+    this.font(600, 19 * z);
     const it = items.map(([l, col]) => ({
       l,
       col,
-      w: 26 + g.measureText(l).width,
+      w: 26 * z + g.measureText(l).width,
     }));
     const rows: (typeof it)[] = [[]];
     let rw = 0;
@@ -522,23 +590,24 @@ export class Card {
         rw = 0;
       }
       rows[rows.length - 1].push(x);
-      rw += x.w + 26;
+      rw += x.w + 26 * z;
     }
     for (const row of rows.filter((r) => r.length)) {
-      let x = this.x + (this.w - row.reduce((a, b) => a + b.w + 26, -26)) / 2;
+      let x =
+        this.x + (this.w - row.reduce((a, b) => a + b.w + 26 * z, -26 * z)) / 2;
       for (const b of row) {
         g.fillStyle = b.col;
-        this.rr(x, this.y + 3, 16, 16, 4);
+        this.rr(x, this.y + 3, 16 * z, 16 * z, 4);
         g.fill();
         // A bright rim, so the darkest colors still show on the dark card.
         g.strokeStyle = lit(b.col);
         g.lineWidth = 1.5;
         g.stroke();
         g.fillStyle = this.t.text;
-        g.fillText(b.l, x + 26, this.y + 18);
-        x += b.w + 26;
+        g.fillText(b.l, x + 26 * z, this.y + 3 + 15 * z);
+        x += b.w + 26 * z;
       }
-      this.y += 34;
+      this.y += 34 * z;
     }
     this.y += 14;
   }
@@ -588,6 +657,7 @@ export class Card {
 
   /** Pills with a label and a bold value, wrapping. */
   chips(items: [string, string][], color = this.t.accent) {
+    if (this.skip) return;
     const g = this.g;
     let x = this.x;
     const h = 40;
@@ -620,6 +690,7 @@ export class Card {
 
   /** Bulleted lines with a lit marker. */
   bullets(items: string[], color = this.t.accent, max = 8) {
+    if (this.skip) return;
     const x0 = this.x;
     const w0 = this.w;
     for (const it of items.slice(0, max)) {
@@ -639,14 +710,25 @@ export class Card {
   }
 
   divider() {
+    if (this.skip) return;
     this.g.fillStyle = this.t.line;
     this.g.fillRect(this.x, this.y, this.w, 1.5);
     this.y += 30;
   }
 
-  /** A framed panel: a label (and a lit tag) on top, `body` drawn inside it. */
-  panel(label: string, tag: string | null, body: () => void) {
+  /**
+   * A framed panel: a label (and a lit tag) on top, `body` drawn inside it. `data`: what's in it
+   * is the thing being shared, so a bare picture draws it too, without the frame.
+   */
+  panel(label: string, tag: string | null, body: () => void, data = false) {
     const g = this.g;
+    if (this.bare) {
+      if (data) this.data(body);
+      else if (this.asked) body();
+      else return;
+      this.y += 22;
+      return;
+    }
     const top = this.y;
     const x0 = this.x;
     const w0 = this.w;
@@ -693,17 +775,21 @@ export class Card {
 
   /** The closing line, then the picture, cropped to what was drawn. */
   async finish(foot: string): Promise<Blob> {
-    this.gap(14);
-    this.x = PAD;
-    this.w = W - PAD * 2;
-    this.text(foot, {
-      size: 17,
-      weight: 500,
-      color: this.t.muted,
-      align: "center",
-      max: 3,
-    });
-    const out = this.paint(Math.min(MAX_H, Math.ceil(this.y + 36)));
+    if (!this.bare) {
+      this.gap(14);
+      this.x = PAD;
+      this.w = W - PAD * 2;
+      this.text(foot, {
+        size: 17,
+        weight: 500,
+        color: this.t.muted,
+        align: "center",
+        max: 3,
+      });
+    }
+    const out = this.paint(
+      Math.min(MAX_H, Math.ceil(this.y + (this.bare ? 14 : 36))),
+    );
     return new Promise<Blob>((ok, no) =>
       out.toBlob((b) => (b ? ok(b) : no(new Error("empty"))), "image/png"),
     );
@@ -711,12 +797,17 @@ export class Card {
 
   /** The drawing so far, `H` tall, on the glowing, gridded ground. */
   paint(H: number, out = document.createElement("canvas")) {
+    const W = this.width;
     out.width = W * S;
     out.height = H * S;
     const q = out.getContext("2d")!;
     q.scale(S, S);
     q.fillStyle = this.t.bg;
     q.fillRect(0, 0, W, H);
+    if (this.bare) {
+      q.drawImage(this.c, 0, 0, W * S, H * S, 0, 0, W, H);
+      return out;
+    }
     const glow = (x: number, y: number, r: number, a: number) => {
       const rg = q.createRadialGradient(x, y, 0, x, y, r);
       rg.addColorStop(0, this.t.accent);
@@ -737,12 +828,93 @@ export class Card {
   }
 }
 
-/** A card on the theme (or `accent`) with the header drawn. */
-export async function card(title: string, sub: string, accent?: string) {
-  const c = new Card(await tokens(accent));
-  c.header(title, sub);
-  return c;
+/**
+ * A bare picture's one line (W18): what it shows, when, and (loops) the frame's time at the
+ * right. Returns the height it takes.
+ */
+export function bareLine(
+  ctx: CanvasRenderingContext2D,
+  t: Tokens,
+  w: number,
+  title: string,
+  sub?: string,
+  right?: string,
+) {
+  const g = ctx as Card["g"];
+  g.globalAlpha = 1;
+  g.shadowBlur = 0;
+  g.letterSpacing = "0px";
+  let room = w - EDGE * 2;
+  if (right) {
+    g.textAlign = "right";
+    g.font = `800 30px ${t.sans}`;
+    g.fillStyle = t.text;
+    g.fillText(right, w - EDGE, 52, room * 0.56);
+    room -= Math.min(room * 0.56, g.measureText(right).width) + 24;
+  }
+  g.textAlign = "left";
+  let size = 32;
+  do g.font = `800 ${size}px ${t.sans}`;
+  while (g.measureText(title).width > room && --size > 21);
+  g.fillStyle = t.text;
+  g.fillText(title, EDGE, 52, room);
+  if (!sub) return 74;
+  g.font = `500 21px ${t.sans}`;
+  g.fillStyle = t.muted;
+  g.fillText(sub, EDGE, 84, w - EDGE * 2);
+  return 104;
 }
 
-/** A PNG blob (a map export) as something the frame can draw. */
-export const bitmap = (b: Blob) => createImageBitmap(b);
+/** The basemap's data credit, small, ending at (right, y). */
+export function mapCredit(
+  g: CanvasRenderingContext2D,
+  t: Tokens,
+  right: number,
+  y: number,
+) {
+  g.font = `600 13px ${t.sans}`;
+  g.textAlign = "right";
+  g.lineJoin = "round";
+  g.lineWidth = 3;
+  g.strokeStyle = "rgba(4,6,12,0.75)";
+  g.strokeText(CREDIT, right, y);
+  g.fillStyle = "rgba(255,255,255,0.78)";
+  g.fillText(CREDIT, right, y);
+  g.textAlign = "left";
+}
+
+/** What a bare picture says it is: the map or the data, then when it's for. */
+export type Bare = [title: string, sub?: string];
+
+/** What a map's colors mean: swatches, a color bar with its ticks, or both. */
+export type MapKey = {
+  items?: [label: string, color: string][];
+  scale?: { colors: string[]; ticks: (string | number)[]; name: string };
+};
+
+/** Now, the way a picture of live data is dated. */
+export const stamp = (at = new Date()) =>
+  at.toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+
+/**
+ * A card on the theme (or `accent`) with the header drawn; with `bare`, only the map or the data
+ * and that line over it.
+ */
+export async function card(
+  title: string,
+  sub: string,
+  accent?: string,
+  bare?: Bare | false,
+) {
+  const c = new Card(await tokens(accent), { bare: !!bare });
+  if (bare) c.header(...bare);
+  else c.header(title, sub);
+  return c;
+}

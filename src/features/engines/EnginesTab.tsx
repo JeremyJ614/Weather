@@ -1797,13 +1797,20 @@ export function EnginesTab({
           className={s.map}
           onReady={onReady}
           file={`sswx-engine-${engine}`}
-          card={async (shot) =>
-            (await import("@/features/map/snapshot")).enginePng(shot, {
-              name: current.name,
-              sub: current.sub,
-              how: [how.lead, how.body[0]],
-              legend,
-            })
+          card={async (shot, plain) =>
+            (await import("@/features/share/liveCard")).liveCard(
+              shot,
+              {
+                label: current.name,
+                key: { items: legend },
+                brand: {
+                  name: current.name,
+                  sub: current.sub,
+                  how: [how.lead, how.body[0]],
+                },
+              },
+              plain,
+            )
           }
         />
         <span className={s.badge}>

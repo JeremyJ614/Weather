@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Share2 } from "lucide-react";
 import type { Swatch } from "@/features/maps/UsMap";
+import { CardButtons } from "@/features/share/CardButtons";
 
 type Story = {
   title: string;
@@ -21,61 +20,39 @@ type Story = {
  * Shares the whole story as one post, laid out as the front page of "The Storm Ledger"
  * (owner's pick, 2026-11-13): masthead, dateline, headline, the map as Fig. 1, the whole story
  * with a drop cap and a "By the numbers" sidebar, and the link. Drawn on the phone, so it costs
- * the server nothing; the story text goes along for apps that post it with the picture.
+ * the server nothing; the story text goes along for apps that post it with the picture. Or the
+ * story's map by itself (W18).
  */
 export function ShareStory(p: Story & { file: string }) {
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const go = async () => {
-    setBusy(true);
-    setNote("");
-    try {
-      const svg = document.querySelector("[data-otd-map]");
-      const map = svg
-        ? await (
-            await import("@/features/maps/nationalShare")
-          )
-            .pageMap(svg, "on-this-day")
-            .then(
-              (c) =>
-                new Promise<Blob | null>((ok) => c.toBlob(ok, "image/png")),
-            )
-            .catch(() => null)
-        : null;
-      const card = await draw(p, map);
-      const url = `${location.origin}/on-this-day`;
-      const text = `${p.title}\n${p.headline}\n\n${p.paragraphs.join("\n\n")}\n\nRead it on SSWX Weather Center: ${url}`;
-      const f = new File([card], `${p.file}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title: p.title, text });
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(card);
-        a.download = f.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        await navigator.clipboard?.writeText(text).catch(() => {});
-        setNote("Image saved, and the story text is copied to paste with it.");
-      }
-    } catch {
-      /* the share sheet was closed */
-    } finally {
-      setBusy(false);
-    }
-  };
+  const url = "https://weather.sswx.space/on-this-day";
   return (
-    <div className="grid justify-items-start gap-1">
-      <button
-        type="button"
-        onClick={go}
-        disabled={busy}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm font-bold text-text"
-      >
-        <Share2 className="size-4 text-accent" aria-hidden />
-        {busy ? "Making the post…" : "Share the story"}
-      </button>
-      {note && <span className="text-xs text-muted">{note}</span>}
-    </div>
+    <CardButtons
+      make={async (plain) => {
+        const svg = document.querySelector("[data-otd-map]");
+        const map = svg
+          ? await (
+              await import("@/features/maps/nationalShare")
+            )
+              .pageMap(svg, "on-this-day")
+              // The story still goes out without its map; the map by itself can't.
+              .catch((e) => {
+                if (plain) throw e;
+                return null;
+              })
+          : null;
+        if (!plain) return draw(p, map);
+        if (!map) throw new Error("no map on the page");
+        const { card } = await import("@/features/share/card");
+        const c = await card("", "", undefined, [p.title, p.mapTitle]);
+        c.frame(map);
+        c.legend(p.legend.map((l) => [l.label, l.color]));
+        return c.finish("");
+      }}
+      file={p.file}
+      title={p.title}
+      text={`${p.title}\n${p.headline}\n\n${p.paragraphs.join("\n\n")}\n\nRead it on SSWX Weather Center: ${url}`}
+      label="Share the story"
+    />
   );
 }
 
@@ -116,7 +93,7 @@ function wrap(g: CanvasRenderingContext2D, text: string, widths: number[]) {
   return out;
 }
 
-async function draw(p: Story, map: Blob | null) {
+async function draw(p: Story, img: HTMLCanvasElement | null) {
   await loadFaces();
   const W = 1080;
   // The share scale (features/share/card S), kept local so this page needn't load the card kit.
@@ -201,8 +178,7 @@ async function draw(p: Story, map: Blob | null) {
   }
 
   // Fig. 1
-  if (map) {
-    const img = await createImageBitmap(map);
+  if (img) {
     const iw = cw - 20;
     const ih = Math.round((img.height / img.width) * iw);
     y += 12;

@@ -2,7 +2,7 @@ import { grab, settled, sharpen } from "@/features/map/snapshot";
 import type { AnyMap } from "@/features/map/WeatherMap";
 import { lit } from "@/lib/colors/lit";
 import type { EarthEvent, Kind } from "@/lib/earth/watch";
-import { card, type Card, type Tile } from "./card";
+import { card, type Card, type Tile, stamp } from "./card";
 
 /**
  * Earth Watch's share picture for the event that is open (W9): the globe close up on it with the
@@ -283,6 +283,8 @@ export async function eventCard(o: {
   layers: string[];
   /** What else is going on, for the closing line. */
   others: { id: Kind; n: number; color: string }[];
+  /** Only the close-up, with the event marked and named (W18). */
+  plain: boolean;
 }) {
   const e = o.event;
   const tone = lit(o.kind.color);
@@ -292,6 +294,14 @@ export async function eventCard(o: {
     "Earth Watch",
     [o.kind.label, e.place || coords(e.lat, e.lon)].join(" · "),
     tone,
+    o.plain && [
+      e.title,
+      [
+        o.kind.label,
+        e.place || coords(e.lat, e.lon),
+        e.updated ? stamp(new Date(e.updated)) : stamp(),
+      ].join(" · "),
+    ],
   );
   c.hero({
     frac: e.level / o.levels.length,
@@ -365,6 +375,7 @@ export async function eventCard(o: {
       g.fillText(sub, bx + 18, by + ph - 16);
     }
   }
+  if (o.plain) return c.finish("");
   const low = py > f.y + f.h * 0.55 && px > f.x + f.w * 0.55;
   await locator(
     c,

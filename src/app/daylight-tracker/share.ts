@@ -14,6 +14,8 @@ import {
   mono,
   panel,
   place,
+  plainKey,
+  plainTop,
   png,
   SW,
   SH,
@@ -36,6 +38,15 @@ const BANDS = [
   "#4b5fa8",
   "#f2a84a",
   "#7cc4ff",
+];
+
+const BAND_NAMES = [
+  "Night",
+  "Astronomical",
+  "Nautical",
+  "Civil twilight",
+  "Golden hour",
+  "Day",
 ];
 
 const fmtT = (t: Date | null, tz: string) =>
@@ -63,6 +74,10 @@ const diff = (min: number) => {
   return p.h ? `${sign}${p.h}h ${p.m}m` : `${sign}${p.m}m ${p.s}s`;
 };
 
+/** The plain picture is this tall; its drawing moves up by what the card has above it. */
+const PLAIN_H = 680;
+const PLAIN_UP = 268;
+
 export async function makeDaylight(o: {
   lat: number;
   lon: number;
@@ -70,10 +85,12 @@ export async function makeDaylight(o: {
   tz: string;
   today: string;
   now: number;
+  /** Only the day's light and its times (W18). */
+  plain?: boolean;
 }): Promise<Blob> {
   const t = await tokens(SUN);
   const mf = mono();
-  const { c, g } = canvas();
+  const { c, g } = canvas(SW, o.plain ? PLAIN_H : undefined);
   const { lat, lon, tz, today } = o;
   const d = sunDay(lat, lon, today);
   const y = sunDay(lat, lon, addDays(today, -1));
@@ -93,60 +110,75 @@ export async function makeDaylight(o: {
     (Date.parse(next.ymd) - Date.parse(today)) / 86_400_000,
   );
 
-  backdrop(g, t, NIGHT);
-  masthead(g, t, "Daylight Tracker");
-  place(g, t, o.label, 48, 122, 24, SW - 96);
-  g.font = `600 20px ${t.sans}`;
-  g.fillStyle = t.muted;
-  g.fillText(fmtD(today, true).toUpperCase(), 48, 156);
+  if (o.plain) {
+    plainTop(
+      g,
+      t,
+      [
+        `Daylight in ${o.label}`,
+        `${fmtD(today, true)} · ${diff(delta)} from yesterday`,
+        len(d.dayMinutes),
+      ],
+      SW,
+      PLAIN_H,
+    );
+    g.translate(0, -PLAIN_UP);
+  } else {
+    backdrop(g, t, NIGHT);
+    masthead(g, t, "Daylight Tracker");
+    place(g, t, o.label, 48, 122, 24, SW - 96);
+    g.font = `600 20px ${t.sans}`;
+    g.fillStyle = t.muted;
+    g.fillText(fmtD(today, true).toUpperCase(), 48, 156);
 
-  // Today's daylight, big.
-  const p = hms(d.dayMinutes);
-  g.font = `800 130px ${t.disp}`;
-  g.shadowColor = SUN;
-  g.shadowBlur = 34;
-  g.fillStyle = SUN;
-  let x = 44;
-  const part = (n: number, unit: string) => {
+    // Today's daylight, big.
+    const p = hms(d.dayMinutes);
     g.font = `800 130px ${t.disp}`;
-    g.fillStyle = SUN;
+    g.shadowColor = SUN;
     g.shadowBlur = 34;
-    g.fillText(String(n), x, 300);
-    x += g.measureText(String(n)).width + 6;
+    g.fillStyle = SUN;
+    let x = 44;
+    const part = (n: number, unit: string) => {
+      g.font = `800 130px ${t.disp}`;
+      g.fillStyle = SUN;
+      g.shadowBlur = 34;
+      g.fillText(String(n), x, 300);
+      x += g.measureText(String(n)).width + 6;
+      g.shadowBlur = 0;
+      g.font = `800 44px ${t.disp}`;
+      g.fillStyle = t.text;
+      g.fillText(unit, x, 300);
+      x += g.measureText(unit).width + 22;
+    };
+    part(p.h, "h");
+    part(p.m, "m");
+    part(p.s, "s");
     g.shadowBlur = 0;
-    g.font = `800 44px ${t.disp}`;
-    g.fillStyle = t.text;
-    g.fillText(unit, x, 300);
-    x += g.measureText(unit).width + 22;
-  };
-  part(p.h, "h");
-  part(p.m, "m");
-  part(p.s, "s");
-  g.shadowBlur = 0;
-  g.font = `700 15px ${t.sans}`;
-  g.letterSpacing = "5px";
-  g.fillStyle = t.muted;
-  g.fillText("OF DAYLIGHT TODAY", 48, 340);
-  g.letterSpacing = "0px";
-  // The change since yesterday, in a lit chip.
-  const gain = delta >= 0;
-  const chip = `${gain ? "▲" : "▼"} ${diff(delta).replace(/^[+−]/, "")} ${gain ? "MORE" : "LESS"} THAN YESTERDAY`;
-  g.font = `800 20px ${mf}`;
-  const cw = g.measureText(chip).width + 40;
-  const cx = SW - 48 - cw;
-  const col = gain ? "#7ee2a8" : "#ff9a7a";
-  g.beginPath();
-  g.roundRect(cx, 312, cw, 44, 22);
-  g.fillStyle = "rgba(255,255,255,0.04)";
-  g.fill();
-  g.strokeStyle = col;
-  g.lineWidth = 1.5;
-  g.shadowColor = col;
-  g.shadowBlur = 14;
-  g.stroke();
-  g.shadowBlur = 0;
-  g.fillStyle = col;
-  g.fillText(chip, cx + 20, 341);
+    g.font = `700 15px ${t.sans}`;
+    g.letterSpacing = "5px";
+    g.fillStyle = t.muted;
+    g.fillText("OF DAYLIGHT TODAY", 48, 340);
+    g.letterSpacing = "0px";
+    // The change since yesterday, in a lit chip.
+    const gain = delta >= 0;
+    const chip = `${gain ? "▲" : "▼"} ${diff(delta).replace(/^[+−]/, "")} ${gain ? "MORE" : "LESS"} THAN YESTERDAY`;
+    g.font = `800 20px ${mf}`;
+    const cw = g.measureText(chip).width + 40;
+    const cx = SW - 48 - cw;
+    const col = gain ? "#7ee2a8" : "#ff9a7a";
+    g.beginPath();
+    g.roundRect(cx, 312, cw, 44, 22);
+    g.fillStyle = "rgba(255,255,255,0.04)";
+    g.fill();
+    g.strokeStyle = col;
+    g.lineWidth = 1.5;
+    g.shadowColor = col;
+    g.shadowBlur = 14;
+    g.stroke();
+    g.shadowBlur = 0;
+    g.fillStyle = col;
+    g.fillText(chip, cx + 20, 341);
+  }
 
   // The 24 hours: bands, the sun's arc and where it is now.
   const AX = 48;
@@ -167,7 +199,7 @@ export async function makeDaylight(o: {
     [ax(d.nauticalDusk, 1440), ax(d.astroDusk, 1440), BANDS[1]],
     [ax(d.astroDusk, 1440), AX + AW, BANDS[0]],
   ];
-  panel(g, t, 30, 380, SW - 60, 260, 28, 0.3);
+  if (!o.plain) panel(g, t, 30, 380, SW - 60, 260, 28, 0.3);
   g.save();
   g.beginPath();
   g.roundRect(AX, BY, AW, 26, 13);
@@ -268,7 +300,7 @@ export async function makeDaylight(o: {
   times.forEach(([k2, v], i) => {
     const tx = 48 + (i % 3) * (TW + 12);
     const ty = 664 + Math.floor(i / 3) * 104;
-    panel(g, t, tx, ty, TW, 92, 20, 0.2);
+    if (!o.plain) panel(g, t, tx, ty, TW, 92, 20, 0.2);
     g.font = `700 12px ${t.sans}`;
     g.letterSpacing = "2.5px";
     g.fillStyle = t.muted;
@@ -278,6 +310,16 @@ export async function makeDaylight(o: {
     g.fillStyle = i === 2 ? SUN : t.text;
     g.fillText(fmtT(v, tz), tx + 18, ty + 72, TW - 30);
   });
+
+  if (o.plain) {
+    plainKey(
+      g,
+      t,
+      BAND_NAMES.map((n, i) => [n, BANDS[i]]),
+      PLAIN_H + PLAIN_UP - 28,
+    );
+    return png(c);
+  }
 
   // The days ahead.
   const ahead: [string, string][] = [

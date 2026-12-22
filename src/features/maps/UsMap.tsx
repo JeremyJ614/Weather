@@ -10,8 +10,8 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Check, Download, Hand, Minus, Plus, Scan, Share2 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Check, Hand, Minus, Plus, Scan } from "lucide-react";
+import { CardButtons } from "@/features/share/CardButtons";
 import { pickCities, type City } from "@/lib/map/cityLabels";
 import type { Warped } from "@/lib/map/albersWarp";
 import { type StyleId } from "@/features/map/styles/types";
@@ -355,10 +355,10 @@ export function UsMap({
   steadyData?: boolean;
   /** Tap handler in canvas coordinates (975×610), with canvas units per screen pixel. */
   onTap?: (x: number, y: number, px: number) => void;
-  /** Show the Download/Share buttons. */
+  /** Show the two share buttons. */
   actions?: boolean;
-  /** The page's own share card, drawn around the bare map. */
-  card?: (map: Blob) => Promise<Blob>;
+  /** The page's own share card, drawn around the bare map; `plain`: only the map and its key. */
+  card?: (map: HTMLCanvasElement, plain: boolean) => Promise<Blob>;
   title: string;
   sub?: string | null;
   legend: Swatch[];
@@ -373,7 +373,6 @@ export function UsMap({
   const [base, setBase] = useState<Base | null>(null);
   // Unique per map: a shared id resolves to the first map, which may sit in a hidden tab and stop clipping.
   const uid = useId().replace(/:/g, "");
-  const [busy, setBusy] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const [live, setLive] = useState(false);
   // The owner's look for this page (Admin → Maps → National maps); viewers no longer pick.
@@ -619,70 +618,43 @@ export function UsMap({
     };
   }, [gl, native, base, status]);
 
-  const save = async (share: boolean) => {
-    if (!svg.current) return;
-    setBusy(true);
-    try {
-      // Drawn fresh for the picture, on the basemap this page is set to (W5).
-      const { nationalCard, nationalMap, viewBox } =
-        await import("./nationalShare");
-      const box = view && viewBox(view);
-      const paper = readLook(page, !!mapPage);
-      const map: NationalCard["map"] =
-        paper !== "flat"
-          ? {
-              style: paper,
-              vec: native
-                ? null
-                : (await import("./svgGeo")).svgToGeo(
-                    svg.current,
-                    720 / (box ? view!.w : 975),
-                  ),
-              geo: native ? (geo ?? null) : null,
-              pic: native ? null : pic,
-              tilt: gl && tilt,
-              bounds: box || undefined,
-            }
-          : { flat: await svgImage(svg.current) };
-      const blob = card
-        ? await card(
-            await new Promise<Blob>((ok, no) =>
-              nationalMap(map).then(
-                (c) =>
-                  c.toBlob(
-                    (b) => (b ? ok(b) : no(new Error("empty"))),
-                    "image/png",
-                  ),
-                no,
-              ),
-            ),
-          )
-        : await nationalCard({
-            title,
-            sub: sub ?? null,
-            legend,
-            scale: !!scale,
-            active: active ?? null,
-            story,
-            details: withDetails ? details : undefined,
-            map,
-          });
-      const name = `${file}.png`;
-      const f = new File([blob], name, { type: "image/png" });
-      if (share && navigator.canShare?.({ files: [f] })) {
-        await navigator.share({ files: [f], title });
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      }
-    } catch {
-      /* the user closed the share sheet */
-    } finally {
-      setBusy(false);
-    }
+  /** The picture the share buttons give: the card, or only the map and its key (W18). */
+  const make = async (plain: boolean) => {
+    if (!svg.current) throw new Error("the map isn't up yet");
+    // Drawn fresh for the picture, on the basemap this page is set to (W5).
+    const { nationalCard, nationalMap, viewBox } =
+      await import("./nationalShare");
+    const box = view && viewBox(view);
+    const paper = readLook(page, !!mapPage);
+    const map: NationalCard["map"] =
+      paper !== "flat"
+        ? {
+            style: paper,
+            vec: native
+              ? null
+              : (await import("./svgGeo")).svgToGeo(
+                  svg.current,
+                  720 / (box ? view!.w : 975),
+                ),
+            geo: native ? (geo ?? null) : null,
+            pic: native ? null : pic,
+            tilt: gl && tilt,
+            bounds: box || undefined,
+          }
+        : { flat: await svgImage(svg.current) };
+    return card
+      ? card(await nationalMap(map), plain)
+      : nationalCard({
+          title,
+          sub: sub ?? null,
+          legend,
+          scale: !!scale,
+          active: active ?? null,
+          story,
+          details: withDetails ? details : undefined,
+          map,
+          plain,
+        });
   };
 
   return (
@@ -982,24 +954,14 @@ export function UsMap({
         </button>
       )}
       {actions && (
-        <div className={s.actions}>
-          <Button
-            onClick={() => save(false)}
-            disabled={
-              busy || status !== "ready" || (gl && !native && !pic && !vec)
-            }
-          >
-            <Download className="size-4" aria-hidden /> Download PNG
-          </Button>
-          <Button
-            onClick={() => save(true)}
-            disabled={
-              busy || status !== "ready" || (gl && !native && !pic && !vec)
-            }
-          >
-            <Share2 className="size-4" aria-hidden /> Share
-          </Button>
-        </div>
+        <CardButtons
+          make={make}
+          title={title}
+          file={file}
+          look="lit"
+          className={s.actions}
+          off={status !== "ready" || (gl && !native && !pic && !vec)}
+        />
       )}
     </figure>
   );

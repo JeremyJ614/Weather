@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MaplibreMap, Marker } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
@@ -74,7 +74,21 @@ export function TropicsGlobe({
   const orbit = useRef(0);
   const touched = useRef(false);
   const markers = useRef<Marker[]>([]);
-  const order = [...storms].sort((a, b) => b.kt - a.kt);
+  const order = useMemo(
+    () => [...storms].sort((a, b) => b.kt - a.kt),
+    [storms],
+  );
+  // The names are HTML over the globe: its picture draws them itself.
+  const pins = useMemo(
+    () =>
+      order.map((st) => ({
+        lon: st.lon,
+        lat: st.lat,
+        text: `${st.name.toUpperCase()} · ${st.mph} MPH`,
+        color: st.color,
+      })),
+    [order],
+  );
   const [focus, setFocus] = useState<string | null>(order[0]?.id ?? null);
   const [mounts, setMounts] = useState<
     { id: string; el: HTMLElement; st: Storm }[]
@@ -258,6 +272,11 @@ export function TropicsGlobe({
         onReady={ready}
         prefer="maplibre"
         file="sswx-tropics-globe"
+        pins={pins}
+        onShare={() => {
+          touched.current = true;
+          stopOrbit();
+        }}
       />
       {mounts.map(({ id, el, st }) => (
         <MarkPortal key={id} el={el}>

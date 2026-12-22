@@ -11,6 +11,13 @@ import { cowDef, leadKey, LEAD_STEPS } from "@/lib/cow/style";
 import s from "./Scorecard.module.css";
 
 type Span = "5" | "all" | `${number}`;
+/** Lead time band `i` in minutes, as the key names it. */
+const band = (i: number) =>
+  i === 0
+    ? `<${LEAD_STEPS[0]}`
+    : i === 4
+      ? `${LEAD_STEPS[3]}+`
+      : `${LEAD_STEPS[i - 1]}–${LEAD_STEPS[i]}`;
 const pct = (v: number | null) => (v == null ? "–" : `${Math.round(v * 100)}%`);
 const min = (v: number | null) => (v == null ? "–" : `${v.toFixed(1)} min`);
 
@@ -270,16 +277,16 @@ export function ScorecardView({ colors }: { colors: Colors }) {
           className="h-[54dvh] min-h-80"
           onReady={onReady}
           file="sswx-warning-scorecard"
+          when={`Average minutes of warning, ${sp === "all" ? "all years" : sp === "5" ? "last 5 years" : sp}`}
+          legend={{
+            items: [0, 1, 2, 3, 4].map((i) => [band(i), c(`cow:lead:${i}`)]),
+          }}
         />
         <div className={s.legend}>
           {[0, 1, 2, 3, 4].map((i) => (
             <span key={i}>
               <i style={{ background: c(`cow:lead:${i}`) }} />
-              {i === 0
-                ? `<${LEAD_STEPS[0]}`
-                : i === 4
-                  ? `${LEAD_STEPS[3]}+`
-                  : `${LEAD_STEPS[i - 1]}–${LEAD_STEPS[i]}`}
+              {band(i)}
             </span>
           ))}
           <em>min of lead · faded dots have few tornadoes</em>

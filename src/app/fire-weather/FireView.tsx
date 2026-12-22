@@ -119,6 +119,15 @@ export function FireView({
                 </div>
                 <div className="relative">
                   <FireMap
+                    legend={{
+                      items: [
+                        ...CONTAIN.map((c): [string, string] => [
+                          c.label,
+                          pick(colors, `fire:contain:${c.key}`, c.color),
+                        ]),
+                        ["Burn area", fireLook(colors, "burnEdge")],
+                      ],
+                    }}
                     outlook={layer}
                     focus={focus}
                     onPick={setSel}
@@ -386,6 +395,13 @@ function FireOutlook({
       <GeoMap
         url={`/api/fire/map?layer=day${day}`}
         label={`SPC fire weather outlook, ${day === 1 ? "today" : "tomorrow"}`}
+        when={o.valid ? `Valid ${o.valid}` : undefined}
+        legend={{
+          items: Object.entries(FIRE_RISK).map(([k, v]) => [
+            v.label,
+            pick(colors, `fire:${k}`, v.color),
+          ]),
+        }}
       />
       <p className={s.muted}>
         {o.areas === null

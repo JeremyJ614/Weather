@@ -19,8 +19,9 @@ import {
   foot,
   masthead,
   mono,
-  panel,
+  panel as litPanel,
   place,
+  plainTop,
   type Ctx,
 } from "@/features/share/studio";
 import { draw3d } from "@/features/soundings/draw3d";
@@ -161,7 +162,7 @@ function tiles(
   rows.forEach(([k, v, col], i) => {
     const tx = x + (i % cols) * (tw + 12);
     const ty = y + Math.floor(i / cols) * (h + 12);
-    panel(g, t, tx, ty, tw, h, 18, 0.22);
+    litPanel(g, t, tx, ty, tw, h, 18, 0.22);
     g.textAlign = "left";
     g.font = `700 12px ${t.sans}`;
     g.letterSpacing = "2.5px";
@@ -301,10 +302,10 @@ async function soundingCard(clip: SndClip, a: Analysis): Promise<Blob> {
   const sh = SKEW_BOX.h * sc;
   if (k.room > sh + 90) {
     const y = k.y;
-    panel(g, t, k.x, y, sw + 24, sh + 56, 24, 0.25);
+    litPanel(g, t, k.x, y, sw + 24, sh + 56, 24, 0.25);
     const hx = k.x + sw + 40;
     const hw = k.w - sw - 40;
-    panel(g, t, hx, y, hw, sh + 56, 24, 0.25);
+    litPanel(g, t, hx, y, hw, sh + 56, 24, 0.25);
     k.font(800, 14);
     k.track(4);
     g.fillStyle = t.accent;
@@ -343,8 +344,10 @@ export async function makeSounding(
   look: "card" | "social",
   f: Format,
   progress: (done: number, total: number) => void,
+  /** Only the soundings, their key and their numbers (W18). */
+  plain = false,
 ): Promise<Blob> {
-  if (f === "image" && look === "card") {
+  if (f === "image" && look === "card" && !plain) {
     const a = analyze(clip.frames[clip.at].levels);
     if (!a) throw new Error("no analysis");
     progress(0, 1);
@@ -359,11 +362,21 @@ export async function makeSounding(
     font: t.sans,
   };
   const W = 1080;
-  const H = look === "social" ? 1920 : 1350;
+  const scale = look === "social" ? 1.18 : 1;
+  const H = plain
+    ? look === "social"
+      ? 2 * Math.round((104 + 860 + 14 + SKEW_BOX.h * scale + 108) / 2)
+      : 104 + 740 + 106
+    : look === "social"
+      ? 1920
+      : 1350;
   const { c: full, g } = canvas(W, H);
   const c = clip.c;
   // GIFs of the tall card are made at two thirds size (a phone-friendly file).
-  const small = f === "gif" && look === "social" ? canvas(720, 1280) : null;
+  const smallH = 2 * Math.round(H / 3);
+  const small = f === "gif" && look === "social" ? canvas(720, smallH) : null;
+  /** The designed version's lit frames; the plain one has none. */
+  const panel: typeof litPanel = (...o) => plain || litPanel(...o);
 
   // Frames to play: models from the hour on screen to the end (at most 36 hours); a run with
   // fewer than 6 hours left plays from its start.
@@ -399,40 +412,53 @@ export async function makeSounding(
   }
   const ring3 = Math.ceil(vmax / 20) * 20;
   const ringH = Math.ceil(vmax / 10) * 10;
-  const scale = look === "social" ? 1.18 : 1;
   const grid = look === "social" ? skewGridLayer(scale * S, ink) : null;
 
   const draw = (a: Analysis, fr: SndFrame, s: number) => {
     const p = a[clip.parcel];
-    backdrop(g, t, c("cin"), W, H);
-    masthead(g, t, "3D Soundings", W);
-    place(g, t, clip.place, 48, 124, 30, W - 96);
-    g.font = `700 22px ${t.sans}`;
-    g.fillStyle = t.text;
-    g.fillText(clip.source.toUpperCase(), 48, 166, W - 96);
-    g.font = `700 17px ${mf}`;
-    g.letterSpacing = "2px";
-    g.fillStyle = t.muted;
-    g.fillText(
-      `${fr.tag} · ${fr.when.toUpperCase()} · ${PARCEL[clip.parcel]} PARCEL`,
-      48,
-      200,
-      W - 96,
-    );
-    g.letterSpacing = "0px";
-    // The run's progress, for model clips.
-    if (clip.kind === "model" && list.length > 1) {
-      g.fillStyle = "rgba(255,255,255,0.08)";
-      g.fillRect(48, 216, W - 96, 4);
-      g.fillStyle = t.accent;
-      g.shadowColor = t.accent;
-      g.shadowBlur = 10;
-      g.fillRect(48, 216, Math.max(6, ((W - 96) * s) / (list.length - 1)), 4);
-      g.shadowBlur = 0;
+    if (plain)
+      plainTop(
+        g,
+        t,
+        [
+          clip.place,
+          `${clip.source} · ${fr.tag} · ${PARCEL[clip.parcel].toLowerCase()} parcel`,
+          fr.when,
+        ],
+        W,
+        H,
+      );
+    else {
+      backdrop(g, t, c("cin"), W, H);
+      masthead(g, t, "3D Soundings", W);
+      place(g, t, clip.place, 48, 124, 30, W - 96);
+      g.font = `700 22px ${t.sans}`;
+      g.fillStyle = t.text;
+      g.fillText(clip.source.toUpperCase(), 48, 166, W - 96);
+      g.font = `700 17px ${mf}`;
+      g.letterSpacing = "2px";
+      g.fillStyle = t.muted;
+      g.fillText(
+        `${fr.tag} · ${fr.when.toUpperCase()} · ${PARCEL[clip.parcel]} PARCEL`,
+        48,
+        200,
+        W - 96,
+      );
+      g.letterSpacing = "0px";
+      // The run's progress, for model clips.
+      if (clip.kind === "model" && list.length > 1) {
+        g.fillStyle = "rgba(255,255,255,0.08)";
+        g.fillRect(48, 216, W - 96, 4);
+        g.fillStyle = t.accent;
+        g.shadowColor = t.accent;
+        g.shadowBlur = 10;
+        g.fillRect(48, 216, Math.max(6, ((W - 96) * s) / (list.length - 1)), 4);
+        g.shadowBlur = 0;
+      }
     }
 
     // The 3D sounding, still, lit.
-    const top3 = 236;
+    const top3 = plain ? 104 : 236;
     const h3 = look === "social" ? 860 : 740;
     panel(g, t, 30, top3, W - 60, h3, 30, 0.3);
     g.save();
@@ -464,7 +490,20 @@ export async function makeSounding(
       kx += g.measureText(b.label).width + 52;
     }
 
-    if (look === "card") {
+    if (look === "card" && plain) {
+      // The numbers in one row.
+      const rows = numbers(a, p, c);
+      const cw = (W - 96) / rows.length;
+      rows.forEach(([kk, v, col], i) => {
+        g.textAlign = "left";
+        g.font = `700 13px ${t.sans}`;
+        g.fillStyle = t.muted;
+        g.fillText(kk, 48 + i * cw, top3 + h3 + 32, cw - 10);
+        g.font = `800 32px ${t.disp}`;
+        g.fillStyle = col ?? t.text;
+        g.fillText(v, 48 + i * cw, top3 + h3 + 72, cw - 10);
+      });
+    } else if (look === "card") {
       tiles(g, t, numbers(a, p, c), 48, top3 + h3 + 22, W - 96, 3);
       g.font = `500 21px ${t.sans}`;
       g.fillStyle = t.text;
@@ -472,7 +511,7 @@ export async function makeSounding(
       lines.forEach((l, i) => g.fillText(l, 48, top3 + h3 + 252 + i * 30));
     } else {
       // Skew-T and hodograph side by side.
-      const ty = top3 + h3 + 20;
+      const ty = top3 + h3 + (plain ? 14 : 20);
       const sw = SKEW_BOX.w * scale;
       const sh = SKEW_BOX.h * scale;
       panel(g, t, 30, ty, sw + 24, sh + 54, 26, 0.25);
@@ -530,19 +569,21 @@ export async function makeSounding(
       }
       g.font = `500 20px ${t.sans}`;
       g.fillStyle = t.text;
-      wrap(g, explain(a), W - 96)
-        .slice(0, 2)
-        .forEach((l, i) => g.fillText(l, 48, ky + 40 + i * 28));
+      if (!plain)
+        wrap(g, explain(a), W - 96)
+          .slice(0, 2)
+          .forEach((l, i) => g.fillText(l, 48, ky + 40 + i * 28));
     }
-    foot(
-      g,
-      t,
-      clip.kind === "balloon"
-        ? "NWS weather balloon via the Iowa Environmental Mesonet · computed by SSWX"
-        : "NCEP model sounding (BUFKIT) via the Iowa Environmental Mesonet · computed by SSWX",
-      W,
-      H,
-    );
+    if (!plain)
+      foot(
+        g,
+        t,
+        clip.kind === "balloon"
+          ? "NWS weather balloon via the Iowa Environmental Mesonet · computed by SSWX"
+          : "NCEP model sounding (BUFKIT) via the Iowa Environmental Mesonet · computed by SSWX",
+        W,
+        H,
+      );
     if (small) {
       small.g.setTransform(1, 0, 0, 1, 0, 0);
       small.g.imageSmoothingQuality = "high";
@@ -577,7 +618,7 @@ export async function makeSounding(
     progress,
     {
       w: small ? 720 : W,
-      h: small ? 1280 : H,
+      h: small ? smallH : H,
       gifFrames: 120,
       gifMs: 50,
       fps: 30,

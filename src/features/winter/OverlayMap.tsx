@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { MapKey } from "@/features/share/card";
 import type { ImageSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 
@@ -22,11 +23,17 @@ export function OverlayMap({
   url,
   bounds,
   label,
+  when,
+  legend,
   opacity = 0.78,
 }: {
   url: string;
   bounds: Bounds;
   label: string;
+  /** The time it covers, for its pictures. */
+  when?: string;
+  /** What its colors mean, for its pictures. */
+  legend?: MapKey;
   opacity?: number;
 }) {
   const map = useRef<MaplibreMap | null>(null);
@@ -83,6 +90,8 @@ export function OverlayMap({
         center={[-97, 39]}
         zoom={2.9}
         label={label}
+        when={when}
+        legend={legend}
         className="h-[52dvh] min-h-72"
         onReady={onReady}
       />

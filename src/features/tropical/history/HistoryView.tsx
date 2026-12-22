@@ -589,6 +589,8 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
   const clip = (g: TrackGlobe): Clip => {
     const foot =
       "Tracks: NOAA NCEI IBTrACS · Land: Natural Earth and NASA Blue Marble";
+    const tiers = palette(colors).tiers;
+    const key = INTENSITY.map((x, i): [string, string] => [x.short, tiers[i]]);
     const oceanName = OCEANS.find((o) => o.id === ocean)!.label;
     if (svCur !== null) {
       // Storm View: the camera rides with the storm, its winds and the land they touched.
@@ -615,6 +617,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           ];
         },
         foot: `${foot} · Glow: land under its tropical-storm-force winds`,
+        key,
       };
     }
     if (sel !== null) {
@@ -655,6 +658,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
           sub: String(f.season),
         },
         foot,
+        key,
       };
     }
     const range = from === to ? `The ${from} season` : `${from} to ${to}`;
@@ -681,6 +685,7 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
         ];
       },
       foot,
+      key,
     };
   };
   const years = useMemo(
@@ -898,13 +903,14 @@ function Explorer({ t, colors }: { t: Tracks; colors: Colors }) {
               ))}
             </div>
           }
-          build={async (f, progress) => {
+          only="globe"
+          build={async (f, progress, plain) => {
             const g = globe.current;
             if (!g) throw new Error("no globe");
             setPlaying(false);
             setSvPlaying(false);
             const { makeGlobe } = await import("./share");
-            return makeGlobe(clip(g), f, progress, slow);
+            return makeGlobe(clip(g), f, progress, slow, plain);
           }}
         />
       )}

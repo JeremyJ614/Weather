@@ -71,7 +71,8 @@ export function startBasemap(map: unknown, style: StyleId): Basemap {
     b.images.set(id, [id, img, opts]);
     return addImage(id, img, opts);
   };
-  // A page timer can fire while a new style loads; skip that one update instead of throwing.
+  // A page timer can fire while a new style loads, and a page's effect after its map was closed
+  // (the map is gone, the page still holds it): skip that one update instead of throwing.
   for (const k of [
     "setPaintProperty",
     "setLayoutProperty",
@@ -79,6 +80,7 @@ export function startBasemap(map: unknown, style: StyleId): Basemap {
   ] as const) {
     const f = m[k].bind(m);
     m[k] = (...a: unknown[]) => {
+      if (!(m as { style?: unknown }).style) return m;
       try {
         return f(...a);
       } catch (e) {

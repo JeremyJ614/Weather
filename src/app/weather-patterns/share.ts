@@ -91,19 +91,25 @@ export async function periodCard(o: {
   p: Period;
   range: string;
   color: (k: string) => string;
+  /** Only the counts and the chart (W18). */
+  plain: boolean;
 }) {
   const { p, color } = o;
   const c = await card(
     TITLE,
     `What has already happened · ${p.label} · ${o.range}`,
+    undefined,
+    o.plain && [`Storm reports: ${p.label}`, o.range],
   );
-  c.tiles(
-    KINDS.map(([k, l]) => ({
-      k: l,
-      v: p[k].toLocaleString("en-US"),
-      sub: "reports",
-      color: color(k),
-    })),
+  c.data(() =>
+    c.tiles(
+      KINDS.map(([k, l]) => ({
+        k: l,
+        v: p[k].toLocaleString("en-US"),
+        sub: "reports",
+        color: color(k),
+      })),
+    ),
   );
   if (p.summary) {
     c.glow(22);
@@ -122,7 +128,8 @@ export async function periodCard(o: {
         c.bullets(p.summary!.highlights, c.t.accent, 5),
       );
   }
-  if (p.series.length > 1) c.panel("Day by day", null, () => bars(c, p, color));
+  if (p.series.length > 1)
+    c.panel("Day by day", null, () => bars(c, p, color), true);
   const facts: [string, string][] = [];
   if (p.busiest)
     facts.push([
@@ -168,22 +175,31 @@ export async function seasonCard(o: {
   season: Season;
   range: string;
   color: (k: string) => string;
+  /** Only the numbers (W18). */
+  plain: boolean;
 }) {
   const { season } = o;
-  const c = await card(TITLE, `Season so far · ${o.range}`);
-  c.tiles(
-    season.tiles.map((t) => ({
-      k: t.label,
-      v: t.value,
-      sub: t.sub,
-      color:
-        t.tone === "hot"
-          ? o.color("torn")
-          : t.tone === "up"
-            ? c.t.accent
-            : undefined,
-    })),
-    2,
+  const c = await card(
+    TITLE,
+    `Season so far · ${o.range}`,
+    undefined,
+    o.plain && [`${season.year} severe season so far`, o.range],
+  );
+  c.data(() =>
+    c.tiles(
+      season.tiles.map((t) => ({
+        k: t.label,
+        v: t.value,
+        sub: t.sub,
+        color:
+          t.tone === "hot"
+            ? o.color("torn")
+            : t.tone === "up"
+              ? c.t.accent
+              : undefined,
+      })),
+      2,
+    ),
   );
   c.panel("How it's counted", null, () =>
     c.text(

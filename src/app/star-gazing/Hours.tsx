@@ -2,7 +2,12 @@
 
 import { InfoScrub } from "@/components/charts/InfoScrub";
 import { lit } from "@/lib/colors/lit";
-import { bandOf, type skyScore, type SkyHour } from "@/lib/sky/score";
+import {
+  SKY_BANDS,
+  bandOf,
+  type skyScore,
+  type SkyHour,
+} from "@/lib/sky/score";
 import { CardButtons } from "@/features/share/CardButtons";
 import type { Night } from "./share";
 import s from "./Stars.module.css";
@@ -130,8 +135,11 @@ export function Hours({
       <CardButtons
         file="sswx-stargazing-hours"
         title="Stargazing, hour by hour"
-        make={async () =>
+        only="chart"
+        make={async (plain) =>
           (await import("./share")).hoursCard({
+            plain,
+            bands: SKY_BANDS.map((b) => [`${b.label} ${b.min}+`, c(b.key)]),
             hours: hours.map((h) => ({
               at: h.at,
               score: h.score,

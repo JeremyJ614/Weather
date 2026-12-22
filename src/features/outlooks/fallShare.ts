@@ -5,7 +5,7 @@
  * and the key. The picture is the date on the scrubber; the GIF and video replay the season up
  * to it, the color sweeping south while maple leaves drift through the card. Drawn on the phone.
  */
-import { S, tokens } from "@/features/share/card";
+import { S, mapCredit, tokens } from "@/features/share/card";
 import type { Format } from "@/features/share/motion";
 import {
   backdrop,
@@ -16,6 +16,8 @@ import {
   masthead,
   mono,
   panel,
+  plainKey,
+  plainTop,
   stat,
   foot,
   SW,
@@ -30,7 +32,6 @@ import {
 } from "@/lib/weather/foliage";
 
 const DAY = 86_400_000;
-const MAP_Y = 300;
 const MAP_H = 650;
 const CW = 975;
 const CH = 610;
@@ -41,6 +42,18 @@ const loadBase = () =>
     if (!r.ok) throw new Error("base map");
     return r.json();
   }));
+
+const KEY: [string, string][] = [
+  ["Just turned", leafColor(0)],
+  ["3 weeks", leafColor(21)],
+  ["6+ weeks", leafColor(42)],
+];
+const fmtDay = (t: number) =>
+  new Date(t).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
 const fmt = (t: number) =>
   new Date(t)
@@ -95,7 +108,11 @@ export async function makeFall(
   picked: number,
   f: Format,
   progress: (done: number, total: number) => void,
+  /** Only the map, its key and its date (W18). */
+  plain = false,
 ): Promise<Blob> {
+  const MAP_Y = plain ? 104 : 300;
+  const plainH = MAP_Y + MAP_H + 56;
   // The picture is the date on the scrubber; the GIF and video always play the whole season
   // to its latest day, wherever the scrubber (or the map's own playback) happens to be.
   const asOf = f === "image" ? picked : Date.parse(`${report.end}T00:00:00Z`);
@@ -156,17 +173,32 @@ export async function makeFall(
   const weekMax = Math.max(1, ...final.weeks.map((w) => w.n));
   const amber = leafColor(14);
   const red = leafColor(42);
-  const { c, g } = canvas();
+  const { c, g } = canvas(SW, plain ? plainH : undefined);
 
   const draw = (now: number, u: number, moving: boolean) => {
-    backdrop(g, t, red);
+    if (plain)
+      plainTop(
+        g,
+        t,
+        [
+          `Fall color ${report.season}`,
+          `First colored leaves · ${pts.filter((p) => p.t <= now).length.toLocaleString()} reports`,
+          fmtDay(now),
+        ],
+        SW,
+        plainH,
+      );
+    else backdrop(g, t, red);
     // Map.
     if (onMap) {
       g.drawImage(ground, 0, MAP_Y, SW, MAP_H);
-      for (const [a, z] of [
-        [MAP_Y, MAP_Y + 50],
-        [MAP_Y + MAP_H, MAP_Y + MAP_H - 50],
-      ]) {
+      if (plain) mapCredit(g, t, SW - 12, MAP_Y + MAP_H - 10);
+      for (const [a, z] of plain
+        ? []
+        : [
+            [MAP_Y, MAP_Y + 50],
+            [MAP_Y + MAP_H, MAP_Y + MAP_H - 50],
+          ]) {
         const f2 = g.createLinearGradient(0, a, 0, z);
         f2.addColorStop(0, t.bg);
         f2.addColorStop(1, "transparent");
@@ -227,6 +259,11 @@ export async function makeFall(
       g.arc(p.x, p.y, 4.5 + 3 * ease(pop), 0, Math.PI * 2);
       g.fill();
       g.shadowBlur = 0;
+    }
+
+    if (plain) {
+      plainKey(g, t, KEY, MAP_Y + MAP_H + 36);
+      return c;
     }
 
     // Header.
@@ -338,15 +375,11 @@ export async function makeFall(
 
     // Key.
     const ky = ty + 108;
-    const keys: [string, string][] = [
-      ["JUST TURNED", leafColor(0)],
-      ["3 WEEKS", leafColor(21)],
-      ["6+ WEEKS", leafColor(42)],
-    ];
     let kx = 48;
     g.font = `700 13px ${t.sans}`;
     g.letterSpacing = "2px";
-    for (const [label, col] of keys) {
+    for (const [name, col] of KEY) {
+      const label = name.toUpperCase();
       g.fillStyle = col;
       g.shadowColor = col;
       g.shadowBlur = 8;
@@ -430,6 +463,13 @@ export async function makeFall(
       return draw(now, u, true);
     },
     progress,
-    { gifFrames: 120, gifMs: 50, fps: 30, secs: 9, holdMs: 1800 },
+    {
+      h: plain ? plainH : undefined,
+      gifFrames: 120,
+      gifMs: 50,
+      fps: 30,
+      secs: 9,
+      holdMs: 1800,
+    },
   );
 }

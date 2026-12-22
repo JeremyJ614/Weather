@@ -1,0 +1,311 @@
+/* The share sheet (W18): two pictures to pick from, a lit preview, then Share and Save. A bottom
+   sheet on phones, a centered panel on wider screens. Dark surfaces; the accent is light,
+   outline and glow, never a fill. Only transform and opacity move. */
+
+.sheet {
+  margin: auto auto 0;
+  width: min(100%, 520px);
+  max-width: none;
+  max-height: 94dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  color: var(--text);
+  background:
+    radial-gradient(
+      110% 60% at 50% 0%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent 72%
+    ),
+    var(--surface);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 45%, transparent),
+    0 -24px 70px -30px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform: translateY(100%);
+  opacity: 0;
+  transition:
+    transform var(--t-slow) var(--ease),
+    opacity var(--t-base),
+    overlay var(--t-slow) allow-discrete,
+    display var(--t-slow) allow-discrete;
+}
+.sheet[open] {
+  transform: none;
+  opacity: 1;
+}
+@starting-style {
+  .sheet[open] {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+.sheet::backdrop {
+  background: rgb(2 4 9 / 0.72);
+  opacity: 0;
+  transition:
+    opacity var(--t-base),
+    overlay var(--t-slow) allow-discrete,
+    display var(--t-slow) allow-discrete;
+}
+.sheet[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (min-width: 640px) {
+  .sheet {
+    margin: auto;
+    border-bottom: 1px solid var(--line);
+    border-radius: 26px;
+  }
+}
+
+.body {
+  display: grid;
+  gap: 14px;
+  max-height: 94dvh;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.top h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.top small {
+  display: block;
+  margin-bottom: 5px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.top button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -6px 0 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.top svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Which picture: a lit outline that slides to the one picked. */
+.pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.pick i {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  border-radius: 12px;
+  background: var(--lit);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 0 22px -8px var(--accent);
+  transition: transform var(--t-base) var(--spring);
+}
+.pick i[data-at="plain"] {
+  transform: translateX(100%);
+}
+.pick button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.pick button[aria-pressed="true"] {
+  color: var(--text);
+}
+.pick svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+
+/* The preview: a fixed height, so nothing jumps when the picture lands. */
+.stage {
+  display: grid;
+  place-items: center;
+  height: min(54dvh, 560px);
+  min-height: 220px;
+}
+.stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 60px -18px var(--accent);
+  animation: land var(--t-slow) var(--ease) both;
+}
+.plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.plate[data-tall] {
+  width: auto;
+  height: 100%;
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+}
+.plate span {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 49%,
+    color-mix(in srgb, var(--accent) 70%, #fff) 50%,
+    transparent 51%
+  );
+  animation: scan 1.9s ease-in-out infinite;
+}
+.plate b {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 0 18px;
+  font-size: 16px;
+  text-align: center;
+  text-shadow: 0 1px 10px var(--bg);
+}
+.plate small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sorry {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  text-align: center;
+}
+.sorry p {
+  margin: 0;
+  max-width: 34ch;
+}
+
+.note {
+  min-height: 18px;
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 15px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 78%, #000);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition:
+    transform var(--t-fast) var(--spring),
+    opacity var(--t-base);
+}
+.act[data-main] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 0 26px -10px var(--accent);
+}
+.act:active {
+  transform: scale(0.97);
+}
+.act:disabled {
+  opacity: 0.4;
+}
+.act svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+@keyframes scan {
+  from {
+    transform: translateY(-56%);
+  }
+  to {
+    transform: translateY(56%);
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet::backdrop,
+  .pick i {
+    transition: none;
+  }
+  .stage img,
+  .plate span {
+    animation: none;
+  }
+}
+:global(:root[data-motion="off"]) .plate span,
+:global(:root[data-motion="off"]) .stage img {
+  animation: none;
+}

@@ -37,6 +37,8 @@ const SevenDayMap = dynamic(
 import { InfoScrub } from "@/components/charts/InfoScrub";
 
 type Overlay = {
+  /** What the colors mean. */
+  key: [label: string, color: string][];
   id: string;
   group: string;
   hours: number[] | null;
@@ -306,8 +308,18 @@ function StormMap({
         url={`/api/winter/img?id=${o.id}${h ? `&h=${h}` : ""}`}
         bounds={o.bounds}
         label={o.label}
+        when={h ? `First ${h} hours` : undefined}
+        legend={{ items: o.key }}
         opacity={1}
       />
+      <div className={s.legend}>
+        {o.key.map(([l, color]) => (
+          <span key={l}>
+            <i style={{ background: color }} />
+            {l}
+          </span>
+        ))}
+      </div>
       <div className={s.controls}>
         {o.hours && (
           <div
@@ -388,7 +400,17 @@ function Odds({
           );
         })}
       </div>
-      <GeoMap url={url} label={`Odds of ${PROB_KINDS[kind].label}`} />
+      <GeoMap
+        url={url}
+        label={`Odds of ${PROB_KINDS[kind].label}`}
+        when={day === 1 ? "Today" : day === 2 ? "Tomorrow" : "Day 3"}
+        legend={{
+          items: PROB.map((p, i) => [
+            p.label,
+            pick(colors, `winter:prob:${i + 1}`, p.color),
+          ]),
+        }}
+      />
       <p className={s.muted}>
         {top
           ? `Highest odds anywhere: ${PROB[top - 1].label}.`
@@ -596,7 +618,9 @@ function Cities({ cities }: { cities: City[] | null }) {
       <CardButtons
         file="sswx-snowfall-index"
         title="Snowfall Index"
-        make={async () => (await import("./share")).snowfallCard(snowy)}
+        make={async (plain) =>
+          (await import("./share")).snowfallCard(snowy, plain)
+        }
       />
     </div>
   );

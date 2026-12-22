@@ -392,3 +392,40 @@
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
+
+/* Designed, or only the map or the data (W18). */
+.which {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.which button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.which button[aria-pressed="true"] {
+  color: var(--text);
+  background: var(--lit);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent),
+    0 0 20px -9px var(--accent);
+}
+.which button:disabled {
+  opacity: 0.6;
+}
+.which svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}

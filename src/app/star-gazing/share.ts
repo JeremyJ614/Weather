@@ -1,4 +1,4 @@
-import { bitmap, card } from "@/features/share/card";
+import { card, stamp } from "@/features/share/card";
 import { poster } from "@/features/maps/nationalShare";
 import type { Swatch } from "@/features/maps/UsMap";
 import { lit } from "@/lib/colors/lit";
@@ -27,17 +27,20 @@ const heroOf = (n: Night) => ({
 
 /** The Star Gazing map's share picture (W5): your night on the dial, the sky on the page's map. */
 export async function starsCard(o: {
-  map: Blob;
+  map: HTMLCanvasElement;
   title: string;
   legend: Swatch[];
   night: Night | null;
+  /** Only the map and its key (W18). */
+  plain: boolean;
 }) {
   return poster({
+    bare: o.plain && [o.title, stamp()],
     page: "Star Gazing Forecast",
     sub: o.title,
     story: o.night ? heroOf(o.night) : undefined,
     legend: o.legend,
-    map: await bitmap(o.map),
+    map: o.map,
     tiles: o.night?.tiles,
     panels: [
       {
@@ -67,7 +70,13 @@ export type HourBar = {
 };
 
 /** Hour by Hour as a picture (W5): 36 hours of sky, day into night, with each hour's score. */
-export async function hoursCard(o: { hours: HourBar[]; night: Night | null }) {
+export async function hoursCard(o: {
+  hours: HourBar[];
+  night: Night | null;
+  /** Only the bars and what their colors mean (W18). */
+  plain: boolean;
+  bands: [string, string][];
+}) {
   const hrs = o.hours;
   const dark = hrs.filter((h) => h.dark > 0);
   const best = (dark.length ? dark : hrs).reduce((a, b) =>
@@ -79,6 +88,10 @@ export async function hoursCard(o: { hours: HourBar[]; night: Night | null }) {
     "Stargazing by the Hour",
     `${o.night ? `${o.night.place} · ` : ""}the next ${hrs.length} hours`,
     lit(best.color),
+    o.plain && [
+      `Stargazing, hour by hour${o.night ? `: ${o.night.place}` : ""}`,
+      `Score out of 100 · from ${stamp(hrs[0].at)}`,
+    ],
   );
   c.hero({
     frac: best.score / 100,
@@ -189,6 +202,7 @@ export async function hoursCard(o: { hours: HourBar[]; night: Night | null }) {
   g.stroke();
   c.reset();
   c.y = Y + H + 34;
+  if (o.plain) c.legend(o.bands);
   if (o.night) c.tiles(o.night.tiles);
   c.panel("The best dark hours", null, () => {
     const picks = [...(dark.length ? dark : hrs)]

@@ -124,8 +124,10 @@ export function ChaseView({
     <CardButtons
       file={`sswx-chase-${day.day}-${kind}`}
       title="Storm Chasing Outlook"
-      make={async () =>
+      only={kind === "overview" ? "map" : "data"}
+      make={async (plain) =>
         (await import("./share")).card(kind, {
+          plain,
           day,
           tone,
           color,
@@ -210,10 +212,13 @@ export function ChaseView({
           <UsMap
             title="Today's chase targets"
             sub={null}
-            legend={day.targets.map((x) => ({
-              label: x.rank === 1 ? "Best target" : "Alternative",
-              color: tone(x),
-            }))}
+            legend={[
+              ...day.targets.map((x) => ({
+                label: x.rank === 1 ? "Best target" : "Alternative",
+                color: tone(x),
+              })),
+              ...(spc.layer?.legend ?? []),
+            ]}
             status={spc.status === "loading" ? "loading" : "ready"}
             file="sswx-chase-targets"
             overlay={

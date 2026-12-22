@@ -62,6 +62,14 @@ export function radarReel(d: {
       );
       return true;
     },
+    plain: [
+      d.prod.label,
+      new Date(now).toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      }),
+    ],
     label: (k) => {
       const age = d.age(d.frames[k]);
       return [
@@ -153,6 +161,7 @@ export function modelReel(d: {
     show,
     label: d.label,
     brand: [d.model, d.param.label],
+    plain: [`${d.model} ${d.param.label}`, `${d.region} · ${d.run} run`],
     art: async (k) => {
       const url = await ready(k);
       if (!url) return null;

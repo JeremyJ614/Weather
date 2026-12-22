@@ -265,6 +265,27 @@ export function Hurricanes({
         label="Hurricane track density map"
         className="h-[50dvh] min-h-72"
         onReady={onReady}
+        when={
+          mode === "major"
+            ? "Every Category 3+ hurricane since 1950"
+            : `${ts ? "Tropical storms and hurricanes" : "Hurricanes"}${h ? `, ${h.first} to ${h.last}` : ""}`
+        }
+        legend={
+          mode === "major"
+            ? {
+                items: INTENSITY.slice(1).map((t) => [
+                  t.short,
+                  cat(t.min).color,
+                ]),
+              }
+            : {
+                scale: {
+                  colors: CLIMO_RAMP.map((r) => c(r.key)),
+                  ticks: ["Few passages", "Most"],
+                  name: "Storms passing each square",
+                },
+              }
+        }
       />
       {mode === "major" ? (
         <div className={s.legend}>

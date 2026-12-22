@@ -422,9 +422,10 @@ export function DaylightView() {
         file={`sswx-daylight-${today}`}
         frames={1}
         formats={["image"]}
+        only="data"
         label="Share today's daylight"
         heading="Your daylight picture"
-        build={async (_f, progress) => {
+        build={async (_f, progress, plain) => {
           progress(0, 1);
           const { makeDaylight } = await import("./share");
           return makeDaylight({
@@ -434,6 +435,7 @@ export function DaylightView() {
             tz,
             today,
             now: Date.now(),
+            plain,
           });
         }}
       />

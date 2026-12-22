@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import type { MapKey } from "@/features/share/card";
 import type { Colors } from "@/lib/colors/pick";
 import { fireLook } from "@/lib/fire/style";
 import { inColors } from "@/lib/colors/cv";
@@ -20,8 +21,11 @@ export function FireMap({
   focus,
   onPick,
   colors = {},
+  legend,
 }: {
   colors?: Colors;
+  /** What the marks' colors mean, for the map's pictures. */
+  legend?: MapKey;
   outlook: Layer;
   /** Fly here when it changes (a fire picked from the list). */
   focus: { lat: number; lon: number; acres: number } | null;
@@ -223,6 +227,7 @@ export function FireMap({
       center={[-110, 40]}
       zoom={3}
       label="Wildfires and fire weather map"
+      legend={legend}
       className="h-[58dvh] min-h-80"
       onReady={onReady}
     />

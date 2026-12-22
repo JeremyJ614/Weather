@@ -23,11 +23,8 @@ export type CountyCard = {
   through: string;
 };
 
-const W = 968;
-const H = 700;
-
 /** The county lit in the accent on the page's basemap, every path in its rating's color. */
-async function countyMap(d: CountyCard, accent: string) {
+async function countyMap(d: CountyCard, accent: string, W = 968, H = 700) {
   const cv = document.createElement("canvas");
   cv.width = W * S;
   cv.height = H * S;
@@ -121,10 +118,19 @@ async function countyMap(d: CountyCard, accent: string) {
   return cv;
 }
 
-export async function makeCountyCard(d: CountyCard): Promise<Blob> {
+export async function makeCountyCard(
+  d: CountyCard,
+  /** Only the map and its key (W18). */
+  plain = false,
+): Promise<Blob> {
   const c = await card(
     "Tornado Database",
     `${d.name}, ${d.stateName} · since 1950`,
+    undefined,
+    plain && [
+      `Tornado paths in ${d.name}, ${d.st}`,
+      `${d.n.toLocaleString("en-US")} on record, 1950 to ${d.through}`,
+    ],
   );
   const color = d.top ? d.colors[String(d.top.m)] : undefined;
   c.hero({
@@ -138,12 +144,22 @@ export async function makeCountyCard(d: CountyCard): Promise<Blob> {
       ? `The strongest on record was rated ${d.top.r} on ${d.top.day}.${d.last ? ` The most recent was ${d.last.r} on ${d.last.day}.` : ""}`
       : "No tornado is on record here.",
   });
-  c.frame(await countyMap(d, c.t.accent), 760);
+  c.frame(
+    await (plain
+      ? countyMap(d, c.t.accent, 1080, 860)
+      : countyMap(d, c.t.accent)),
+    760,
+  );
   const rated = [5, 4, 3, 2, 1, 0, -1]
     .map((m) => ({ m, n: d.tracks.filter((t) => t.m === m).length }))
     .filter((x) => x.n);
   const label = (m: number) => (m < 0 ? "Unrated" : `EF${m}`);
-  c.legend(rated.map(({ m }) => [label(m), d.colors[String(m)] ?? "#9aa0b8"]));
+  c.legend(
+    rated.map(({ m, n }) => [
+      plain ? `${label(m)} · ${n}` : label(m),
+      d.colors[String(m)] ?? "#9aa0b8",
+    ]),
+  );
   c.tiles([
     { k: "On record", v: d.n.toLocaleString("en-US"), sub: "since 1950" },
     { k: "Strongest", v: d.top?.r ?? "None", sub: d.top?.day, color },

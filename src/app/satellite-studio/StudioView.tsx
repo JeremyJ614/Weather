@@ -421,19 +421,23 @@ export function StudioView() {
         ready={ready && !!t}
         why="Waiting for the satellite frame, then you can share it."
         hint="The frame on screen with its time, product and what it shows, as a 2160-pixel picture."
-        make={async () =>
-          (await import("@/features/share/pageCards")).satelliteCard({
-            map: map.current as unknown as AnyMap,
-            product: layer.label,
-            what: layer.what,
-            time: t ?? null,
-            frames: frames.length,
-            overlays: [
-              ov.radar && "Radar",
-              ov.spc && "SPC outlook",
-              ov.warnings && "Warnings",
-            ].filter((x): x is string => !!x),
-          })
+        only="satellite"
+        make={async (plain) =>
+          (await import("@/features/share/pageCards")).satelliteCard(
+            {
+              map: map.current as unknown as AnyMap,
+              product: layer.label,
+              what: layer.what,
+              time: t ?? null,
+              frames: frames.length,
+              overlays: [
+                ov.radar && "Radar",
+                ov.spc && "SPC outlook",
+                ov.warnings && "Warnings",
+              ].filter((x): x is string => !!x),
+            },
+            plain,
+          )
         }
       />
 

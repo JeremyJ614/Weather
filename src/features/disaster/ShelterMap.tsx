@@ -259,6 +259,12 @@ export function ShelterMap({
           center={[home?.lon ?? -97.5, home?.lat ?? 36.5]}
           zoom={home ? 8 : 5.6}
           label="Storm shelters"
+          legend={{
+            items: [
+              ["Open now", colors.open],
+              ["Registered shelter", colors.registered],
+            ],
+          }}
           className="h-[52dvh] min-h-80"
           onReady={onReady}
         />

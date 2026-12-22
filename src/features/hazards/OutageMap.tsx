@@ -216,7 +216,11 @@ export function OutageMap({ colors }: { colors?: Colors }) {
           <WeatherMap
             center={[-96.5, 38.5]}
             zoom={3.2}
-            label="Power outages"
+            label="Customers without power"
+            when={`As of ${when(ok.d.updated)}`}
+            legend={{
+              items: OUT_BANDS.map((b) => [b.label, swatch(b.key, b.def)]),
+            }}
             className="h-[min(60vh,30rem)]"
             page="hazards-droughts:outages"
             onReady={onReady}

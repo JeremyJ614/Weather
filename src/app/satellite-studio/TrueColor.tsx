@@ -358,6 +358,7 @@ export function TrueColor() {
           prefer="maplibre"
           actions={!compare}
           file={`sswx-true-color-${after}`}
+          when={satA.label}
           onReady={onReadyA}
         />
         {compare && (

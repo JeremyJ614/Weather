@@ -422,9 +422,20 @@ function Battle({ storms, colors }: { storms: StormPick[]; colors: Colors }) {
         <WeatherMap
           center={[s0.lon, s0.lat]}
           zoom={4}
-          label="Model tracks"
+          label={`Model tracks, ${s0.title}`}
           className="h-[52dvh] min-h-72"
           onReady={onReady}
+          when={
+            start > 0
+              ? `${new Date(start + h * 3600_000).toLocaleString("en-US", { weekday: "short", hour: "numeric", timeZoneName: "short" })} · forecast hour +${h}`
+              : undefined
+          }
+          legend={{
+            items: (d?.tracks ?? [])
+              .filter((x) => !hidden.has(x.tech))
+              .slice(0, 16)
+              .map((x) => [name.get(x.tech)?.name ?? x.tech, col(x.tech)]),
+          }}
         />
         {d && start > 0 && (
           <div className={s.clock} aria-live="off">

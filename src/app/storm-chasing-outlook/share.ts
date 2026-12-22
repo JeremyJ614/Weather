@@ -79,23 +79,26 @@ function targetHead(c: Card, t: Target, color: string, right?: string) {
 }
 
 /** Score, targets map and the briefing. */
-export async function overviewCard(o: {
+async function overviewCard(o: {
   day: ChaseDay;
   tone: Tone;
   color: string;
   summary: string;
   rank: number;
+  plain: boolean;
 }) {
   const { day, tone } = o;
   const svg = document.querySelector("[data-chase-map]");
   const map = svg
     ? await pageMap(svg, "storm-chasing-outlook").catch(() => null)
     : null;
+  if (o.plain && !map) throw new Error("the targets map didn't draw");
   const t1 = day.targets[0];
   const c = await base(
     TITLE,
     `${dateOf(day)} · SPC ${CAT_NAMES[day.spcTop]}`,
     o.color,
+    o.plain && ["Chase targets", dateOf(day)],
   );
   c.hero({
     frac: t1.score / 100,
@@ -184,14 +187,20 @@ const KEY = [
 ];
 
 /** The parameters behind the score, side by side for both targets. */
-export async function paramsCard(o: {
+async function paramsCard(o: {
   day: ChaseDay;
   tone: Tone;
   color: string;
+  plain: boolean;
 }) {
   const { day, tone } = o;
   const [a, b] = day.targets;
-  const c = await base(TITLE, "The ingredients behind today's score", o.color);
+  const c = await base(
+    TITLE,
+    "The ingredients behind today's score",
+    o.color,
+    o.plain && ["Chase parameters at the peak hour", dateOf(day)],
+  );
   c.tiles([
     {
       k: "Chase score",
@@ -220,64 +229,69 @@ export async function paramsCard(o: {
     .sort((x, y) => KEY.indexOf(x.id) - KEY.indexOf(y.id));
   const da = derive(a.hour);
   const db = b ? derive(b.hour) : null;
-  c.panel("What drives the score", "AT THE PEAK HOUR", () => {
-    let first = true;
-    for (const r of rows) {
-      const va = valueOf(r, a.hour, da);
-      const vb = b && db ? valueOf(r, b.hour, db) : null;
-      if (va == null && vb == null) continue;
-      if (c.room < 260) break;
-      if (!first) c.divider();
-      first = false;
-      const g = c.g;
-      const y = c.y;
-      c.font(800, 25);
-      g.fillStyle = c.t.text;
-      g.fillText(r.label, c.x, y + 24, c.w * 0.5);
-      const lw = Math.min(c.w * 0.5, g.measureText(r.label).width);
-      if (r.unit) {
-        c.font(500, 17);
-        g.fillStyle = c.t.muted;
-        g.fillText(r.unit, c.x + lw + 10, y + 24);
-      }
-      // Values, right-aligned: target 2 outermost.
-      let rx = c.x + c.w;
-      g.textAlign = "right";
-      for (const [v, t] of [
-        [vb, b],
-        [va, a],
-      ] as const) {
-        if (!t) continue;
-        const col = tone(t);
-        c.font(800, 32, true);
-        c.glow(12, col);
-        g.fillStyle = col;
-        const txt = v == null ? "–" : fmt(v);
-        g.fillText(txt, rx, y + 28);
-        c.reset();
-        g.textAlign = "right";
-        if (v != null && r.read(v)) {
-          c.font(600, 14);
+  c.panel(
+    "What drives the score",
+    "AT THE PEAK HOUR",
+    () => {
+      let first = true;
+      for (const r of rows) {
+        const va = valueOf(r, a.hour, da);
+        const vb = b && db ? valueOf(r, b.hour, db) : null;
+        if (va == null && vb == null) continue;
+        if (c.room < 260) break;
+        if (!first) c.divider();
+        first = false;
+        const g = c.g;
+        const y = c.y;
+        c.font(800, 25);
+        g.fillStyle = c.t.text;
+        g.fillText(r.label, c.x, y + 24, c.w * 0.5);
+        const lw = Math.min(c.w * 0.5, g.measureText(r.label).width);
+        if (r.unit) {
+          c.font(500, 17);
           g.fillStyle = c.t.muted;
-          g.fillText(r.read(v), rx, y + 50);
+          g.fillText(r.unit, c.x + lw + 10, y + 24);
         }
-        rx -= 150;
+        // Values, right-aligned: target 2 outermost.
+        let rx = c.x + c.w;
+        g.textAlign = "right";
+        for (const [v, t] of [
+          [vb, b],
+          [va, a],
+        ] as const) {
+          if (!t) continue;
+          const col = tone(t);
+          c.font(800, 32, true);
+          c.glow(12, col);
+          g.fillStyle = col;
+          const txt = v == null ? "–" : fmt(v);
+          g.fillText(txt, rx, y + 28);
+          c.reset();
+          g.textAlign = "right";
+          if (v != null && r.read(v)) {
+            c.font(600, 14);
+            g.fillStyle = c.t.muted;
+            g.fillText(r.read(v), rx, y + 50);
+          }
+          rx -= 150;
+        }
+        c.reset();
+        c.y = y + 66;
+        for (const [v, t] of [
+          [va, a],
+          [vb, b],
+        ] as const) {
+          if (!t || v == null) continue;
+          c.meter(fillFor(r, v), tone(t), [], 10);
+          c.gap(8);
+        }
+        c.gap(6);
+        if (!o.plain && va != null && r.effect(va))
+          c.text(r.effect(va), { size: 19, color: c.t.muted, max: 3 });
       }
-      c.reset();
-      c.y = y + 66;
-      for (const [v, t] of [
-        [va, a],
-        [vb, b],
-      ] as const) {
-        if (!t || v == null) continue;
-        c.meter(fillFor(r, v), tone(t), [], 10);
-        c.gap(8);
-      }
-      c.gap(6);
-      if (va != null && r.effect(va))
-        c.text(r.effect(va), { size: 19, color: c.t.muted, max: 3 });
-    }
-  });
+    },
+    true,
+  );
   c.panel("How the score works", null, () => {
     c.text(
       "Every afternoon hour at each candidate point is scored on instability, shear, spin, SPC's own odds, the cap, cloud bases and daylight. These are the numbers at each target's peak hour; a longer bar is better for chasing.",
@@ -288,14 +302,21 @@ export async function paramsCard(o: {
 }
 
 /** Storm mode and the bust odds for each target, with what both mean. */
-export async function modeCard(o: {
+async function modeCard(o: {
   day: ChaseDay;
   tone: Tone;
   notes: DeskNote[];
   color: string;
+  plain: boolean;
 }) {
   const { day, tone, notes } = o;
-  const c = await base(TITLE, "Storm mode and bust probability", o.color);
+  const c = await base(
+    TITLE,
+    "Storm mode and bust probability",
+    o.color,
+    o.plain && ["Storm mode and bust chance", dateOf(day)],
+  );
+  const words = !o.plain;
   day.targets.forEach((t, i) => {
     const col = tone(t);
     const h = t.hour;
@@ -318,7 +339,8 @@ export async function modeCard(o: {
           max: 2,
         });
         c.gap(4);
-        c.text(modeBlurb(t.mode), { size: 20, color: c.t.muted, max: 4 });
+        if (words)
+          c.text(modeBlurb(t.mode), { size: 20, color: c.t.muted, max: 4 });
         c.gap(6);
         c.tiles([
           {
@@ -342,7 +364,7 @@ export async function modeCard(o: {
           ["Hail", notes[i].hail],
           ["Wind", notes[i].wind],
         ] as const) {
-          if (!text) continue;
+          if (!text || !words) continue;
           c.label(k, col);
           c.text(text, { size: 20, alpha: 0.9, max: 3 });
           c.gap(10);
@@ -386,7 +408,7 @@ export async function modeCard(o: {
           g.fillText(s.toUpperCase(), x, c.y + 14);
         });
         c.y += 40;
-        if (notes[i].bust) {
+        if (words && notes[i].bust) {
           c.text(notes[i].bust, { size: 20, alpha: 0.9, max: 4 });
           c.gap(6);
         }
@@ -450,8 +472,9 @@ export async function modeCard(o: {
           ],
           2,
         );
-        if (t.bust.reasons.length) c.bullets(t.bust.reasons, bc, 4);
+        if (words && t.bust.reasons.length) c.bullets(t.bust.reasons, bc, 4);
       },
+      true,
     );
   });
   c.panel("How to read this", null, () => {
@@ -470,10 +493,11 @@ export async function modeCard(o: {
   return c.finish(FOOT);
 }
 
-/** The card for the tab the button sits on. */
+/** The card for the tab the button sits on; `plain`: only its map or its numbers (W18). */
 export function card(
   kind: "overview" | "params" | "mode",
   o: {
+    plain: boolean;
     day: ChaseDay;
     tone: Tone;
     color: string;

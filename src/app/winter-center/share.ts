@@ -1,4 +1,4 @@
-import { S, card } from "@/features/share/card";
+import { S, card, stamp } from "@/features/share/card";
 import { openStage, shareStyle } from "@/features/share/stage";
 
 type City = {
@@ -84,13 +84,18 @@ async function snowMap(list: City[], max: number, disp: string) {
 }
 
 /** The Snowfall Index as a picture (W5): the snowiest city, the map, the ranking, day by day. */
-export async function snowfallCard(cities: City[]): Promise<Blob> {
+export async function snowfallCard(
+  cities: City[],
+  /** Only the map and the ranking (W18). */
+  plain: boolean,
+): Promise<Blob> {
   const list = [...cities].sort((a, b) => b.total - a.total);
   const top = list[0];
   const c = await card(
     "Snowfall Index",
     "Snow in the next 5 days for 30 snow-belt and mountain cities",
     ICE,
+    plain && ["Snow in the next 5 days", `Inches by city · ${stamp()}`],
   );
   const feet = list.filter((x) => x.total >= 6).length;
   const deepest = Math.max(...top.days);
@@ -123,32 +128,37 @@ export async function snowfallCard(cities: City[]): Promise<Blob> {
       sub: list[1]?.city,
     },
   ]);
-  c.panel("The ranking", null, () => {
-    const g = c.g;
-    list.slice(0, 12).forEach((x, i) => {
-      const y = c.y;
-      c.font(800, 20, true);
-      g.fillStyle = c.t.muted;
-      g.fillText(String(i + 1), c.x, y + 26);
-      c.font(700, 22);
-      g.fillStyle = c.t.text;
-      g.fillText(x.city, c.x + 40, y + 26, 250);
-      const x0 = c.x;
-      const w0 = c.w;
-      c.x = x0 + 300;
-      c.w = w0 - 420;
-      c.y = y + 13;
-      c.meter(x.total / top.total, ICE);
-      c.x = x0;
-      c.w = w0;
-      g.textAlign = "right";
-      c.font(800, 27, true);
-      g.fillStyle = ICE;
-      g.fillText(`${x.total.toFixed(1)}″`, x0 + w0, y + 28);
-      c.reset();
-      c.y = y + 46;
-    });
-  });
+  c.panel(
+    "The ranking",
+    null,
+    () => {
+      const g = c.g;
+      list.slice(0, 12).forEach((x, i) => {
+        const y = c.y;
+        c.font(800, 20, true);
+        g.fillStyle = c.t.muted;
+        g.fillText(String(i + 1), c.x, y + 26);
+        c.font(700, 22);
+        g.fillStyle = c.t.text;
+        g.fillText(x.city, c.x + 40, y + 26, 250);
+        const x0 = c.x;
+        const w0 = c.w;
+        c.x = x0 + 300;
+        c.w = w0 - 420;
+        c.y = y + 13;
+        c.meter(x.total / top.total, ICE);
+        c.x = x0;
+        c.w = w0;
+        g.textAlign = "right";
+        c.font(800, 27, true);
+        g.fillStyle = ICE;
+        g.fillText(`${x.total.toFixed(1)}″`, x0 + w0, y + 28);
+        c.reset();
+        c.y = y + 46;
+      });
+    },
+    true,
+  );
   return c.finish(
     "Source: Open-Meteo city snowfall forecasts. weather.sswx.space",
   );

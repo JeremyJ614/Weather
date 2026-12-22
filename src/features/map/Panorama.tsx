@@ -166,6 +166,7 @@ export function Panorama() {
             center={[-93.5, 36.4]}
             zoom={innerWidth < 640 ? 3.3 : 4.05}
             label="StormSync Panorama: live radar and SPC Day 1 in 3D"
+            when={time ? `Radar at ${time}` : undefined}
             className="h-[26rem]"
             style="vip-gold"
             page="home"

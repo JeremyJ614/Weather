@@ -40,6 +40,7 @@ export default async function WinterCenter() {
           overlays={Object.entries(OVERLAYS).map(([id, o]) => ({
             id,
             group: o.group,
+            key: o.key,
             hours: o.hours ?? null,
             label: o.label,
             note: o.note,

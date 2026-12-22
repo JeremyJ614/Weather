@@ -5,8 +5,7 @@
  * one encoder loop for picture, GIF and video. Everything is drawn on the phone and loaded only
  * when someone taps Share.
  */
-import { S } from "./card";
-import type { Tokens } from "./card";
+import { S, bareLine, type Tokens } from "./card";
 import { gifSink, mp4Sink, recordSink, type Format, type Sink } from "./motion";
 
 export const SW = 1080;
@@ -21,6 +20,52 @@ export function canvas(w = SW, h = SH) {
   const g = c.getContext("2d")! as Ctx;
   g.scale(S, S);
   return { c, g };
+}
+
+/**
+ * The plain version's ground and its one line (W18): what it is, where and when, then nothing
+ * but the map or the data. Returns where that starts.
+ */
+export function plainTop(
+  g: Ctx,
+  t: Tokens,
+  [title, sub, right]: [title: string, sub?: string, right?: string],
+  w = SW,
+  h = SH,
+) {
+  g.setTransform(S, 0, 0, S, 0, 0);
+  g.globalAlpha = 1;
+  g.shadowBlur = 0;
+  g.fillStyle = t.bg;
+  g.fillRect(0, 0, w, h);
+  return bareLine(g, t, w, title, sub, right);
+}
+
+/** Its key: a dot and a word each, in one row whose words sit at `y`. */
+export function plainKey(
+  g: Ctx,
+  t: Tokens,
+  items: [label: string, color: string][],
+  y: number,
+  w = SW,
+) {
+  let size = 20;
+  const width = () => {
+    g.font = `700 ${size}px ${t.sans}`;
+    return items.reduce((n, [l]) => n + g.measureText(l).width + 50, -26);
+  };
+  while (width() > w - 72 && size > 12) size--;
+  let x = 36;
+  g.textAlign = "left";
+  for (const [label, color] of items) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x + 7, y - size * 0.35, 7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = t.muted;
+    g.fillText(label, x + 24, y);
+    x += g.measureText(label).width + 50;
+  }
 }
 
 export function mono() {
