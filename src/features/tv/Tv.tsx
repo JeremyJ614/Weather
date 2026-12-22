@@ -818,7 +818,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
                 flat={asks?.flat}
                 onReady={onReady}
               />
-              <div className={s.vignette} />
+              {!cur?.def.open && <div className={s.vignette} />}
             </div>
           )}
           {!params.obs && !params.clean && <div className={s.scanlines} />}

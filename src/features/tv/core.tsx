@@ -129,6 +129,8 @@ export type SceneDef = {
   gl?: "maplibre";
   /** A map without hills: a film that crosses whole states would load over a thousand files of them. */
   flat?: boolean;
+  /** Its own sky and light fill the picture: no shade over the map's corners. */
+  open?: boolean;
   /** Options the screen can change while it plays (Social Corner: no reload; `window.__sswxStory`). */
   live?: string[];
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
