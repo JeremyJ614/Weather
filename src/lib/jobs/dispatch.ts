@@ -16,6 +16,15 @@ export async function dispatch(
 export async function dispatchWhy(
   event: "stormscope" | "hq-share" | "social-render",
 ): Promise<{ ok: boolean; status: number | "no-token" | "error" }> {
+  // One quick second try on a blip (a timeout or GitHub's 5xx), so a clip never falls to the hourly run.
+  const first = await once(event);
+  if (first.ok || first.status === "no-token" || (typeof first.status === "number" && first.status < 500)) return first;
+  return once(event);
+}
+
+async function once(
+  event: "stormscope" | "hq-share" | "social-render",
+): Promise<{ ok: boolean; status: number | "no-token" | "error" }> {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
   if (!token) return { ok: false, status: "no-token" };
   try {

@@ -17,9 +17,9 @@ on:
   repository_dispatch:
     types: [social-render]
 
-concurrency:
-  group: social-render
-  cancel-in-progress: false
+# No shared queue: every request gets its own runner at once (owner: clips must start the second
+# they're asked for, or the data is stale). Runs never take the same job: each claims its row with
+# a PATCH that only matches while it is still queued. The repository is public, so runners are free.
 
 permissions:
   contents: read
@@ -46,10 +46,12 @@ jobs:
       - name: Tools
         if: steps.q.outputs.n != '0'
         working-directory: scripts/social
+        # Both at once: the browser package and ffmpeg (most of the setup time) install side by side.
         run: |
-          npm install --no-save --no-package-lock --silent playwright-core@1.49.1
+          npm install --no-save --no-package-lock --silent playwright-core@1.49.1 & np=$!
           command -v ffmpeg > /dev/null || sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null \
             || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null; }
+          wait $np
       - name: Make
         if: steps.q.outputs.n != '0'
         env:
