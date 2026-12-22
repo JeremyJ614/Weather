@@ -123,6 +123,10 @@ export const DEFAULT_FAQ: Faq = {
           "Is this an official warning service?",
           "No. StormSync Weather explains and maps official data, but it is not the National Weather Service. Always follow the warnings your local NWS office issues and your local officials' instructions.",
         ),
+        item(
+          "Where does the power outage map get its numbers?",
+          "From the utilities' own public outage maps, read again every 30 minutes. A county we can't read a utility for shows no data, never zero, and the list under the map on [Hazards & Droughts](/hazards-droughts) names every source it covers.",
+        ),
       ]),
       section("Outlooks and tools", [
         item(

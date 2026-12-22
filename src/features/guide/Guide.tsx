@@ -45,11 +45,11 @@ const HOW: Record<string, string> = {
   local:
     "Everything here follows your active place. The Dashboard is the full picture, the Daily Brief is the short version (it can come by email too), and the Forecast Discussion is your NWS office in plain words.",
   community:
-    "Solve the day's Weatherdle, make a forecast in the daily game and get scored against what actually happens, answer trivia, vote in the weekly poll and climb the leaderboard. Points earn badges and titles.",
+    "Solve the day's Weatherdle (the first hint is free), make a forecast in the daily game and get scored against what actually happens, answer trivia, vote in the weekly poll and climb the leaderboard. Points earn badges and titles.",
   severe:
     "Start with the SSWXCon score for the big picture, then SPC's outlooks, live warnings and discussions. Tropical Outlook's Model Tracks races the models; Storm Chasing Outlook picks the day's two best targets, at least 125 miles apart, and explains them tab by tab.",
   tools:
-    "Pick a model, a run and a field on Radar & Model Runs, then press play or drag the timeline. Tap a river gauge for its forecast crest; spin a 3D sounding with your finger.",
+    "Pick a model, a run and a field on Radar & Model Runs, then press play or drag the timeline. Tap a river gauge to see what the water reaches and when it crests; spin a 3D sounding with your finger.",
   specialty:
     "Tonight's sky for star gazing, the moon and planets, where the aurora could reach and live lightning strikes near you.",
   edu: "Records and averages for your place, a glossary for any word you hit on another page, a free library of lessons, and On This Day: one famous storm from today's date in history, told like a story, with that day's map.",
@@ -67,7 +67,7 @@ const TIPS: Step["tips"] = [
   {
     icon: "Download",
     title: "Keep any map",
-    text: "Download PNG saves a map with its legend and title; Share sends it straight to a text or a post.",
+    text: "Download PNG saves a map with its legend and title; Share makes a finished picture of the page, ready for a text or a post.",
   },
   {
     icon: "PanelTop",
@@ -94,34 +94,39 @@ const TIPS: Step["tips"] = [
 /** What changed lately: in the tour, and on its own for members who toured before. */
 const NEW: Step["tips"] = [
   {
-    icon: "Snowflake",
-    title: "How We Did",
-    text: "The Winter Center grades each day's snow outlook against the snow that really fell, A to F, and keeps the record.",
-  },
-  {
-    icon: "Car",
-    title: "Chase retargets",
-    text: "The Storm Chasing Outlook scans again in the afternoon after SPC's 2000Z update. When the targets move, you see the morning picks, the move and how each would have done.",
-  },
-  {
-    icon: "Layers",
-    title: "Faster model maps",
-    text: "HRRR and GFS maps you've drawn stay on your phone for three days, so going back to an hour or a run is instant.",
-  },
-  {
-    icon: "Tv",
-    title: "Weather Center TV",
-    text: "A live weather channel on the Homepage and full screen at /tv: radar, outlooks, warnings, globes and the SSWXCon score, now with smoother satellite loops that wait until every frame is in.",
-  },
-  {
-    icon: "History",
-    title: "Tap into history",
-    text: "On Severe Weather History, tap any tornado track or warning to see where and when it was. Multi Select compares as many as you like. The Tornado Archive replays famous tornadoes minute by minute.",
+    icon: "Map",
+    title: "Two new maps",
+    text: "Storm Gray and Titanium keep the land quiet, so the weather on top stands out.",
   },
   {
     icon: "Waves",
-    title: "Honest outages",
-    text: "When an agency's feed is slow or down, maps keep the last good picture and say how old it is, instead of going blank.",
+    title: "Rivers come alive",
+    text: "Pick any gauge on River & Flood Gauges and see the river cut open: how high it is, what floods next, and the week ahead.",
+  },
+  {
+    icon: "Zap",
+    title: "How far is that lightning?",
+    text: "Lightning Monitoring has a scope around your place, an arrival time, the 30-minute rule and a flash-to-thunder timer.",
+  },
+  {
+    icon: "FlaskConical",
+    title: "Storm ingredients in plain words",
+    text: "A straight answer for your place, the odds of each hazard and the best hour of each day.",
+  },
+  {
+    icon: "Download",
+    title: "Pictures worth posting",
+    text: "Share makes a finished picture of a page: its map, its numbers and what they mean. On Earth Watch it features the event you have open.",
+  },
+  {
+    icon: "History",
+    title: "History without the wait",
+    text: "Tornado tracks show the moment Severe Weather History opens. Power outages are back too, read from the utilities themselves.",
+  },
+  {
+    icon: "Grid3x3",
+    title: "A free Weatherdle hint",
+    text: "Every game starts with one. A better hint costs a quarter of your points.",
   },
 ];
 
@@ -162,14 +167,14 @@ const SHOWCASE: Step[] = [
     icon: "Radar",
     kicker: "Radar & models",
     title: "Rendered live from NOAA",
-    body: "Radar loops and HRRR, GFS and REFS model maps drawn straight from NOAA's data, plus 3D soundings and river gauges.",
+    body: "Radar loops and HRRR, GFS and REFS model maps drawn straight from NOAA's data, plus 3D soundings and every river gauge in the country, played five days ahead.",
     chips: ["radar-model-runs", "3d-soundings", "river-flood-gauges"],
   },
   {
     icon: "Orbit",
     kicker: "Every hazard",
     title: "Tropics to blizzards",
-    body: "Hurricane tracks, every model's track side by side, flooding, fire weather, drought and a full winter center.",
+    body: "Hurricane tracks, every model's track side by side, flooding, fire weather, drought, live power outages and a full winter center.",
     chips: [
       "tropical-outlook",
       "flooding-outlook",
@@ -237,7 +242,7 @@ const SHOWCASE: Step[] = [
     icon: "Gamepad2",
     kicker: "Play & learn",
     title: "Play, learn, earn",
-    body: "A daily forecast game and trivia, weekly polls, leaderboards and badges, plus climatology, a glossary and a free library.",
+    body: "A new weather word every day in Weatherdle, a forecast game and trivia, weekly polls, leaderboards and badges, plus climatology, a glossary and a free library.",
     chips: ["wx-games", "leaderboard", "weekly-polls", "free-content-library"],
   },
   {
@@ -359,6 +364,10 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
   const changed = useRef(false);
   const step = steps[i];
   const last = i === steps.length - 1;
+  const sheet = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sheet.current?.scrollTo(0, 0);
+  }, [i]);
 
   useEffect(() => {
     let saved: { main?: string; second?: string } = {};
@@ -369,7 +378,8 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
     queueMicrotask(() => setPick(pickMenus(saved, menus)));
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    next.current?.focus();
+    // Without scrolling: a long step opened at its end, under the button.
+    next.current?.focus({ preventScroll: true });
     return () => {
       document.body.style.overflow = prev;
     };
@@ -501,7 +511,7 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
         swipe.current = null;
       }}
     >
-      <div className={s.sheet}>
+      <div className={s.sheet} ref={sheet}>
         <div className={s.bars} aria-hidden>
           {steps.map((_, k) => (
             <span key={k}>
@@ -526,7 +536,12 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
         </button>
 
         <div key={i} className={s.body}>
-          <div className={s.art} aria-hidden hidden={compact}>
+          {/* A list of tips needs the room: it fits a phone without the drawing. */}
+          <div
+            className={s.art}
+            aria-hidden
+            hidden={compact || Boolean(step.tips)}
+          >
             <span className={s.orbit}>
               <i />
               <i />

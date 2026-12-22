@@ -17,7 +17,7 @@ export const ABOUT: Record<string, string> = {
   "daylight-tracker":
     "Sunrise, sunset and how much daylight you're gaining or losing.",
   "wx-games":
-    "Weatherdle (a new weather word every day), a forecast game scored against what actually happens, and weather trivia.",
+    "Weatherdle (a new weather word every day, with a free hint), a forecast game scored against what actually happens, and weather trivia.",
   leaderboard: "Everyone's points from the games and trivia.",
   "weekly-polls": "A new weather question every week, with the results live.",
   sswxcon:
@@ -29,13 +29,13 @@ export const ABOUT: Record<string, string> = {
   "mesoscale-discussions":
     "SPC's short-fused discussions: what forecasters are watching in the next few hours.",
   "atmospheric-ingredients":
-    "CAPE, shear, helicity and more, hour by hour for your place, and when they line up.",
+    "What storms are built from at your place, hour by hour: a plain verdict, a live storm engine, hazard odds and each day's best hour.",
   "storm-timing-index":
     "When storms are most dangerous where you are, for how long, and whether it's after dark.",
   "tropical-outlook":
     "NHC's outlook, every active storm with its cone and graphics, model tracks side by side (NOAA and Google DeepMind), a storm globe, satellite, worldwide storms and every past season.",
   "hazards-droughts":
-    "CPC's 3 to 14 day hazards, live power outages by county, and the U.S. Drought Monitor and outlook, with your state's drought trend.",
+    "CPC's 3 to 14 day hazards, live power outages by county from the utilities' own maps, and the U.S. Drought Monitor and outlook, with your state's drought trend.",
   "flooding-outlook":
     "Excessive rainfall risk, the last 7 days of rain, the River Outlook (search any river or town) and flood alerts.",
   "fire-weather":
@@ -45,7 +45,7 @@ export const ABOUT: Record<string, string> = {
   "storm-chasing-outlook":
     "The day's two best chase targets, at least 125 miles apart, with their score, timing, storm mode, the parameters behind them, how the day could bust, and the year's best days.",
   "severe-weather-history":
-    "Every surveyed tornado track and every severe warning since 2008, by year, window or your own dates and states. Tap any track or warning for where and when, Multi Select to compare, and share the map with the details. Plus the Tornado Database: has a tornado ever hit your town? Every path in every county since 1950.",
+    "Every surveyed tornado track and every severe warning since 2008, by year, window or your own dates and states. Tap any track or warning for where and when, Multi Select to compare, and share the map with the details. The tracks show the moment it opens. Plus the Tornado Database: has a tornado ever hit your town? Every path in every county since 1950.",
   "radar-model-runs":
     "The Jet Stream Globe, live radar, and HRRR, GFS and REFS maps drawn from NOAA's data, with a side by side model comparison. Every run shares as a sharp picture.",
   stormscope:
@@ -61,9 +61,10 @@ export const ABOUT: Record<string, string> = {
   astronomy: "The moon, the planets and what's up in the sky.",
   "aurora-center":
     "Where the aurora could reach tonight, the Kp forecast and the solar wind.",
-  "lightning-monitoring": "Live lightning strikes and hotspots near you.",
+  "lightning-monitoring":
+    "A lightning scope around your place: how close it is, when it could arrive, when it's safe to go back out, and the busiest storms in the country.",
   "earth-watch":
-    "The whole planet live on a 3D globe: satellite, radar, wind, rain and snow, infrared, air mass, snow cover, ocean temperature, sea ice and night lights, with Earth's most severe events.",
+    "The whole planet live on a 3D globe: satellite, radar, wind, rain and snow, infrared, air mass, snow cover, ocean temperature, sea ice and night lights, with Earth's most severe events, each with its own picture to share.",
   climatology:
     "Tornado, lightning and hurricane climatology, with SPC's outbreak archive, environment browser and climatology maps.",
   "weather-glossary": "Any weather word explained in plain language.",
