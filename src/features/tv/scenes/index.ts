@@ -2000,8 +2000,11 @@ export const SCENES: SceneDef[] = [
     sub: "The week's cold air at 850 mb, GFS",
     secs: 17,
     clip: (o) =>
-      Math.ceil((1600 + 6 * (Number(o.speed) || 1600) + 3600) / 1000) + 1,
+      Math.ceil((2000 + 6 * (Number(o.speed) || 1600) + 3800) / 1000) + 1,
     map: "full",
+    gl: "maplibre",
+    flat: true,
+    open: true,
     heavy: true,
     off: true,
     social: true,

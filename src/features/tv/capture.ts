@@ -444,7 +444,7 @@ export function installCapture(o: {
   /** Entrances still playing jump to their end: a picture made right away has everything in it. */
   function arrive() {
     pic()
-      .querySelectorAll("[data-settle]")
+      .querySelectorAll("[data-settle], [data-tv-title]")
       .forEach((e) =>
         e.getAnimations({ subtree: true }).forEach((a) => {
           try {
@@ -518,6 +518,8 @@ export function installCapture(o: {
         restore();
       };
       const layered = !!el.querySelector('canvas[data-live="under"]');
+      // The page's words are laid on once for many frames: never while they are still fading in.
+      arrive();
       let over = await dom(scale, CLEAR, true, layered ? "front" : "all");
       let back = layered ? await dom(scale, CLEAR, true, "back") : null;
       // From here the page's time only moves when a frame is asked for.
@@ -658,6 +660,7 @@ export function installCapture(o: {
         return out;
       };
       const redraw = async () => {
+        arrive();
         over = await dom(scale, CLEAR, true, layered ? "front" : "all");
         if (layered) back = await dom(scale, CLEAR, true, "back");
       };

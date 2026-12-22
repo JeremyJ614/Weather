@@ -56,8 +56,17 @@ export type HudCtx = {
   ink: string;
 };
 
-/** The canvas over the whole picture. `draw` runs every frame and every time the map redraws. */
-export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
+/**
+ * The canvas over the whole picture. `draw` runs every frame and every time the map redraws.
+ * `under`: it paints solid parts (a sky), so a file lays it below the page's title, as the page does.
+ */
+export function Hud({
+  draw,
+  under,
+}: {
+  draw: (c: HudCtx) => void;
+  under?: boolean;
+}) {
   const ctx = useScene();
   const ref = useRef<HTMLCanvasElement>(null);
   const at = useRef(0);
@@ -140,7 +149,7 @@ export function Hud({ draw }: { draw: (c: HudCtx) => void }) {
   return (
     <canvas
       ref={ref}
-      data-live
+      data-live={under ? "under" : true}
       aria-hidden
       style={{
         position: "absolute",
