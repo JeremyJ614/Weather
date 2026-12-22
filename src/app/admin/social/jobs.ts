@@ -1,7 +1,7 @@
 "use server";
 
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { dispatch } from "@/lib/jobs/dispatch";
+import { dispatch, dispatchWhy } from "@/lib/jobs/dispatch";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   JOB_COLUMNS,
@@ -61,7 +61,7 @@ async function tidy() {
 
 export async function queueRender(
   raw: unknown,
-): Promise<{ id?: string; now?: boolean; error?: string }> {
+): Promise<{ id?: string; now?: boolean; why?: number | "no-token" | "error" | null; error?: string }> {
   const user = await me();
   // The scene registry is not imported here: its screens are client modules, and a server import
   // of it would ship every one of them with this page. The address check below (scene must match
@@ -99,8 +99,8 @@ export async function queueRender(
     .select("id")
     .single();
   if (error || !data) return { error: "It couldn't be queued. Try again." };
-  const now = await dispatch("social-render");
-  return { id: data.id, now };
+  const d = await dispatchWhy("social-render");
+  return { id: data.id, now: d.ok, why: d.ok ? null : d.status };
 }
 
 /**

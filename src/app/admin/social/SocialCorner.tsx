@@ -336,7 +336,11 @@ export function SocialCorner({
       setNote(
         r.now
           ? "Sent. The server is making it now, and you can close this page."
-          : "Sent. It starts within the hour, and you can close this page.",
+          : r.why === 401 || r.why === 403 || r.why === 404
+            ? `Sent, but GitHub turned down the instant start (${r.why}): the GITHUB_DISPATCH_TOKEN in Vercel has expired or lost access. Make a new one and it starts the moment you click; until then it waits for the hourly run.`
+            : r.why === "no-token"
+              ? "Sent. Vercel has no GITHUB_DISPATCH_TOKEN, so it waits for the hourly run. Add one and it starts the moment you click."
+              : "Sent. GitHub didn't answer the instant start, so it starts within the hour. You can close this page.",
       );
       await refresh();
     } catch {

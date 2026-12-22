@@ -9,8 +9,15 @@ import "server-only";
 export async function dispatch(
   event: "stormscope" | "hq-share" | "social-render",
 ) {
+  return (await dispatchWhy(event)).ok;
+}
+
+/** Same, with GitHub's answer: 401/403 means GITHUB_DISPATCH_TOKEN expired or lost access. */
+export async function dispatchWhy(
+  event: "stormscope" | "hq-share" | "social-render",
+): Promise<{ ok: boolean; status: number | "no-token" | "error" }> {
   const token = process.env.GITHUB_DISPATCH_TOKEN;
-  if (!token) return false;
+  if (!token) return { ok: false, status: "no-token" };
   try {
     const r = await fetch(
       "https://api.github.com/repos/JeremyJ614/Weather/dispatches",
@@ -28,9 +35,9 @@ export async function dispatch(
       },
     );
     if (!r.ok) console.error(`dispatch ${event}: GitHub said ${r.status}`);
-    return r.ok;
+    return { ok: r.ok, status: r.status };
   } catch (e) {
     console.error(`dispatch ${event}:`, e);
-    return false;
+    return { ok: false, status: "error" };
   }
 }

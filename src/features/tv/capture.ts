@@ -441,7 +441,10 @@ export function installCapture(o: {
   async function mapPixels(scale: number) {
     const undo = sharpen(m, Math.round(pic().clientWidth * scale));
     try {
-      await idle();
+      // Tiles in, then a short settle. Waiting for "idle" alone hung 20 s on screens that never
+      // stop moving (a pulsing outline, a fading label), which is most of them now.
+      await tilesLoaded(8000);
+      await idle(1200);
       return await grab(m);
     } finally {
       undo();
