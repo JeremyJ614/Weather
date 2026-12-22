@@ -55,6 +55,21 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // City forecast pages: held by Vercel's own edge cache, which has no monthly limit on
+        // writes (src/app/weather/[city]/page.tsx).
+        source: "/weather/:city",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "max-age=21600, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
         source: "/_next/static/:path*",
         headers: [
           {

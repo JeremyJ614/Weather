@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useIsImmersive } from "@/lib/immersive";
-import { href, visibleNav, type NavGroup } from "@/lib/nav/registry";
+import { visibleNav, type NavGroup } from "@/lib/nav/registry";
 import { ADMIN_SECTIONS } from "@/lib/admin/sections";
 import { resolvePlacements } from "@/lib/nav/spots";
 import { quickGroups } from "@/lib/nav/quick";
 import { KEYS } from "@/lib/prefs-keys";
 import { useViewer } from "@/features/account/useViewer";
+import { countOpen, likely } from "./often";
 import { MENU_STYLES, pickMenus } from "./styles";
 
 const KEY = "sswx-menus";
@@ -91,7 +92,9 @@ export function MenuHost({
   const immersive = useIsImmersive();
   // Plans and sign up keep the bottom of the screen for the price summary (W8-7); the header's
   // logo still leads home.
-  const checkout = /^\/(join|signup)(\/|$)/.test(usePathname() ?? "");
+  const path = usePathname() ?? "";
+  const checkout = /^\/(join|signup)(\/|$)/.test(path);
+  const slug = path.split("/")[1] ?? "";
   let saved: { main?: string; second?: string } = {};
   try {
     saved = raw ? JSON.parse(raw) : {};
@@ -134,16 +137,19 @@ export function MenuHost({
         Array.isArray(picks) ? picks : [],
         { isAdmin, locked: locked ?? [] },
       );
-  // Preload the Quick Menu's pages once the phone is idle on Wi-Fi (never on cellular or data
-  // saver, nor where the browser can't say), so they open almost at once.
+  // Preload the pages this member is likeliest to open next once the phone is idle on Wi-Fi
+  // (never on cellular or data saver, nor where the browser can't say), so they open almost at once.
   const router = useRouter();
-  const quickHrefs = guest
+  useEffect(() => {
+    if (signedIn) countOpen(slug);
+  }, [signedIn, slug]);
+  const quickSlugs = guest
     ? ""
     : seconds
         .flatMap((g) => g.pages)
-        .slice(0, 10)
-        .map(href)
+        .map((p) => p.slug)
         .join(" ");
+  const opened = useRef(slug);
   useEffect(() => {
     const c = (
       navigator as Navigator & {
@@ -151,19 +157,22 @@ export function MenuHost({
       }
     ).connection;
     if (
-      !quickHrefs ||
+      !quickSlugs ||
       !c ||
       c.saveData ||
       !/^(wifi|ethernet)$/.test(c.type ?? "")
     )
       return;
-    const go = () => quickHrefs.split(" ").forEach((h) => router.prefetch(h));
+    const go = () =>
+      likely(quickSlugs.split(" "), opened.current).forEach((x) =>
+        router.prefetch(`/${x}`),
+      );
     const t = setTimeout(
       () => ("requestIdleCallback" in window ? requestIdleCallback(go) : go()),
       4000,
     );
     return () => clearTimeout(t);
-  }, [quickHrefs, router]);
+  }, [quickSlugs, router]);
   // Guests can replay the showcase from the second menu.
   if (guest) seconds.push(SHOWCASE_GROUP);
   // The owner's switchable Admin shortcuts group (admin → Overview).

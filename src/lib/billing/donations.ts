@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidateTag } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { SITE } from "./invoice";
 import { dollars } from "./donate";
@@ -39,6 +40,8 @@ export async function recordDonation(g: {
       { onConflict: "stripe_ref", ignoreDuplicates: true },
     )
     .select("id");
+  // The Donate page's totals and wall are kept until a gift arrives.
+  if (data?.length) revalidateTag("donations", { expire: 0 });
   if (error || !data?.length || !g.first) return;
   const key = process.env.RESEND_API_KEY;
   if (!key || !g.email) return;

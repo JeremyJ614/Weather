@@ -7,7 +7,6 @@ import { getScreenPages, SCREEN_BASE, tabSrc } from "@/lib/screenPages";
 import { ScreenTabs } from "./ScreenTabs";
 
 /** Pages the owner made in Admin → Screen pages; a new one is drawn on its first visit, then kept. */
-export const revalidate = 3600;
 export async function generateStaticParams() {
   return (await getScreenPages()).map((p) => ({ slug: p.slug }));
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { inflateRawSync } from "node:zlib";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { decodeGrib2 } from "@/lib/models/grib2";
 import { getOutlook } from "./nhc";
 
@@ -153,7 +153,7 @@ export type Stretch = {
   arrive: number | null;
 };
 
-let rows: ReturnType<typeof parsePlaces> | null = null;
+let rows: ReturnType<typeof allPlaces> | null = null;
 /** The coast in stretches of about 15 miles: each one's best chance per threshold, near a town. */
 function stretches(st: Omit<CoastStorm, "stretches">): Stretch[] {
   const bins = new Map<string, Stretch>();
@@ -177,7 +177,7 @@ function stretches(st: Omit<CoastStorm, "stretches">): Stretch[] {
       bins.set(k, b);
     }
   });
-  rows ??= parsePlaces(PLACES);
+  rows ??= allPlaces();
   const list: Stretch[] = [];
   for (const b of [...bins.values()].sort(
     (a, c) => c.p[0] - a.p[0] || c.p[1] - a.p[1] || c.p[2] - a.p[2],

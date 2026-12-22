@@ -2,7 +2,7 @@
 
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useActionState, useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import {
   CheckCircle2,
   MapPin,

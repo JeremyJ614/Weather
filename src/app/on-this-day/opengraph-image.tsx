@@ -5,7 +5,8 @@ import { OG_SIZE, OG_TYPE, ogCard } from "@/lib/seo/og";
 export const alt = "On This Day in weather history";
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-export const revalidate = 3600;
+// Turned over with the page by the nightly job (/api/cron/onthisday).
+export const revalidate = 21600;
 
 /** Today's story's title on the share image. */
 export default async function Image() {

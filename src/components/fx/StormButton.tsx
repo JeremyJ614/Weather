@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { useRef, type ReactNode, type PointerEvent } from "react";
 import { useLive } from "@/features/maps/warnfxStore";
 import s from "./StormButton.module.css";

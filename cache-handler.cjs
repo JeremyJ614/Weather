@@ -5,11 +5,26 @@
  * writes a month shared by every project. This handler keeps the same answers in memory
  * instead: an instance that stays warm (Fluid compute) reuses them, a cold one fetches again,
  * and nothing is written to Vercel. Answers carrying a tag (admin settings, revalidated with
- * updateTag on save) live at most two minutes, so an admin change reaches every instance soon.
- * Pages and API routes keep their CDN caching (s-maxage, ISR) as before.
+ * updateTag on save) live at most two minutes, so an admin change reaches every instance soon,
+ * and are read again whenever a stored page is rebuilt: pages now last a day (free limits,
+ * 2026-12-22), so one rebuilt by another instance must not keep the old setting that long.
+ * API routes keep their CDN caching (s-maxage) as before.
  */
 const MAX_BYTES = 64 * 1024 * 1024;
 const TAGGED_MS = 120_000;
+
+let work = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- a CommonJS file
+  const m = require("next/dist/server/app-render/work-async-storage.external");
+  work = m.workAsyncStorage;
+} catch {
+  /* Next moved it: tagged answers keep their two minutes. */
+}
+/** A stored page is being rebuilt right now (not during the build, which makes them all at once). */
+const rebuilding = () =>
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  Boolean(work?.getStore()?.isStaticGeneration);
 
 /** key → { value, lastModified, tags, size } in insertion order (oldest first, for eviction). */
 const store = new Map();
@@ -17,17 +32,17 @@ const store = new Map();
 const revalidated = new Map();
 let bytes = 0;
 
+const len = (x) =>
+  typeof x === "string" || ArrayBuffer.isView(x) ? x.length : 0;
+/** Roughly how big an entry is, from its parts (turning it all into text cost more CPU than the read). */
 const sizeOf = (v) => {
-  try {
-    return JSON.stringify(v)?.length ?? 1024;
-  } catch {
-    return 1024;
-  }
+  let n = 512 + len(v.html) + len(v.rscData) + len(v.body) + len(v.data?.body);
+  if (v.segmentData instanceof Map)
+    for (const b of v.segmentData.values()) n += len(b);
+  return n;
 };
 
 module.exports = class MemoryCacheHandler {
-  constructor() {}
-
   async get(key, ctx) {
     const e = store.get(key);
     if (!e) return null;
@@ -39,7 +54,8 @@ module.exports = class MemoryCacheHandler {
       this.drop(key);
       return null;
     }
-    if (tags.length && Date.now() - e.lastModified > TAGGED_MS) {
+    const age = Date.now() - e.lastModified;
+    if (tags.length && (age > TAGGED_MS || (age > 5000 && rebuilding()))) {
       this.drop(key);
       return null;
     }

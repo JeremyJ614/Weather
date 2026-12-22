@@ -164,7 +164,9 @@ describe("chase check timeline", () => {
   it("gives the Social Corner the same length from its options", () => {
     expect(verifyClip("2", "normal")).toBe(beats(2).total);
     expect(verifyClip(undefined, undefined)).toBe(beats(2).total);
-    expect(verifyClip("9", "fast")).toBe(beats(4, "fast").total);
+    // More than two targets: the day retargeted, which adds its own part unless it's switched off.
+    expect(verifyClip("9", "fast")).toBe(beats(2, "fast", true).total);
+    expect(verifyClip("9", "fast", "off")).toBe(beats(2, "fast").total);
   });
 
   it("defaults to the latest day whose 12Z to 12Z has ended", () => {

@@ -14,7 +14,7 @@ import {
   type LazyExoticComponent,
 } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import type { MapCtl, ReadyMap } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
 import { savedStyle, type StyleId } from "@/features/map/styles/types";

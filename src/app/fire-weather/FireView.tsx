@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Flame, List, Map as MapIcon, MapPin, Siren, Wind } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { FireMap } from "@/features/fire/FireMap";
 import { GeoMap } from "@/features/hazards/GeoMap";
@@ -410,3 +411,6 @@ function FireOutlook({
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const FireLive = withLive(FireView, "The wildfire feed");

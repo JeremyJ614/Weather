@@ -218,7 +218,7 @@ export async function getSignupForm(): Promise<SignupForm> {
       `${url}/rest/v1/app_config?select=value&key=eq.signup_form`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: ["signup-form"] },
+        next: { revalidate: 86400, tags: ["signup-form"] },
       },
     );
     const rows = res.ok ? ((await res.json()) as { value: unknown }[]) : [];

@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { project } from "@/lib/map/usAlbers";
 import { stateAt } from "./states";
 import { firstFile } from "./unzip";
@@ -100,9 +100,9 @@ export type OtdData = {
   candidates?: OtdFeature[];
 };
 
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 function nearName(lat: number, lon: number, maxMiles = 60) {
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const n = nearestPlace(places, lat, lon, 1000);
   if (!n || n.miles > maxMiles) return "";
   return `${n.miles < 4 ? "" : "near "}${n.hit.name}, ${n.hit.st}`;
@@ -113,7 +113,7 @@ function nearName(lat: number, lon: number, maxMiles = 60) {
  * in); the town nearest its start when it crossed open country.
  */
 function trackName(a: [number, number], b: [number, number] | null) {
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const [ax, ay] = a;
   const [bx, by] = b ?? a;
   const k = Math.cos((ay * Math.PI) / 180);

@@ -13,7 +13,6 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Storm Systems Tracker",
     "Every big low and high on the map, named and tracked for 7 days by two models, with fronts and a bomb cyclone meter.",
   );
-export const revalidate = 1800;
 
 export default async function StormSystems() {
   const [{ disabled }, colors] = await Promise.all([

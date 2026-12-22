@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarClock, MapPin, Map as MapIcon, Trophy, X } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { Flow, Gauge, Level } from "@/lib/rivers/data";
@@ -220,3 +221,9 @@ export function RiversView({
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const RiversLive = withLive(
+  RiversView,
+  "The national river gauge service",
+);

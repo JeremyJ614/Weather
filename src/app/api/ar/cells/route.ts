@@ -1,4 +1,6 @@
-import { serviceLayer, type Geometry } from "@/lib/map/geo";
+import type { Geometry } from "@/lib/map/geo";
+import { activeAlerts } from "@/lib/nws/active";
+import { ON_LAND, zones } from "@/lib/warnings/layer";
 import { colorOf, isMarine } from "@/lib/warnings/style";
 import { inside } from "@/lib/colors/spc-server";
 import { LIMITS, limited } from "@/lib/ratelimit";
@@ -9,8 +11,6 @@ import { LIMITS, limited } from "@/lib/ratelimit";
  * bearing, motion, tops, hail and rotation, and the warning a cell sits in. Cached two minutes.
  */
 const IEM = "https://mesonet.agron.iastate.edu/geojson/nexrad_attr.geojson";
-const WWA =
-  "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1";
 const R = 6371;
 const rad = (d: number) => (d * Math.PI) / 180;
 
@@ -45,6 +45,31 @@ type Attr = {
   valid: string;
 };
 
+/** Land warnings within reach of the view; the storm-based ones alone while NOAA rebuilds its map. */
+async function warningsNear(lat: number, lon: number) {
+  const up = 1.4;
+  const side = up / Math.cos(rad(lat));
+  const near = await zones(`prod_type LIKE '%Warning%' AND ${ON_LAND}`, {
+    shapes: 0.01,
+    near: [lon - side, lat - up, lon + side, lat + up],
+  }).then(
+    (list) =>
+      list.map((z) => ({
+        event: String(z.properties.prod_type ?? ""),
+        geometry: z.geometry,
+      })),
+    async () =>
+      (await activeAlerts()).map((a) => ({
+        event: a.properties.event,
+        geometry: a.geometry as Geometry | null,
+      })),
+  );
+  return near.filter(
+    (w): w is { event: string; geometry: Geometry } =>
+      Boolean(w.geometry) && w.event.endsWith("Warning") && !isMarine(w.event),
+  );
+}
+
 export async function GET(req: Request) {
   const slow = limited(req, "ar/cells", LIMITS.normal);
   if (slow) return slow;
@@ -60,12 +85,7 @@ export async function GET(req: Request) {
         cache: "no-store",
         signal: AbortSignal.timeout(15000),
       }).then((r) => (r.ok ? r.json() : { features: [] })),
-      serviceLayer<{ prod_type?: string }>(
-        WWA,
-        120,
-        false,
-        "prod_type LIKE '%Warning%'",
-      ).catch(() => []),
+      warningsNear(lat, lon).catch(() => []),
     ]);
     const near = (
       attr.features as {
@@ -87,18 +107,10 @@ export async function GET(req: Request) {
         )
       )
         kept.push(x);
-    const polys = (
-      warns as { properties: { prod_type?: string }; geometry: Geometry }[]
-    ).filter(
-      (w) =>
-        w.geometry &&
-        w.properties.prod_type &&
-        !isMarine(w.properties.prod_type),
-    );
     const cells = kept.map(({ f, d }) => {
       const [clon, clat] = f.geometry.coordinates;
       const p = f.properties;
-      const w = polys.find((x) => inside(x.geometry, clon, clat));
+      const w = warns.find((x) => inside(x.geometry, clon, clat));
       return {
         id: `${p.nexrad}-${p.storm_id}`,
         lat: clat,
@@ -117,8 +129,8 @@ export async function GET(req: Request) {
         ...(w
           ? {
               warn: {
-                event: w.properties.prod_type!,
-                color: colorOf(w.properties.prod_type!),
+                event: w.event,
+                color: colorOf(w.event),
               },
             }
           : {}),

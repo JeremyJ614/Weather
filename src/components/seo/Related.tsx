@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { ArrowUpRight, BookA, Library, Newspaper } from "lucide-react";
 import type { RelatedItem } from "@/lib/seo/related";
 

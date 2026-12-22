@@ -9,6 +9,7 @@ import {
   ThermometerSun,
   Wind,
 } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { UsMap } from "@/features/maps/UsMap";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { EXTREME_COLORS, type ExtremeKey } from "@/lib/extremes/colors";
@@ -496,3 +497,6 @@ export function ExtremesView({
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const ExtremesLive = withLive(ExtremesView, "The national station feed");

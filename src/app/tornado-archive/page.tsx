@@ -16,7 +16,6 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Official Tornado Archive",
     "Watch history's tornadoes happen again: every path, damage point, survey, hail report and warning, on the clock they happened on.",
   );
-export const revalidate = 1800;
 
 export default async function TornadoArchive() {
   const [{ disabled }, colors, famous, forms] = await Promise.all([

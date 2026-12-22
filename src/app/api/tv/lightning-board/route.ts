@@ -1,4 +1,5 @@
 import { liveBoard } from "@/lib/lightning/boardLive";
+import { shared } from "@/lib/net/shared";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 export const maxDuration = 30;
@@ -8,7 +9,7 @@ export async function GET(req: Request) {
   const slow = limited(req, "tv/lightning-board", LIMITS.normal);
   if (slow) return slow;
   try {
-    const b = await liveBoard();
+    const b = await shared("lightning:board", 580_000, liveBoard);
     if (!b)
       return Response.json(
         { error: "Lightning data unavailable." },

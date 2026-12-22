@@ -1172,3 +1172,16 @@
     animation-delay: 0ms !important;
   }
 }
+
+/* Said only when the answer takes a while: usually it is here before anyone could read it. */
+.scanning {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+  animation: scanning 0.4s 1.6s both;
+}
+@keyframes scanning {
+  from {
+    opacity: 0;
+  }
+}

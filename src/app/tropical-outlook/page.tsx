@@ -4,11 +4,9 @@ import { Orbit } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
+import { pageCopy } from "@/lib/pages/live";
 import { getSiteDefaults } from "@/lib/settings";
-import { getOutlook } from "@/lib/tropical/nhc";
-import { WORLD_BASINS } from "@/lib/tropical/jtwc";
-import { worldStorms } from "@/lib/tropical/world";
-import { TropicalView } from "./TropicalView";
+import { TropicalLive } from "./TropicalView";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -16,18 +14,14 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Tropical Outlook",
     "Active storms with their cones and watches, where new ones may form in the next 7 days, and live satellite.",
   );
-export const revalidate = 600;
 
 export default async function TropicalOutlook() {
   const { disabled } = await getSiteDefaults();
   const off = disabled.includes("tropical");
-  const colors = await getColors();
-  const [data, world] = off
-    ? [null, null]
-    : await Promise.all([
-        getOutlook(colors).catch(() => null),
-        worldStorms().catch(() => null),
-      ]);
+  const [copy, colors] = await Promise.all([
+    off ? null : pageCopy("tropical-outlook"),
+    getColors(),
+  ]);
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -36,38 +30,10 @@ export default async function TropicalOutlook() {
         title="Tropical Outlook"
         subtitle="Every hurricane, typhoon and cyclone on Earth with its cone and watches, where new ones may form in the next 7 days, and live satellite."
       />
-      {off ? (
-        <ModuleOff label="Tropical Outlook" />
-      ) : data ? (
-        <TropicalView
-          data={data}
-          colors={colors}
-          world={
-            world?.map((w) => ({
-              code: w.code,
-              title: w.title,
-              mph: w.mph,
-              kt: w.kt,
-              where: WORLD_BASINS[w.basin],
-              source: w.source,
-              lat: w.lat,
-              lon: w.lon,
-              gustKt: w.gustKt,
-              pressure: w.pressure,
-              dir: w.dir,
-              speedMph: w.speedMph,
-              valid: w.valid,
-              peakKt: w.forecast.length
-                ? Math.max(...w.forecast.map((f) => f.kt))
-                : null,
-            })) ?? null
-          }
-        />
+      {copy ? (
+        <TropicalLive copy={copy} colors={colors} />
       ) : (
-        <p className="text-muted">
-          The National Hurricane Center feed isn&apos;t answering right now. Try
-          again in a few minutes.
-        </p>
+        <ModuleOff label="Tropical Outlook" />
       )}
     </main>
   );

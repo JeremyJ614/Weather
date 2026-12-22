@@ -14,7 +14,7 @@ export async function GlobeSlot({ slot }: { slot: string }) {
         `${url}/rest/v1/app_config?select=value&key=eq.globe_settings`,
         {
           headers: { apikey: key },
-          next: { revalidate: 3600, tags: [GLOBES_TAG] },
+          next: { revalidate: 86400, tags: [GLOBES_TAG] },
         },
       );
       if (r.ok) raw = ((await r.json()) as { value: unknown }[])[0]?.value;

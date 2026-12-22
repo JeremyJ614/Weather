@@ -1,9 +1,12 @@
 import { frameTimes, national } from "@/lib/lightning/data";
+import { shared } from "@/lib/net/shared";
 
 /** GET /api/lightning/national → frame times, national lightning area and hotspots. */
 export async function GET() {
   try {
-    const [times, n] = await Promise.all([frameTimes(), national()]);
+    const [times, n] = await shared("lightning:national", 280_000, () =>
+      Promise.all([frameTimes(), national()]),
+    );
     return Response.json(
       { times, national: n },
       {

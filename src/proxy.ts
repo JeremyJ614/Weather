@@ -1,6 +1,5 @@
 import { REMEMBER_COOKIE, sessionOptions } from "@/lib/supabase/remember";
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
 import { GUEST_PATHS } from "@/lib/nav/guest";
 import { isJobsToken } from "@/lib/jobs/oidc";
 import { EVERY_PAGE } from "@/lib/nav/extras";
@@ -11,32 +10,53 @@ import { teaserFor } from "@/lib/nav/teaser";
 
 const SLUGS = new Set(EVERY_PAGE.map((p) => p.slug).filter(Boolean));
 const SELLABLE_SET = new Set(SELLABLE_SLUGS);
+const SESSION = /^sb-.+-auth-token(\.\d+)?$/;
 
 /**
- * Refreshes the Supabase session cookie on each page request so sign-ins stay alive, and
- * sends guests asking for a members' page to the signup gate on the Homepage.
+ * Pages the gate just opened, for one member on this server: opening a page asks for it in
+ * several pieces (and again when a link to it is reached for), and each piece asked the database
+ * the same question. Only a yes is remembered, for a minute, so a page an admin closes or a plan
+ * that ends still takes effect at once for practical purposes (free limits, 2026-12-22).
+ */
+const opened = new Map<string, number>();
+const OPEN_MS = 60_000;
+const rememberOpen = (key: string) => {
+  if (opened.size > 2000) opened.clear();
+  opened.set(key, Date.now() + OPEN_MS);
+};
+
+/**
+ * Refreshes the Supabase session cookie on each members' page request so sign-ins stay alive, and
+ * sends guests asking for a members' page to its teaser (or the signup gate on the Homepage).
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: (list) => {
-        list.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        const remember = request.cookies.get(REMEMBER_COOKIE)?.value;
-        list.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, sessionOptions(remember, options)),
-        );
-      },
-    },
-  });
+  // A guest (or a crawler) has no session to read: answered without loading the auth client.
+  const supabase = request.cookies.getAll().some((c) => SESSION.test(c.name))
+    ? (await import("@supabase/ssr")).createServerClient(url, key, {
+        cookies: {
+          getAll: () => request.cookies.getAll(),
+          setAll: (list) => {
+            list.forEach(({ name, value }) => request.cookies.set(name, value));
+            response = NextResponse.next({ request });
+            const remember = request.cookies.get(REMEMBER_COOKIE)?.value;
+            list.forEach(({ name, value, options }) =>
+              response.cookies.set(
+                name,
+                value,
+                sessionOptions(remember, options),
+              ),
+            );
+          },
+        },
+      })
+    : null;
   // Verified locally against the project's signing key (no round trip to the auth server);
   // it still refreshes an expiring session.
-  const { data: claims } = await supabase.auth.getClaims();
+  const claims = (await supabase?.auth.getClaims())?.data;
   const user = claims?.claims?.sub ? { id: claims.claims.sub } : null;
   const path = request.nextUrl.pathname;
   // Local testing only: `next dev` with SSWX_DEV_OPEN=1 lets a signed-out browser see members'
@@ -69,7 +89,14 @@ export async function proxy(request: NextRequest) {
   // A page an admin closed to this member (admin → Members → Pages), and, once the owner
   // turns plan locks on (admin → Pricing), a page the member's plan doesn't open.
   const slug = path.split("/")[1];
-  if (user && SLUGS.has(slug) && slug !== "admin") {
+  const pass = `${user?.id}:${slug}`;
+  if (
+    supabase &&
+    user &&
+    SLUGS.has(slug) &&
+    slug !== "admin" &&
+    !((opened.get(pass) ?? 0) > Date.now())
+  ) {
     const { data } = await supabase.rpc("page_gate", { p_slug: slug });
     const gate = data as {
       closed?: boolean;
@@ -120,14 +147,34 @@ export async function proxy(request: NextRequest) {
       to.search = `?locked=${slug}`;
       return NextResponse.redirect(to);
     }
+    if (gate) rememberOpen(pass);
   }
   return response;
 }
 
 export const config = {
-  // Skip static files, images, share images, feeds, the service worker and API routes that
-  // don't need a session.
+  /*
+   * Where this runs. Every run is a server function, so it is kept to the pages that need it (free
+   * limits, 2026-12-22); tests/proxy.test.ts holds the list to that. Left out:
+   *  - the site's own data routes, which check the session themselves where they use one (and renew
+   *    it: /api/me asks on every full load);
+   *  - the public pages, the same for everyone and served whole from the edge;
+   *  - static files, share images, feeds and the service worker.
+   * Five public pages can also be part of a plan or closed to one member, so someone signed in
+   * still goes through the gate there. Both lists have to be written out here: Next reads them at
+   * build time.
+   */
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|downloads/|vendor|icons|brand|archive/|extras/|maps/|globe/|stormscope/|sw.js|manifest.webmanifest|api/weather|api/geo|api/cron|api/sswxcon|api/outages|api/globe|api/sat/|api/earth-watch|api/warnings|api/reports|api/spc|api/ingredients|api/maps|api/tv|api/tropical|api/hazards|api/flood|api/fire|api/winter|api/history|api/public/|api/models|api/rivers|api/soundings|api/sky|api/aurora|api/lightning|api/climo|api/patterns|api/engines|api/ensemble|api/nowcast|api/radar|api/share/hq/done|api/archive|api/stripe/webhook|api/jobs/|embed/|news-sitemap|web-stories/|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|svg|ico|mjs|txt|xml|json)$).*)",
+    "/((?!$|(?:api|_next/static|_next/image|\\.well-known|downloads|vendor|icons|brand|fonts|geo|samples|sky|embed|web-stories|tv|tv-render|weather|privacy|news|offline|disaster-response|donate|contact|faq|widgets|open-data|press|reports|sswxcon|spc-probability|weather-glossary|free-content-library|on-this-day)(?:/|$)|archive/|extras/|maps/|globe/|stormscope/|library/|sw\\.js|manifest\\.webmanifest|.*opengraph-image|.*twitter-image|.*\\.(?:png|jpe?g|webp|avif|svg|ico|mjs|js|css|woff2?|bin|txt|xml|json)$).*)",
+    {
+      source:
+        "/(sswxcon|spc-probability|weather-glossary|free-content-library|on-this-day)",
+      has: [{ type: "cookie", key: "sb-katgjzkvscexswsqqooi-auth-token" }],
+    },
+    {
+      source:
+        "/(sswxcon|spc-probability|weather-glossary|free-content-library|on-this-day)",
+      has: [{ type: "cookie", key: "sb-katgjzkvscexswsqqooi-auth-token.0" }],
+    },
   ],
 };

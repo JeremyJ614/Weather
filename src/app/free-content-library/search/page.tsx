@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Library, Search } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { Morph } from "@/components/ui/Morph";

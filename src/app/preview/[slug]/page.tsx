@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const b = blurb(page.slug, page.label);
   // Guests and crawlers get this teaser at the page's own URL (W8-3), so it is that page's
   // canonical and can rank; the full page stays behind sign in.
-  return pageMeta(`/${page.slug}`, b.title, b.description);
+  return pageMeta(`/${page.slug}`, b.title, b.description, { ownCard: true });
 }
 
 /** What a members' page shows to anyone not signed in yet: the page's own words, its plan and a way in. */

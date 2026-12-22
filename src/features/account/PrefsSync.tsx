@@ -51,49 +51,81 @@ const has = (k: string) => {
   }
 };
 
+/** Whose settings this device last matched with their account, and when. */
+const SYNCED = "sswx-prefs-sync";
+const SYNC_MS = 12 * 3600_000;
+const matched = (id: string) => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SYNCED) ?? "null");
+    return s?.id === id && Date.now() - s.at < SYNC_MS;
+  } catch {
+    return false;
+  }
+};
+const ready = () => {
+  document.documentElement.dataset.prefs = "ready";
+};
+
 /**
- * On sign-in, fills in whatever this device hasn't chosen from the account, then keeps
- * saved places in step with the account as they change.
+ * On sign-in, fills in whatever this device hasn't chosen from the account (then twice a day at
+ * most: it only ever fills gaps), and keeps saved places in step with the account as they change.
  */
 export function PrefsSync() {
   const viewer = useViewer();
   const on = viewer.signedIn && !viewer.pending;
+  const id = viewer.id ?? "";
+  const out = !viewer.signedIn && !viewer.pending;
+  useEffect(() => {
+    if (!out) return;
+    // Signing back in, as anyone, matches the account again.
+    try {
+      localStorage.removeItem(SYNCED);
+    } catch {}
+  }, [out]);
   useEffect(() => {
     if (!on) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let last = JSON.stringify(readPlaces());
-    fetch("/api/me/prefs", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((raw) => {
-        if (!live) return;
-        // The server already checked these against what the app offers.
-        const p = raw as Prefs;
-        const fill: Prefs = {};
-        if (p.menus && !has(KEYS.menus)) fill.menus = p.menus;
-        if (p.theme && !has(KEYS.theme)) fill.theme = p.theme;
-        if (p.intro && !has(KEYS.intro)) fill.intro = p.intro;
-        if (p.quick && !has(KEYS.quick)) fill.quick = p.quick;
-        if (p.units && !has(KEYS.units)) fill.units = p.units;
-        if (p.dashboard && !has(KEYS.dashboard)) fill.dashboard = p.dashboard;
-        if (p.toured) fill.toured = true;
-        savePrefs(fill, false);
-        let toured = false;
-        try {
-          toured = localStorage.getItem(KEYS.tour) === "done";
-        } catch {}
-        if (toured && !p.toured) savePrefs({ toured }, true);
-        if (p.places && !readPlaces().list.length) {
-          writePlaces(p.places);
-          last = JSON.stringify(p.places);
-        } else if (!p.places && readPlaces().list.length)
-          savePrefs({ places: readPlaces() }, true);
-      })
-      .catch(() => {})
-      // The member tour waits for this, so it never replays for someone who has seen it.
-      .finally(() => {
-        if (live) document.documentElement.dataset.prefs = "ready";
-      });
+    if (matched(id)) ready();
+    else
+      fetch("/api/me/prefs", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((raw) => {
+          if (!live) return;
+          // The server already checked these against what the app offers.
+          const p = raw as Prefs;
+          const fill: Prefs = {};
+          if (p.menus && !has(KEYS.menus)) fill.menus = p.menus;
+          if (p.theme && !has(KEYS.theme)) fill.theme = p.theme;
+          if (p.intro && !has(KEYS.intro)) fill.intro = p.intro;
+          if (p.quick && !has(KEYS.quick)) fill.quick = p.quick;
+          if (p.units && !has(KEYS.units)) fill.units = p.units;
+          if (p.dashboard && !has(KEYS.dashboard)) fill.dashboard = p.dashboard;
+          if (p.toured) fill.toured = true;
+          savePrefs(fill, false);
+          let toured = false;
+          try {
+            toured = localStorage.getItem(KEYS.tour) === "done";
+          } catch {}
+          if (toured && !p.toured) savePrefs({ toured }, true);
+          if (p.places && !readPlaces().list.length) {
+            writePlaces(p.places);
+            last = JSON.stringify(p.places);
+          } else if (!p.places && readPlaces().list.length)
+            savePrefs({ places: readPlaces() }, true);
+          try {
+            localStorage.setItem(
+              SYNCED,
+              JSON.stringify({ id, at: Date.now() }),
+            );
+          } catch {}
+        })
+        .catch(() => {})
+        // The member tour waits for this, so it never replays for someone who has seen it.
+        .finally(() => {
+          if (live) ready();
+        });
     const off = subscribe(() => {
       const now = JSON.stringify(readPlaces());
       if (now === last) return;
@@ -106,6 +138,6 @@ export function PrefsSync() {
       clearTimeout(timer);
       off();
     };
-  }, [on]);
+  }, [on, id]);
   return null;
 }

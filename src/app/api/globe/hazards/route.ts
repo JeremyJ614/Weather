@@ -1,7 +1,9 @@
+import { shared } from "@/lib/net/shared";
+
 /**
  * GET /api/globe/hazards → { hazards } for the Planet Pulse globe (docs/13 §5.2): USGS M4.5+
  * earthquakes (past week), NASA EONET wildfires and sea/lake ice (open, 30 days) and GDACS floods,
- * cyclones, volcanoes and droughts. Cached 10 minutes.
+ * cyclones, volcanoes and droughts. Read every 30 minutes.
  */
 type H = {
   k: string;
@@ -22,7 +24,7 @@ const j = (u: string) =>
   }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 const r2 = (x: number) => Math.round(x * 100) / 100;
 
-export async function GET() {
+async function read() {
   const out: H[] = [];
   const [usgs, eonet, ...gdacs] = await Promise.allSettled([
     j(
@@ -78,11 +80,19 @@ export async function GET() {
           src: "GDACS",
         });
       }
+  // All of them down at once is an outage, not a quiet planet: don't keep that.
+  return out.length ? out : null;
+}
+
+export async function GET() {
+  const hazards = await shared("globe:hazards", 29 * 60_000, read);
   return Response.json(
-    { hazards: out },
+    { hazards: hazards ?? [] },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=600, stale-while-revalidate=1200",
+        "Cache-Control": hazards
+          ? "public, s-maxage=1800, stale-while-revalidate=1800"
+          : "public, s-maxage=120",
       },
     },
   );

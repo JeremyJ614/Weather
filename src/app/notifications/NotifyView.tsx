@@ -2,7 +2,7 @@
 
 import { BB8Toggle } from "@/components/ui/BB8Toggle";
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import {
   BellRing,
   Inbox,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";
 import { RARITY, type Card } from "@/lib/stormcard/core";

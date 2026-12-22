@@ -286,3 +286,21 @@ Usage for the ~10 days of team data: Active CPU 2.30 of 4 h (projected over the 
 - 2026-12-22 W8: the River & Flood Gauges page makes 7 to 9 small NOAA queries per remake (was 2), only named fields now instead of every column, and is still remade every 10 minutes at most. A gauge's flood impacts and record crests come with `/api/rivers/gauge` (edge-cached 15 minutes; that lookup is held 6 hours). No new route, dependency, cron, poll or stored file.
 - 2026-12-22 W10: five new screen designs, all drawn on the device from feeds the screens already read. `/api/tv/chase` returns two more numbers from the row it already loads (storm motion), and the new designs read the existing `/api/weather` once for a place's time zone. No new route, dependency, cron, poll or stored file.
 - 2026-12-22 W10A/W11: the new chase map reads two feeds the site already serves from the edge (`/api/storm-systems`, `/api/tv/spc`) and the shipped city list; `/api/tv/chase` returns a few more numbers from the row it already loads. An Excessive Rainfall day with no risk makes one small extra WPC request, held 30 minutes. The high resolution front bulletin replaces the old one in the same hourly job (one request, not two). No new route, dependency, cron, poll or stored file.
+
+## Free limit review (W14, 2026-12-22)
+
+| Limit (free) | Reading | Risk |
+| --- | --- | --- |
+| Vercel Active CPU, 4 h a month for every project | Our own meter: 1.10 h of data feeds alone this month; Vercel warned at 75% on 2026-12-16 | High, fixed below |
+| Vercel ISR writes, 200,000 a month (8 KB each) | Worst case with one page always open: Warnings & Reports 5.9 M, SSWXCon 881k, Mesoscale 763k, Earth Watch 438k, seven more over 180k | High, fixed below |
+| Vercel function calls, 1 M a month | About 12 gate runs per page opened (61,913 for 5,258 pages since 2026-11-26) | Medium, fixed below |
+| Supabase database 500 MB, files 1 GB, downloads 5 GB a month | 36 MB, 21 MB, well under 60 MB a day | Low |
+| GitHub private build minutes, 2,000 a month; repository 1 GB | Jay 27, VD 39 (Weather is public, so free); Weather 162 MB | Low |
+
+What changed, with nothing taken away from any page:
+- Pages are stored for a day and rebuilt on a saved change; their live numbers come from `/api/live/<page>`, held at the edge, so a page's text is no longer rewritten every few minutes. `lib/pages/{copy,live}.ts`, `features/live/Live.tsx`. City pages are drawn on demand and held at the edge (no stored writes).
+- The members' gate skips public pages, files and feeds, loads the sign-in library only for someone signed in, and remembers an open page for a minute. Links load a page when touched, not when seen. One signed-in visit went from about 47 server calls to about 10, and 1 or 2 when reopened.
+- Local forecasts and alerts come to the phone straight from the National Weather Service (rounded to about a mile), so they cost nothing here. The visit counter and notices go straight to the database.
+- Feeds share one answer per server (`lib/net/shared.ts`). The national warnings map asks NOAA only for alerts it hasn't drawn: a refresh is 0.2 s and 7 ms of CPU, from 11 s and 321 ms, with the same shapes.
+- No new dependency, cron, poll or stored file. New route: `/api/live/[page]` (edge 2 to 60 minutes) replaces work the pages did themselves.
+- Vercel's own totals can't be read from here (the saved token is refused): look at Vercel → Usage once a week.

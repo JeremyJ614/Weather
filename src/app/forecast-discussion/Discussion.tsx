@@ -18,6 +18,7 @@ import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { NewsBody } from "@/lib/news/markdown";
+import { placeAt } from "@/lib/weather/here";
 import { officeName, rawBlocks } from "@/lib/afd/raw";
 import s from "./Discussion.module.css";
 
@@ -148,11 +149,8 @@ export function Discussion() {
   useEffect(() => {
     if (!active) return;
     const ctl = new AbortController();
-    get<{ place: { office: string } }>(
-      `/api/weather?lat=${active.lat}&lon=${active.lon}`,
-      ctl.signal,
-    )
-      .then((w) => get<Afd>(`/api/afd?office=${w.place.office}`, ctl.signal))
+    placeAt(active.lat, active.lon, ctl.signal)
+      .then((p) => get<Afd>(`/api/afd?office=${p.office}`, ctl.signal))
       .then((data) => setState({ key, data, at: Date.now() }))
       .catch(
         (e: Error) =>

@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { dedupe, parseRer, type WxRecord } from "./records";
 
 /**
@@ -132,14 +132,14 @@ const MEASURES: Record<Metric, Measure> = {
   },
 };
 
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 /**
  * Oil and gas platforms in the Gulf report as Texas and Louisiana stations; one more than
  * 20 miles from any town there is out at sea, not a place anyone lives.
  */
 function offshore(r: Row) {
   if (r.lat > 30.3 || r.lon < -98 || r.lon > -81) return false;
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const n = nearestPlace(places, r.lat, r.lon, 1500);
   return !n || n.miles > 20;
 }

@@ -17,7 +17,7 @@ const cfg = () => ({
 // Saving in the editor refreshes at once (updateTag); scheduled posts are refreshed by the
 // 10 minute notify job (scheduledPostsDue). The long window keeps the home page from being
 // rebuilt on Vercel every few minutes (free tier CPU and Runtime Cache writes).
-const cache = { next: { revalidate: 3600, tags: ["news"] } };
+const cache = { next: { revalidate: 86400, tags: ["news"] } };
 
 export const coverUrl = (path: string | null) =>
   path

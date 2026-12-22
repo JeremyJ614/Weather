@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { passValid, signPass } from "@/lib/billing/pass";
 import { activePromos, cleanBilling, perkOn } from "@/lib/billing/plans";
 
@@ -65,9 +65,16 @@ describe("post-launch offers", () => {
         }}
       />,
     );
-    expect(screen.getByText("37 of 100 spots left")).toBeTruthy();
-    expect(screen.getByText("Start my free trial")).toBeTruthy();
-    expect(screen.getByText("Get a Day Pass · $0.99")).toBeTruthy();
-    expect(screen.getByText("Ask for the discount")).toBeTruthy();
+    // Each offer is a chip that opens its card, one at a time.
+    for (const [chip, inside] of [
+      ["Founders: 37 left", "37 of 100 spots left"],
+      ["VIP free for 7 days", "Start my free week"],
+      ["Storm Day Pass", "Get a Day Pass · $0.99"],
+      ["Responders 30% off", "Ask for the discount"],
+    ]) {
+      expect(screen.queryByText(inside)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: chip }));
+      expect(screen.getByText(inside)).toBeTruthy();
+    }
   });
 });

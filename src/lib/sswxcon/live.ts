@@ -1,8 +1,8 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { pick } from "@/lib/colors/pick";
 import { getColors } from "@/lib/colors/server";
 import { activeAlerts } from "@/lib/nws/active";
+import { anonSelect } from "@/lib/supabase/anon";
 import {
   BANDS,
   bandFor,
@@ -88,14 +88,16 @@ export async function nationalScore() {
 export type National = Awaited<ReturnType<typeof nationalScore>>;
 
 /** The last 48 hourly snapshots, oldest first. */
-export async function recentSnaps(
-  sb: SupabaseClient,
-): Promise<{ at: string; total: number }[]> {
-  const since = new Date(Date.now() - 48 * 3_600_000).toISOString();
-  const { data } = await sb
-    .from("sswxcon_snapshots")
-    .select("at, total")
-    .gte("at", since)
-    .order("at");
-  return data ?? [];
+export async function recentSnaps(): Promise<{ at: string; total: number }[]> {
+  // From the top of an hour, so the address (and its cached answer) holds for the hour.
+  const since = new Date(
+    Math.floor(Date.now() / 3_600_000 - 48) * 3_600_000,
+  ).toISOString();
+  return (
+    (await anonSelect<{ at: string; total: number }[]>(
+      "sswxcon_snapshots",
+      `select=at,total&at=gte.${since}&order=at`,
+      { revalidate: 300 },
+    )) ?? []
+  );
 }

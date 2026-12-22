@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Siren, Tornado, Database } from "lucide-react";
 import s from "@/features/news/HomeTabs.module.css";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { usePlaces } from "@/features/location/usePlaces";
 import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";

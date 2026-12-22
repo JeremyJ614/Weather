@@ -1,6 +1,6 @@
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Database } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { seoMeta } from "@/lib/seo/copy";

@@ -1,5 +1,5 @@
-import { PLACES } from "@/lib/geo/places.data";
-import { norm, parsePlaces, searchPlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { norm, searchPlaces } from "@/lib/geo/search";
 import { buddyOk, LOWER48, type Row } from "./data";
 
 /**
@@ -26,7 +26,7 @@ export type CityTemp = {
   gust: number | null;
 };
 
-const PLACE_ROWS = parsePlaces(PLACES);
+const PLACE_ROWS = allPlaces();
 /** A station farther than this is not "the city's" temperature. */
 const MAX_MILES = 25;
 

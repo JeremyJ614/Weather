@@ -2,7 +2,7 @@ import { storyById, type Slide } from "@/lib/stories/build";
 import { SITE } from "@/lib/seo/site";
 
 /** One Web Story as AMP (B8): Google lists these in Search and Discover. */
-export const revalidate = 900;
+export const revalidate = 7200;
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

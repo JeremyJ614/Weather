@@ -9,6 +9,7 @@ import {
   PlugZap,
   Sun,
 } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { UsMap } from "@/features/maps/UsMap";
@@ -700,3 +701,6 @@ function DroughtMap({
     </UsMap>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const HazardsLive = withLive(HazardsView, "The hazards feed");

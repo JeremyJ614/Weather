@@ -1,11 +1,11 @@
 import { GAUGES } from "@/lib/flood/gauges.data";
 import { nearestGauges, parseGauges, searchGauges } from "@/lib/flood/gauges";
-import { PLACES } from "@/lib/geo/places.data";
-import { parsePlaces, searchPlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { searchPlaces } from "@/lib/geo/search";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 let gauges: ReturnType<typeof parseGauges> | null = null;
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 
 /**
  * GET /api/flood/rivers?q=ohio river → { gauges, places }: NWS river gauges whose name matches,
@@ -28,7 +28,7 @@ export function GET(request: Request) {
       { headers: cache },
     );
   const q = (u.get("q") ?? "").slice(0, 80);
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   return Response.json(
     { gauges: searchGauges(gauges, q, 6), places: searchPlaces(places, q, 3) },
     { headers: cache },

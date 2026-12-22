@@ -1,6 +1,7 @@
-import { serviceLayer } from "@/lib/map/geo";
+import type { Geometry } from "@/lib/map/geo";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
+import { PATIENT, quoted, zones } from "@/lib/warnings/layer";
 import { COLOR, colorOf, isMarine, rankOf } from "@/lib/warnings/style";
 import { readJson, writeJson } from "@/lib/ops/store";
 import { LIMITS, limited } from "@/lib/ratelimit";
@@ -15,9 +16,26 @@ import {
   type Sample,
 } from "@/lib/people/count";
 
-const WWA =
-  "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1";
 const HIST = "people/history.json";
+
+/** Every zone under one of these warnings, with its outline to about a kilometer. */
+async function warned(events: string[]) {
+  const list = await zones(`prod_type IN (${quoted(events)})`, {
+    shapes: 0.01,
+    wait: PATIENT,
+  });
+  return list.flatMap((f, i) =>
+    f.geometry
+      ? [
+          {
+            id: String(i),
+            event: String(f.properties.prod_type ?? ""),
+            geometry: f.geometry as Geometry,
+          },
+        ]
+      : [],
+  );
+}
 
 /**
  * GET /api/tv/people → people inside tornado, severe thunderstorm and flash flood warnings right
@@ -33,19 +51,9 @@ export async function GET(req: Request) {
     return every(isFamily(only) ? only : null);
   }
   try {
-    const where = `prod_type IN (${KINDS.map((k) => `'${k.event}'`).join(",")})`;
-    const feats = await serviceLayer<{
-      prod_type?: string;
-      warnid?: string;
-      objectid?: number;
-    }>(WWA, 90, false, where, 0.01);
-    const list = feats
-      .filter((f) => f.geometry && kindOf(String(f.properties.prod_type ?? "")))
-      .map((f, i) => ({
-        id: String(f.properties.warnid ?? f.properties.objectid ?? i),
-        event: String(f.properties.prod_type),
-        geometry: f.geometry,
-      }));
+    const list = (await warned(KINDS.map((k) => k.event))).filter((w) =>
+      kindOf(w.event),
+    );
     const count = countPeople(list);
     const colors = await getColors();
     const now = Date.now();
@@ -94,7 +102,8 @@ export async function GET(req: Request) {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control":
+            "public, s-maxage=60, stale-while-revalidate=120, stale-if-error=900",
         },
       },
     );
@@ -117,30 +126,12 @@ const LAND_WARNINGS = Object.keys(COLOR).filter(
 
 async function every(only: Family | null) {
   try {
-    const feats = await serviceLayer<{
-      prod_type?: string;
-      warnid?: string;
-      objectid?: number;
-    }>(
-      WWA,
-      90,
-      false,
-      `prod_type IN (${LAND_WARNINGS.map((e) => `'${e}'`).join(",")})`,
-      0.01,
+    const list = (await warned(LAND_WARNINGS)).filter(
+      (w) =>
+        w.event.endsWith("Warning") &&
+        !isMarine(w.event) &&
+        (!only || inFamily(w.event, only)),
     );
-    const list = feats
-      .map((f, i) => ({
-        id: String(f.properties.warnid ?? f.properties.objectid ?? i),
-        event: String(f.properties.prod_type ?? ""),
-        geometry: f.geometry,
-      }))
-      .filter(
-        (w) =>
-          w.geometry &&
-          w.event.endsWith("Warning") &&
-          !isMarine(w.event) &&
-          (!only || inFamily(w.event, only)),
-      );
     const c = countByEvent(list, rankOf);
     const colors = await getColors();
     const col = (e: string) => pick(colors, `warn:${e}`, colorOf(e));
@@ -167,7 +158,8 @@ async function every(only: Family | null) {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+          "Cache-Control":
+            "public, s-maxage=120, stale-while-revalidate=300, stale-if-error=900",
         },
       },
     );

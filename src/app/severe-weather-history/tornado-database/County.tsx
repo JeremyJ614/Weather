@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";

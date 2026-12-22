@@ -11,7 +11,7 @@ export async function getUiLabels(): Promise<UiLabels> {
       `${url}/rest/v1/app_config?select=value&key=eq.ui_labels`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [UI_LABELS_TAG] },
+        next: { revalidate: 86400, tags: [UI_LABELS_TAG] },
       },
     );
     if (!r.ok) return { tabs: {} };

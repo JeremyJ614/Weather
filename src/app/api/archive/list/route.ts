@@ -4,7 +4,7 @@ import { surveyedCatalog } from "@/lib/archive/list";
 export async function GET() {
   return Response.json(await surveyedCatalog(), {
     headers: {
-      "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=21600, stale-while-revalidate=86400",
     },
   });
 }

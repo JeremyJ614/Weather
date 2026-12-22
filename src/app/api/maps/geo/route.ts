@@ -2,6 +2,7 @@ import { serviceLayer, type Geometry } from "@/lib/map/geo";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
 import { SPC_PALETTES } from "@/lib/colors/spc";
+import { ON_LAND, PATIENT, zones } from "@/lib/warnings/layer";
 import { colorOf, isMarine, rankOf } from "@/lib/warnings/style";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
@@ -12,8 +13,6 @@ import { LIMITS, limited } from "@/lib/ratelimit";
  */
 const SPC = (d: number) =>
   `https://www.spc.noaa.gov/products/outlook/day${d}otlk_cat.nolyr.geojson`;
-const WWA =
-  "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1";
 const LEVEL: Record<string, number> = {
   TSTM: 0,
   MRGL: 1,
@@ -62,13 +61,14 @@ export async function GET(req: Request) {
           geometry: round(f.geometry),
         }));
     } else {
-      const feats = await serviceLayer<{ prod_type?: string }>(
-        WWA,
-        120,
-        false,
-        k === "alerts"
-          ? "prod_type LIKE '%Warning%' OR prod_type LIKE '%Watch%' OR prod_type LIKE '%Advisory%' OR prod_type LIKE '%Statement%'"
-          : "prod_type LIKE '%Warning%'",
+      const feats = await zones(
+        `(${(k === "alerts"
+          ? ["Warning", "Watch", "Advisory", "Statement"]
+          : ["Warning"]
+        )
+          .map((x) => `prod_type LIKE '%${x}%'`)
+          .join(" OR ")}) AND ${ON_LAND}`,
+        { shapes: 0.04, wait: PATIENT },
       );
       features = feats
         .map((f) => ({ f, ev: String(f.properties.prod_type ?? "") }))
@@ -80,14 +80,14 @@ export async function GET(req: Request) {
             event: ev,
             fill: pick(colors, `warn:${ev}`, colorOf(ev)),
           },
-          geometry: round(f.geometry),
+          geometry: round(f.geometry!),
         }));
     }
     return Response.json(
       { type: "FeatureCollection", features },
       {
         headers: {
-          "Cache-Control": `public, s-maxage=${day ? 900 : 120}, stale-while-revalidate=600`,
+          "Cache-Control": `public, s-maxage=${day ? 900 : 120}, stale-while-revalidate=600, stale-if-error=1800`,
         },
       },
     );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Bell } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { getViewer } from "@/lib/auth/viewer";

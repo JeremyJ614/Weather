@@ -19,10 +19,11 @@ export const generateMetadata = (): Promise<Metadata> =>
     "/on-this-day",
     "On This Day in Weather History",
     "One famous storm from today's date in history, told like a story, with its tornado tracks, reports or hurricane path on the map.",
+    { ownCard: true },
   );
-// Today's date (Central time), rebuilt every ten minutes so the day turns over soon after
-// midnight; the stored day is read through the data cache. Served from the CDN, not per visit.
-export const revalidate = 600;
+// Today's date (Central time). The nightly job rebuilds the page just after midnight
+// (/api/cron/onthisday); this is only the longest it can go without one.
+export const revalidate = 21600;
 
 /** The map canvas (Albers USA), and the closest the map opens on a small event (about 8×). */
 const W = 975;

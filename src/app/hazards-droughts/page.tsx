@@ -4,9 +4,9 @@ import { ThermometerSun } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
+import { pageCopy } from "@/lib/pages/live";
 import { getSiteDefaults } from "@/lib/settings";
-import { cpcHazards, droughtNow, droughtTrend } from "@/lib/hazards/data";
-import { HazardsView } from "./HazardsView";
+import { HazardsLive } from "./HazardsView";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -14,19 +14,14 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Hazards & Droughts",
     "What could go wrong 3 to 14 days out, where it is dry, and whether it is getting better or worse.",
   );
-export const revalidate = 1800;
 
 export default async function HazardsDroughts() {
   const { disabled } = await getSiteDefaults();
   const off = disabled.includes("hazards");
-  const colors = await getColors();
-  const [haz, now, trend] = off
-    ? [null, null, []]
-    : await Promise.all([
-        cpcHazards(colors).catch(() => null),
-        droughtNow(colors).catch(() => null),
-        droughtTrend().catch(() => []),
-      ]);
+  const [copy, colors] = await Promise.all([
+    off ? null : pageCopy("hazards-droughts"),
+    getColors(),
+  ]);
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -35,15 +30,10 @@ export default async function HazardsDroughts() {
         title="Hazards & Droughts"
         subtitle="What could go wrong 3 to 14 days out, where it is dry, and whether it is getting better or worse."
       />
-      {off ? (
-        <ModuleOff label="Hazards & Droughts" />
+      {copy ? (
+        <HazardsLive copy={copy} colors={colors} />
       ) : (
-        <HazardsView
-          hazards={haz?.list ?? null}
-          national={now ? { week: now.week, pct: now.national } : null}
-          trend={trend}
-          colors={colors}
-        />
+        <ModuleOff label="Hazards & Droughts" />
       )}
     </main>
   );

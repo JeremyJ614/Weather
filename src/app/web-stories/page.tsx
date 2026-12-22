@@ -4,7 +4,7 @@ import { seoMeta } from "@/lib/seo/copy";
 import { allStories } from "@/lib/stories/build";
 import s from "./Stories.module.css";
 
-export const revalidate = 900;
+export const revalidate = 7200;
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
     "/web-stories",

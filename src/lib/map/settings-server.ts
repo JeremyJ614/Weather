@@ -41,7 +41,7 @@ export async function getMapConfig(): Promise<MapConfig> {
       `${url}/rest/v1/app_config?select=key,value&key=in.(map_settings,color_overrides)`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [MAP_SETTINGS_TAG, COLORS_TAG] },
+        next: { revalidate: 86400, tags: [MAP_SETTINGS_TAG, COLORS_TAG] },
       },
     );
     if (!r.ok) return fallback;

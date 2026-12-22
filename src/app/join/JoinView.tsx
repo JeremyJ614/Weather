@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { useRouter } from "next/navigation";
 import { Check, ChevronDown, Crown, Sparkles, Ticket, Zap } from "lucide-react";
 import { NavIcon } from "@/components/NavIcon";

@@ -1,7 +1,6 @@
 import { citySnow } from "@/lib/winter/data";
 import { regionalOutlook } from "@/lib/patterns/data";
 import { recentSnaps } from "@/lib/sswxcon/live";
-import { supabaseAdmin } from "@/lib/supabase/admin";
 
 /**
  * GET /api/tv/widgets?w=snow|trend|regions → the data behind the TV's pinned widgets that no
@@ -17,10 +16,7 @@ export async function GET(req: Request) {
     if (w === "snow")
       return Response.json({ cities: await citySnow() }, { headers: cache });
     if (w === "trend")
-      return Response.json(
-        { snaps: await recentSnaps(supabaseAdmin() as never) },
-        { headers: cache },
-      );
+      return Response.json({ snaps: await recentSnaps() }, { headers: cache });
     if (w === "regions")
       return Response.json(
         { days: await regionalOutlook() },

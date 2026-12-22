@@ -9,8 +9,8 @@ import BLURBS from "@/lib/nav/blurbs.json";
 import { SITE } from "@/lib/seo/site";
 import DATES from "@/lib/seo/route-dates.json";
 
-/** Rebuilt hourly so new SSWX News stories are listed soon after they go out. */
-export const revalidate = 3600;
+/** Rebuilt when a SSWX News story goes out (its "news" tag), and daily. */
+export const revalidate = 86400;
 
 const abs = (path: string) => `${SITE.url}${path}`;
 

@@ -119,7 +119,7 @@ export async function getScreenPages(): Promise<ScreenPage[]> {
       `${url}/rest/v1/app_config?select=value&key=eq.${SCREEN_PAGES_KEY}`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [SCREEN_PAGES_TAG] },
+        next: { revalidate: 86400, tags: [SCREEN_PAGES_TAG] },
       },
     );
     if (!res.ok) return [];

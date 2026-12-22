@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { weatherAt } from "@/lib/weather/here";
 import type { WeatherBundle } from "@/lib/weather/types";
 
 type Result = { key: string; data?: WeatherBundle; error?: string };
@@ -10,11 +11,7 @@ function load(lat: number, lon: number, retry: number) {
   const k = `${lat},${lon}#${retry}`;
   let p = inflight.get(k);
   if (!p) {
-    p = fetch(`/api/weather?lat=${lat}&lon=${lon}`).then(async (r) => {
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error ?? "Weather data is unavailable");
-      return body as WeatherBundle;
-    });
+    p = weatherAt(lat, lon);
     p.catch(() => inflight.delete(k));
     inflight.set(k, p);
     // Fresh enough for a page view; a later visit refetches.

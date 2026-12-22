@@ -1,20 +1,11 @@
-import { activeAlerts, alertsAt } from "@/lib/nws/active";
-import { inWarnedArea, type Geometry } from "@/lib/nws/area";
+import { pointAlerts, pointUrl } from "@/lib/nws/point";
 import { LIMITS, limited } from "@/lib/ratelimit";
 import { validCoords } from "@/lib/weather/geo";
-
-const SEV: Record<string, number> = {
-  Extreme: 0,
-  Severe: 1,
-  Moderate: 2,
-  Minor: 3,
-};
 
 /**
  * GET /api/warnings/point?lat=&lon= → the alerts in effect at one place, in short form.
  *
- * For the offline page's saved copy (W5-34). Storm based warnings count only when the place is in
- * the polygon (W5-20); zone based alerts count when NWS says the place is in the zone.
+ * For the offline page's saved copy (W5-34), when the phone can't ask NWS itself.
  */
 export async function GET(request: Request) {
   const slow = limited(request, "warnings/point", LIMITS.normal);
@@ -28,31 +19,18 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   try {
-    const [ids, all] = await Promise.all([alertsAt(lat, lon), activeAlerts()]);
-    const here = new Set(ids);
-    const alerts = all
-      .filter((f) => here.has(f.properties.id))
-      .filter((f) => {
-        const g = f.geometry;
-        return !g || !(g.type === "Polygon" || g.type === "MultiPolygon")
-          ? true
-          : inWarnedArea(g as Geometry, lon, lat);
-      })
-      .sort(
-        (a, b) =>
-          (SEV[a.properties.severity ?? ""] ?? 4) -
-          (SEV[b.properties.severity ?? ""] ?? 4),
-      )
-      .slice(0, 8)
-      .map((f) => ({
-        id: f.properties.id,
-        event: f.properties.event,
-        headline: (f.properties.headline ?? f.properties.event).slice(0, 200),
-        severity: f.properties.severity ?? "Unknown",
-        expires: f.properties.ends ?? f.properties.expires ?? null,
-      }));
+    const r = await fetch(pointUrl(lat, lon), {
+      headers: {
+        "User-Agent": "StormSync Weather (https://weather.sswx.space)",
+        Accept: "application/geo+json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!r.ok) throw new Error(`NWS point alerts ${r.status}`);
+    const { features } = await r.json();
     return Response.json(
-      { alerts },
+      { alerts: pointAlerts(features, lat, lon) },
       { headers: { "Cache-Control": "public, s-maxage=60" } },
     );
   } catch {

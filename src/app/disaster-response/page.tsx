@@ -21,14 +21,13 @@ export const generateMetadata = (): Promise<Metadata> =>
  * Disaster Response (Phase 61, open to guests): organizations that help after storms and a
  * form to list an organization. Sign-ups wait in admin → Contact inbox until approved.
  */
-export const revalidate = 600;
 
 export default async function DisasterResponse() {
   const [orgs, { disabled }, colors] = await Promise.all([
     anonSelect<Org[]>(
       "disaster_orgs",
       `select=${ORG_COLUMNS.replace(/\s/g, "")}&status=eq.approved&order=sort,name`,
-      { revalidate: 600, tags: ["disaster-orgs"] },
+      { revalidate: 86400, tags: ["disaster-orgs"] },
     ),
     getSiteDefaults(),
     getColors(),

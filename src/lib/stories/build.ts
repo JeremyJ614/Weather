@@ -145,7 +145,7 @@ const RISK: Record<string, string> = {
 export async function severeToday(): Promise<Story | null> {
   const r = await fetch(
     "https://www.spc.noaa.gov/products/outlook/day1otlk_cat.nolyr.geojson",
-    { next: { revalidate: 900 }, signal: AbortSignal.timeout(15000) },
+    { next: { revalidate: 7200 }, signal: AbortSignal.timeout(15000) },
   ).catch(() => null);
   if (!r?.ok) return null;
   const d = (await r.json()) as {
@@ -160,7 +160,7 @@ export async function severeToday(): Promise<Story | null> {
   const html = await fetch(
     "https://www.spc.noaa.gov/products/outlook/day1otlk.html",
     {
-      next: { revalidate: 900 },
+      next: { revalidate: 7200 },
       signal: AbortSignal.timeout(15000),
     },
   )

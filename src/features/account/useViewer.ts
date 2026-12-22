@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 
 export type ClientViewer = {
   signedIn: boolean;
+  id?: string | null;
   name: string | null;
   isAdmin: boolean;
+  /** Set while the owner views the app as another member. */
+  lens?: { owner: string | null };
   adminShortcuts?: boolean;
   roles?: string[];
   /** Pages this member's plan doesn't open (only while the owner has plan locks on). */
@@ -33,9 +36,14 @@ const load = () => {
   if (!cached || cached.key !== key)
     cached = {
       key,
-      p: fetch("/api/me", { cache: "no-store" })
-        .then((r) => (r.ok ? (r.json() as Promise<ClientViewer>) : SIGNED_OUT))
-        .catch(() => SIGNED_OUT),
+      // No session cookie: signed out, and nothing to ask the server.
+      p: key
+        ? fetch("/api/me", { cache: "no-store" })
+            .then((r) =>
+              r.ok ? (r.json() as Promise<ClientViewer>) : SIGNED_OUT,
+            )
+            .catch(() => SIGNED_OUT)
+        : Promise.resolve(SIGNED_OUT),
     };
   return cached.p;
 };

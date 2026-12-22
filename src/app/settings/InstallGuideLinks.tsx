@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Package, Smartphone, TabletSmartphone } from "lucide-react";
 import { GUIDE_LINKS } from "@/features/help/install-links";
 import s from "./Settings.module.css";

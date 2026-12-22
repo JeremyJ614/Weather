@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
 import { Activity } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { UsMap } from "@/features/maps/UsMap";
 import { WarnPolys } from "@/features/maps/WarnPolys";
@@ -341,3 +342,6 @@ function FloodAlerts() {
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const FloodLive = withLive(FloodView, "WPC's outlook");

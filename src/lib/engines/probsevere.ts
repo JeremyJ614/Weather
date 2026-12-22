@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { pathAreas, type Segment } from "./areas";
 import { TOR_BINS } from "./colors";
 import { shear03 } from "./fields";
@@ -14,7 +14,7 @@ import { findLines, ingredients, type Ingredients } from "./qlcs";
  */
 const BASE = "https://mrms.ncep.noaa.gov/ProbSevere/PROBSEVERE/";
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
-let rows: ReturnType<typeof parsePlaces> | null = null;
+let rows: ReturnType<typeof allPlaces> | null = null;
 
 export type Raw = {
   validTime?: string;
@@ -107,7 +107,7 @@ export async function fileNames() {
 
 /** The place line for a storm: "12 mi from Town, ST". */
 export function placeOf(lat: number, lon: number) {
-  rows ??= parsePlaces(PLACES);
+  rows ??= allPlaces();
   const near = nearestPlace(rows, lat, lon, 1000);
   return near
     ? `${near.miles < 3 ? "" : `${Math.round(near.miles)} mi from `}${near.hit.name}, ${near.hit.st}`

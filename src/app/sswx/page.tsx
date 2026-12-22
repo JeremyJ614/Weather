@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { ClipboardList, Route, ShieldCheck, Users } from "lucide-react";
 import { PageHero } from "@/components/ui/PageHero";
 import { requireSswx } from "@/lib/sswx/page";

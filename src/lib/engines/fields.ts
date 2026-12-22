@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import {
   gridSize,
   latLonOf,
@@ -52,7 +52,7 @@ import {
  */
 export const CONUS = REGIONS.conus.b;
 const KT = 1.943844;
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 
 const clamp = (x: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 const hypot = (a: Float32Array, b: Float32Array) => {
@@ -3233,7 +3233,7 @@ function spots(c: Computed, min: number, n = 6): Spot[] {
         });
     }
   all.sort((a, b) => b.value - a.value);
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const rows = places;
   const pickd: Spot[] = [];
   for (const s of all) {

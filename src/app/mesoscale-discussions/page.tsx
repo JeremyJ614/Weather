@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { seoMeta } from "@/lib/seo/copy";
 import { ScanEye } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getSiteDefaults } from "@/lib/settings";
-import { mesoscale } from "@/lib/spc/md";
 import { MdView } from "./MdView";
-import s from "./Md.module.css";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -14,13 +13,13 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Mesoscale Discussions",
     "What SPC forecasters are watching develop in the next few hours, and how likely a watch is.",
   );
-export const revalidate = 120;
 
 export default async function MesoscaleDiscussions() {
   const { disabled } = await getSiteDefaults();
-  const data = disabled.includes("md")
-    ? null
-    : await mesoscale().catch(() => null);
+  const off = disabled.includes("md");
+  // Minutes matter here, so the page never shows a saved copy: the feed (held at the edge for
+  // two minutes) starts loading with the page.
+  if (!off) preload("/api/spc/md", { as: "fetch", crossOrigin: "anonymous" });
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -29,16 +28,7 @@ export default async function MesoscaleDiscussions() {
         title="Mesoscale Discussions"
         subtitle="What SPC forecasters are watching develop in the next few hours, and how likely a watch is."
       />
-      {disabled.includes("md") ? (
-        <ModuleOff label="Mesoscale Discussions" />
-      ) : data ? (
-        <MdView initial={data} />
-      ) : (
-        <p className={s.muted}>
-          The SPC mesoscale feed isn&apos;t answering right now. Try again in a
-          minute.
-        </p>
-      )}
+      {off ? <ModuleOff label="Mesoscale Discussions" /> : <MdView />}
     </main>
   );
 }

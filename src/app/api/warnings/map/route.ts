@@ -10,7 +10,8 @@ export async function GET(req: Request) {
   try {
     return Response.json(await warningMap(only), {
       headers: {
-        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        "Cache-Control":
+          "public, s-maxage=120, stale-while-revalidate=300, stale-if-error=2700",
       },
     });
   } catch {

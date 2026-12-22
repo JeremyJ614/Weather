@@ -1,9 +1,10 @@
 import "server-only";
-import { inside } from "@/lib/colors/spc-server";
+import type { Geometry as Outline } from "@/lib/nws/area";
 import { geoPath, type Geometry } from "@/lib/map/geo";
 import { project } from "@/lib/map/usAlbers";
 import { parseMd, plainRead } from "./mdText";
 import { centroid, zoneAt } from "@/lib/time/zones";
+import { shared } from "@/lib/net/shared";
 
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
 
@@ -44,6 +45,16 @@ async function text(id: string) {
   }
 }
 
+/** The area's own corners, to about a hundred meters. */
+const outline = (g: Geometry): Outline | null =>
+  g.type === "Polygon" || g.type === "MultiPolygon"
+    ? (JSON.parse(
+        JSON.stringify(g, (_, v) =>
+          typeof v === "number" ? Math.round(v * 1000) / 1000 : v,
+        ),
+      ) as Outline)
+    : null;
+
 /** Where to print the MD number: the mean of its outer ring, projected. */
 function labelAt(g: Geometry) {
   const ring =
@@ -58,8 +69,13 @@ function labelAt(g: Geometry) {
   return project(lon, lat);
 }
 
-/** Active MDs (newest first); when none are active, the last 72 hours' marked expired. */
-export async function mesoscale(lat?: number, lon?: number) {
+/**
+ * Active MDs (newest first); when none are active, the last 72 hours' marked expired. The same
+ * for everyone: `area` lets the phone tell whether one covers its place.
+ */
+export const mesoscale = () => shared("spc:md", 110_000, read);
+
+async function read() {
   let feats = await feed();
   const active = feats.length > 0;
   if (!active) feats = (await feed(72)).slice(-12);
@@ -91,10 +107,7 @@ export async function mesoscale(lat?: number, lon?: number) {
           const mid = centroid(f.geometry);
           return zoneAt(mid?.[1], mid?.[0]);
         })(),
-        here:
-          lat !== undefined && lon !== undefined
-            ? inside(f.geometry, lon, lat)
-            : false,
+        area: outline(f.geometry),
         // The raw text is only needed when the parser found no summary.
         text: parts.summary ? "" : raw.slice(0, 6000),
       };

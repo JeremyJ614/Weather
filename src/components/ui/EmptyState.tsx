@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import type { ReactNode } from "react";
 import { CloudSun } from "lucide-react";
 import type { Next } from "@/lib/ui/nextWatch";

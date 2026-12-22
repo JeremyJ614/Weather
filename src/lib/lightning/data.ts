@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { decodePng } from "./png";
 import { classOf } from "./style";
 import { areaSqMi, pool2, sparse } from "./loop";
@@ -145,7 +145,7 @@ export async function near(lat: number, lon: number) {
   return { cellSqMi: Math.round(cell * 10) / 10, frames: out, points };
 }
 
-let rows: ReturnType<typeof parsePlaces> | null = null;
+let rows: ReturnType<typeof allPlaces> | null = null;
 const CONUS: Box = [-125, 24, -66, 50];
 
 /** National picture: lightning area now and an hour ago, and the strongest hotspots by town. */
@@ -196,7 +196,7 @@ type Cell = { lat: number; lon: number; score: number; peak: number };
 
 /** The strongest 1° cells, 2.5° apart, each named by the nearest town. */
 function pickSpots(cells: Map<string, Cell>) {
-  rows ??= parsePlaces(PLACES);
+  rows ??= allPlaces();
   const picks: {
     lat: number;
     lon: number;

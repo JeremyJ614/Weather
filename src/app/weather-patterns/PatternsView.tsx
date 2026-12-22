@@ -18,6 +18,7 @@ import { ERO_LEVELS } from "@/lib/flood/levels";
 import type { OutlookDay, Period } from "@/lib/patterns/data";
 import type { Season } from "@/lib/patterns/season";
 import { INDEX_LABELS, PAT_COLORS, indexBand } from "@/lib/patterns/style";
+import { withLive } from "@/features/live/Live";
 import { CardButtons } from "@/features/share/CardButtons";
 import s from "./Patterns.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
@@ -67,11 +68,10 @@ const range = (p: Period) =>
 
 /** A period: stored by the daily job and handed in, or fetched if it wasn't ready. */
 function usePeriod(id: Period["id"], initial: Partial<Record<string, Period>>) {
-  const [res, setRes] = useState<Record<string, Period | "error">>(
-    initial as Record<string, Period>,
-  );
+  const [res, setRes] = useState<Record<string, Period | "error">>({});
+  const have = initial[id] ?? res[id] ?? null;
   useEffect(() => {
-    if (res[id]) return;
+    if (have) return;
     let live = true;
     fetch(`/api/patterns/recap?period=${id}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -80,8 +80,8 @@ function usePeriod(id: Period["id"], initial: Partial<Record<string, Period>>) {
     return () => {
       live = false;
     };
-  }, [id, res]);
-  return res[id] ?? null;
+  }, [id, have]);
+  return have;
 }
 
 /** Weather Patterns: today's national picture, the week ahead by region, and the recap. */
@@ -668,3 +668,6 @@ function Series({
     </figure>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const PatternsLive = withLive(PatternsView, "The national outlook feed");

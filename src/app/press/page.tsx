@@ -1,6 +1,6 @@
 import { SswxNetwork } from "@/components/SswxNetwork";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { PageHero } from "@/components/ui/PageHero";
 import { SITE } from "@/lib/seo/site";
 import { seoMeta } from "@/lib/seo/copy";

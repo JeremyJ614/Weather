@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { gridSize, locator, type Field } from "@/lib/models/grib2";
 import { MODELS, exists, latestCycle, record } from "@/lib/models/render";
 import { stateAt } from "@/lib/history/states";
@@ -225,9 +225,9 @@ export function outlookAreas(vals: Float32Array, levels: number[]): Areas {
   return a;
 }
 
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 function topSpots(vals: Float32Array, when: Float64Array, first: number) {
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const order = [...vals.keys()]
     .filter((k) => !Number.isNaN(vals[k]))
     .sort((a, b) => vals[b] - vals[a]);

@@ -551,11 +551,17 @@ export async function runChase(
   };
 }
 
-/** Runs the scan and saves it as today's row (service role). */
-export async function saveChase(): Promise<ChaseDay> {
+/**
+ * Runs the scan and saves it as today's row (service role). With `anyway`, a scan that can't be
+ * saved still comes back: running it again would only hit the model's per-minute limit.
+ */
+export async function saveChase(anyway = false): Promise<ChaseDay> {
   const d = await runChase();
   d.desk = await deskNotes(d).catch(() => undefined);
-  return save(d);
+  return save(d).catch((e) => {
+    if (anyway) return d;
+    throw e;
+  });
 }
 
 /**

@@ -361,16 +361,15 @@ function icon(
 }
 
 export function EarthWatch({
-  initial,
   colors,
   wind,
 }: {
-  initial: Earth | null;
   colors: Colors | undefined;
   /** GFS's file template and the wind's colors, one per level of WIND. */
   wind: { tpl: string; ramp: string[] };
 }) {
-  const [data, setData] = useState<Earth | null>(initial);
+  const [data, setData] = useState<Earth | null>(null);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState<ReadyMap | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<Kind>>(() => new Set());
@@ -392,13 +391,15 @@ export function EarthWatch({
   const [low, setLow] = useState(false);
   // A shared link opens on its event (?event=tc-wp23); the address follows the open event, so
   // whatever is shared from the page leads back to it.
-  useEffect(() => {
+  const linked = useRef(false);
+  const openLinked = useCallback((d: Earth) => {
+    if (linked.current) return;
+    linked.current = true;
     const id = new URLSearchParams(location.search).get("event");
-    if (!id || !initial?.events.some((e) => e.id === id)) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known here
+    if (!id || !d.events.some((e) => e.id === id)) return;
     setSelected(id);
     setSpin(false);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -437,7 +438,7 @@ export function EarthWatch({
   );
 
   // Satellite frames: the newest NASA has for each satellite. Radar: the last 30 minutes.
-  const [sat, setSat] = useState(() => satFrames(initial));
+  const [sat, setSat] = useState(() => satFrames(null));
   const satRef = useRef(sat);
   const [radarAt] = useState(() => {
     const latest = Math.floor(Date.now() / 300_000) * 300_000;
@@ -450,7 +451,7 @@ export function EarthWatch({
   // Fresh data every 5 minutes while the page is on screen, and right away when it comes
   // back into view; nothing is fetched while it sits in a background tab.
   useEffect(() => {
-    let last = Date.now();
+    let last = 0;
     const pull = () => {
       if (
         document.visibilityState !== "visible" ||
@@ -459,23 +460,29 @@ export function EarthWatch({
         return;
       last = Date.now();
       fetch("/api/earth-watch")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: Earth | null) => {
-          if (!d?.events) return;
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d: Earth) => {
           setData(d);
+          setFailed(false);
+          openLinked(d);
           const next = satFrames(d);
           if (JSON.stringify(next) !== JSON.stringify(satRef.current))
             setSat(next);
         })
-        .catch(() => {});
+        .catch(() => {
+          setFailed(true);
+          // Ask again in a minute rather than five.
+          last = Date.now() - 4 * 60_000;
+        });
     };
+    pull();
     const t = setInterval(pull, 60_000);
     document.addEventListener("visibilitychange", pull);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", pull);
     };
-  }, []);
+  }, [openLinked]);
 
   const events = useMemo(
     () => (data?.events ?? []).filter((e) => !hidden.has(e.kind)),
@@ -1253,9 +1260,10 @@ export function EarthWatch({
       )}
 
       {!data && (
-        <p className={s.note}>
-          The global feeds aren&apos;t answering right now. Trying again in a
-          few minutes.
+        <p className={s.note} role="status">
+          {failed
+            ? "The global feeds aren't answering right now. Trying again in a minute."
+            : "Finding what is happening around the world…"}
         </p>
       )}
 

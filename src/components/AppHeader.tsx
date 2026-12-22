@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- small local logo */
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { HeaderLocation } from "@/features/location/LazyHeaderLocation";
 import { getAppUpdates } from "@/lib/news/updates";
 import { VersionBadge } from "./VersionBadge";

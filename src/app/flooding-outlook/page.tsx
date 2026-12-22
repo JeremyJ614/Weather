@@ -4,9 +4,9 @@ import { Waves } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
+import { pageCopy } from "@/lib/pages/live";
 import { getSiteDefaults } from "@/lib/settings";
-import { eroDays } from "@/lib/flood/data";
-import { FloodView } from "./FloodView";
+import { FloodLive } from "./FloodView";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -14,14 +14,14 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Flooding Outlook",
     "Where rain may outrun what the ground can take, five days out, tested at your location.",
   );
-export const revalidate = 1800;
 
 export default async function FloodingOutlook() {
   const { disabled } = await getSiteDefaults();
   const off = disabled.includes("flooding");
-  const [days, colors] = off
-    ? [[], {}]
-    : await Promise.all([eroDays().catch(() => []), getColors()]);
+  const [copy, colors] = await Promise.all([
+    off ? null : pageCopy("flooding-outlook"),
+    getColors(),
+  ]);
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -30,15 +30,10 @@ export default async function FloodingOutlook() {
         title="Flooding Outlook"
         subtitle="Where rain may outrun what the ground can take, five days out, tested at your location."
       />
-      {off ? (
-        <ModuleOff label="Flooding Outlook" />
-      ) : days.length ? (
-        <FloodView days={days} colors={colors} />
+      {copy ? (
+        <FloodLive copy={copy} colors={colors} />
       ) : (
-        <p className="text-muted">
-          WPC&apos;s outlook isn&apos;t answering right now. Try again in a few
-          minutes.
-        </p>
+        <ModuleOff label="Flooding Outlook" />
       )}
     </main>
   );

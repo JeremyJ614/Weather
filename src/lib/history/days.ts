@@ -34,7 +34,7 @@ export async function readDay(md: string): Promise<HistoryDay | null> {
     `${url}/rest/v1/history_days?select=md,data,story,updated_at&md=eq.${md}`,
     {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
-      next: { revalidate: 900, tags: [`history:${md}`] },
+      next: { revalidate: 21600, tags: [`history:${md}`] },
       signal: AbortSignal.timeout(8000),
     },
   ).catch(() => null);

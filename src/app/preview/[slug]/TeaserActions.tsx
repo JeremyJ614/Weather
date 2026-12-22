@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { useViewer } from "@/features/account/useViewer";
 import { manageBilling, savePlan } from "@/app/join/actions";
 import { PaySheet } from "@/app/join/PaySheet";

@@ -11,9 +11,8 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Support StormSync Weather with a one-time or monthly gift of any amount.",
   );
 
-// The same page for everyone: served from the CDN and refreshed every five minutes. The "thanks"
-// banner after a gift reads ?thanks=1 in the browser.
-export const revalidate = 300;
+// The same page for everyone, served from the CDN and refreshed when a gift arrives
+// (recordDonation). The "thanks" banner after a gift reads ?thanks=1 in the browser.
 
 /** Donations (Fix-It List #16): give any amount, once or monthly, through Stripe. */
 export default async function Donate() {
@@ -21,12 +20,12 @@ export default async function Donate() {
     anonRpc<{ total_cents: number; gifts: number; donors: number }[]>(
       "donation_totals",
       {},
-      { revalidate: 300, tags: ["donations"] },
+      { revalidate: 86400, tags: ["donations"] },
     ),
     anonRpc<Gift[]>(
       "donation_wall",
       { p_limit: 24 },
-      { revalidate: 300, tags: ["donations"] },
+      { revalidate: 86400, tags: ["donations"] },
     ),
   ]);
   const t = totals?.[0];

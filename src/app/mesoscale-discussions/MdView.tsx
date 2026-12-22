@@ -2,7 +2,7 @@
 
 import { EmptyState } from "@/components/ui/EmptyState";
 import { nextWatch } from "@/lib/ui/nextWatch";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   CloudHail,
@@ -13,9 +13,14 @@ import {
 } from "lucide-react";
 import { usePlaces } from "@/features/location/usePlaces";
 import { UsMap } from "@/features/maps/UsMap";
-import type { Md } from "@/lib/spc/md";
+import { pollWhileVisible } from "@/lib/client/poll";
+import { inside } from "@/lib/nws/area";
+import type { Md as Discussion } from "@/lib/spc/md";
 import { PlaceTimeRange } from "@/components/ui/PlaceTime";
 import s from "./Md.module.css";
+
+/** `here`: it covers the reader's place. */
+type Md = Discussion & { here: boolean };
 
 const HZ = {
   tornado: { label: "Tornado", icon: <Tornado aria-hidden /> },
@@ -119,26 +124,52 @@ function Card({ md, active, i }: { md: Md; active: boolean; i: number }) {
 }
 
 /** Live SPC mesoscale discussions on the national map, with cards. */
-export function MdView({
-  initial,
-}: {
-  initial: { active: boolean; mds: Md[] };
-}) {
-  const [data, setData] = useState(initial);
+export function MdView() {
+  const [data, setData] = useState<
+    { active: boolean; mds: Discussion[] } | "error" | null
+  >(null);
   const { active: place } = usePlaces();
-  useEffect(() => {
-    const load = () =>
-      fetch(`/api/spc/md${place ? `?lat=${place.lat}&lon=${place.lon}` : ""}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setData(d))
-        .catch(() => undefined);
-    load();
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, 120_000);
-    return () => clearInterval(t);
-  }, [place]);
-  const { active, mds } = data;
+  useEffect(
+    () =>
+      pollWhileVisible(() => {
+        fetch("/api/spc/md")
+          .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+          .then(setData)
+          // Keep what is on screen through a hiccup.
+          .catch(() => setData((d) => d ?? "error"));
+      }, 120_000),
+    [],
+  );
+  const got = data === "error" ? null : data;
+  const active = got?.active ?? false;
+  const mds = useMemo(
+    (): Md[] =>
+      (got?.mds ?? []).map((m) => ({
+        ...m,
+        here: place && m.area ? inside(m.area, place.lon, place.lat) : false,
+      })),
+    [got, place],
+  );
+  if (!got)
+    return (
+      <div className="grid gap-4">
+        <section className={s.status}>
+          <i aria-hidden />
+          <p role="status">
+            {data === "error"
+              ? "The SPC mesoscale feed isn't answering right now. Trying again every two minutes."
+              : "Asking SPC what is active right now…"}
+          </p>
+        </section>
+        <UsMap
+          title="Mesoscale discussions"
+          sub={null}
+          legend={[]}
+          status={data === "error" ? "error" : "loading"}
+          file="sswx-mesoscale"
+        />
+      </div>
+    );
   return (
     <div className="grid gap-4">
       <section className={active ? s.statusLive : s.status}>

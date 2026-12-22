@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { useMemo, useState } from "react";
 import { Link2, Search, X } from "lucide-react";
 import { CATEGORIES, TERMS, termIds } from "@/lib/glossary/terms";

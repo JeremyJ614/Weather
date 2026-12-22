@@ -1,8 +1,8 @@
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-let rows: ReturnType<typeof parsePlaces> | null = null;
+let rows: ReturnType<typeof allPlaces> | null = null;
 
 /** GET /api/geo/near?lat=&lon= → { label } such as "8 mi from Wichita Falls, TX". */
 export function GET(request: Request) {
@@ -16,7 +16,7 @@ export function GET(request: Request) {
       { error: "lat and lon are required" },
       { status: 400 },
     );
-  rows ??= parsePlaces(PLACES);
+  rows ??= allPlaces();
   const n = nearestPlace(rows, lat, lon);
   if (!n) return Response.json({ label: null });
   const name = `${n.hit.name}, ${n.hit.st}`;

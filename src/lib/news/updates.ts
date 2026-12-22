@@ -9,7 +9,7 @@ export type NewMember = { initials: string; joined: string };
 
 const opts = (key: string) => ({
   headers: { apikey: key, "Content-Type": "application/json" },
-  next: { revalidate: 3600, tags: ["app-updates"] },
+  next: { revalidate: 86400, tags: ["app-updates"] },
 });
 
 /** Release notes and new members for the App Updates tab. */

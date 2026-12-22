@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { pageMeta } from "@/lib/seo/site";
 import { CITIES, stateSlug } from "@/lib/geo/cities";
 import { STATES } from "@/lib/geo/search";

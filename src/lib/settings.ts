@@ -123,7 +123,7 @@ export async function getSiteDefaults(): Promise<SiteDefaults> {
       `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items)`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [SITE_DEFAULTS_TAG] },
+        next: { revalidate: 86400, tags: [SITE_DEFAULTS_TAG] },
       },
     );
     return res.ok ? cleanDefaults(await res.json()) : FALLBACK;

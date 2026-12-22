@@ -14,7 +14,6 @@ export const generateMetadata = (): Promise<Metadata> =>
   );
 
 /** The owner's Contact Us forms (admin → Contact forms); messages land in admin → Contact inbox. */
-export const revalidate = 3600;
 
 export default async function Contact() {
   const forms = await getContactForms();

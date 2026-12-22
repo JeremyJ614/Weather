@@ -252,7 +252,7 @@ export async function getContactForms(): Promise<ContactForms> {
       `${url}/rest/v1/app_config?select=value&key=eq.contact_forms`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: ["contact-forms"] },
+        next: { revalidate: 86400, tags: ["contact-forms"] },
       },
     );
     const rows = res.ok ? ((await res.json()) as { value: unknown }[]) : [];

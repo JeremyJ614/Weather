@@ -11,7 +11,7 @@ export async function getTvSettings(): Promise<TvSettings> {
       `${url}/rest/v1/app_config?select=value&key=eq.tv_settings`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [TV_SETTINGS_TAG] },
+        next: { revalidate: 86400, tags: [TV_SETTINGS_TAG] },
       },
     );
     if (!r.ok) return cleanTv(null);

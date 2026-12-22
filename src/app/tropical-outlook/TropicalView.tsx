@@ -13,6 +13,7 @@ import {
   Swords,
   Undo2,
 } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { TropicalMap, type ReconDot } from "@/features/tropical/TropicalMap";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -1059,3 +1060,9 @@ function BasinLoop({ start }: { start: BasinId }) {
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const TropicalLive = withLive(
+  TropicalView,
+  "The National Hurricane Center feed",
+);

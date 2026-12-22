@@ -34,29 +34,25 @@ const time = (iso: string) =>
 
 /** The live national score; refreshes every five minutes while visible. */
 export function ConView({ initial }: { initial: National }) {
-  const [n, setN] = useState(initial);
+  // The page hands in newer scores too (its live copy); the newest of the two shows.
+  const [newer, setNewer] = useState<National | null>(null);
+  const n = newer && newer.at > initial.at ? newer : initial;
   const [busy, setBusy] = useState(false);
   const refresh = async () => {
     setBusy(true);
     try {
       const r = await fetch("/api/sswxcon");
-      if (r.ok) setN(await r.json());
+      if (r.ok) setNewer(await r.json());
     } finally {
       setBusy(false);
     }
   };
   useEffect(() => {
-    // An edge copy older than its two minutes catches up quietly.
-    if (Date.now() - Date.parse(initial.at) > 120_000)
-      fetch("/api/sswxcon")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: National | null) => d && setN(d))
-        .catch(() => {});
     const t = setInterval(() => {
       if (document.visibilityState === "visible") refresh();
     }, 5 * 60_000);
     return () => clearInterval(t);
-  }, [initial.at]);
+  }, []);
 
   const live = n.components.filter((c) => c.score > 0);
   return (

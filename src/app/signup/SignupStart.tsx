@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { ArrowLeft, CornerDownLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { HumanCheck } from "@/features/account/HumanCheck";

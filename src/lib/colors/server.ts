@@ -13,7 +13,7 @@ export async function getColors(): Promise<Colors> {
       `${url}/rest/v1/app_config?select=value&key=eq.color_overrides`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [COLORS_TAG] },
+        next: { revalidate: 86400, tags: [COLORS_TAG] },
       },
     );
     if (!r.ok) return {};

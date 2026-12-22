@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { useSyncExternalStore } from "react";
 import { orderPosts, readSet, serverReadSet, subscribeRead } from "./readState";
 import s from "./SswxNews.module.css";

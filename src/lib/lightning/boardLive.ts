@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { frame, frameTimes } from "./data";
 import { pool2, sparse } from "./loop";
 import { H, peakGrid, tally, W, type Board } from "./board";
@@ -27,7 +27,7 @@ export async function liveBoard(): Promise<LiveBoard | null> {
   if (!board) return null;
   const small = pool2(peakGrid(frames), W, H);
   const town = board.wild
-    ? nearestPlace(parsePlaces(PLACES), board.wild.lat, board.wild.lon, 5000)
+    ? nearestPlace(allPlaces(), board.wild.lat, board.wild.lon, 5000)
     : null;
   return {
     ...board,

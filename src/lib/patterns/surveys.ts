@@ -1,7 +1,7 @@
 import { DAT_TORNADOES } from "@/lib/dat/tornado";
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 
 /**
  * Tornadoes the Weather Service has surveyed (NWS Damage Assessment Toolkit), by convective
@@ -43,7 +43,7 @@ export const convDay = (ms: number) =>
 const stamp = (ms: number) =>
   `timestamp '${new Date(ms).toISOString().slice(0, 19).replace("T", " ")}'`;
 
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 
 type Row = {
   attributes: { efscale?: string; starttime?: number };
@@ -52,7 +52,7 @@ type Row = {
 
 /** Group survey rows by convective day. Exported for the tests. */
 export function bySurveyDay(rows: Row[], from: string, to: string) {
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const out = new Map<string, Survey>();
   for (const r of rows) {
     const t = Number(r.attributes.starttime);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
 import { redirect } from "next/navigation";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { supabaseServer } from "@/lib/supabase/server";

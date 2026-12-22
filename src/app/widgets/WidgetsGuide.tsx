@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { faqPage } from "@/lib/seo/schema";
 import s from "./Widgets.module.css";

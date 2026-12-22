@@ -1,7 +1,7 @@
 import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Library, Search } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
@@ -19,7 +19,6 @@ export const generateMetadata = (): Promise<Metadata> =>
   );
 
 // The shelves are the same for everyone: served from the CDN. Search results live on /search.
-export const revalidate = 3600;
 
 /**
  * The reading room: NOAA JetStream's whole weather school, readable here. Search is a GET

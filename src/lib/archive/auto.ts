@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { STATES, nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { STATES, nearestPlace } from "@/lib/geo/search";
 import { DAT_TORNADOES, isDatTornado } from "@/lib/dat/tornado";
 import { placeholderTime, resolveTime } from "@/lib/dat/timing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -21,7 +21,7 @@ const PAGE = 2000;
  */
 export const BACKFILL_FROM = "2026-01";
 
-let rows: ReturnType<typeof parsePlaces> | null = null;
+let rows: ReturnType<typeof allPlaces> | null = null;
 const EF = (v: unknown) => {
   const s = String(v ?? "")
     .toUpperCase()
@@ -120,7 +120,7 @@ export function groupDays(
   list: Survey[],
   members?: (day: AutoDay, tracks: Survey[]) => void,
 ): AutoDay[] {
-  rows ??= parsePlaces(PLACES);
+  rows ??= allPlaces();
   const places = rows;
   return groupSurveys(
     list,

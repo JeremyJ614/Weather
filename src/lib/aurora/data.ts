@@ -1,4 +1,5 @@
 import "server-only";
+import { shared } from "@/lib/net/shared";
 import { continuousEdge } from "./style";
 
 /**
@@ -25,12 +26,15 @@ export const SECTOR = { lat0: 30, lat1: 85, lon0: -170, lon1: -50 };
 /** Degrees equatorward of the 10% edge at which an aurora 100–250 km up clears the northern horizon. */
 export const HORIZON_DEG = 6;
 
-export async function ovation() {
+/** The grid is about 900 KB and remade every five minutes: read once, shared by every feed. */
+export const ovation = () => shared("ovation", 290_000, readOvation);
+
+async function readOvation() {
   const j = await get<{
     "Observation Time": string;
     "Forecast Time": string;
     coordinates: [number, number, number][];
-  }>("/json/ovation_aurora_latest.json", 300);
+  }>("/json/ovation_aurora_latest.json", false);
   const w = SECTOR.lon1 - SECTOR.lon0 + 1;
   const h = SECTOR.lat1 - SECTOR.lat0 + 1;
   const grid = new Array<number>(w * h).fill(0);

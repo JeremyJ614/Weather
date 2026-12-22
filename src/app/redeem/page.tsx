@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Gift } from "lucide-react";
 import { seoMeta } from "@/lib/seo/copy";
 import { getRealViewer } from "@/lib/auth/viewer";

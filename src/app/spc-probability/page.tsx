@@ -6,7 +6,7 @@ import { FrontDoorCta } from "@/features/account/FrontDoorCta";
 import { PageHero } from "@/components/ui/PageHero";
 import { pick } from "@/lib/colors/registry";
 import { getColors } from "@/lib/colors/server";
-import { PROB_STEPS, SPC_PALETTES, dayTabs } from "@/lib/colors/spc";
+import { PROB_STEPS, SPC_PALETTES } from "@/lib/colors/spc";
 import { getSiteDefaults } from "@/lib/settings";
 import { gameDate } from "@/lib/game/score";
 import { MlOutlook } from "@/features/engines/MlOutlook";
@@ -18,9 +18,11 @@ export const generateMetadata = (): Promise<Metadata> =>
     "/spc-probability",
     "SPC & Probability",
     "Where the Storm Prediction Center expects severe weather, nationwide, for the next eight days \u2014 and how likely it is where you are.",
+    { ownCard: true },
   );
-// Day labels ("Today", "Tomorrow") must not go stale past midnight.
-export const revalidate = 600;
+// Nothing on the page itself is live: the maps load beside it, and the day names follow the
+// phone's own date (useDays), so it is only rebuilt when a setting changes.
+export const dynamic = "force-static";
 
 export default async function SpcProbability() {
   const [{ disabled, extras, mlSpot }, colors] = await Promise.all([
@@ -35,7 +37,7 @@ export default async function SpcProbability() {
     label: l.label,
     color: pick(colors, `spc:cat:${i}`, l.color),
   }));
-  const days = dayTabs(Date.parse(`${gameDate()}T12:00:00Z`));
+  const built = gameDate();
   // SSWX Probability sits here too while it's live, unless the owner keeps it to Extras.
   const ml =
     ["on", "page"].includes(stateOf(extras, "ml")) && mlSpot !== "extras";
@@ -54,19 +56,19 @@ export default async function SpcProbability() {
         <SpcTabs
           steps={steps}
           levels={levels}
-          days={days}
+          built={built}
           tabs={[
             {
               id: "spc-outlook",
               label: "SPC Outlook",
               icon: <MapIcon aria-hidden />,
-              panel: <OutlookView days={days} />,
+              panel: <OutlookView built={built} />,
             },
             {
               id: "spc-prob",
               label: "Probability",
               icon: <Percent aria-hidden />,
-              panel: <ProbabilityView days={days} steps={steps} />,
+              panel: <ProbabilityView built={built} steps={steps} />,
             },
             ...(ml
               ? [

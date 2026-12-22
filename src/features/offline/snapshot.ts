@@ -7,6 +7,8 @@
  * no network and no app code. It is replaced, never grown, and cleared on sign out of the device by
  * clearing site data. Alerts are shown there with their age and never as current.
  */
+import { alertsHere } from "@/lib/nws/here";
+import { weatherAt } from "@/lib/weather/here";
 import type { WeatherBundle } from "@/lib/weather/types";
 
 export const SNAP_KEY = "sswx-offline-snapshot";
@@ -92,23 +94,14 @@ export async function keepSnapshot(place: {
   };
   const stale =
     !next.weather || Date.now() - next.weather.at > WEATHER_STALE_MS;
-  const q = `lat=${place.lat}&lon=${place.lon}`;
-  const [w, a] = await Promise.all([
-    stale
-      ? fetch(`/api/weather?${q}`)
-          .then((r) => (r.ok ? (r.json() as Promise<WeatherBundle>) : null))
-          .catch(() => null)
-      : Promise.resolve(null),
-    fetch(`/api/warnings/point?${q}`)
-      .then((r) =>
-        r.ok ? (r.json() as Promise<{ alerts: SnapAlert[] }>) : null,
-      )
-      .catch(() => null),
+  const [w, list] = await Promise.all([
+    stale ? weatherAt(place.lat, place.lon).catch(() => null) : null,
+    alertsHere(place.lat, place.lon),
   ]);
   if (w) {
     next.weather = summarize(w);
     next.place.tz = w.place.timeZone;
   }
-  if (a) next.alerts = { at: Date.now(), list: a.alerts };
+  if (list) next.alerts = { at: Date.now(), list };
   write(next);
 }

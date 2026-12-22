@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { ChevronRight } from "lucide-react";
 import { JsonLd } from "./JsonLd";
 import { SITE } from "@/lib/seo/site";

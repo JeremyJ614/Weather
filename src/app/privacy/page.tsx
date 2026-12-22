@@ -39,7 +39,10 @@ const sections: { h: string; body: React.ReactNode }[] = [
         <li>
           <b>Location:</b> if you allow it, your device location is used to show
           your local weather. Places you save (up to five) are stored with your
-          account. We do not track your location in the background.
+          account. We do not track your location in the background. The forecast
+          and the warnings for a place come straight from the National Weather
+          Service, which is asked about a point rounded to about a mile, with
+          nothing about you.
         </li>
         <li>
           <b>What you do in the app:</b> game picks, trivia answers, poll votes,

@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { ensureDay, todayMd } from "@/lib/history/days";
 
@@ -27,5 +27,7 @@ export async function GET(request: Request) {
       out.push({ md, error: e instanceof Error ? e.message : "failed" });
     }
   }
+  // The page and its share picture turn over to today's date.
+  revalidatePath("/on-this-day", "layout");
   return Response.json(out);
 }

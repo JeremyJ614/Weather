@@ -1,5 +1,7 @@
 "use client";
 
+import { pollWhileVisible } from "@/lib/client/poll";
+import { alertIdsAt } from "@/lib/nws/here";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { nextWatch } from "@/lib/ui/nextWatch";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -167,15 +169,11 @@ function Card({
 }
 
 /** Active Warnings: counters, the national map, the most serious now, and every alert. */
-export function WarningsView({
-  initial,
-  at,
-}: {
-  initial: Warning[];
-  /** When the server built the list: an edge copy older than a minute is refreshed at once. */
-  at: string;
-}) {
-  const [items, setItems] = useState(initial);
+export function WarningsView() {
+  /** Null until the first list arrives: never "no warnings" while they are still loading. */
+  const [list, setList] = useState<Warning[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const items = useMemo(() => list ?? [], [list]);
   const [map, setMap] = useState<MapData | null | "err">(null);
   const [state, setState] = useState("");
   const [type, setType] = useState("");
@@ -186,12 +184,13 @@ export function WarningsView({
   const seen = useRef<Set<string> | null>(null);
   const [arrived, setArrived] = useState<Set<string>>(() => new Set());
   useEffect(() => {
+    if (!list) return;
     let shown: string[] = [];
     try {
       shown = JSON.parse(localStorage.getItem("sswx-warn-seen") ?? "[]");
     } catch {}
     seen.current ??= new Set(
-      items
+      list
         .filter(
           (w) =>
             shown.includes(w.id) ||
@@ -199,9 +198,7 @@ export function WarningsView({
         )
         .map((w) => w.id),
     );
-    const fresh = items
-      .filter((w) => !seen.current!.has(w.id))
-      .map((w) => w.id);
+    const fresh = list.filter((w) => !seen.current!.has(w.id)).map((w) => w.id);
     try {
       localStorage.setItem(
         "sswx-warn-seen",
@@ -213,35 +210,37 @@ export function WarningsView({
     setArrived(new Set(fresh));
     const t = setTimeout(() => setArrived(new Set()), 4000);
     return () => clearTimeout(t);
-  }, [items]);
+  }, [list]);
 
   useEffect(() => {
     const load = () =>
       fetch("/api/warnings")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && setItems(d.items));
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => {
+          setList(d.items);
+          setFailed(false);
+        })
+        .catch(() => setFailed(true));
+    // A refresh that fails leaves the map that is up; it asks again in two minutes.
     const loadMap = () =>
       fetch("/api/warnings/map")
-        .then((r) => (r.ok ? r.json() : "err"))
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
         .then(setMap)
-        .catch(() => setMap("err"));
-    loadMap();
-    if (Date.now() - Date.parse(at) > 60_000) load();
-    const t = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
+        .catch(() => setMap((m) => m ?? "err"));
+    return pollWhileVisible(() => {
       load();
       loadMap();
     }, 120_000);
-    return () => clearInterval(t);
-  }, [at]);
+  }, []);
 
   useEffect(() => {
     if (!active) return;
-    fetch(`/api/warnings/here?lat=${active.lat}&lon=${active.lon}`)
-      .then((r) => r.json())
-      .then((d) => setHere(d.ids ?? []))
-      .catch(() => setHere([]));
-  }, [active, items]);
+    let live = true;
+    alertIdsAt(active.lat, active.lon).then((ids) => live && setHere(ids));
+    return () => {
+      live = false;
+    };
+  }, [active, list]);
 
   const mine = items.filter((w) => here.includes(w.id));
   const calm = mine.some((w) => /Warning/.test(w.event));
@@ -286,9 +285,7 @@ export function WarningsView({
             className={`${s.stat} ${(n as number) > 0 && i < 3 ? s.statHot : ""}`}
             style={{ ["--c" as string]: c as string, ["--i" as string]: i }}
           >
-            <b>
-              <CountUp value={n as number} />
-            </b>
+            <b>{list ? <CountUp value={n as number} /> : "–"}</b>
             <span>{label}</span>
           </div>
         ))}
@@ -348,11 +345,35 @@ export function WarningsView({
             ))}
           </div>
         </div>
-        <p className="eyebrow">
-          {shown.length} active {shown.length === 1 ? "alert" : "alerts"}
-          {state && ` in ${state}`}
+        <p className="eyebrow" role="status">
+          {list
+            ? `${shown.length} active ${shown.length === 1 ? "alert" : "alerts"}${state && ` in ${state}`}`
+            : failed
+              ? "Alerts aren't loading"
+              : "Loading every active alert…"}
         </p>
-        {shown.length === 0 ? (
+        {list && failed && (
+          <p className={s.empty}>
+            Newer alerts aren&apos;t loading right now, so this list may be
+            missing some. Trying again every two minutes.
+          </p>
+        )}
+        {!list ? (
+          failed ? (
+            <p className={s.empty}>
+              The National Weather Service alert feed isn&apos;t answering right
+              now. Trying again every two minutes.
+            </p>
+          ) : (
+            [0, 1, 2].map((i) => (
+              <div
+                key={i}
+                aria-hidden
+                className="h-24 animate-pulse rounded-2xl border border-line bg-surface"
+              />
+            ))
+          )
+        ) : shown.length === 0 ? (
           type || state ? (
             <p className={s.empty}>Nothing active for this filter.</p>
           ) : (

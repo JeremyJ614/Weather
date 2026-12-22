@@ -3,20 +3,22 @@ import { nationalScore } from "@/lib/sswxcon/live";
 import { warningsList } from "@/lib/warnings/feed";
 import { isMarine } from "@/lib/warnings/style";
 import { OG_SIZE, OG_TYPE } from "@/lib/seo/og";
+import { ogCopy } from "@/lib/seo/ogCopy";
 
 export const alt =
   "SSWX Weather Center TV: live radar, outlooks, warnings and the SSWXCon score";
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-// Refreshed every five minutes, so every new share of the link carries what's happening now.
-export const revalidate = 300;
+// Refreshed every hour, so a new share of the link carries what's happening today.
+export const revalidate = 3600;
 
-/** The TV link's share picture: a live "on air" card with the score and what's in effect right now. */
-export default async function Image() {
+/** The score, the three most common warnings, and when they were read. */
+async function onAir() {
   const [n, w] = await Promise.all([
     nationalScore().catch(() => null),
     warningsList().catch(() => null),
   ]);
+  if (!n && !w) throw new Error("nothing to show yet");
   const counts = new Map<string, { n: number; c: string }>();
   for (const a of (w as { items?: { event: string; color?: string }[] } | null)
     ?.items ?? []) {
@@ -25,14 +27,26 @@ export default async function Image() {
     x.n++;
     counts.set(a.event, x);
   }
-  const top = [...counts.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 3);
+  return {
+    n,
+    top: [...counts.entries()].sort((a, b) => b[1].n - a[1].n).slice(0, 3),
+    when: new Date().toLocaleString("en-US", {
+      timeZone: "America/Chicago",
+      weekday: "short",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  };
+}
+
+/** The TV link's share picture: an "on air" card with the score and what was in effect at the time it prints. */
+export default async function Image() {
+  const { n, top, when } = await ogCopy("tv", 1, onAir).catch(() => ({
+    n: null,
+    top: [],
+    when: null,
+  }));
   const band = n?.band.color ?? "#d9b76f";
-  const when = new Date().toLocaleString("en-US", {
-    timeZone: "America/Chicago",
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
   return new ImageResponse(
     <div
       style={{
@@ -132,7 +146,7 @@ export default async function Image() {
             ))
           ) : (
             <span style={{ fontSize: 30, color: "#4ade80" }}>
-              No land warnings in effect right now
+              No land warnings in effect
             </span>
           )}
         </div>
@@ -146,7 +160,7 @@ export default async function Image() {
         }}
       >
         <span>weather.sswx.space/tv</span>
-        <span>{when} CT</span>
+        <span>{when ? `${when} CT` : ""}</span>
       </div>
     </div>,
     size,

@@ -20,7 +20,7 @@ export async function getBilling(): Promise<Billing> {
       `${url}/rest/v1/app_config?select=value&key=eq.billing`,
       {
         headers: { apikey: key },
-        next: { revalidate: 3600, tags: [BILLING_TAG] },
+        next: { revalidate: 86400, tags: [BILLING_TAG] },
       },
     );
     const rows = r.ok ? ((await r.json()) as { value: unknown }[]) : [];

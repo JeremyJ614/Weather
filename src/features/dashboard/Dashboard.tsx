@@ -46,6 +46,7 @@ import {
   fmtWind,
   temp as tempIn,
 } from "@/lib/units";
+import { weatherAt } from "@/lib/weather/here";
 import { moonPhase, sunTimes } from "@/lib/weather/astro";
 import { SPC_NAMES, uvLabel } from "@/lib/weather/conditions-math";
 import type { Conditions } from "@/lib/weather/conditions";
@@ -217,7 +218,7 @@ export function Dashboard() {
         return b;
       });
     Promise.all([
-      json(`/api/weather?${q}`),
+      weatherAt(active.lat, active.lon, ctl.signal),
       json(`/api/conditions?${q}`),
       json(`/api/air?${q}`).catch(() => undefined),
     ])

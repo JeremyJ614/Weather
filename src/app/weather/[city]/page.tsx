@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import { CloudSun, MapPin, Thermometer, Tornado, Zap } from "lucide-react";
 import { pageMeta, SITE } from "@/lib/seo/site";
 import {
-  CITIES,
   cityBySlug,
   milesToTrack,
   nearbyCities,
@@ -16,14 +15,17 @@ import { getWeather } from "@/lib/weather/nws";
 import { stepsAt } from "@/lib/colors/spc-server";
 import { dailyRange } from "@/lib/air/acis";
 import { countyAt, countyData, rating } from "@/lib/tornado/db";
+import { CityForecast, CityNow } from "./CityForecast";
 import s from "../Weather.module.css";
 import { StarBorder } from "@/components/fx/StarBorder";
 
-/** Rebuilt every six hours on demand; the 100 biggest cities are built ahead (W10-8). */
-export const revalidate = 21600;
-export const dynamicParams = true;
-export const generateStaticParams = () =>
-  CITIES.slice(0, 100).map((c) => ({ city: c.slug }));
+/**
+ * Made on its first visit and held at the edge for six hours (`headers()` in next.config.ts). As a
+ * stored page it cost about 35 cache writes each time, for a thousand cities that search engines
+ * walk through again and again (free limits, 2026-12-22); the edge's own cache costs none. The
+ * forecast itself is asked again by the reader's browser (CityForecast).
+ */
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ city: string }> };
 
@@ -147,9 +149,7 @@ export default async function CityWeather({ params }: Props) {
           {c.name}, {c.st} weather
         </h1>
         <p className={s.lede}>
-          {periods[0]
-            ? `${periods[0].name}: ${periods[0].short.toLowerCase()}, ${periods[0].isDay ? "high" : "low"} ${periods[0].temp}°F.`
-            : "The forecast is loading from the National Weather Service."}{" "}
+          <CityNow lat={c.lat} lon={c.lon} first={periods} />{" "}
           {top >= 2
             ? `SPC has a ${RISK[top].toLowerCase()} of severe storms here in the next three days.`
             : "No severe storm risk from SPC in the next three days."}{" "}
@@ -163,23 +163,7 @@ export default async function CityWeather({ params }: Props) {
         <h2 id="fc">
           <CloudSun aria-hidden /> Forecast
         </h2>
-        {periods.length ? (
-          <ol className={s.periods}>
-            {periods.map((p) => (
-              <li key={p.start}>
-                <b>{p.name}</b>
-                <span className={s.temp}>{p.temp}°</span>
-                <small>{p.short}</small>
-                {p.pop ? <em>{p.pop}% rain</em> : null}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className={s.muted}>
-            The National Weather Service forecast didn&apos;t answer just now.
-          </p>
-        )}
-        {periods[0] && <p className={s.detail}>{periods[0].detail}</p>}
+        <CityForecast lat={c.lat} lon={c.lon} first={periods} />
         <p className={s.src}>National Weather Service</p>
       </section>
 

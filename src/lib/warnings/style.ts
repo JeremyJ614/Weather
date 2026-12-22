@@ -93,7 +93,7 @@ export const colorOf = (event: string) => COLOR[event] ?? "#9aa3b2";
 export const rankOf = (event: string) => PRIORITY[event] ?? 99;
 
 /** Marine-only products (exact NWS names), left off the land warnings list. */
-const MARINE = new Set([
+export const MARINE = new Set([
   "Small Craft Advisory",
   "Small Craft Advisory For Hazardous Seas",
   "Small Craft Advisory For Rough Bar",

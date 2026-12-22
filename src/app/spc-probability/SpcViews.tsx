@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import {
   CloudHail,
   ExternalLink,
@@ -17,10 +17,11 @@ import { RiskArea, SigHatch } from "@/features/maps/RiskArea";
 import { RiskCities } from "@/features/maps/RiskCities";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import type { Story } from "@/features/maps/nationalShare";
-import type { Hazard } from "@/lib/colors/spc";
-
-import s from "./Spc.module.css";
+import { useToday } from "@/lib/client/useToday";
 import { inColors } from "@/lib/colors/cv";
+import { dayTabs, type Hazard } from "@/lib/colors/spc";
+import { GAME_TZ } from "@/lib/game/score";
+import s from "./Spc.module.css";
 
 export type Step = {
   level: number;
@@ -75,19 +76,41 @@ function load(url: string) {
   }
   return p;
 }
-/** Quietly fetch the other days and types once the page is idle. */
-function warm(urls: string[]) {
-  const go = () =>
-    urls.reduce(
-      (p, u) => p.then(() => load(u).then(() => undefined)),
-      Promise.resolve(),
-    );
-  if (typeof window === "undefined") return;
+const SETS = new Set<string>();
+/**
+ * Once the page is idle, fetches every other day and type in one answer (it used to be 20) and
+ * files each under its own address, so tapping one opens it at once.
+ */
+function warm(feed: string, urlOf: (key: string) => string) {
+  if (typeof window === "undefined" || SETS.has(feed)) return;
+  SETS.add(feed);
+  const go = () => {
+    fetch(inColors(`${feed}?set=all`))
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then(({ maps }: { maps: Record<string, unknown> }) => {
+        for (const [key, map] of Object.entries(maps)) {
+          const url = urlOf(key);
+          if (DONE.get(url)) continue;
+          DONE.set(url, map);
+          CACHE.set(url, Promise.resolve(map));
+        }
+      })
+      // Each map still loads on its own when it's tapped.
+      .catch(() => SETS.delete(feed));
+  };
   const ric = (window as { requestIdleCallback?: (f: () => void) => void })
     .requestIdleCallback;
   if (ric) ric(go);
   else setTimeout(go, 600);
 }
+
+const outlookUrl = (day: number | string, hazard: string, intensity: unknown) =>
+  `/api/spc/outlook?day=${day}&hazard=${hazard}&intensity=${Number(intensity) ? 1 : 0}`;
+const outlookKey = (key: string) => {
+  const [day, hazard, intensity] = key.split("|");
+  return outlookUrl(day, hazard, intensity);
+};
+const probUrl = (day: number | string) => `/api/spc/probability?day=${day}`;
 
 function useJson<T>(url: string) {
   const [res, setRes] = useState<{ url: string; data: T | null } | null>(null);
@@ -198,19 +221,26 @@ function PlaceStrip({
   );
 }
 
+/** The eight days' names, from the phone's own date (`built`: the date the page was made with). */
+function useDays(built: string) {
+  const today = useToday(built, GAME_TZ);
+  return useMemo(() => dayTabs(Date.parse(`${today}T12:00:00Z`)), [today]);
+}
+
 /** The strip over the page's tabs: it follows whichever map is open. */
 export function SpcTabs({
   steps,
   levels,
-  days,
+  built,
   tabs,
 }: {
   steps: Step[];
   /** The outlook's six levels, thunder first, in the owner's colors. */
   levels: Swatch[];
-  days: { d: number; label: string }[];
+  built: string;
   tabs: ComponentProps<typeof HomeTabs>["tabs"];
 }) {
+  const days = useDays(built);
   const [tab, setTab] = useState(tabs[0].id);
   return (
     <div className="grid gap-5">
@@ -226,27 +256,17 @@ export function SpcTabs({
 }
 
 /** SPC Outlook: VIP's seven types for Days 1–2, categorical Day 3, probabilistic Days 4–8. */
-export function OutlookView({
-  days,
-}: {
-  days: { d: number; label: string }[];
-}) {
+export function OutlookView({ built }: { built: string }) {
+  const days = useDays(built);
   const [day, setDay] = useState(1);
   const [ti, setTi] = useState(0);
   const typesOk = day <= 2;
   const t = typesOk ? TYPES[ti] : TYPES[0];
-  const url = `/api/spc/outlook?day=${day}&hazard=${t.hazard}&intensity=${t.intensity ? 1 : 0}`;
+  const url = outlookUrl(day, t.hazard, t.intensity);
   const { data, loading } = useJson<Outlook>(url);
   useEffect(() => {
-    if (loading) return;
-    const all: string[] = [];
-    for (const dd of days.map((x) => x.d))
-      for (const ty of dd <= 2 ? TYPES : [TYPES[0]])
-        all.push(
-          `/api/spc/outlook?day=${dd}&hazard=${ty.hazard}&intensity=${ty.intensity ? 1 : 0}`,
-        );
-    warm(all);
-  }, [loading, days]);
+    if (!loading) warm("/api/spc/outlook", outlookKey);
+  }, [loading]);
   const href =
     day >= 4
       ? "https://www.spc.noaa.gov/products/exper/day4-8/"
@@ -433,9 +453,9 @@ function outlookStory(
             const all = await Promise.all(
               (["torn", "hail", "wind"] as const).map(
                 (h) =>
-                  load(
-                    `/api/spc/outlook?day=${day}&hazard=${h}&intensity=0`,
-                  ) as Promise<(Outlook & { topPct?: number | null }) | null>,
+                  load(outlookUrl(day, h, 0)) as Promise<
+                    (Outlook & { topPct?: number | null }) | null
+                  >,
               ),
             );
             return all.flatMap((o, i) =>
@@ -519,9 +539,7 @@ function probStory(
         .sort((a, b) => Math.abs(a - day) - Math.abs(b - day) || a - b)
         .slice(0, 3)
         .sort((a, b) => a - b);
-      const all = await Promise.all(
-        near.map((n) => load(`/api/spc/probability?day=${n}`)),
-      );
+      const all = await Promise.all(near.map((n) => load(probUrl(n))));
       return (all as (Prob | null)[]).flatMap((o, i) =>
         o
           ? [
@@ -553,17 +571,18 @@ function probStory(
 
 /** Probability: VIP's five-step severe probability map and scale, Days 1–8. */
 export function ProbabilityView({
-  days,
+  built,
   steps,
 }: {
-  days: { d: number; label: string }[];
+  built: string;
   steps: Step[];
 }) {
+  const days = useDays(built);
   const [day, setDay] = useState(1);
-  const { data, loading } = useJson<Prob>(`/api/spc/probability?day=${day}`);
+  const { data, loading } = useJson<Prob>(probUrl(day));
   useEffect(() => {
-    if (!loading) warm(days.map((x) => `/api/spc/probability?day=${x.d}`));
-  }, [loading, days]);
+    if (!loading) warm("/api/spc/probability", probUrl);
+  }, [loading]);
   return (
     <div className="grid gap-4">
       <Picker>

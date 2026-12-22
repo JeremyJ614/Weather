@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { StormButton } from "@/components/fx/StormButton";
 import { HoldButton } from "@/components/HoldButton";
 import {

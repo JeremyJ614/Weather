@@ -4,15 +4,10 @@ import { Snowflake } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
+import { pageCopy } from "@/lib/pages/live";
 import { getSiteDefaults } from "@/lib/settings";
-import {
-  OVERLAYS,
-  OVERLAY_GROUPS,
-  citySnow,
-  nationalWinterAlerts,
-  probSummary,
-} from "@/lib/winter/data";
-import { WinterView } from "./WinterView";
+import { OVERLAYS, OVERLAY_GROUPS } from "@/lib/winter/data";
+import { WinterLive } from "./WinterView";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -20,19 +15,14 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Winter Center",
     "How bad winter weather gets and where, the odds of heavy snow and ice, what is in effect, and hour by hour where you are.",
   );
-export const revalidate = 900;
 
 export default async function WinterCenter() {
   const { disabled } = await getSiteDefaults();
   const off = disabled.includes("winter");
-  const [odds, alerts, cities, colors] = off
-    ? [{}, null, null, {}]
-    : await Promise.all([
-        probSummary().catch(() => ({})),
-        nationalWinterAlerts().catch(() => null),
-        citySnow().catch(() => null),
-        getColors(),
-      ]);
+  const [copy, colors] = await Promise.all([
+    off ? null : pageCopy("winter-center"),
+    getColors(),
+  ]);
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -41,10 +31,11 @@ export default async function WinterCenter() {
         title="Winter Center"
         subtitle="How bad winter weather gets and where, the odds of heavy snow and ice, what is in effect, and hour by hour where you are."
       />
-      {off ? (
+      {!copy ? (
         <ModuleOff label="Winter Center" />
       ) : (
-        <WinterView
+        <WinterLive
+          copy={copy}
           groups={[...OVERLAY_GROUPS]}
           overlays={Object.entries(OVERLAYS).map(([id, o]) => ({
             id,
@@ -54,9 +45,6 @@ export default async function WinterCenter() {
             note: o.note,
             bounds: o.bounds,
           }))}
-          odds={odds}
-          alerts={alerts}
-          cities={cities}
           colors={colors}
         />
       )}

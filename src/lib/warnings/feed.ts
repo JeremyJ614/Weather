@@ -1,10 +1,11 @@
 import "server-only";
-import { geoPath, serviceLayer } from "@/lib/map/geo";
+import { geoPath } from "@/lib/map/geo";
 import { pick } from "@/lib/colors/pick";
 import { getColors } from "@/lib/colors/server";
 import { activeAlerts } from "@/lib/nws/active";
 import { classify, type Report } from "./reports";
 import { kindOf, type WarnKind } from "@/lib/warnfx";
+import { ON_LAND, PATIENT, quoted, Rebuilding, zones } from "./layer";
 import { colorOf, isMarine, rankOf, statesOf, tags } from "./style";
 import { centroid, zoneAt } from "@/lib/time/zones";
 
@@ -154,71 +155,110 @@ export async function stormReportsBetween(
   return out.sort((a, b) => b.valid.localeCompare(a.valid));
 }
 
-const WWA =
-  "https://mapservices.weather.noaa.gov/eventdriven/rest/services/WWA/watch_warn_adv/MapServer/1";
-
-// The national layer is over Next's 2 MB fetch-cache limit, so keep the built map briefly here.
-const built = new Map<string, { at: number; v: Promise<WarnMap> }>();
 type WarnMap = {
   polys: { c: string; d: string; k?: WarnKind }[];
   legend: { label: string; color: string }[];
 };
-
-/** Every active land watch, warning and advisory area, projected; most dangerous drawn last. */
+// The built map, kept in this server for as long as the CDN keeps a copy.
+const built = new Map<string, { until: number; v: Promise<WarnMap> }>();
 // The last map that built, kept up to 45 minutes for when NOAA's service stumbles or rebuilds.
 const good = new Map<string, { at: number; m: WarnMap }>();
 
+/** Every active land watch, warning and advisory area, projected; most dangerous drawn last. */
 export function warningMap(only?: "flood"): Promise<WarnMap> {
   const k = only ?? "all";
   const hit = built.get(k);
-  if (hit && Date.now() - hit.at < 110_000) return hit.v;
-  const v = buildWarningMap(only)
-    .catch(() => buildWarningMap(only))
+  if (hit && Date.now() < hit.until) return hit.v;
+  const g = good.get(k);
+  const last = g && Date.now() - g.at < 45 * 60_000 ? g.m : null;
+  // With a recent map in hand nobody waits for a rebuild; without one, waiting beats an error.
+  const make = () => buildWarningMap(only, last ? 0 : PATIENT);
+  const v = make()
+    .catch((e) => (e instanceof Rebuilding ? Promise.reject(e) : make()))
     .then((m) => {
-      // An empty map is the service mid-rebuild far more often than a quiet country.
-      if (!m.polys.length) {
-        built.delete(k);
-        if (!only) throw new Error("empty");
-      }
       good.set(k, { at: Date.now(), m });
       return m;
     })
     .catch((e) => {
-      const g = good.get(k);
-      if (g && Date.now() - g.at < 45 * 60_000) return g.m;
+      built.delete(k);
+      if (last) return last;
       throw e;
     });
-  built.set(k, { at: Date.now(), v });
-  v.catch(() => built.delete(k));
+  built.set(k, { until: Date.now() + 110_000, v });
   return v;
 }
 
-async function buildWarningMap(only?: "flood"): Promise<WarnMap> {
-  const where = only === "flood" ? "prod_type LIKE '%Flood%'" : "1=1";
-  const [first, colors] = await Promise.all([
-    serviceLayer<{ prod_type?: string }>(WWA, 120, false, where),
+/**
+ * Outlines already drawn, by NWS alert id. An alert's area never changes (an update is a new
+ * alert), so a refresh only asks for the alerts it hasn't drawn yet: a few kilobytes, where the
+ * whole layer is 3.6 MB (free limits, 2026-12-22). `n`: how many zones it covers; `d`: each
+ * zone's outline on its own, as neighbors in one path could pass for a hole.
+ */
+type Drawn = { n: number; d: string[] };
+const drawn = new Map<string, Drawn>();
+/** Alerts per request, and requests at once: a server that just started needs them all. */
+const BATCH = 60;
+const AT_ONCE = 6;
+
+async function draw(ids: string[], wait: number) {
+  const got = new Map<string, Drawn>();
+  const list = await zones(`cap_id IN (${quoted(ids)})`, {
+    shapes: 0.04,
+    wait,
+  });
+  for (const { properties: p, geometry } of list) {
+    if (!p.cap_id) continue;
+    const a = got.get(p.cap_id) ?? { n: 0, d: [] };
+    a.n++;
+    const d = geoPath(geometry);
+    if (d) a.d.push(d);
+    got.set(p.cap_id, a);
+  }
+  for (const [id, a] of got) drawn.set(id, a);
+}
+
+async function buildWarningMap(
+  only: "flood" | undefined,
+  wait: number,
+): Promise<WarnMap> {
+  const [rows, colors] = await Promise.all([
+    zones(only === "flood" ? "prod_type LIKE '%Flood%'" : ON_LAND, { wait }),
     getColors(),
   ]);
-  // The service briefly answers with nothing while it rebuilds; never cache that.
-  const feats = first.length
-    ? first
-    : await serviceLayer<{ prod_type?: string }>(WWA, 120, true, where);
+  const live = new Map<string, { ev: string; n: number }>();
+  for (const { properties: p } of rows) {
+    const ev = String(p.prod_type ?? "");
+    if (!p.cap_id || !ev || isMarine(ev)) continue;
+    const a = live.get(p.cap_id);
+    if (a) a.n++;
+    else live.set(p.cap_id, { ev, n: 1 });
+  }
+  const fresh = [...live]
+    .filter(([id, a]) => drawn.get(id)?.n !== a.n)
+    .map(([id]) => id);
+  const size = Math.max(BATCH, Math.ceil(fresh.length / AT_ONCE));
+  await Promise.all(
+    Array.from({ length: Math.ceil(fresh.length / size) }, (_, i) =>
+      draw(fresh.slice(i * size, (i + 1) * size), wait),
+    ),
+  );
+  // An alert that ended between the two questions: ask again from the start.
+  if (fresh.some((id) => !drawn.has(id))) throw new Error("incomplete");
+  if (!only) for (const id of drawn.keys()) if (!live.has(id)) drawn.delete(id);
   const col = (ev: string) => pick(colors, `warn:${ev}`, colorOf(ev));
-  const polys = feats
-    .map((f) => {
-      const ev = String(f.properties.prod_type ?? "");
-      return {
+  const polys = [...live]
+    .flatMap(([id, { ev }]) =>
+      drawn.get(id)!.d.map((d) => ({
         ev,
         r: rankOf(ev),
         c: col(ev),
-        d: geoPath(f.geometry),
+        d,
         k: kindOf(ev),
-      };
-    })
-    .filter((p) => p.d && p.ev && !isMarine(p.ev))
-    .sort((a, b) => b.r - a.r);
+      })),
+    )
+    .sort((a, b) => b.r - a.r || a.ev.localeCompare(b.ev));
   const legend = [...new Set(polys.map((p) => p.ev))]
-    .sort((a, b) => rankOf(a) - rankOf(b))
+    .sort((a, b) => rankOf(a) - rankOf(b) || a.localeCompare(b))
     .map((label) => ({ label, color: col(label) }));
   return {
     polys: polys.map(({ c, d, k }) => (k ? { c, d, k } : { c, d })),

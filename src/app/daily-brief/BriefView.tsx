@@ -32,7 +32,7 @@ import { WeatherIcon } from "@/features/weather/WeatherIcon";
 import { Gauge } from "@/features/dashboard/widgets/Gauge";
 import { SpcOrGauge } from "@/components/fx/SpcOrGauge";
 import { crossings, useLines } from "@/features/fx/lines";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Scene } from "@/features/dashboard/widgets/Scene";
 import { timeIn, type Brief } from "@/lib/brief/compose";
 import { dayParts24, type PartName } from "@/lib/brief/parts";

@@ -17,7 +17,6 @@ export const generateMetadata = (): Promise<Metadata> =>
   );
 
 /** Frequently asked questions, written and arranged by the owner in admin → FAQ. */
-export const revalidate = 3600;
 
 export default async function Faq() {
   const faq = await getFaq();

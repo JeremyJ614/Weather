@@ -1,7 +1,7 @@
 import "server-only";
 import { decodePng } from "@/lib/lightning/png";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { gridSize, locator } from "@/lib/models/grib2";
 import { MODELS, REGIONS, latestCycle, record } from "@/lib/models/render";
 import { compassPoint, sunPosition } from "@/lib/sky/astro";
@@ -97,7 +97,7 @@ const [W, S, E, N] = REGIONS.conus.b;
 const STEP = 0.1;
 const LW = Math.round((E - W) / STEP) + 1;
 const LH = Math.round((N - S) / STEP) + 1;
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 
 async function frame(layer: string, w: number, h: number) {
   const q = new URLSearchParams({
@@ -303,7 +303,7 @@ async function build(): Promise<RainbowMap & { grids: Float32Array[] }> {
     lowSun.push(any);
   }
   const levels = OUTDOOR_BANDS.rainbow.levels;
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const rows = places;
   // The list, the map and the alerts all read the same softened field, so a spot's chance
   // always lands in the band the map draws there (a raw 93% peak used to be averaged into

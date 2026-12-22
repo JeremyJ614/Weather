@@ -66,13 +66,20 @@ export function pageMeta(
   path: string,
   title: string,
   description: string,
-  opts: { noindex?: boolean; type?: "website" | "article" } = {},
+  opts: {
+    noindex?: boolean;
+    type?: "website" | "article";
+    /** The page has its own `opengraph-image` file, which only counts when no image is named here. */
+    ownCard?: boolean;
+  } = {},
 ): Metadata {
   const full = fullTitle(title);
-  // The brand card (app/opengraph-image); pages with their own image file override it.
-  const images = [
-    { url: "/opengraph-image", width: 1200, height: 630, alt: SITE.name },
-  ];
+  // The brand card (app/opengraph-image).
+  const images = !opts.ownCard && {
+    images: [
+      { url: "/opengraph-image", width: 1200, height: 630, alt: SITE.name },
+    ],
+  };
   return {
     title: fitTitle(title),
     description,
@@ -84,9 +91,14 @@ export function pageMeta(
       siteName: SITE.name,
       type: opts.type ?? "website",
       locale: "en_US",
-      images,
+      ...images,
     },
-    twitter: { card: "summary_large_image", title: full, description, images },
+    twitter: {
+      card: "summary_large_image",
+      title: full,
+      description,
+      ...images,
+    },
     ...(opts.noindex && { robots: { index: false, follow: true } }),
   };
 }

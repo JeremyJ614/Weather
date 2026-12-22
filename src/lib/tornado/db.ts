@@ -1,8 +1,8 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { PLACES } from "@/lib/geo/places.data";
-import { norm, parsePlaces, searchPlaces, STATES } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { norm, searchPlaces, STATES } from "@/lib/geo/search";
 import { lookupZip } from "@/lib/weather/nws";
 import { parseZip } from "@/lib/weather/geo";
 import { project } from "@/lib/map/usAlbers";
@@ -191,7 +191,7 @@ const hit = (c: County, sub = ""): Hit => ({
   n: c.n,
   top: c.top,
 });
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 
 /** Search by ZIP, county name ("Pike County", "Pike KY") or town ("Joplin MO"). */
 export async function find(q: string): Promise<Hit[]> {
@@ -235,7 +235,7 @@ export async function find(q: string): Promise<Hit[]> {
       .slice(0, 5)
       .forEach((c) => push(c, `${STATES[c.st] ?? c.st} · county`));
   // Towns, mapped to the county they sit in.
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   for (const p of searchPlaces(places, raw, 6)) {
     if (out.length >= 8) break;
     const c = await countyAt(p.lat, p.lon);
@@ -285,7 +285,7 @@ export async function countyData(slug: string): Promise<CountyData | null> {
       inc,
     });
   }
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const [x0, y0, x1, y1] = shape.b;
   const towns = places
     .filter(

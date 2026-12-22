@@ -13,6 +13,7 @@ import {
   Siren,
   Snowflake,
 } from "lucide-react";
+import { withLive } from "@/features/live/Live";
 import { CardButtons } from "@/features/share/CardButtons";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { SnowPile } from "@/components/fx/SnowPile";
@@ -600,3 +601,6 @@ function Cities({ cities }: { cities: City[] | null }) {
     </div>
   );
 }
+
+/** The page, with its newest numbers (lib/pages/live). */
+export const WinterLive = withLive(WinterView, "NOAA's winter feed");

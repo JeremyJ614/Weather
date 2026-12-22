@@ -5,19 +5,20 @@ import { geoPath } from "@/lib/map/geo";
 import { colorFor } from "@/lib/map/products";
 import states from "@/lib/map/data/usStatesAlbers.json";
 import { OG_SIZE, OG_TYPE, ogCard, svgImg } from "@/lib/seo/og";
+import { ogCopy } from "@/lib/seo/ogCopy";
 
 export const alt = "Today's SPC severe weather outlook on a U.S. map";
 export const size = OG_SIZE;
 export const contentType = OG_TYPE;
-// Today's map: redrawn every half hour.
-export const revalidate = 1800;
+// Today's map: redrawn every three hours at most (SPC updates Day 1 five times a day).
+export const revalidate = 10800;
 
 const ORDER = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
 
 /** The share image is today's Day 1 outlook itself, so a shared link shows the risk. */
 export default async function Image() {
   const [feats, colors] = await Promise.all([
-    spcFeatures("outlook/day1otlk_cat").catch(() => []),
+    ogCopy("spc", 3, () => spcFeatures("outlook/day1otlk_cat")).catch(() => []),
     getColors(),
   ]);
   const areas = feats

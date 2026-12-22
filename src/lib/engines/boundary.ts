@@ -1,6 +1,6 @@
 import "server-only";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { gridSize, locator } from "@/lib/models/grib2";
 import {
   CONUS,
@@ -53,7 +53,7 @@ const BINS = [40, 60, 80, 101];
 const TEMP = 1;
 const MOIST = 2;
 const KIND = ["", "temperature", "moisture", "temperature and moisture"];
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 const clamp100 = (x: number) => Math.round(Math.max(0, Math.min(95, x)));
 
 /** Boundary cells at one hour: 1 temperature, 2 moisture, 3 both (0 none). */
@@ -435,7 +435,7 @@ export async function bound(cycle: string): Promise<Computed> {
         });
       }
   }
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const rows = places;
   const found: Collision[] = [];
   for (const c of raw.sort((a, b) => a.h - b.h)) {

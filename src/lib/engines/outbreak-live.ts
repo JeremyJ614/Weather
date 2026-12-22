@@ -1,7 +1,7 @@
 import "server-only";
 import TABLE from "@/data/outbreak-analogs.json";
-import { PLACES } from "@/lib/geo/places.data";
-import { nearestPlace, parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
+import { nearestPlace } from "@/lib/geo/search";
 import { spcDays } from "@/lib/archive/spc";
 import { forecast, why, type Areas, type Table } from "./outbreak";
 
@@ -62,9 +62,9 @@ function measure(g: GeoJSON.Geometry | null) {
   };
 }
 
-let places: ReturnType<typeof parsePlaces> | null = null;
+let places: ReturnType<typeof allPlaces> | null = null;
 function placeAt(lon: number, lat: number) {
-  places ??= parsePlaces(PLACES);
+  places ??= allPlaces();
   const p = nearestPlace(places, lat, lon, 20000);
   return p ? `${p.hit.name}, ${p.hit.st}` : null;
 }

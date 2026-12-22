@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { placeAt } from "@/lib/weather/here";
 import { snap } from "@/lib/weather/geo";
 import {
   MAX_PLACES,
@@ -18,13 +19,6 @@ import { PlaceSearch } from "./PlaceSearch";
 import s from "./LocationSheet.module.css";
 
 type Msg = { text: string; error?: boolean } | null;
-
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  const body = await res.json();
-  if (!res.ok) throw new Error(body.error ?? "Something went wrong");
-  return body as T;
-}
 
 function save(p: Omit<Place, "id">): Msg {
   const next = addPlace(read(), p);
@@ -78,10 +72,8 @@ export function LocationSheet({
       async (pos) => {
         const [lat, lon] = snap(pos.coords.latitude, pos.coords.longitude);
         try {
-          const w = await getJson<{ place: { label: string } }>(
-            `/api/weather?lat=${lat}&lon=${lon}`,
-          );
-          done(save({ label: w.place.label, lat, lon, source: "gps" }));
+          const { label } = await placeAt(lat, lon);
+          done(save({ label, lat, lon, source: "gps" }));
         } catch (e) {
           done({ text: (e as Error).message, error: true });
         }

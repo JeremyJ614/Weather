@@ -1,5 +1,4 @@
-import { PLACES } from "@/lib/geo/places.data";
-import { parsePlaces } from "@/lib/geo/search";
+import { allPlaces } from "@/lib/geo/allPlaces";
 import { serviceLayer, type Geometry } from "@/lib/map/geo";
 import { STATE_FIPS, STATE_NAME, areaBounds, parseArea } from "@/lib/map/areas";
 import { LIMITS, limited } from "@/lib/ratelimit";
@@ -46,7 +45,7 @@ export async function GET(req: Request) {
         codes.length > 6 ? 0.008 : codes.length > 2 ? 0.005 : 0.003,
       ),
     ]);
-    const cities = parsePlaces(PLACES)
+    const cities = allPlaces()
       .filter((p) => codes.includes(p.st) && p.pop > 0)
       .sort((a, b) => b.pop - a.pop)
       .slice(0, 40)

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { seoMeta } from "@/lib/seo/copy";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { Lock } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { ALL_PAGES } from "@/lib/nav/registry";

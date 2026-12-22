@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/seo/site";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ShareButton } from "@/components/ShareButton";
 import { articleOf } from "@/lib/seo/schema";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Clock, ExternalLink } from "lucide-react";
 import { Blocks } from "@/features/library/Blocks";

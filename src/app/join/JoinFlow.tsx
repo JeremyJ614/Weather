@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/IntentLink";
 import {
   ArrowLeft,
   Bell,
@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { enablePush } from "@/features/notify/push";
 import { addPlace, read, write } from "@/features/location/store";
+import { placeAt } from "@/lib/weather/here";
 import { snap } from "@/lib/weather/geo";
 import { savePlan, startTrial, type PlanResult } from "./actions";
 import { PaySheet } from "./PaySheet";
@@ -475,10 +476,11 @@ function SetUp() {
       async (pos) => {
         const [lat, lon] = snap(pos.coords.latitude, pos.coords.longitude);
         try {
-          const r = await fetch(`/api/weather?lat=${lat}&lon=${lon}`);
-          const w = (await r.json()) as { place?: { label: string } };
+          const { label } = await placeAt(lat, lon).catch(() => ({
+            label: "My location",
+          }));
           const next = addPlace(read(), {
-            label: w.place?.label ?? "My location",
+            label,
             lat,
             lon,
             source: "gps",
