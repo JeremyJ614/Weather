@@ -1,0 +1,361 @@
+import { describe, expect, it } from "vitest";
+import {
+  hourPrefix,
+  keysOf,
+  polar,
+  readLevel3,
+  refOf,
+  spinAt,
+  valueAt,
+  wetShare,
+  type L3Scan,
+} from "@/lib/chasefilm/level3";
+import {
+  HZ,
+  buildFilm,
+  filmAt,
+  read,
+  type FilmChase,
+} from "@/lib/chasefilm/story";
+import {
+  CUE,
+  CUE_KEYS,
+  MOST_CUES,
+  cueAt,
+  cueOpts,
+  cuesOf,
+  parseCues,
+} from "@/lib/chasefilm/cues";
+import {
+  between,
+  motionAt,
+  pickScans,
+  spread,
+  turns,
+} from "@/lib/chasefilm/picks";
+import {
+  buildPath,
+  camAt,
+  farDay,
+  overview,
+  mercY,
+} from "@/lib/chasefilm/camera";
+import { SCENES } from "@/features/tv/scenes";
+
+/** A small reflectivity file as NOAA lays one out: heading, message header, 360 rows of 8 gates. */
+function file(code: number, value: (row: number, gate: number) => number) {
+  const rows = 360;
+  const gates = 8;
+  const head = 30;
+  const f = new Uint8Array(head + 120 + 30 + rows * (6 + gates));
+  const v = new DataView(f.buffer);
+  const at = head;
+  v.setInt16(at, code);
+  v.setInt16(at + 18, -1);
+  v.setInt32(at + 20, 41_604);
+  v.setInt32(at + 24, -88_085);
+  v.setUint16(at + 40, 20_662); // 2026-07-27
+  v.setUint32(at + 42, 64_200); // 17:50 UTC
+  v.setInt16(at + 60, code === 153 ? -320 : -635);
+  v.setInt16(at + 62, 5);
+  v.setUint32(at + 108, 60);
+  const b = at + 120;
+  v.setUint16(b + 16, 16);
+  v.setUint16(b + 20, gates);
+  v.setUint16(b + 28, rows);
+  let p = b + 30;
+  for (let r = 0; r < rows; r++) {
+    v.setUint16(p, gates);
+    v.setInt16(p + 2, r * 10);
+    v.setInt16(p + 4, 10);
+    p += 6;
+    for (let g = 0; g < gates; g++) f[p + g] = value(r, g);
+    p += gates;
+  }
+  return f;
+}
+const whole = (b: Uint8Array) => b;
+
+describe("radar files (NOAA Level III)", () => {
+  it("reads the site, the time and the values", () => {
+    const s = readLevel3(
+      file(153, (r, g) => (r === 90 ? 100 + g : 0)),
+      "LOT",
+      whole,
+    );
+    expect(s.kind).toBe("ref");
+    expect([s.lat, s.lon]).toEqual([41.604, -88.085]);
+    expect(new Date(s.time * 1000).toISOString()).toBe(
+      "2026-07-27T17:50:00.000Z",
+    );
+    // Due east, third gate: -32 dBZ and half a dBZ a step.
+    expect(valueAt(s, 90.5, 625)).toBe(-32 + (102 - 2) * 0.5);
+    expect(valueAt(s, 45, 625)).toBeNull();
+    expect(valueAt(s, 90.5, 99_000)).toBeNull();
+  });
+  it("keeps the strongest gate when it thins a scan for a small phone", () => {
+    const s = readLevel3(
+      file(154, (_, g) => [129, 200, 129, 131, 40, 129, 0, 1][g]),
+      "LOT",
+      whole,
+      {
+        thin: 2,
+      },
+    );
+    expect(s.gates).toBe(4);
+    expect([...s.data.subarray(0, 4)]).toEqual([200, 131, 40, 0]);
+  });
+  it("refuses what is not a radar file", () => {
+    expect(() => readLevel3(new Uint8Array(400), "LOT", whole)).toThrow();
+  });
+  it("lists an hour's scans by name", () => {
+    expect(hourPrefix("LOT", "N0B", Date.UTC(2026, 6, 27, 17) / 1000)).toBe(
+      "LOT_N0B_2026_07_27_17_",
+    );
+    const xml =
+      "<Key>LOT_N0B_2026_07_27_17_52_10</Key><Key>LOT_N0B_2026_07_27_17_50_48</Key><Key>junk</Key>";
+    expect(keysOf(xml).map((k) => k.key.slice(-8))).toEqual([
+      "17_50_48",
+      "17_52_10",
+    ]);
+    expect(refOf("LOT_N0B_2026_07_27")).toBeNull();
+  });
+  it("finds the turn of a couplet and whether there is rain to look at", () => {
+    const base: L3Scan = {
+      site: "LOT",
+      kind: "vel",
+      lat: 41.6,
+      lon: -88,
+      time: 0,
+      first: 125,
+      spacing: 250,
+      gates: 200,
+      rows: 720,
+      lo: -63.5,
+      step: 0.5,
+      data: new Uint8Array(200 * 720).fill(129),
+    };
+    const at: [number, number] = [41.6, -87.76]; // 20 km east
+    const c = polar(base, ...at);
+    const row = Math.floor(c.az * 2);
+    const g = Math.round((c.range - 125) / 250);
+    for (let i = 1; i <= 3; i++) {
+      base.data[(row - i) * 200 + g] = 2 + (63.5 - 40) / 0.5; // 40 m/s toward
+      base.data[(row + i) * 200 + g] = 2 + (63.5 + 35) / 0.5; // 35 m/s away
+    }
+    expect(spinAt(base, ...at)).toBe(75);
+    const wet = {
+      ...base,
+      kind: "ref" as const,
+      lo: -32,
+      data: new Uint8Array(200 * 720).fill(150),
+    };
+    expect(wetShare(wet, ...at, 10)).toBe(1);
+    expect(
+      wetShare({ ...wet, data: new Uint8Array(200 * 720) }, ...at, 10),
+    ).toBe(0);
+  });
+});
+
+/** Six hours east along a road; a tornado crosses it three hours in, about a mile and a half ahead of the car. */
+const T0 = Date.UTC(2026, 6, 27, 15) / 1000;
+const drive = (n = 361): FilmChase["track"] =>
+  Array.from(
+    { length: n },
+    (_, i) => [i * 60, 41, -90 + i * 0.011] as [number, number, number],
+  );
+const chase = (torn: FilmChase["torn"]): FilmChase => ({
+  title: "Test",
+  day: "2026-07-27",
+  tz: "America/Chicago",
+  T0,
+  miles: 200,
+  tornadoes: torn.length,
+  strongest: "EF2",
+  track: drive(),
+  torn,
+  meets: [],
+});
+const near = {
+  name: "Near",
+  ef: "EF2",
+  start: 10_800,
+  end: 11_700,
+  coords: [
+    [-88.05, 40.93],
+    [-87.92, 41.02],
+  ] as [number, number][],
+};
+const off = {
+  ...near,
+  name: "Far",
+  coords: [
+    [-88, 41.9],
+    [-87.9, 41.95],
+  ] as [number, number][],
+};
+const make = (secs = 36, slow = 2, torn = [near]) =>
+  buildFilm(chase(torn), { secs, slow, part: "all" })!;
+
+describe("a chase day as a film", () => {
+  it("covers the whole drive in order at every speed on offer", () => {
+    const len = SCENES.find((s) => s.id === "chase-replay")!.opts!.find(
+      (o) => o.key === "len",
+    )!;
+    expect(len.choices!.length).toBeGreaterThanOrEqual(8);
+    for (const [secs] of len.choices!) {
+      const f = make(+secs);
+      expect(f.n).toBe(Math.round(+secs * HZ) + 1);
+      expect(f.time[0]).toBe(0);
+      expect(f.time[f.n - 1]).toBeCloseTo(21_600, 3);
+      for (let i = 1; i < f.n; i++)
+        expect(f.time[i]).toBeGreaterThanOrEqual(f.time[i - 1]);
+    }
+  });
+  it("slows down beside the tornado, more when asked, and never lurches", () => {
+    const share = (slow: number) => {
+      const f = make(36, slow);
+      return (filmAt(f, near.end) - filmAt(f, near.start)) / f.secs;
+    };
+    expect(share(0)).toBeLessThan(0.08);
+    expect(share(2)).toBeGreaterThan(share(0) * 2);
+    expect(share(4)).toBeGreaterThan(share(2));
+    const f = make();
+    for (let i = f.lead * HZ + 2; i < f.n - f.tail * HZ - 2; i++) {
+      const a = f.time[Math.round(i)] - f.time[Math.round(i) - 1];
+      const b = f.time[Math.round(i) + 1] - f.time[Math.round(i)];
+      expect(Math.max(a, b) / Math.max(1e-6, Math.min(a, b))).toBeLessThan(
+        1.35,
+      );
+    }
+  });
+  it("finds any moment of the chase again", () => {
+    const f = make();
+    for (const t of [900, 7_200, 11_000, 20_000])
+      expect(read(f.time, filmAt(f, t) * HZ)).toBeCloseTo(t, 0);
+  });
+  it("gives a survey that ends a day late a sensible length", () => {
+    const f = make(36, 2, [{ ...near, end: near.start + 87_000 }]);
+    expect(f.torn[0].end - f.torn[0].start).toBeLessThan(3_600);
+  });
+});
+
+describe("the radar it shows", () => {
+  const scans = Array.from({ length: 200 }, (_, i) => ({
+    site: "LOT",
+    key: `k${i}`,
+    time: T0 + i * 110,
+  }));
+  it("is spread over the film, closest together beside the tornado", () => {
+    const f = make();
+    const got = pickScans(f, scans, 2.8);
+    expect(got.length).toBeLessThanOrEqual(Math.ceil(36 * 2.8) + 3);
+    const gap = (from: number, to: number) => {
+      const t = got.map((x) => x.time - T0).filter((x) => x >= from && x <= to);
+      return (t[t.length - 1] - t[0]) / (t.length - 1);
+    };
+    expect(gap(near.start, near.end)).toBeLessThan(gap(1_000, 7_000));
+    expect(gap(near.start, near.end)).toBeLessThanOrEqual(120);
+  });
+  it("arrives evenly: any first part of the list covers the whole day", () => {
+    const s = spread(scans);
+    expect([...s].sort((a, b) => a.time - b.time)).toEqual(scans);
+    const t = s
+      .slice(0, 50)
+      .map((x) => x.time)
+      .sort((a, b) => a - b);
+    for (let i = 1; i < t.length; i++)
+      expect(t[i] - t[i - 1]).toBeLessThan(110 * 8);
+  });
+  it("sits between the scans before and after the film's clock", () => {
+    const b = between(scans, T0 + 165)!;
+    expect([b.a.key, b.b.key, b.k]).toEqual(["k1", "k2", 0.5]);
+    expect(between(scans, T0 - 50)!.k).toBe(0);
+    expect(between([], 5)).toBeNull();
+  });
+  it("hands over to the next radar only when it is clearly nearer", () => {
+    const f = make();
+    const t = turns(f, (_, lon) =>
+      [
+        { id: "KAAA", km: Math.abs(lon + 90) * 84 },
+        { id: "KBBB", km: Math.abs(lon + 86) * 84 },
+      ].sort((a, b) => a.km - b.km),
+    );
+    expect(t.map((x) => x.site)).toEqual(["AAA", "BBB"]);
+    expect(t[0].to).toBe(t[1].from);
+  });
+  it("moves with the tornado while one is down and with the radar's own estimate otherwise", () => {
+    const own = (t: number) => ({
+      motion: { e: 20, n: 5 },
+      gap: Math.abs(t - 100),
+    });
+    const fix = [{ e: 10, n: 0, t: 0 }];
+    expect(motionAt(100, own, fix)).toEqual({ e: 20, n: 5 });
+    expect(motionAt(9_000, own, fix)).toEqual({ e: 10, n: 0 });
+    expect(motionAt(0, () => null, [])).toBeNull();
+  });
+});
+
+describe("the camera", () => {
+  const pic = { w: 1080, h: 1350, top: 160, bottom: 280, left: 26, right: 26 };
+  it.each(Object.values(CUE.view))(
+    "%s glides: no jump between two frames",
+    (view) => {
+      const f = make();
+      const p = buildPath(f, view, pic);
+      for (let s = 1; s < f.n; s++) {
+        const a = camAt(p, s - 1);
+        const b = camAt(p, s);
+        const px = 512 * 2 ** b.zoom;
+        expect(Number.isFinite(b.x + b.y + b.zoom + b.pitch + b.bearing)).toBe(
+          true,
+        );
+        expect(Math.hypot(b.x - a.x, b.y - a.y) * px).toBeLessThan(75);
+        expect(Math.abs(b.zoom - a.zoom)).toBeLessThan(0.2);
+        expect(
+          Math.abs(((((b.bearing - a.bearing + 540) % 360) + 360) % 360) - 180),
+        ).toBeLessThan(6);
+        expect(b.pitch).toBeLessThanOrEqual(75);
+      }
+    },
+  );
+  it("widens on a day whose tornadoes stayed far off, so they are in the picture", () => {
+    const f = make(36, 2, [off]);
+    expect(farDay(f)).toBe(true);
+    expect(farDay(make())).toBe(false);
+    const o = overview(f, pic);
+    const room = (pic.h - pic.top - pic.bottom) / 2;
+    expect(Math.abs(mercY(41.95) - o.y) * 512 * 2 ** o.zoom).toBeLessThan(room);
+    const mid = filmAt(f, (off.start + off.end) / 2) * HZ;
+    const cam = camAt(buildPath(f, "director", pic), mid);
+    const nearCam = camAt(
+      buildPath(make(), "director", pic),
+      filmAt(make(), 11_250) * HZ,
+    );
+    expect(cam.zoom).toBeLessThan(nearCam.zoom - 1.5);
+  });
+});
+
+describe("switches recorded while it plays", () => {
+  const list = Array.from({ length: MOST_CUES }, (_, i) => ({
+    p: i / 40,
+    key: i % 2 ? "v" : "O",
+  }));
+  it("fit the address and come back the same", () => {
+    const o = cueOpts(list);
+    for (const k of CUE_KEYS) expect(o[k]).toMatch(/^[\w .,:-]{1,40}$/);
+    expect(cuesOf(o)).toEqual(list);
+    expect(cueOpts([])).toEqual({ cues: "", cuesb: "", cuesc: "" });
+  });
+  it("apply from their moment on", () => {
+    const c = parseCues("v120B300r500nonsense");
+    const radar = (p: number) => cueAt(c, CUE.radar, "auto", p);
+    expect([radar(0.1).now, radar(0.2).now, radar(0.9).now]).toEqual([
+      "auto",
+      "vel",
+      "ref",
+    ]);
+    expect(radar(0.52).was).toBe("vel");
+    expect(cueAt(c, CUE.view, "director", 0.31).now).toBe("behind");
+  });
+});

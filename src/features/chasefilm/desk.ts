@@ -1,0 +1,45 @@
+import type { RadarMode, ViewId } from "@/lib/chasefilm/cues";
+
+/**
+ * How the Social Corner drives a film that is playing in its preview (W15): play, pause, scrub,
+ * and change the speed, the camera and the radar on the spot, with no reload. The page puts the
+ * handle on `window`; the Social Corner frames that page.
+ */
+export type StoryState = {
+  /** Second of the film, and its length. */
+  sec: number;
+  secs: number;
+  playing: boolean;
+  /** 0 to 1 of the radar scans loaded, and how many. */
+  loaded: number;
+  have: number;
+  want: number;
+  /** What is on right now (a recorded switch may have changed it). */
+  view: ViewId;
+  radar: RadarMode;
+  /** The film's tornadoes, 0 to 1 along it. */
+  marks: { p: number; ef: string; name: string; color: string }[];
+  /** The clock on the picture ("5:24 PM"). */
+  clock: string;
+};
+
+export type StoryHandle = {
+  state: () => StoryState | null;
+  play: () => void;
+  pause: () => void;
+  /** 0 to 1 of the whole film. */
+  seek: (p: number) => void;
+  /** Options (`view`, `radar`, `len`…) changed while it plays. */
+  set: (o: Record<string, string>) => void;
+};
+
+declare global {
+  interface Window {
+    __sswxStory?: StoryHandle;
+    /**
+     * Asked before a picture or a clip is made. The screen gets everything it needs in first, and
+     * for a still holds the moment that is on it; the answer lets it go on.
+     */
+    __sswxHold?: (what: "still" | "clip") => Promise<() => void>;
+  }
+}

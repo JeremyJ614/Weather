@@ -2,6 +2,7 @@ import type { AnyMap, MapCtl } from "@/features/map/WeatherMap";
 import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
 import type { TvMap } from "./core";
+import "@/features/chasefilm/desk";
 import { armClock } from "./vclock";
 
 /**
@@ -472,17 +473,26 @@ export function installCapture(o: {
     ready: () => o.drawn(),
     size: () => ({ w: pic().clientWidth, h: pic().clientHeight }),
     hasMap,
-    snap: (scale, withBrand) =>
-      dense(scale, async () => {
-        arrive();
-        const url = hasMap()
-          ? (await mapPixels(scale)).toDataURL("image/jpeg", 0.95)
-          : CLEAR;
-        const out = await dom(scale, url);
-        if (withBrand) brand(out, scale);
-        return out;
-      }),
+    snap: async (scale, withBrand) => {
+      // A film holds the moment on it until both its map and its writing are taken.
+      const go = await window.__sswxHold?.("still");
+      try {
+        return await dense(scale, async () => {
+          arrive();
+          const url = hasMap()
+            ? (await mapPixels(scale)).toDataURL("image/jpeg", 0.95)
+            : CLEAR;
+          const out = await dom(scale, url);
+          if (withBrand) brand(out, scale);
+          return out;
+        });
+      } finally {
+        go?.();
+      }
+    },
     begin: async (scale, withBrand, opt) => {
+      // A film waits for all of its radar: a file is never made with scans still on their way.
+      await window.__sswxHold?.("clip");
       const el = pic();
       const clock = opt?.fps ? (window.__sswxClock ?? null) : null;
       const step = opt?.fps ? 1000 / opt.fps : 0;

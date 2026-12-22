@@ -1,5 +1,5 @@
 /**
- * Chase Day Replay (W4-25), the pure parts: the drive with its first and last miles trimmed (so
+ * Storm Chase Replay (W4-25), the pure parts: the drive with its first and last miles trimmed (so
  * home never shows), its length, and the moments the chaser met a tornado.
  */
 /** [seconds since T0, lat, lon]. */

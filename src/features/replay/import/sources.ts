@@ -749,7 +749,7 @@ export function nearestTrack(
   return best;
 }
 
-async function fetchWarnings(
+export async function fetchWarnings(
   bbox: Bbox,
   from: Date,
   to: Date,

@@ -400,8 +400,8 @@ export const GROUPS: Group[] = [
   },
   {
     id: "chaser",
-    label: "Chase Day Replay",
-    note: "The route and car, the tornado tracks and the intercept rings on the Chase Day Replay video.",
+    label: "Storm Chase Replay",
+    note: "The route and car, the tornado tracks and the intercept rings on the Storm Chase Replay videos.",
     entries: CHASER_COLORS.map((c) => ({
       key: c.key,
       label: c.label,
@@ -583,7 +583,11 @@ export const GROUPS: Group[] = [
     id: "her-brief",
     label: "Her Daily Brief",
     note: "Andrea's morning picture and clip in Admin → Her Daily Brief.",
-    entries: HER_COLORS.map((c) => ({ key: `her:${c.key}`, label: c.label, def: c.color })),
+    entries: HER_COLORS.map((c) => ({
+      key: `her:${c.key}`,
+      label: c.label,
+      def: c.color,
+    })),
   },
   {
     id: "winter",

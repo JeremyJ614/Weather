@@ -17,6 +17,7 @@ import { STYLE_META } from "@/features/map/styles/meta";
 import { STATE_CODES } from "@/lib/map/stateBounds";
 import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
+import { CUE_KEYS } from "@/lib/chasefilm/cues";
 import dynamic from "next/dynamic";
 import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
 import { saveLook } from "./actions";
@@ -36,8 +37,19 @@ const PlaceSearch = dynamic(() =>
 );
 const ModelPick = dynamic(() => import("../tv/ModelPick"));
 const DayPick = dynamic(() => import("./DayPick"));
+const ChasePick = dynamic(() => import("./ChasePick"));
 const MultiPick = dynamic(() => import("./MultiPick"));
 const AddToPage = dynamic(() => import("./AddToPage"));
+const StoryDesk = dynamic(() => import("./StoryDesk"));
+/** What the film's own controls already offer (they are left out of the options list). */
+const ON_DESK = ["len", "view", "radar"];
+
+/** A page's address without some of its options. */
+const without = (src: string, opts: string[]) => {
+  const q = new URLSearchParams(src.slice(src.indexOf("?") + 1));
+  for (const k of opts) q.delete(`o.${k}`);
+  return `/tv?${q.toString()}`;
+};
 
 /** Where the map starts for a share (the page's own view when none is picked). */
 const VIEWS: {
@@ -175,12 +187,14 @@ export function SocialCorner({
   const optFields = (def?.opts ?? []).filter(
     (o) =>
       /^[a-z]{1,12}$/i.test(o.key) &&
+      !(def?.live && ON_DESK.includes(o.key)) &&
       (o.type === "select" ||
         o.type === "text" ||
         o.type === "number" ||
         o.type === "field" ||
         o.type === "run" ||
         o.type === "day" ||
+        o.type === "chase" ||
         o.type === "multi"),
   );
 
@@ -217,6 +231,10 @@ export function SocialCorner({
     return `/tv?${q.toString()}`;
   }, [reg, id, fit, look, days, state, place, optVals, style]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
+  // A film changes these while it plays (its page listens), so they alone never reload the frame.
+  const live = def?.live;
+  const bare = live?.length ? without(src, live) : src;
+
   // The frame keeps the post's shape; scale it to the room there is.
   useEffect(() => {
     const el = box.current;
@@ -233,21 +251,40 @@ export function SocialCorner({
   const handle = (): TvHandle | undefined =>
     (frame.current?.contentWindow as Window | null)?.__sswxTv;
 
+  const film = () =>
+    (frame.current?.contentWindow as Window | null)?.__sswxStory;
+
   // Ready when the page has drawn (or after 40 s, in case it never says).
-  const key = `${src}#${nonce}`;
+  const key = `${bare}#${nonce}`;
   const ready = readyKey === key;
+  // The address the frame opened with: later live changes are sent to it instead.
+  const [open, setOpen] = useState({ key, src });
+  if (open.key !== key) setOpen({ key, src });
   useEffect(() => {
     let n = 0;
     const t = setInterval(() => {
       n++;
       const h = handle();
-      if (h && (h.ready() || n > 80)) {
+      // A film is up (and its controls work) while its radar is still loading; a file waits for all of it.
+      if (h && (h.ready() || film()?.state() || n > 80)) {
         setReadyKey(key);
         clearInterval(t);
       }
     }, 500);
     return () => clearInterval(t);
   }, [key]);
+
+  // What the owner set while the film loads, and every change after.
+  const liveNow = live
+    ? JSON.stringify(
+        Object.fromEntries(
+          live.map((x) => [x, over[x] ?? String(def?.opt?.[x] ?? "")]),
+        ),
+      )
+    : "";
+  useEffect(() => {
+    if (ready && liveNow) film()?.set(JSON.parse(liveNow));
+  }, [ready, liveNow]);
 
   // The server's list: every few seconds while something is being made, every two minutes after.
   const active = jobs.some(
@@ -502,7 +539,7 @@ export function SocialCorner({
             <iframe
               key={key}
               ref={frame}
-              src={src}
+              src={open.src}
               title={def?.name ?? "Page"}
               style={{
                 width: shape.w,
@@ -514,6 +551,23 @@ export function SocialCorner({
             {!ready && <div className={s.loading}>Loading the live page…</div>}
           </div>
         </div>
+
+        {def && live && (
+          <StoryDesk
+            key={id}
+            frame={frame}
+            def={def}
+            value={(x) => over[x] ?? String(def.opt?.[x] ?? "")}
+            set={(o) =>
+              setOptVals((m) => ({
+                ...m,
+                ...Object.fromEntries(
+                  Object.entries(o).map(([x, v]) => [`${id}.${x}`, v]),
+                ),
+              }))
+            }
+          />
+        )}
 
         <div className={`panel ${s.controls}`}>
           <fieldset>
@@ -625,6 +679,26 @@ export function SocialCorner({
                         value={v || String(o.def ?? "")}
                         pick={set}
                       />
+                    );
+                  if (o.type === "chase" && o.list)
+                    return (
+                      <div key={o.key} className={s.dayField}>
+                        <span>{o.label}</span>
+                        <ChasePick
+                          list={o.list}
+                          value={v}
+                          // Switches recorded on one chase mean nothing on another.
+                          pick={(day) =>
+                            setOptVals((m) => ({
+                              ...m,
+                              [k]: day,
+                              ...Object.fromEntries(
+                                CUE_KEYS.map((x) => [`${id}.${x}`, ""]),
+                              ),
+                            }))
+                          }
+                        />
+                      </div>
                     );
                   if (o.type === "day" && o.list)
                     return (

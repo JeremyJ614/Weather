@@ -59,6 +59,13 @@ export interface FunnelSettings {
    * resolution cut — a half-resolution funnel is blurry at every step count.
    */
   steps: number;
+  /** The smallest a funnel is drawn, CSS pixels: its height and the radius of its foot. */
+  minHeightPx?: number;
+  minRadiusPx?: number;
+  /** Extra pixels of that radius for each yard the survey found, so a wedge still looks like one from far off. */
+  pxPerYd?: number;
+  /** Keep full detail whatever the frame rate (a file is drawn slower than it plays). */
+  steady?: boolean;
 }
 
 export const DEFAULT_FUNNEL_SETTINGS: FunnelSettings = {
@@ -203,13 +210,16 @@ export class FunnelLayer implements CustomLayerInterface {
         life.widthScale;
       const heightM = Math.max(
         ch.heightM * this.settings.heightScale,
-        MIN_HEIGHT_PX * mpp,
+        (this.settings.minHeightPx ?? MIN_HEIGHT_PX) * mpp,
       );
       // Radii in funnel heights, so x and y share a unit and nothing is squashed.
       const rb = Math.max(
         0.006,
         widthM / 2 / heightM,
-        (MIN_BASE_RADIUS_PX * mpp) / heightM,
+        (((this.settings.minRadiusPx ?? MIN_BASE_RADIUS_PX) +
+          (this.settings.pxPerYd ?? 0) * widthAt(t, when) * life.widthScale) *
+          mpp) /
+          heightM,
       );
       const rt = rb * 1.3 + 0.06;
       const rc = Math.min(rt * 2.6, rt + 0.35);
@@ -547,6 +557,10 @@ export class FunnelLayer implements CustomLayerInterface {
 
   /** Watch the interval between frames and move the quality with it. */
   private pace() {
+    if (this.settings.steady) {
+      this.quality = 1;
+      return;
+    }
     const now = performance.now();
     const dt = now - this.lastRender;
     const expected = this.expectedMs;

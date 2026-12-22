@@ -215,6 +215,12 @@ export function Tv({ settings: given, mode = "full" }: Props) {
     const b = new URLSearchParams(location.search).get("base");
     return savedStyle(b) ?? undefined;
   });
+  // A screen that draws its own 3D scenery picks the map engine, which has to be known before the map starts.
+  const [engine] = useState<MapProvider | undefined>(() => {
+    if (typeof window === "undefined" || mode !== "full") return undefined;
+    const one = new URLSearchParams(location.search).get("scene");
+    return one ? SCENE_BY_ID.get(one)?.gl : undefined;
+  });
   const [list, setList] = useState<Item[]>([]);
   const [pos, setPos] = useState(0);
   const [titles, setTitles] = useState<Record<string, Partial<SceneTitle>>>({});
@@ -803,7 +809,7 @@ export function Tv({ settings: given, mode = "full" }: Props) {
                 style={base ?? "vip-gold"}
                 actions={false}
                 page="tv"
-                prefer={mode === "embed" ? "maplibre" : undefined}
+                prefer={mode === "embed" ? "maplibre" : engine}
                 onReady={onReady}
               />
               <div className={s.vignette} />

@@ -125,6 +125,10 @@ export type SceneDef = {
   own?: boolean;
   /** A screen that plays one story start to finish (a build-up, a count): its length in seconds, or a function of the options when the owner can change the pace. The Social Corner makes a clip exactly that long; the TV plays it round and round. */
   clip?: number | ((opt: Record<string, string | number | boolean>) => number);
+  /** The free map engine only (its own 3D drawing needs it), whatever basemap is picked. */
+  gl?: "maplibre";
+  /** Options the screen can change while it plays (Social Corner: no reload; `window.__sswxStory`). */
+  live?: string[];
   /** Shows one place (Jay's Social Corner lets the owner pick it: `o.lat`, `o.lon`, `o.name`). */
   place?: boolean;
   /** Built-in options this screen reads (the admin can override them). */
@@ -136,6 +140,7 @@ export type SceneDef = {
     /** "field" and "run": picked from the model's live list (Admin lists them from /api/models/run).
      * "day": a calendar day picked from `list` (a feed of the days that have a record); the picker
      * also sets the "hidden" option `n` (how many targets that day had, for the clip's length).
+     * "chase": a chase from the owner's Chase Log, picked from `list` ("" is the latest one).
      * "multi": a checkbox group over `choices`, stored as the picked values joined by commas. */
     type:
       | "select"
@@ -144,9 +149,11 @@ export type SceneDef = {
       | "field"
       | "run"
       | "day"
+      | "chase"
       | "hidden"
       | "multi";
-    /** For "day": the feed of days that have a record (`{ days: [day, n, quiet, score][] }`). */
+    /** For "day": the feed of days that have a record (`{ days: [day, n, quiet, score][] }`). For
+     * "chase": `{ chases: { day, title, miles, tornadoes, strongest }[] }`. */
     list?: string;
     choices?: [string, string][];
     model?: string;

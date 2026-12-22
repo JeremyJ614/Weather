@@ -1,0 +1,207 @@
+.desk {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+}
+.play {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.big,
+.small {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--lit-line);
+  color: var(--accent);
+  background: transparent;
+  transition: box-shadow 0.15s;
+}
+.big {
+  width: 56px;
+  height: 56px;
+  box-shadow: 0 0 18px -6px var(--accent);
+}
+.small {
+  width: 44px;
+  height: 44px;
+  border-color: var(--line);
+  color: var(--text);
+}
+.big svg,
+.small svg {
+  width: 52%;
+  fill: currentColor;
+}
+.big:hover:not(:disabled) {
+  box-shadow: 0 0 22px -3px var(--accent);
+}
+.big:disabled,
+.small:disabled,
+.keys button:disabled {
+  opacity: 0.45;
+}
+.time {
+  display: grid;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.time b {
+  font-size: 22px;
+  line-height: 1.1;
+}
+.time span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.radar {
+  display: grid;
+  gap: 6px;
+  min-width: 92px;
+  margin: 0 0 0 auto;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--muted);
+}
+.radar i {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform-origin: 100% 50%;
+  transition: transform 0.3s;
+}
+.rail {
+  position: relative;
+  padding-top: 16px;
+}
+.marks {
+  position: absolute;
+  inset: 0 9px auto;
+  height: 16px;
+  pointer-events: none;
+}
+.marks i {
+  position: absolute;
+  top: 3px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-width: 10px;
+  border-bottom: 0;
+}
+.marks em {
+  position: absolute;
+  top: 17px;
+  width: 2px;
+  height: 22px;
+  margin-left: -1px;
+  background: var(--accent);
+}
+.rail input {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+}
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 8px;
+}
+.two {
+  grid-template-columns: 1fr 1fr;
+}
+.speeds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.keys button,
+.speeds button {
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+  background: transparent;
+  transition:
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+.speeds button {
+  display: grid;
+  padding: 7px 6px;
+  text-align: center;
+}
+.speeds b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.speeds small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.keys button:hover:not(:disabled),
+.speeds button:hover {
+  border-color: var(--lit-line);
+}
+.keys button[aria-pressed="true"],
+.speeds button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--lit-line);
+  box-shadow: 0 0 14px -4px var(--accent);
+}
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.list span {
+  display: inline-flex;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.list button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  color: var(--text);
+  background: transparent;
+}
+.list span button + button {
+  min-width: 38px;
+  padding: 0;
+  border-left: 1px solid var(--line);
+  font-size: 17px;
+  color: var(--muted);
+}
+.list .clear {
+  color: var(--muted);
+  text-decoration: underline;
+}
+.note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
