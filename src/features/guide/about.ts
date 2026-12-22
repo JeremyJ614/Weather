@@ -53,7 +53,7 @@ export const ABOUT: Record<string, string> = {
   "satellite-studio":
     "Live GOES-19 satellite in six views with a two-hour loop, radar and risk on top, and every band explained.",
   "river-flood-gauges":
-    "River gauges with their forecast crests and flood stages.",
+    "Every river gauge in the country on a map you can play five days ahead, the worst rivers, floods on the way, and what the water reaches at each height.",
   "3d-soundings":
     "Balloon and model soundings as a Skew-T, a hodograph and a 3D column you can spin.",
   "star-gazing":

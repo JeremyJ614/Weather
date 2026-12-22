@@ -1,75 +1,340 @@
-.band {
+/* The country in one look: verdict, four glasses of river, the states. */
+.board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.band div {
-  display: grid;
-  gap: 2px;
-  padding: 10px 4px;
+  gap: 12px;
+  padding: 18px 16px 16px;
   border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
-  border-radius: 16px;
-  background: var(--surface);
-  text-align: center;
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      90% 60% at 50% 100%,
+      rgb(56 142 214 / 16%),
+      transparent 70%
+    ),
+    radial-gradient(
+      80% 40% at 50% 0%,
+      color-mix(in srgb, var(--c) 16%, transparent),
+      transparent
+    ),
+    var(--surface);
 }
-.band b {
-  font-family: var(--font-mono);
-  font-size: 22px;
-  color: var(--c);
-}
-.band span {
-  font-size: 11px;
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted);
 }
+.eyebrow i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c);
+}
+.board h2 {
+  font-family: var(--font-display);
+  font-size: 29px;
+  line-height: 1.08;
+  color: var(--c);
+  text-wrap: balance;
+}
+.board > p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.board > p b {
+  color: var(--accent);
+}
+.wells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wells button {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  height: 118px;
+  padding: 10px 4px 9px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--c) 50%, var(--line));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 82%, #000);
+  transition: transform 160ms ease;
+}
+.wells button:active {
+  transform: scale(0.97);
+}
+.wells button[aria-pressed="true"] {
+  border-color: var(--c);
+  box-shadow:
+    inset 0 0 0 1px var(--c),
+    0 0 22px color-mix(in srgb, var(--c) 40%, transparent);
+}
+.wells b {
+  font-family: var(--font-mono);
+  font-size: 31px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 2px 10px rgb(4 8 18 / 90%);
+}
+.wells button > span:last-child {
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 6px rgb(4 8 18 / 95%);
+}
+.tank {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+}
+.vial {
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 42px;
+  overflow: hidden;
+  border: 1.5px solid color-mix(in srgb, var(--c) 75%, var(--line));
+  border-radius: 6px 6px 9px 9px;
+  background: color-mix(in srgb, var(--bg) 82%, #000);
+}
+.water {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((1 - var(--h)) * 100%));
+  transition: transform 900ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.water svg {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 9px;
+  fill: color-mix(in srgb, var(--c) 72%, #2f7fc0);
+  animation: flow 5s linear infinite;
+}
+/* Lists hold dozens of these, so only the four big ones move. */
+.vial .water svg {
+  height: 4px;
+  animation: none;
+}
+.water i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    color-mix(in srgb, var(--c) 72%, #2f7fc0),
+    color-mix(in srgb, var(--c) 22%, #0a2a52) 85%
+  );
+}
+@keyframes flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.states button {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  gap: 3px 6px;
+  align-items: baseline;
+  min-height: 38px;
+  padding: 6px 10px 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.states button b {
+  color: var(--text);
+}
+.states button i {
+  grid-column: 1 / 3;
+  display: flex;
+  gap: 1px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.states button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  background: var(--lit);
+}
+.picked {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  background: var(--lit);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.picked svg {
+  width: 14px;
+  height: 14px;
+}
+
 .card {
+  display: grid;
+  gap: 10px;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 20px;
   background: var(--surface);
   font-size: 14px;
-  color: var(--muted);
+  line-height: 1.5;
+}
+.card h3 {
+  font-size: 16px;
+  font-weight: 800;
 }
 .muted {
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--muted);
 }
-.gauge {
+.foot {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* The days ahead, under the map. */
+.days {
   display: grid;
-  gap: 8px;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  align-items: center;
+}
+.days > div {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.days > div button {
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.days > div button[aria-pressed="true"] {
+  background: var(--lit);
+  box-shadow: inset 0 0 0 1px var(--lit-line);
+  color: var(--accent);
+}
+.days p {
+  grid-column: 1 / 3;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--lit-line);
+  border-radius: 50%;
+  background: var(--lit);
+  color: var(--accent);
+}
+.play svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* A gauge: its plate, and the sheet that opens under it. */
+.sheet,
+.river {
+  position: relative;
+  display: grid;
+  gap: 12px;
   padding: 14px;
   border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line));
-  border-radius: 20px;
-  background: var(--surface);
+  border-radius: 22px;
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--c) 7%, transparent),
+      transparent 130px
+    ),
+    var(--surface);
 }
-.gauge > button {
+.sheet .plate {
+  padding-right: 40px;
+}
+.close {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+}
+.close svg {
+  width: 16px;
+  height: 16px;
+}
+.rivers,
+.coming {
+  display: grid;
+  gap: 10px;
+}
+.rowBtn {
   display: grid;
   gap: 8px;
   width: 100%;
   text-align: left;
 }
-.gauge header {
+.plate {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
+  min-width: 0;
 }
-.gauge header > span {
+.plate > span:not(.vial) {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.gauge header b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.plate b {
+  font-size: 16px;
+  line-height: 1.25;
 }
-.gauge header small {
+.plate small {
   font-size: 12px;
+  line-height: 1.4;
   color: var(--muted);
 }
-.gauge header em {
+.plate em,
+.crestRow em {
   flex: none;
-  padding: 2px 9px;
+  padding: 3px 9px;
   border: 1px solid var(--c);
   border-radius: 999px;
   font-size: 11px;
@@ -85,89 +350,319 @@
   height: 26px;
   border-radius: 50%;
   background: var(--c);
+  font-style: normal;
   font-weight: 800;
   color: #0b0c14;
   color: oklch(from var(--c) clamp(0, (0.62 - l) * 999, 1) 0 0);
 }
-.stage {
+.line {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  align-items: center;
+  gap: 10px;
 }
-.stage b {
+.line b {
+  flex: none;
   font-family: var(--font-mono);
-  font-size: 22px;
+  font-size: 23px;
 }
-.stage b small {
+.line b small {
   font-size: 12px;
   color: var(--muted);
 }
-.stage span {
+.line > span {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.line svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+  transition: transform 200ms ease;
+}
+.rowBtn[aria-expanded="true"] .line svg {
+  transform: rotate(180deg);
+}
+.along {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.along small {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+.along button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+.along button i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.along button[aria-pressed="true"] {
+  border-color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+
+.detail {
+  display: grid;
+  gap: 14px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.facts div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  padding: 11px 9px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.facts span,
+.facts small {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.facts b {
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--c, var(--text));
+}
+.ladder,
+.records {
+  display: grid;
+  gap: 10px;
+}
+.ladder h3,
+.records h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+.ladder ol {
+  display: grid;
+  gap: 8px;
+}
+.ladder li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--line));
+  border-left: 4px solid var(--c);
+  border-radius: 14px;
+}
+.ladder li[data-next] {
+  border-style: dashed;
+  border-left-style: solid;
+}
+.ladder li b {
+  min-width: 58px;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  white-space: nowrap;
+  color: var(--c);
+}
+.ladder li b small {
+  font-size: 11px;
+}
+.ladder li p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ladder li em {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.more {
+  justify-self: start;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.records ol {
+  display: grid;
+  gap: 6px;
+}
+.records li {
+  display: grid;
+  grid-template-columns: 70px 1fr 66px;
+  gap: 10px;
+  align-items: center;
   font-size: 12.5px;
   color: var(--muted);
 }
-.bar {
-  position: relative;
-  height: 10px;
+.records li i {
+  height: 12px;
   overflow: hidden;
-  border-radius: 5px;
-  background: var(--bg);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--line) 60%, transparent);
 }
-.bar i {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #22c55e, var(--c));
+.records li u {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #17406b, #4aa8e0);
   transform-origin: left;
-  transition: transform 700ms var(--ease);
 }
-.bar u {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: rgb(255 255 255 / 0.7);
-}
-.marks {
+.records li b {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--muted);
+  text-align: right;
+}
+.records li[data-now] {
+  font-weight: 800;
+  color: var(--text);
+}
+.records li[data-now] u {
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
 }
 .hydro {
   display: grid;
   gap: 4px;
 }
-.row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+/* The reader's halo may stand past the edge of the graph. */
+.hydro svg {
+  overflow: visible;
 }
-.row i {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c);
-}
-.row span {
+
+/* Floods on the way. */
+.week {
   display: grid;
-  font-size: 13.5px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
 }
-.row small {
+.week div {
+  display: grid;
+  gap: 5px;
+  justify-items: center;
   font-size: 12px;
   color: var(--muted);
 }
-.foot {
-  font-size: 11.5px;
-  line-height: 1.6;
+.week b {
+  height: 18px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+}
+.week i {
+  width: 100%;
+  height: 66px;
+}
+.week u {
+  display: block;
+  height: 100%;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(#59b7ec, #17406b);
+  transform-origin: bottom;
+}
+.groupName {
+  margin: 6px 2px 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.crestRow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 7px 11px;
+  align-items: center;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line));
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: left;
+}
+.who {
+  display: grid;
+  min-width: 0;
+}
+.who b {
+  font-size: 14.5px;
+  line-height: 1.25;
+}
+.who small {
+  font-size: 12px;
   color: var(--muted);
 }
-.rank {
-  font-style: normal;
+.track {
+  position: relative;
+  grid-column: 1 / 4;
+  height: 14px;
+}
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.track s {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.track i {
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--from), var(--c));
+  transform-origin: left;
+}
+.track u {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border: 2px solid #0b0c14;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+}
+.says {
+  grid-column: 1 / 4;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.under {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
 }
 
 /* Graph | 3D switch on an expanded gauge (owner's list #41). */
@@ -216,4 +711,14 @@
   background: var(--lit);
   color: var(--accent);
   box-shadow: 0 0 16px -8px var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water,
+  .wells button {
+    transition: none;
+  }
+  .water svg {
+    animation: none;
+  }
 }
