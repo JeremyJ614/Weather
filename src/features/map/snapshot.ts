@@ -73,20 +73,40 @@ export function flat(c: HTMLCanvasElement) {
 }
 
 /**
+ * Waits for the map's tiles (at most `ms`). A map with something always moving on it never goes
+ * "idle" (Earth Watch's spinning storms made every picture wait out the whole limit), so tiles
+ * that have stayed loaded for a second count as settled too.
+ */
+export function settled(map: AnyMap, ms = 8000) {
+  return new Promise<void>((ok) => {
+    const m = map as unknown as {
+      once: (e: string, f: () => void) => void;
+      areTilesLoaded?: () => boolean;
+    };
+    let calm = 0;
+    const end = () => {
+      clearTimeout(t);
+      clearInterval(look);
+      ok();
+    };
+    const t = setTimeout(end, ms);
+    const look = setInterval(() => {
+      calm = m.areTilesLoaded?.() ? calm + 1 : 0;
+      if (calm >= 5) end();
+    }, 200);
+    m.once("idle", end);
+    map.triggerRepaint();
+  });
+}
+
+/**
  * The live map as a canvas sharp enough for a 2160-pixel-wide picture, once its tiles have
  * settled (at most 8 seconds), and the map goes back as it was. Share cards frame this.
  */
 export async function mapShot(map: AnyMap): Promise<HTMLCanvasElement> {
   const undo = sharpen(map);
   try {
-    await new Promise<void>((ok) => {
-      const t = setTimeout(ok, 8000);
-      (map as { once: (e: string, f: () => void) => void }).once("idle", () => {
-        clearTimeout(t);
-        ok();
-      });
-      map.triggerRepaint();
-    });
+    await settled(map);
     return await grab(map);
   } finally {
     undo();

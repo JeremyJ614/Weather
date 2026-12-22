@@ -52,6 +52,8 @@ export type EarthEvent = {
   track?: [number, number][];
   /** A storm's official forecast track from now on ([lon, lat]). */
   forecast?: [number, number][];
+  /** Its highest winds now and at each forecast time (hours from now). */
+  winds?: { h: number; mph: number }[];
 };
 export type Earth = {
   at: string;
@@ -218,6 +220,12 @@ function tcEvent(t: {
       ? [
           [t.lon, t.lat],
           ...ahead.map((p) => [p.lon, p.lat] as [number, number]),
+        ]
+      : undefined,
+    winds: ahead.length
+      ? [
+          { h: 0, mph: toMph(t.kt) },
+          ...ahead.map((p) => ({ h: p.tau, mph: toMph(p.kt) })),
         ]
       : undefined,
   };

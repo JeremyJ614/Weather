@@ -25,6 +25,7 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { EARTH_KINDS, EARTH_LEVELS } from "@/lib/earth/colors";
 import type { Earth, EarthEvent, Kind } from "@/lib/earth/watch";
 import { WIND, windUrls } from "@/lib/earth/wind";
+import { CardButtons } from "@/features/share/CardButtons";
 import { ShareStrip } from "@/features/share/ShareStrip";
 import s from "./Earth.module.css";
 
@@ -77,6 +78,12 @@ const ago = (iso: string) => {
   if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
   return when(iso);
 };
+/** "sswx-typhoon-xavier": an event's picture, named after it. */
+const fileOf = (e: EarthEvent) =>
+  `sswx-${e.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
 const STEP = 10 * 60_000;
 const SPEEDS = [1, 2, 4];
 type Layer =
@@ -383,6 +390,26 @@ export function EarthWatch({
   const [spin, setSpin] = useState(true);
   const lowRef = useRef(false);
   const [low, setLow] = useState(false);
+  // A shared link opens on its event (?event=tc-wp23); the address follows the open event, so
+  // whatever is shared from the page leads back to it.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("event");
+    if (!id || !initial?.events.some((e) => e.id === id)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address is only known here
+    setSelected(id);
+    setSpin(false);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the page opens
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const u = new URL(location.href);
+    if (selected) u.searchParams.set("event", selected);
+    else u.searchParams.delete("event");
+    if (u.href !== location.href) history.replaceState(history.state, "", u);
+  }, [selected]);
   /** Opens an event's card (and stops the spin so the globe holds still on it). */
   const box = useRef<HTMLDivElement>(null);
   const choose = (id: string | null) => {
@@ -976,6 +1003,27 @@ export function EarthWatch({
   const animated =
     layers.has("clouds") || layers.has("ir") || layers.has("radar");
 
+  /** The open event's own share picture. */
+  const eventPicture = async (e: EarthEvent) =>
+    (await import("@/features/share/eventCard")).eventCard({
+      map: ready!.map,
+      event: e,
+      kind: {
+        label: EARTH_KINDS.find((k) => k.id === e.kind)?.label ?? "Event",
+        color: kindColor(e.kind),
+      },
+      levels: EARTH_LEVELS.map((l, i) => ({
+        label: l.label,
+        color: levelColor(i + 1),
+      })),
+      layers: LAYERS.filter((l) => layers.has(l.id)).map((l) => l.label),
+      others: EARTH_KINDS.map((k) => ({
+        id: k.id,
+        n: (data?.counts[k.id] ?? 0) - (k.id === e.kind ? 1 : 0),
+        color: kindColor(k.id),
+      })),
+    });
+
   return (
     <main className={s.page}>
       <header className={s.head}>
@@ -1114,12 +1162,17 @@ export function EarthWatch({
       </div>
 
       <ShareStrip
-        title="Earth Watch"
-        file="sswx-earth-watch"
+        title={sel ? sel.title : "Earth Watch"}
+        file={sel ? fileOf(sel) : "sswx-earth-watch"}
         ready={!!ready}
-        hint="The globe as it is now with its overlays, the biggest event and what's happening, as a 2160-pixel picture."
-        make={async () =>
-          (await import("@/features/share/pageCards")).earthCard({
+        hint={
+          sel
+            ? `${sel.title} close up on the globe, where on Earth it is, how big it is and what it's doing, as a 2160-pixel picture. Close the event to share the whole globe.`
+            : "The globe as it is now with its overlays, the biggest event and what's happening, as a 2160-pixel picture. Tap an event to share that one."
+        }
+        make={async () => {
+          if (sel) return eventPicture(sel);
+          return (await import("@/features/share/pageCards")).earthCard({
             map: ready!.map,
             layers: LAYERS.filter((l) => layers.has(l.id)).map((l) => ({
               label: l.label,
@@ -1143,8 +1196,8 @@ export function EarthWatch({
                   story: biggest.story,
                 }
               : null,
-          })
-        }
+          });
+        }}
       />
 
       <section className={s.overlays} aria-labelledby="ew-ov">
@@ -1195,6 +1248,7 @@ export function EarthWatch({
           kc={kindColor(sel.kind)}
           lc={levelColor(sel.level)}
           onClose={() => choose(null)}
+          make={ready ? () => eventPicture(sel) : null}
         />
       )}
 
@@ -1249,11 +1303,14 @@ function EventCard({
   kc,
   lc,
   onClose,
+  make,
 }: {
   e: EarthEvent;
   kc: string;
   lc: string;
   onClose: () => void;
+  /** Draws this event's share picture; null until the globe is up. */
+  make: (() => Promise<Blob>) | null;
 }) {
   const kind = EARTH_KINDS.find((k) => k.id === e.kind);
   return (
@@ -1292,6 +1349,14 @@ function EventCard({
             </div>
           ))}
         </dl>
+      )}
+      {make && (
+        <CardButtons
+          make={make}
+          file={fileOf(e)}
+          title={e.title}
+          className="mt-3"
+        />
       )}
       <p className={s.src} suppressHydrationWarning>
         {e.updated ? `Updated ${ago(e.updated)} · ` : ""}
