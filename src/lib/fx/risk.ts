@@ -1,39 +1,33 @@
-/** The SPC categorical outlook as the meter shows it. Colors match the Dashboard gauge. */
+/** The SPC categorical outlook as the meter shows it; its colors are the map's (`catColors`). */
 export const SPC_RISK = [
   {
     id: "TSTM",
     label: "Thunder",
-    color: "#c1e9c1",
     say: "General thunderstorms are possible. Severe storms are not expected.",
   },
   {
     id: "MRGL",
     label: "Marginal",
-    color: "#66a366",
     say: "Isolated severe storms possible.",
   },
   {
     id: "SLGT",
     label: "Slight",
-    color: "#ffe066",
     say: "Scattered severe storms possible.",
   },
   {
     id: "ENH",
     label: "Enhanced",
-    color: "#ffa366",
     say: "Numerous severe storms possible.",
   },
   {
     id: "MDT",
     label: "Moderate",
-    color: "#e06666",
     say: "Widespread severe storms likely.",
   },
   {
     id: "HIGH",
     label: "High",
-    color: "#ee99ee",
     say: "Widespread severe storms expected, some intense.",
   },
 ] as const;

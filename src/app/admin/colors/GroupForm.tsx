@@ -52,12 +52,11 @@ export function GroupForm({
         <input type="hidden" name="group" value={group.id} />
         {group.note && <p className={s.note}>{group.note}</p>}
         {open &&
-          (hasPreview(group.id) ? (
+          (hasPreview(group) ? (
             <Preview group={group} vals={vals} saved={current} />
           ) : (
             <p className={s.note}>
-              No map draws these colors yet; the strip above previews them live
-              as you edit.
+              The strip above shows every color as you edit it.
             </p>
           ))}
         {group.entries.map((e) => {

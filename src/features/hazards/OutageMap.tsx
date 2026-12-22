@@ -6,6 +6,7 @@ import { X } from "lucide-react";
 import type { ReadyMap } from "@/features/map/WeatherMap";
 import { OUT_BANDS, type OutUtility } from "@/lib/hazards/outages";
 import { pick, type Colors } from "@/lib/colors/pick";
+import { inColors } from "@/lib/colors/cv";
 
 const WeatherMap = dynamic(
   () => import("@/features/map/WeatherMap").then((m) => m.WeatherMap),
@@ -90,7 +91,7 @@ export function OutageMap({ colors }: { colors?: Colors }) {
 
   useEffect(() => {
     let live = true;
-    fetch("/api/outages")
+    fetch(inColors("/api/outages"))
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((d: Data) => {
         if (!live) return;

@@ -16,7 +16,9 @@ import { pickCities, type City } from "@/lib/map/cityLabels";
 import type { Warped } from "@/lib/map/albersWarp";
 import { type StyleId } from "@/features/map/styles/types";
 import { readMapConfig } from "@/features/map/config";
-import { nationalFor } from "@/lib/map/settings";
+import { lookFor, nationalFor } from "@/lib/map/settings";
+import { warmMap } from "@/features/map/warm";
+import { QuickMap } from "./QuickMap";
 import { useZoom } from "./useZoom";
 import type { Frames } from "./frames";
 import type { GlHandle } from "./UsGl";
@@ -31,8 +33,9 @@ const UsGl = dynamic(() => import("./UsGl"), { ssr: false });
 type Look = "flat" | StyleId;
 const heard = new Set<() => void>();
 /** The owner's look for this page's national map (Admin → Maps → National maps, fix list 9). */
-function readLook(page: string): Look {
-  return nationalFor(readMapConfig().settings, page);
+function readLook(page: string, any = false): Look {
+  const { settings } = readMapConfig();
+  return any ? lookFor(settings, page) : nationalFor(settings, page);
 }
 function watchLook(f: () => void) {
   heard.add(f);
@@ -69,8 +72,14 @@ type Base = {
 };
 
 let basePromise: Promise<Base> | null = null;
-const loadBase = () =>
-  (basePromise ??= fetch("/api/maps/base").then((r) => r.json()));
+/** The country's outlines, once per visit (a failed try is asked again next time). */
+export const loadBase = () =>
+  (basePromise ??= fetch("/api/maps/base")
+    .then((r) => (r.ok ? (r.json() as Promise<Base>) : Promise.reject()))
+    .catch((e) => {
+      basePromise = null;
+      throw e;
+    }));
 
 export const W = 975;
 export const H = 610;
@@ -284,9 +293,21 @@ export function UsMap({
   active,
   scale,
   story,
+  first,
+  mapPage,
+  board,
+  counties = false,
 }: {
+  /** Draw on another page's map (the color editor previews each group on its own page's). */
+  mapPage?: string;
+  /** A graphic's frame laid over a square map: title card, logo, key (the color editor). */
+  board?: ReactNode;
+  /** County lines over the data once the map is zoomed to a region. */
+  counties?: boolean;
   /** Draw the legend as a numbered risk scale (1–5 bars, the level on the map lit large). */
   scale?: boolean;
+  /** A ready-drawn picture of the opening view, sent with the page and shown until this map draws. */
+  first?: string;
   /** What the share picture says about the map: its headline, a line and a few numbers (W5). */
   story?: Story;
   /** The legend entry drawn strongest on the map now; it is lit and the rest step back. */
@@ -357,13 +378,32 @@ export function UsMap({
   const [live, setLive] = useState(false);
   // The owner's look for this page (Admin → Maps → National maps); viewers no longer pick.
   const path = usePathname();
-  const page = path.split("/")[1] || "home";
+  const page = mapPage ?? (path.split("/")[1] || "home");
   const look = useSyncExternalStore(
     watchLook,
-    () => (basemaps ? readLook(page) : "flat"),
+    () => (basemaps ? readLook(page, !!mapPage) : "flat"),
     () => "flat",
   );
-  const gl = look !== "flat" && basemaps;
+  // A phone that can't run the real map gets the app's own drawing, pan and zoom included.
+  const [noGl, setNoGl] = useState(false);
+  const gl = look !== "flat" && basemaps && !noGl;
+  // The real map is drawn, so the quick drawing over it can go (bug 462).
+  const [up, setUp] = useState(false);
+  // The quick drawing has the page's data on screen.
+  const [drawn, setDrawn] = useState(false);
+  // The real map starts right after that, or in a moment when the data is slow: its library,
+  // worker and tiles are most of a second's work on a phone, and would hold the drawing back.
+  const [go, setGo] = useState(false);
+  const played = !!onFrames;
+  useEffect(() => {
+    if (!gl) return;
+    if (go) {
+      void warmMap();
+      return;
+    }
+    const t = setTimeout(() => setGo(true), played ? 0 : 1500);
+    return () => clearTimeout(t);
+  }, [gl, go, played]);
   useEffect(() => onBasemap?.(gl), [gl, onBasemap]);
   const native = gl && geo !== undefined;
   const [pic, setPic] = useState<Warped | null>(null);
@@ -387,6 +427,13 @@ export function UsMap({
     heard.forEach((f) => f());
   };
   const handle = useRef<GlHandle | null>(null);
+  // Asking to move or tilt the map brings the real one out at once.
+  const eager = useRef(false);
+  const takeOver = () => {
+    eager.current = true;
+    setGo(true);
+    if (handle.current) setUp(true);
+  };
   const [withDetails, setWithDetails] = useState(false);
   // The tap handler hears the current zoom, so "near" means a few screen pixels at any zoom.
   const pxNow = useRef(1);
@@ -425,6 +472,13 @@ export function UsMap({
     // Only a new key moves the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.key]);
+  const opened = useRef(view);
+  useEffect(() => {
+    const was = opened.current;
+    opened.current = view;
+    if (was?.x === view?.x && was?.y === view?.y && was?.w === view?.w) return;
+    now.current.jump(view ?? { x: 0, y: 0, w: W });
+  }, [view]);
   const [cities, setCities] = useState<City[] | null>(null);
   const deep = !gl && cityNames && zoomable && z.view.w < W / 1.4;
   useEffect(() => {
@@ -489,7 +543,10 @@ export function UsMap({
       : `0 0 ${W} ${H}`;
   useEffect(() => {
     let live = true;
-    loadBase().then((b) => live && setBase(b));
+    loadBase().then(
+      (b) => live && setBase(b),
+      () => undefined,
+    );
     return () => {
       live = false;
     };
@@ -570,7 +627,7 @@ export function UsMap({
       const { nationalCard, nationalMap, viewBox } =
         await import("./nationalShare");
       const box = view && viewBox(view);
-      const paper = readLook(page);
+      const paper = readLook(page, !!mapPage);
       const map: NationalCard["map"] =
         paper !== "flat"
           ? {
@@ -630,7 +687,7 @@ export function UsMap({
 
   return (
     <figure className={s.frame}>
-      <figcaption className={s.cap}>
+      <figcaption className={board ? "sr-only" : s.cap}>
         <span className={s.title}>{title}</span>
         {sub && <span className={s.sub}>Valid {sub}</span>}
       </figcaption>
@@ -655,19 +712,23 @@ export function UsMap({
             aria-pressed={tilt}
             onClick={() => {
               setTilt(!tilt);
-              if (!tilt) setLive(true);
+              if (!tilt) {
+                setLive(true);
+                takeOver();
+              }
             }}
           >
             Tilt
           </button>
         </div>
       )}
-      <div className={s.stage} ref={stage}>
+      <div className={`${s.stage} ${board ? s.square : ""}`} ref={stage}>
         {tools && <div className={s.tools}>{tools}</div>}
         <svg
           ref={svg}
           data-view={view ? `${view.x} ${view.y} ${view.w}` : undefined}
           viewBox={vb}
+          preserveAspectRatio={board ? "xMidYMid slice" : undefined}
           xmlns="http://www.w3.org/2000/svg"
           className={`${s.svg} ${onTap ? s.picker : ""} ${live ? s.live : ""} ${gl ? s.off : ""}`}
           style={steadyData ? band : { ...frameVars, ...band }}
@@ -697,7 +758,7 @@ export function UsMap({
             )}
           </defs>
           <rect width={W} height={H} fill={`url(#${uid}-sea)`} />
-          {base && (
+          {base && !native && (
             <>
               <path d={base.nation} className={s.land} style={layerVars} />
               <g
@@ -706,7 +767,7 @@ export function UsMap({
                 data-layer="data"
                 key={title}
               >
-                {!native && children}
+                {children}
               </g>
               <g className={s.states} style={layerVars}>
                 {base.states.map((st) => (
@@ -736,7 +797,7 @@ export function UsMap({
                 </g>
               )}
               <g data-layer="overlay" style={layerVars}>
-                {!native && overlay}
+                {overlay}
               </g>
             </>
           )}
@@ -744,33 +805,70 @@ export function UsMap({
             WEATHER.SSWX.SPACE
           </text>
         </svg>
-        {gl && base && (
+        {first && !noGl && !drawn && !up && (
+          // eslint-disable-next-line @next/next/no-img-element -- an SVG the page preloads
+          <img
+            src={first}
+            alt=""
+            className={s.first}
+            fetchPriority="high"
+            data-first
+          />
+        )}
+        {gl && (base || !onFrames) && (
           <div className={`${s.gl} ${native && tilt ? s.tall : ""}`}>
-            <UsGl
-              style={look as StyleId}
-              page={page}
-              label={`${title} map of the United States`}
-              picture={status === "ready" && !native ? pic : null}
-              vec={status === "ready" && !native ? vec : null}
-              geo={native ? (status === "ready" ? geo : null) : undefined}
-              relief={
-                relief === "on" ||
-                (relief === "auto" &&
-                  document.documentElement.dataset.tier !== "low")
-              }
-              tilt={tilt}
-              live={live}
-              maxZoom={maxZoom}
-              view={view}
-              focus={focus}
-              onTap={onTap}
-              onView={onView}
-              onHandle={(h) => (handle.current = h)}
-              nation={base.nation}
-              onFrames={onFrames}
-            />
+            {go && (
+              <UsGl
+                style={look as StyleId}
+                page={page}
+                label={`${title} map of the United States`}
+                picture={status === "ready" && !native ? pic : null}
+                vec={status === "ready" && !native ? vec : null}
+                geo={native ? (status === "ready" ? geo : null) : undefined}
+                relief={
+                  relief === "on" ||
+                  (relief === "auto" &&
+                    document.documentElement.dataset.tier !== "low")
+                }
+                tilt={tilt}
+                live={live}
+                maxZoom={maxZoom}
+                view={view}
+                focus={focus}
+                onTap={onTap}
+                onView={onView}
+                onHandle={(h) => {
+                  handle.current = h;
+                  if (h && eager.current) setUp(true);
+                }}
+                nation={base?.nation}
+                counties={counties}
+                bare={!!board}
+                onFrames={onFrames}
+                waiting={!native && status === "ready" && !vec && !pic}
+                onPainted={setUp}
+                onFail={() => setNoGl(true)}
+              />
+            )}
+            {!onFrames && (vec || !pic) && (
+              <QuickMap
+                base={base}
+                geo={native && status === "ready" ? geo : null}
+                vec={!native && status === "ready" ? vec : null}
+                style={look as StyleId}
+                box={focus ?? view}
+                gone={up}
+                waits={!!first}
+                onDrawn={() => {
+                  setDrawn(true);
+                  setGo(true);
+                }}
+                onTap={onTap}
+              />
+            )}
           </div>
         )}
+        {board}
         {zoomable && base && (
           <div className={s.zoom}>
             {live ? (
@@ -804,17 +902,24 @@ export function UsMap({
                 </button>
               </>
             ) : (
-              <button className={s.zoomGrab} onClick={() => setLive(true)}>
+              <button
+                className={s.zoomGrab}
+                onClick={() => {
+                  setLive(true);
+                  takeOver();
+                }}
+              >
                 <Hand aria-hidden /> Zoom &amp; pan
               </button>
             )}
           </div>
         )}
-        {(status === "loading" ||
-          !base ||
-          (gl && !native && status === "ready" && !pic && !vec)) && (
-          <div className={s.loading} aria-label="Loading map" />
-        )}
+        {!(first && !noGl && status !== "error") &&
+          (status === "loading" ||
+            !base ||
+            (gl && !native && status === "ready" && !pic && !vec)) && (
+            <div className={s.loading} aria-label="Loading map" />
+          )}
         {status === "error" && (
           <p className={s.note}>
             NOAA&apos;s map service isn&apos;t answering right now.
@@ -895,20 +1000,25 @@ function RiskScale({
   active?: string | null;
 }) {
   const thunder = legend.find((l) => /thunder/i.test(l.label));
-  const steps = legend
-    .filter((l) => l !== thunder)
-    .map((l, i) => {
-      const m = l.label.match(/(\d+)\s*(?:·\s*(.+))?$/);
-      return {
-        ...l,
-        n: m ? m[1] : String(i + 1),
-        name: m ? (m[2] ?? "") : l.label,
-      };
-    });
+  const rest = legend.filter((l) => l !== thunder);
+  // The intensity maps start with the plain risk area, which has no number of its own.
+  const numbered = rest.filter((l) => /\d/.test(l.label)).length;
+  const steps = rest.map((l, i) => {
+    const m = l.label.match(/(\d+)\s*(?:·\s*(.+))?$/);
+    return {
+      ...l,
+      n: m ? m[1] : numbered ? "" : String(i + 1),
+      name: m ? (m[2] ?? "") : l.label,
+    };
+  });
   return (
     <div className={s.scaleKey}>
       <div className={s.scaleHead}>
-        <span>Severe risk level</span>
+        <span>
+          {rest.some((l) => /^intensity/i.test(l.label))
+            ? "Intensity level"
+            : "Severe risk level"}
+        </span>
         {thunder && (
           <span className={s.tKey}>
             <i style={{ borderColor: thunder.color }} />
@@ -927,8 +1037,10 @@ function RiskScale({
             >
               <i />
               <span>
-                <b>{l.n}</b>
-                {on && <small>{l.name || `of ${steps.length}`}</small>}
+                {(l.n || !on) && <b>{l.n || "Area"}</b>}
+                {on && (
+                  <small>{l.name || `of ${numbered || steps.length}`}</small>
+                )}
               </span>
             </li>
           );

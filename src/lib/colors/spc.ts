@@ -4,6 +4,8 @@
  * admin color editor can override any swatch by key.
  */
 
+import { pick, type Colors } from "./pick";
+
 export type Level = { color: string; label: string };
 export type Kind =
   | "cat"
@@ -62,6 +64,13 @@ export const SPC_PALETTES: Record<Kind, Level[]> = {
     { color: "#8A5F0A", label: "Intensity 3 · extreme gusts possible" },
   ],
 };
+
+/**
+ * The outlook's six colors as the owner has them, thunder first. Gauges, meters and badges draw
+ * a day's risk in these, so they always match the map (bug 464).
+ */
+export const catColors = (colors: Colors | undefined) =>
+  SPC_PALETTES.cat.map((l, i) => pick(colors, `spc:cat:${i}`, l.color));
 
 export const KIND_TITLE: Record<Kind, string> = {
   cat: "Threat Level",

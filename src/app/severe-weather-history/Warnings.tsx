@@ -17,6 +17,7 @@ import {
   KIND,
   NO_T,
   NO_W,
+  OPENING_WARNINGS,
   Picked,
   RASTER_FROM,
   TAG_CHIP,
@@ -155,21 +156,21 @@ export function Warnings({ colors }: { colors: Colors }) {
     // Recomputed only when the choice changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [win]);
-  const quick = useJson<{ polys: WarnPoly[] }>(
-    short && "days" in win ? `/api/history/warnings?days=${win.days}` : null,
-  );
-  // Quiet weeks happen: until a period is chosen, open on the shortest one with warnings in it.
+  // Quiet weeks happen: until a period is chosen, the server picks the shortest one with a
+  // warning in it, in one request instead of up to three in a row.
   const [chosen, setChosen] = useState(false);
-  const bareWindow =
-    !chosen && quick && quick !== "error" && !quick.polys.length;
-  useEffect(() => {
-    if (!bareWindow) return;
-    queueMicrotask(() =>
-      setWin((w) =>
-        "days" in w && w.days < 30 ? { days: w.days < 7 ? 7 : 30 } : w,
-      ),
-    );
-  }, [bareWindow, quick]);
+  const quick = useJson<{ days?: number; polys: WarnPoly[] }>(
+    !short || !("days" in win)
+      ? null
+      : chosen
+        ? `/api/history/warnings?days=${win.days}`
+        : OPENING_WARNINGS,
+  );
+  const span = !("days" in win)
+    ? 0
+    : !chosen && quick && quick !== "error"
+      ? (quick.days ?? win.days)
+      : win.days;
   const long = useMonths(range);
   const loaded = useMemo(
     () =>
@@ -245,11 +246,11 @@ export function Warnings({ colors }: { colors: Colors }) {
   const label =
     "from" in win
       ? `${day(win.from)} – ${day(win.to)}`
-      : win.days === 1
+      : span === 1
         ? "last 24 hours"
-        : win.days === 365
+        : span === 365
           ? "last 12 months"
-          : `last ${win.days} days`;
+          : `last ${span} days`;
   const raster = polys.length > RASTER_FROM;
   // The same warnings as real geometry, so a basemap draws them itself (sharp at any zoom).
   const camTracks = cm?.cam.tracks;
@@ -385,7 +386,7 @@ export function Warnings({ colors }: { colors: Colors }) {
           <button
             key={d}
             type="button"
-            aria-pressed={"days" in win && d === win.days}
+            aria-pressed={d === span}
             onClick={() => {
               setChosen(true);
               setWin({ days: Number(d) });
@@ -520,7 +521,7 @@ export function Warnings({ colors }: { colors: Colors }) {
         file={
           cm
             ? cm.file
-            : `sswx-warnings-${"days" in win ? `${win.days}d` : `${win.from}-${win.to}`}`
+            : `sswx-warnings-${"days" in win ? `${span}d` : `${win.from}-${win.to}`}`
         }
         onTap={onTap}
         details={details}

@@ -37,6 +37,8 @@ import { Scene } from "@/features/dashboard/widgets/Scene";
 import { timeIn, type Brief } from "@/lib/brief/compose";
 import { dayParts24, type PartName } from "@/lib/brief/parts";
 import { moonPhase, sunTimes } from "@/lib/weather/astro";
+import { catColors } from "@/lib/colors/spc";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
 import { SPC_NAMES } from "@/lib/weather/conditions-math";
 import { aqiBand, windMph } from "@/lib/air/scales";
 import { forYou, type ForYouKind } from "@/features/forecast/forYou";
@@ -73,6 +75,7 @@ export function BriefView({
 }: {
   onTimeZone?: (tz: string) => void;
 }) {
+  const own = useOwnColors();
   const { active } = usePlaces();
   const u = useUnits();
   const lines = useLines();
@@ -342,15 +345,7 @@ export function BriefView({
                     value={b.spc ? SPC_LEVELS.indexOf(b.spc) + 1 : 0}
                     min={0}
                     max={6}
-                    stops={[
-                      "#3a3f55",
-                      "#c1e9c1",
-                      "#66a366",
-                      "#ffe066",
-                      "#ffa366",
-                      "#e06666",
-                      "#ee99ee",
-                    ]}
+                    stops={["#3a3f55", ...catColors(own)]}
                     center={<p className={s.gValue}>{b.spc ?? "None"}</p>}
                     caption={
                       b.spc ? SPC_NAMES[b.spc] : "No risk from SPC today"

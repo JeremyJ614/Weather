@@ -242,10 +242,15 @@ export function useSpcTracks(period: string): Track[] | null {
     Promise.all(ys.map(yearTracks)).then(
       (all) =>
         live &&
-        setRes({
-          p: period,
-          t: all.flat().filter((t) => t.date >= from && t.date <= to),
-        }),
+        // The same period again (a tab reopened) keeps the tracks it has.
+        setRes((r) =>
+          r?.p === period
+            ? r
+            : {
+                p: period,
+                t: all.flat().filter((t) => t.date >= from && t.date <= to),
+              },
+        ),
     );
     return () => {
       live = false;

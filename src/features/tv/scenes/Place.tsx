@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { MoonDisk } from "@/components/sky/MoonDisk";
+import { MoonSphere } from "@/components/sky/MoonSphere";
 import { useWeather } from "@/features/weather/useWeather";
 import { lastMonth } from "@/lib/air/acis";
 import type { AirReport } from "@/lib/air/air";
@@ -691,7 +691,8 @@ function AstroScreen({ pl, look }: { pl: Pl; look: string }) {
     const i = setInterval(tick, 60_000);
     return () => clearInterval(i);
   }, []);
-  useDone(!!now && (!!tz || !!w.error));
+  const [drawn, setDrawn] = useState(false);
+  useDone(!!now && drawn && (!!tz || !!w.error));
   const tm = (d: Date | null | undefined) =>
     d
       ? d.toLocaleTimeString("en-US", {
@@ -739,7 +740,17 @@ function AstroScreen({ pl, look }: { pl: Pl; look: string }) {
   const { ill, pos } = sky;
   const moon = (
     <div className={p.moon} style={css(moonC)}>
-      <MoonDisk illum={ill.fraction} waxing={ill.waxing} size={360} />
+      <div className={p.globe}>
+        <MoonSphere
+          hd
+          at={now!}
+          illum={ill.fraction}
+          waxing={ill.waxing}
+          size={360}
+          label={`${ill.name}, ${Math.round(ill.fraction * 100)}% lit`}
+          onDrawn={() => setDrawn(true)}
+        />
+      </div>
       <div className={p.facts}>
         <small>The moon now</small>
         <h3>{ill.name}</h3>

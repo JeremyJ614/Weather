@@ -20,3 +20,21 @@ export function contrast(a: string, b: string): number {
 export function onAccent(accent: string, ink = "#0b0a12", white = "#ffffff") {
   return contrast(accent, ink) >= contrast(accent, white) ? ink : white;
 }
+
+/** A color that reads on the dark panels: dark ones (a maroon flood warning) are mixed toward white until they do. */
+export function lift(hex: string, min = 0.3) {
+  const m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const c = [m[1], m[2], m[3]].map((x) => parseInt(x, 16));
+  const lum = (v: number[]) =>
+    (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]) / 255;
+  let k = 0;
+  while (k < 1 && lum(c.map((v) => v + (255 - v) * k)) < min) k += 0.05;
+  return `#${c
+    .map((v) =>
+      Math.round(v + (255 - v) * k)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}

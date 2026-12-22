@@ -172,12 +172,40 @@ export function projectIn(
  * (d3's own `albersUsa.invert` orders it the same way, for the same reason.)
  */
 export function unproject(x: number, y: number): { lat: number; lon: number } {
-  for (const l of [LOBES[1], LOBES[2]]) {
-    if (x >= l.x0 && x <= l.x1 && y >= l.y0 && y <= l.y1) {
-      return l.p.inverse(x, y, l.k, l.tx, l.ty);
-    }
-  }
-  return LOWER48.inverse(x, y, K, TX, TY);
+  return unprojectIn(lobeAt(x, y), x, y);
+}
+
+/** Which part of the composite a canvas point shows: 0 lower 48, 1 Alaska, 2 Hawaii. */
+export const lobeAt = (x: number, y: number): number => {
+  const i = [1, 2].find((n) => {
+    const l = LOBES[n];
+    return x >= l.x0 && x <= l.x1 && y >= l.y0 && y <= l.y1;
+  });
+  return i ?? 0;
+};
+
+/** Canvas → lon/lat in one part of the composite, wherever the point falls. */
+export function unprojectIn(
+  lobe: number,
+  x: number,
+  y: number,
+): { lat: number; lon: number } {
+  const l = LOBES[lobe] ?? LOBES[0];
+  return l.p.inverse(x, y, l.k, l.tx, l.ty);
+}
+
+/**
+ * A whole ring or line, canvas → lon/lat. It was drawn in one part of the composite (`lobeOf`),
+ * so it is read back in one: point by point, a rain area running out over Mexico or the Pacific
+ * jumped to Alaska wherever it passed under an inset, and left wedges across the map (bug 466).
+ */
+export function unprojectShape(
+  pts: readonly (readonly [number, number])[],
+): { lat: number; lon: number }[] {
+  const n = [0, 0, 0];
+  for (const [x, y] of pts) n[lobeAt(x, y)]++;
+  const lobe = [1, 2].find((i) => n[i] * 2 > pts.length) ?? 0;
+  return pts.map(([x, y]) => unprojectIn(lobe, x, y));
 }
 /** Sphere radius for the raster requests (any radius works; the mapping is linear). */
 export const SPHERE_R = 6371000;

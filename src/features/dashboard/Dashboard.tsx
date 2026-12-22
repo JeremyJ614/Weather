@@ -95,6 +95,8 @@ import {
   type WidgetId,
 } from "./layout";
 import { savePrefs } from "@/features/account/PrefsSync";
+import { catColors } from "@/lib/colors/spc";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
 import { useViewer } from "@/features/account/useViewer";
 
 type Data = {
@@ -161,6 +163,7 @@ function flash(e: React.PointerEvent<HTMLUListElement>) {
 }
 
 export function Dashboard() {
+  const own = useOwnColors();
   const { active } = usePlaces();
   const u = useUnits();
   const boards = useSyncExternalStore(
@@ -335,15 +338,7 @@ export function Dashboard() {
             value={c?.spc ? SPC_LEVELS.indexOf(c.spc) + 1 : 0}
             min={0}
             max={6}
-            stops={[
-              "#3a3f55",
-              "#c1e9c1",
-              "#66a366",
-              "#ffe066",
-              "#ffa366",
-              "#e06666",
-              "#ee99ee",
-            ]}
+            stops={["#3a3f55", ...catColors(own)]}
             center={<p className={s.gValue}>{c?.spc ?? "None"}</p>}
             caption={
               c?.spc ? SPC_NAMES[c.spc] : "No severe or thunderstorm risk today"

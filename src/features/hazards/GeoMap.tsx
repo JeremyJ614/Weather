@@ -7,6 +7,7 @@ import type {
   Map as MaplibreMap,
 } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import { inColors } from "@/lib/colors/cv";
 
 type Props = {
   /** A GeoJSON URL whose features carry a `color` property. */
@@ -44,7 +45,7 @@ export function GeoMap({
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Government map services are often slow; try a few times before giving up.
     const load = (tries: number) =>
-      fetch(url)
+      fetch(inColors(url))
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((g: GeoJSON.FeatureCollection) => {
           if (!live) return;

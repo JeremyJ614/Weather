@@ -1,4 +1,5 @@
-import { unproject } from "@/lib/map/usAlbers";
+import { unprojectShape } from "@/lib/map/usAlbers";
+import { ringsToPolygons } from "./rings";
 
 /**
  * Severe Weather History's tracks and warnings as real map geometry (upgrade list A2). The
@@ -32,20 +33,25 @@ const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
 /** A canvas path ("M1 2L3 4Z") as lists of [longitude, latitude] points. */
 export function pathPoints(d: string): { pts: number[][]; closed: boolean }[] {
   const out: { pts: number[][]; closed: boolean }[] = [];
-  let cur: number[][] | null = null;
+  let cur: [number, number][] | null = null;
+  const end = (closed: boolean) => {
+    if (cur)
+      out.push({
+        pts: unprojectShape(cur).map((p) => [r5(p.lon), r5(p.lat)]),
+        closed,
+      });
+    cur = null;
+  };
   TOKEN.lastIndex = 0;
   for (let m = TOKEN.exec(d); m; m = TOKEN.exec(d)) {
     if (m[0] === "Z") {
-      if (cur) out.push({ pts: cur, closed: true });
-      cur = null;
+      end(true);
       continue;
     }
-    const { lon, lat } = unproject(+m[2], +m[3]);
-    if (m[1] === "M" && cur) out.push({ pts: cur, closed: false });
-    if (m[1] === "M" || !cur) cur = [];
-    cur.push([r5(lon), r5(lat)]);
+    if (m[1] === "M") end(false);
+    (cur ??= []).push([+m[2], +m[3]]);
   }
-  if (cur) out.push({ pts: cur, closed: false });
+  end(false);
   return out;
 }
 
@@ -62,9 +68,7 @@ const line = (d: string, p: Props): Feat | null => {
     : null;
 };
 const area = (d: string, p: Props): Feat | null => {
-  const rings = pathPoints(d)
-    .filter((r) => r.pts.length >= 3)
-    .map((r) => [[...r.pts, r.pts[0]]]);
+  const rings = ringsToPolygons(pathPoints(d).map((r) => r.pts));
   return rings.length
     ? {
         type: "Feature",

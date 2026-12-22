@@ -28,13 +28,13 @@ import {
 } from "./spcTracks";
 import type { GeoIn } from "@/features/maps/geoWork";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { EF_COLORS } from "@/lib/colors/ef";
 import {
   STORM_COLOR as WARN,
   TAG_LABEL,
   type WarnTag,
 } from "@/lib/warnings/storm";
 import type { Track, WarnPoly } from "@/lib/history/data";
+import { EF_ORDER, efColor, trackLines } from "@/lib/history/lines";
 import type { TornadoHomeData } from "@/lib/tornado/home";
 import {
   CampaignProvider,
@@ -68,7 +68,6 @@ const TornadoHome = dynamic(
 );
 import s from "./History.module.css";
 
-const EF_ORDER = ["EFU", "EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
 export const KIND = {
   TO: "Tornado Warning",
   SV: "Severe Thunderstorm Warning",
@@ -108,8 +107,7 @@ export const ymd = (d: Date) =>
 /** Above this many warnings the map draws them as one picture (smooth on phones). */
 export const RASTER_FROM = 6000;
 export type Kind = keyof typeof KIND;
-export const efColor = (colors: Colors, ef: string) =>
-  pick(colors, `ef:${ef}`, EF_COLORS[ef]);
+export { efColor };
 export const warnColor = (colors: Colors, k: Kind) =>
   pick(colors, `warn:${KIND[k]}`, WARN[KIND[k]]);
 type PickMod = typeof import("./pick");
@@ -283,15 +281,55 @@ export function useCampaignMap(
   };
 }
 
+/**
+ * What the History maps asked for this visit, kept ten minutes: going back to a tab or a period
+ * asks for nothing and hands over the very same data, so its map has nothing to redo (bug 462).
+ */
+const KEEP_MS = 10 * 60_000;
+const KEEP_N = 12;
+const kept = new Map<string, { at: number; p: Promise<unknown> }>();
+export function ask<T>(url: string, ahead = false): Promise<T> {
+  const k = kept.get(url);
+  if (k && Date.now() - k.at < KEEP_MS) return k.p as Promise<T>;
+  const p = fetch(url, ahead ? { priority: "low" } : undefined).then((r) =>
+    r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error(url)),
+  );
+  kept.delete(url);
+  kept.set(url, { at: Date.now(), p });
+  if (kept.size > KEEP_N) kept.delete(kept.keys().next().value!);
+  p.catch(() => {
+    if (kept.get(url)?.p === p) kept.delete(url);
+  });
+  return p;
+}
+/** The warnings the tab opens on: the shortest window with one in it, found by the server. */
+export const OPENING_WARNINGS = "/api/history/warnings?days=auto";
+/** The Tornado Database's front map: every surveyed path of last year and this one. */
+export const pathsUrl = (year: number) =>
+  `/api/history/tornadoes?from=${year - 1}-01-01&to=${new Date().toISOString().slice(0, 10)}`;
+/** The other tabs' code and first data, fetched quietly so they open with their map filled in. */
+function loadAhead(year: number | null) {
+  const net = (navigator as { connection?: { saveData?: boolean } }).connection;
+  if (net?.saveData) return;
+  const quiet = () => undefined;
+  void import("./Warnings").catch(quiet);
+  void ask(OPENING_WARNINGS, true).catch(quiet);
+  if (year === null) return;
+  void import("./tornado-database/Home").catch(quiet);
+  void ask(pathsUrl(year), true).catch(quiet);
+}
+
 /** Loads one JSON endpoint per key, remembering what it already fetched this visit. */
 export function useJson<T>(url: string | null) {
   const [res, setRes] = useState<{ url: string; d: T | "error" } | null>(null);
   useEffect(() => {
     if (!url) return;
     let live = true;
-    fetch(url)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: T) => live && setRes({ url, d }))
+    ask<T>(url)
+      .then(
+        (d) =>
+          live && setRes((r) => (r?.url === url && r.d === d ? r : { url, d })),
+      )
       .catch(() => live && setRes({ url, d: "error" }));
     return () => {
       live = false;
@@ -484,15 +522,22 @@ export function HistoryView({
   colors,
   year,
   db,
+  first,
 }: {
   colors: Colors;
   year: number;
+  first?: string;
   /** The Tornado Database tab's data; null when the owner has it switched off. */
   db: TornadoHomeData | null;
 }) {
   // Z4 a05: a tab that was opened and is hidden again keeps its state but stops its map,
   // observers and timers until it shows again.
   const [tab, setTab] = useState("h-tor");
+  const ahead = db ? year : null;
+  useEffect(() => {
+    const t = setTimeout(() => loadAhead(ahead), 2500);
+    return () => clearTimeout(t);
+  }, [ahead]);
   const live = (id: string, node: ReactNode) => (
     <Activity mode={tab === id ? "visible" : "hidden"}>{node}</Activity>
   );
@@ -531,7 +576,10 @@ export function HistoryView({
               id: "h-tor",
               label: "Tornado Tracks",
               icon: <Tornado aria-hidden />,
-              panel: live("h-tor", <Tornadoes colors={colors} year={year} />),
+              panel: live(
+                "h-tor",
+                <Tornadoes colors={colors} year={year} first={first} />,
+              ),
             },
             {
               id: "h-warn",
@@ -571,7 +619,16 @@ export function HistoryView({
   );
 }
 
-function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
+function Tornadoes({
+  colors,
+  year: built,
+  first,
+}: {
+  colors: Colors;
+  year: number;
+  /** This year's paths, ready drawn by the server (`/api/history/first`). */
+  first?: string;
+}) {
   useEffect(() => {
     const t = setTimeout(warm, 1500);
     return () => clearTimeout(t);
@@ -627,8 +684,10 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
     () => (!asksDat ? [] : dat && dat !== "error" ? dat.tracks : null),
     [asksDat, dat],
   );
+  // SPC's own tracks show at once; the survey's exact paths join them when they land.
+  const adding = asksDat && dat === null;
   const data: { tracks: Track[] } | "error" | null =
-    spc === null || (asksDat && dat === null)
+    spc === null || (adding && !spc.length)
       ? null
       : asksDat && dat === "error" && !spc.length
         ? "error"
@@ -661,18 +720,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
   const camWarns = cam?.warnings;
   const geo = useMemo<GeoIn>(
     () => ({
-      // Weakest first so the strongest paths draw on top.
-      lines: bare
-        ? []
-        : EF_ORDER.flatMap((ef, k) =>
-            shown
-              .filter((t) => t.ef === ef)
-              .map((t) => ({
-                d: t.d,
-                c: efColor(colors, ef),
-                w: 1.6 + k * 0.35,
-              })),
-          ),
+      lines: bare ? [] : trackLines(shown, colors),
       picked: camTracks
         ? [
             ...(camWarns ?? []).map((p) => ({
@@ -881,6 +929,11 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
           <span>deaths · {hurt} hurt, in surveyed tornadoes</span>
         </div>
       </div>
+      {adding && data && (
+        <p className={s.muted} role="status">
+          Adding the NWS damage surveys to SPC&apos;s record…
+        </p>
+      )}
       {inStates.length > 0 && (
         <div className={s.comp} role="img" aria-label="Tracks by rating">
           {EF_ORDER.map((ef) =>
@@ -916,6 +969,8 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
       <div id={mapId}>
         <UsMap
           steadyData
+          // Only while the map is still the one the page opens with.
+          first={!chosen && !only && !hide.size && !cam ? first : undefined}
           emptyNote="No surveyed tornadoes in this period."
           title={cm ? cm.title : `Tornado tracks · ${label}`}
           legend={[

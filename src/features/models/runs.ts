@@ -1,3 +1,4 @@
+import { inColors } from "@/lib/colors/cv";
 /**
  * Loads a model's run list for the viewer, and never dead-ends (A1, 2026-12-08): three tries
  * with growing patience, then the last copy that worked on this device (kept a week), so a bad
@@ -49,7 +50,7 @@ async function load<T extends Loadable>(
   for (let k = 0; k < TRIES.length; k++) {
     if (signal?.aborted) throw new Error("aborted");
     try {
-      const r = await fetch(`/api/models/run?model=${model}`, {
+      const r = await fetch(inColors(`/api/models/run?model=${model}`), {
         signal: AbortSignal.any
           ? AbortSignal.any([
               AbortSignal.timeout(TRIES[k]),

@@ -1,4 +1,4 @@
-import { lobeOf, projectIn } from "./usAlbers";
+import { lobeAt, lobeOf, projectIn } from "./usAlbers";
 
 type Ring = number[][];
 export type Geometry =
@@ -34,6 +34,8 @@ export function geoPath(
       let n = 0;
       let part = "";
       let area = 0;
+      // Off Baja, where the insets are drawn: no part of the lower 48, and never Alaska's rain.
+      let under = lobe === 0;
       let fx = 0;
       let fy = 0;
       ring.forEach(([lon, lat], i) => {
@@ -43,13 +45,14 @@ export function geoPath(
         if (n) area += lx * y - x * ly;
         else [fx, fy] = [x, y];
         part += `${n ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+        under &&= lobeAt(x, y) > 0;
         lx = x;
         ly = y;
         n++;
       });
       area += lx * fy - fx * ly;
       // Specks under ~3×3 px can't be seen at national scale.
-      if (n >= 3 && Math.abs(area) / 2 >= minArea) d += `${part}Z`;
+      if (n >= 3 && !under && Math.abs(area) / 2 >= minArea) d += `${part}Z`;
     }
   return d;
 }

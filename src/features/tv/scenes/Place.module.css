@@ -381,8 +381,21 @@
     text-align: center;
   }
 }
+.globe {
+  width: calc(var(--u) * 470);
+}
+@container tv (aspect-ratio < 1) {
+  .globe {
+    width: calc(var(--u) * 640);
+  }
+  .facts h3 {
+    font-size: calc(var(--u) * 74);
+  }
+}
 .moon svg {
   display: block;
+  width: 100%;
+  height: auto;
   filter: drop-shadow(0 0 calc(var(--u) * 40) rgb(205 214 255 / 0.28));
 }
 .facts {
@@ -397,7 +410,7 @@
 }
 .facts h3 {
   margin: 0;
-  font: 400 calc(var(--u) * 74) / 1 var(--ff-russo, sans-serif);
+  font: 400 calc(var(--u) * 60) / 1.04 var(--ff-russo, sans-serif);
   text-transform: uppercase;
   color: var(--tv-text);
   text-shadow: 0 0 calc(var(--u) * 34)

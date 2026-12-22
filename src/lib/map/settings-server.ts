@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { cleanColors, type Colors } from "@/lib/colors/registry";
 import { COLORS_TAG } from "@/lib/colors/server";
 import {
@@ -8,7 +9,23 @@ import {
   type MapSettings,
 } from "./settings";
 
-export type MapConfig = { settings: MapSettings; colors: Colors };
+export type MapConfig = {
+  settings: MapSettings;
+  colors: Colors;
+  /** Fingerprints of the saved colors, and of the model maps' alone (`@/lib/colors/cv`). */
+  cv?: string;
+  mv?: string;
+};
+
+const mark = (all: Colors, models: boolean) => {
+  const own = Object.keys(all)
+    .filter((k) => k.startsWith("model:") === models)
+    .sort()
+    .map((k) => `${k}=${all[k]}`);
+  return own.length
+    ? createHash("sha1").update(own.join()).digest("base64url").slice(0, 7)
+    : undefined;
+};
 
 /**
  * The map settings and the basemap color overrides (only `map:` keys, so the layout stays
@@ -40,6 +57,8 @@ export async function getMapConfig(): Promise<MapConfig> {
         rows.find((x) => x.key === "map_settings")?.value,
       ),
       colors,
+      cv: mark(all, false),
+      mv: mark(all, true),
     };
   } catch {
     return fallback;

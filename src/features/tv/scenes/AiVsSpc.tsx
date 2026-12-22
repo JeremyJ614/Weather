@@ -34,6 +34,7 @@ import {
   type Box,
 } from "./video/kit";
 import { flash, glass, riseText, smooth, sparks, sweep } from "./video/wow";
+import { inColors } from "@/lib/colors/cv";
 
 type SpcLayer = {
   polys: { c: string; d: string }[];
@@ -51,7 +52,9 @@ function useSpc(day: number, views: readonly MlView[]) {
   useEffect(() => {
     let on = true;
     for (const v of views)
-      fetch(`/api/spc/outlook?day=${day}&hazard=${day === 3 ? "cat" : v}`)
+      fetch(
+        inColors(`/api/spc/outlook?day=${day}&hazard=${day === 3 ? "cat" : v}`),
+      )
         .then((r) =>
           r.ok ? (r.json() as Promise<SpcLayer>) : Promise.reject(),
         )

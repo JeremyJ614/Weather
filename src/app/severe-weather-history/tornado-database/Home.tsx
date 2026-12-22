@@ -2,20 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { usePlaces } from "@/features/location/usePlaces";
 import type { Colors } from "@/lib/colors/pick";
 import { pick } from "@/lib/colors/pick";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { TDB } from "@/lib/tornado/view";
+import { UsMap, loadBase } from "@/features/maps/UsMap";
 import type { GeoIn } from "@/features/maps/geoWork";
+import { ask, pathsUrl } from "../HistoryView";
 import { Search, whereIs } from "./Search";
 import s from "./Tornado.module.css";
-
-const UsMap = dynamic(
-  () => import("@/features/maps/UsMap").then((m) => m.UsMap),
-  { ssr: false, loading: () => <div className={s.mapWait} /> },
-);
 
 type Track = {
   d: string;
@@ -47,18 +43,21 @@ export function TornadoHome({
 }) {
   const { active } = usePlaces();
   const [st, setSt] = useState<string | null>(null);
+  // The place whose state is known, or known to have none (outside the US).
+  const [placed, setPlaced] = useState<string | null>(null);
+  const here = active ? `${active.lat},${active.lon}` : null;
   const [mine, setMine] = useState<Pick | null>(null);
   const [busiest, setBusiest] = useState<Pick[]>([]);
   const [tracks, setTracks] = useState<Track[] | null | "error">(null);
   const c = (ef: string) => pick(colors, `ef:${ef}`, EF_COLORS[ef]);
-  const from = `${year - 1}-01-01`;
-  const to = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
     if (!active) return;
     let off = false;
     whereIs(active.lat, active.lon).then((r) => {
-      if (off || !r?.county) return;
+      if (off) return;
+      setPlaced(`${active.lat},${active.lon}`);
+      if (!r?.county) return;
       setSt(r.county.st);
       setMine(r.county);
       setBusiest(r.busiest ?? []);
@@ -70,23 +69,21 @@ export function TornadoHome({
 
   useEffect(() => {
     let off = false;
-    fetch(`/api/history/tornadoes?from=${from}&to=${to}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((j: { tracks: Track[] }) => !off && setTracks(j.tracks))
+    ask<{ tracks: Track[] }>(pathsUrl(year))
+      .then((j) => !off && setTracks(j.tracks))
       .catch(() => !off && setTracks("error"));
     return () => {
       off = true;
     };
-  }, [from, to]);
+  }, [year]);
 
   // The state's own outline, lit, so the eye finds it in the region.
   const [outline, setOutline] = useState<string | null>(null);
   useEffect(() => {
     if (!st) return;
     let off = false;
-    fetch("/api/maps/base")
-      .then((r) => r.json())
-      .then((b: { states: { id: string; d: string }[] }) => {
+    loadBase()
+      .then((b) => {
         if (!off) setOutline(b.states.find((x) => x.id === st)?.d ?? null);
       })
       .catch(() => {});
@@ -96,19 +93,19 @@ export function TornadoHome({
   }, [st]);
   const mineTracks = useMemo(
     () =>
-      Array.isArray(tracks) && st ? tracks.filter((t) => t.st === st) : [],
+      Array.isArray(tracks) ? tracks.filter((t) => !st || t.st === st) : [],
     [tracks, st],
   );
   const counts = EF.map((ef) => ({
     ef,
     n: mineTracks.filter((t) => t.ef === ef).length,
   })).filter((x) => x.n);
-  const status = !st
-    ? "empty"
-    : tracks === null
-      ? "loading"
-      : tracks === "error"
-        ? "error"
+  // Without a saved place the map shows the whole country, never an empty frame.
+  const status =
+    tracks === "error"
+      ? "error"
+      : tracks === null || (!st && here !== placed)
+        ? "loading"
         : mineTracks.length
           ? "ready"
           : "empty";
@@ -165,20 +162,26 @@ export function TornadoHome({
               it.
             </p>
           )}
-          {!active && (
+          {!st && status !== "loading" && (
             <p className={s.lead}>
+              {Array.isArray(tracks)
+                ? `${tracks.length.toLocaleString("en-US")} surveyed tornadoes across the country since January ${year - 1}. `
+                : ""}
               Set your location (the pin at the top of the page) and this map
-              frames your region with your state&apos;s tornado paths from the
-              last two years.
+              frames your region with your state&apos;s own paths.
             </p>
           )}
         </div>
         <UsMap
-          key={st ?? "us"}
           title={
             st ? `Tornado paths · ${st} · ${year - 1}–${year}` : "Tornado paths"
           }
-          sub={st ? "NWS damage surveys" : null}
+          sub={null}
+          emptyNote={
+            st
+              ? `No surveyed tornado paths in ${stateName(st)} since January ${year - 1}.`
+              : null
+          }
           legend={(counts.length ? counts : EF.map((ef) => ({ ef, n: 0 }))).map(
             ({ ef, n }) => ({ label: n ? `${ef} · ${n}` : ef, color: c(ef) }),
           )}

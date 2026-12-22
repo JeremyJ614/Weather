@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import type { ReadyMap } from "./WeatherMap";
 import { TERRAIN_SOURCE } from "./styles/types";
 import { PRODUCTS, resilientTileUrl } from "@/lib/radar/products";
+import { inColors } from "@/lib/colors/cv";
 
 /**
  * StormSync Panorama (docs/13 §4): the country tilted in 3D on VIP Gold, terrain raised, NASA
@@ -94,7 +95,7 @@ export function Panorama() {
     setTime(
       new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
     );
-    fetch("/api/maps/geo?k=spc1")
+    fetch(inColors("/api/maps/geo?k=spc1"))
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((data: object) => {
         m.addSource("pano-spc", { type: "geojson", data });

@@ -5,6 +5,7 @@ export const maxDuration = 60;
 
 /**
  * GET /api/history/warnings?days=1|3|7|30 → projected TO/SV/FF warning polygons.
+ * GET ?days=auto → the shortest of 3, 7 and 30 days with a warning in it, and which one that was.
  * GET ?month=YYYY-MM → one month (2008 on), for windows past 30 days: the page asks for each
  * month it needs. A finished month never changes, so it is held at the edge for a week.
  */
@@ -39,17 +40,24 @@ export async function GET(req: Request) {
       );
     }
   }
-  const days = Number(q.get("days"));
-  if (![1, 3, 7, 30].includes(days))
+  const asked = Number(q.get("days"));
+  const tries = q.get("days") === "auto" ? [3, 7, 30] : [asked];
+  if (!tries.every((d) => [1, 3, 7, 30].includes(d)))
     return Response.json({ error: "Pick a window." }, { status: 400 });
   // Round to the hour so everyone in the same hour shares one cached answer.
   const end = new Date(Math.floor(Date.now() / 3600000) * 3600000);
-  const start = new Date(end.getTime() - days * 86400000);
   const iso = (d: Date) => d.toISOString().slice(0, 16) + "Z";
   try {
-    const polys = await warningHistory(iso(start), iso(end));
+    let days = tries[0];
+    let start = "";
+    let polys: Awaited<ReturnType<typeof warningHistory>> = [];
+    for (days of tries) {
+      start = iso(new Date(end.getTime() - days * 86400000));
+      polys = await warningHistory(start, iso(end));
+      if (polys.length) break;
+    }
     return Response.json(
-      { start: iso(start), end: iso(end), polys },
+      { days, start, end: iso(end), polys },
       {
         headers: {
           "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=3600",

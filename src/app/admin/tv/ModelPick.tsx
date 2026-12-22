@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { SceneDef } from "@/features/tv/core";
 import { input } from "./parts";
+import { inColors } from "@/lib/colors/cv";
 
 type ModelList = {
   cycles: string[];
@@ -12,7 +13,7 @@ const lists = new Map<string, Promise<ModelList | null>>();
 const listFor = (model: string) => {
   let l = lists.get(model);
   if (!l) {
-    l = fetch(`/api/models/run?model=${model}&n=12`)
+    l = fetch(inColors(`/api/models/run?model=${model}&n=12`))
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
     lists.set(model, l);

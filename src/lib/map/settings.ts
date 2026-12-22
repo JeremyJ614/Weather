@@ -201,6 +201,12 @@ export function cleanMapSettings(raw: unknown): MapSettings {
 export const viewFor = (s: MapSettings, page: string): MapView =>
   s.views?.[page] ?? s.views?.[page.split(":")[0]] ?? {};
 
+/** The look of a page's map, national or full: what the color editor draws its previews on. */
+export const lookFor = (s: MapSettings, page: string): NationalLook =>
+  NATIONAL_PAGES.some((p) => p.id === page)
+    ? nationalFor(s, page)
+    : styleFor(s, page);
+
 /** The style a page starts with: the page's own setting, else the app default. */
 export const styleFor = (s: MapSettings, page: string): StyleId =>
   s.pages[page] ?? s.pages[page.split(":")[0]] ?? s.default;

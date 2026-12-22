@@ -1,5 +1,6 @@
-import { unproject } from "@/lib/map/usAlbers";
+import { unprojectShape } from "@/lib/map/usAlbers";
 import type { FC, Feat } from "./geoWork";
+import { ringsToPolygons } from "./rings";
 
 /**
  * W2/W5/W10: a national map's own drawing (the page's SVG, 975×610 Albers canvas) read as real
@@ -24,10 +25,9 @@ const pf = (v: string) => {
   return Number.isFinite(n) ? n : 1;
 };
 const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
-const geoPt = (x: number, y: number): Pt => {
-  const g = unproject(x, y);
-  return [r5(g.lon), r5(g.lat)];
-};
+const geoPts = (pts: Pt[]) =>
+  unprojectShape(pts).map((g): Pt => [r5(g.lon), r5(g.lat)]);
+const geoPt = (x: number, y: number): Pt => geoPts([[x, y]])[0];
 const apply = (m: M, x: number, y: number): Pt => [
   m.a * x + m.c * y + m.e,
   m.b * x + m.d * y + m.f,
@@ -399,11 +399,12 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
       if (!r) return;
       // Big circles are areas (a range ring); small ones are markers.
       if (r * k > 40) {
-        const ring: Pt[] = [];
-        for (let i = 0; i <= 48; i++) {
-          const a = (i / 48) * Math.PI * 2;
-          ring.push(geoPt(c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)));
-        }
+        const ring = geoPts(
+          Array.from({ length: 49 }, (_, i): Pt => {
+            const a = (i / 48) * Math.PI * 2;
+            return [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
+          }),
+        );
         if (fill)
           fills.push(feat("MultiPolygon", [[ring]], { f: fill.color, o: fo }));
         if (stroke && sw)
@@ -463,19 +464,15 @@ export function svgToGeo(svg: SVGSVGElement, k: number): SvgGeo | null {
       .filter((p) => p.pts.length > 1)
       .map((p) => ({
         closed: p.closed,
-        pts: p.pts.map(([x, y]) => apply(m, x, y)).map(([x, y]) => geoPt(x, y)),
+        pts: geoPts(p.pts.map(([x, y]) => apply(m, x, y))),
       }));
     if (!geo.length) return;
     if (fill && tag !== "line" && tag !== "polyline") {
-      const rings = geo.filter((p) => p.pts.length > 2);
-      // Ring winding decides holes in SVG; on the map each ring stands alone, which is right for
-      // the outlooks' nested contours (each level is its own shape).
-      const poly = rings.map((r) => {
-        const ring = r.pts;
-        const a = ring[0],
-          b = ring[ring.length - 1];
-        return [a[0] === b[0] && a[1] === b[1] ? ring : [...ring, a]];
-      });
+      // Holes stay open, as the SVG's own fill rule leaves them.
+      const poly = ringsToPolygons(
+        geo.map((p) => p.pts),
+        cs.fillRule === "evenodd",
+      );
       if (poly.length)
         (fill.hatch ? hatch : fills).push(
           feat(

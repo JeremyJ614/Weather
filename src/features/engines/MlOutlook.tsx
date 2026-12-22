@@ -34,6 +34,7 @@ import {
 import { regionName } from "@/lib/tornado/alley";
 import type { Story } from "@/features/maps/nationalShare";
 import s from "./MlOutlook.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 const VIEWS: { id: MlView; icon: React.ReactNode }[] = [
   { id: "cat", icon: <Layers aria-hidden /> },
@@ -110,9 +111,14 @@ export function MlOutlook({ colors }: { colors: Colors }) {
   useEffect(() => {
     let on = true;
     const ctl = new AbortController();
-    fetch(`/api/spc/outlook?day=${day}&hazard=${day === 3 ? "cat" : view}`, {
-      signal: ctl.signal,
-    })
+    fetch(
+      inColors(
+        `/api/spc/outlook?day=${day}&hazard=${day === 3 ? "cat" : view}`,
+      ),
+      {
+        signal: ctl.signal,
+      },
+    )
       .then((r) => (r.ok ? (r.json() as Promise<SpcLayer>) : Promise.reject()))
       .then((x) => on && setSpc(x))
       .catch(() => on && setSpc("error"));

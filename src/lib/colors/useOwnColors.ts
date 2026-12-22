@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import type { Colors } from "./pick";
+import { inColors } from "@/lib/colors/cv";
 
 // The owner's colors (Map & data colors), fetched once per visit for parts of a page that
 // aren't handed them by the server.
 let shared: Promise<Colors> | null = null;
 const load = () =>
-  (shared ??= fetch("/api/tv/colors")
+  (shared ??= fetch(inColors("/api/tv/colors"))
     .then((r) => (r.ok ? r.json() : {}))
     .catch(() => ({}))) as Promise<Colors>;
 

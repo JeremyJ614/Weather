@@ -19,6 +19,7 @@ import {
 import { PRODUCTS, tileUrl } from "@/lib/radar/products";
 import { sunPosition } from "@/lib/sky/astro";
 import s from "./Studio.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 /**
  * Satellite Studio (docs/13 §3): GOES-19 from NASA GIBS on the map, a loop of the newest
@@ -260,7 +261,7 @@ export function StudioView() {
     const added: string[] = [];
     for (const k of want) {
       const src = k === "spc" ? "spc" : "warn";
-      fetch(`/api/maps/geo?k=${k === "spc" ? "spc1" : "warnings"}`)
+      fetch(inColors(`/api/maps/geo?k=${k === "spc" ? "spc1" : "warnings"}`))
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((data: object) => {
           if (!live || m.getSource(src)) return;

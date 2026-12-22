@@ -11,6 +11,7 @@ import {
 import type { MapCtl } from "@/features/map/WeatherMap";
 import type { MapProvider } from "@/features/map/provider";
 import type { TvSettings, TvView } from "@/lib/tv/settings";
+import { inColors } from "@/lib/colors/cv";
 
 /** The calls the TV makes on the shared map (both map libraries have them). */
 export type TvMap = {
@@ -153,7 +154,7 @@ export async function feed<T>(url: string, maxAge = 120_000): Promise<T> {
   if (e && Date.now() - e.t < maxAge && e.data !== undefined)
     return e.data as T;
   if (e?.p) return e.p as Promise<T>;
-  const p = fetch(url)
+  const p = fetch(inColors(url))
     .then((r) =>
       r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
     )

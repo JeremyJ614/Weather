@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { WarnKind } from "@/lib/warnfx";
 import type { Swatch } from "./UsMap";
+import { inColors } from "@/lib/colors/cv";
 
 export type Layer = {
   title: string;
@@ -23,7 +24,7 @@ export function useLayer(id: string) {
     let live = true;
     let p = cache.get(id);
     if (!p) {
-      p = fetch(`/api/maps/layer?p=${id}`).then(async (r) => {
+      p = fetch(inColors(`/api/maps/layer?p=${id}`)).then(async (r) => {
         if (!r.ok) throw new Error("map");
         return (await r.json()) as Layer;
       });

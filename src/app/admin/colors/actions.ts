@@ -33,18 +33,23 @@ export async function saveGroup(
     if (v.toLowerCase() === e.def.toLowerCase()) delete next[e.key];
     else next[e.key] = v.toLowerCase();
   }
-  const { error } = await supabase
+  // A save that changed no row (the sign-in lapsed, say) reads as one that worked: ask for the row.
+  const { data: row, error } = await supabase
     .from("app_config")
     .update({ value: next })
-    .eq("key", "color_overrides");
-  if (error) return { error: "The colors couldn't be saved." };
+    .eq("key", "color_overrides")
+    .select("key");
+  if (error || !row?.length)
+    return {
+      error: "The colors couldn't be saved. Sign in again and retry.",
+    };
   await supabase.rpc("log_admin", {
     p_action: "save_colors",
     p_target: group.label,
   });
   updateTag(COLORS_TAG);
   revalidatePath("/", "layout");
-  return { ok: "Saved. Maps pick it up on their next load." };
+  return { ok: "Saved. Every map shows it on its next load." };
 }
 
 /** Today's Storm Chasing Outlook (and the year so far) for the Chase score preview. */

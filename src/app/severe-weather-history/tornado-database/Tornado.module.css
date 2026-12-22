@@ -771,11 +771,6 @@ path.halo {
     calc(var(--px, 1) * var(--sw) * 1px)
   );
 }
-.mapWait {
-  aspect-ratio: 975 / 610;
-  border-radius: 22px;
-  background: var(--surface);
-}
 .picks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));

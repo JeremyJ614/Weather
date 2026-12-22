@@ -5,6 +5,7 @@ import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import type { Colors } from "@/lib/colors/pick";
 import { fireLook } from "@/lib/fire/style";
+import { inColors } from "@/lib/colors/cv";
 
 type Layer = "none" | "day1" | "day2";
 const empty = { type: "FeatureCollection" as const, features: [] };
@@ -38,7 +39,7 @@ export function FireMap({
     if (!m || !ready) return;
     let live = true;
     const load = (src: string, url: string) =>
-      fetch(url)
+      fetch(inColors(url))
         .then((r) => (r.ok ? r.json() : empty))
         .then((g) => {
           if (live) (m.getSource(src) as GeoJSONSource | undefined)?.setData(g);
@@ -57,7 +58,7 @@ export function FireMap({
     const src = m.getSource("outlook") as GeoJSONSource | undefined;
     if (outlook === "none") src?.setData(empty);
     else
-      fetch(`/api/fire/map?layer=${outlook}`)
+      fetch(inColors(`/api/fire/map?layer=${outlook}`))
         .then((r) => (r.ok ? r.json() : empty))
         .then((g) => src?.setData(g))
         .catch(() => {});

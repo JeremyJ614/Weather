@@ -6,6 +6,7 @@ import type { Recipe } from "@/lib/models/core";
 import { useFeed, useMapScene, useScene } from "../core";
 import { LegendCard } from "./kit";
 import sc from "./Scenes.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 type P = Recipe & {
   key: string;
@@ -95,7 +96,7 @@ export default function Models() {
                 })
               ).png;
             } else {
-              const r = await fetch(u);
+              const r = await fetch(inColors(u));
               if (!r.ok) continue;
               blob = await r.blob();
             }

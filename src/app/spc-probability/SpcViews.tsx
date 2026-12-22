@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import {
   CloudHail,
   ExternalLink,
@@ -13,11 +13,14 @@ import { Chip } from "@/components/ui/Chip";
 import { usePlaces } from "@/features/location/usePlaces";
 import { Picker } from "@/features/maps/Section";
 import { UsMap, type Swatch } from "@/features/maps/UsMap";
+import { RiskArea, SigHatch } from "@/features/maps/RiskArea";
 import { RiskCities } from "@/features/maps/RiskCities";
+import { HomeTabs } from "@/features/news/HomeTabs";
 import type { Story } from "@/features/maps/nationalShare";
 import type { Hazard } from "@/lib/colors/spc";
 
 import s from "./Spc.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 export type Step = {
   level: number;
@@ -47,7 +50,8 @@ const HAZ_ICON = {
 type Outlook = {
   title: string;
   valid: string | null;
-  polys: { c: string; d: string; sig: boolean }[];
+  /** `l` is the level's place in the legend. */
+  polys: { c: string; d: string; sig: boolean; l: number }[];
   legend: Swatch[];
   top: string | null;
   note?: string | null;
@@ -59,7 +63,7 @@ const DONE = new Map<string, unknown>();
 function load(url: string) {
   let p = CACHE.get(url);
   if (!p) {
-    p = fetch(url)
+    p = fetch(inColors(url))
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
       .then((d) => {
@@ -101,93 +105,51 @@ function useJson<T>(url: string) {
   return { data: null, loading: true };
 }
 
-/** A color lifted toward white, so even a dark level's edge reads on a dark map. */
-function lift(hex: string, k = 0.4) {
-  const n = parseInt(hex.replace("#", "").padEnd(6, "0").slice(0, 6), 16);
-  const ch = (v: number) => Math.round(v + (255 - v) * k);
-  return `rgb(${ch(n >> 16)}, ${ch((n >> 8) & 255)}, ${ch(n & 255)})`;
-}
+/** SPC's own word for each outlook level, under the owner's names. */
+const SPC_WORD = [
+  "general thunderstorms",
+  "SPC Marginal",
+  "SPC Slight",
+  "SPC Enhanced",
+  "SPC Moderate",
+  "SPC High",
+];
 
-/** One risk area: soft glow, light wash, bright edge (dashed for general thunder). */
-function RiskArea({
-  d,
-  c,
-  sig,
-  dashed,
-  wash,
-}: {
-  d: string;
-  c: string;
-  sig?: boolean;
-  dashed?: boolean;
-  wash?: number;
-}) {
-  const edge = lift(c);
-  return (
-    <g>
-      {!dashed && (
-        <path
-          d={d}
-          data-glow=""
-          fill="none"
-          stroke={edge}
-          strokeOpacity={0.35}
-          strokeWidth={8}
-          strokeLinejoin="round"
-        />
-      )}
-      <path
-        d={d}
-        fill={c}
-        fillOpacity={dashed ? 0.08 : sig ? 0.55 : (wash ?? 0.3)}
-        stroke={edge}
-        strokeWidth={dashed ? 1.5 : 2.4}
-        strokeDasharray={dashed ? "6 5" : undefined}
-        strokeLinejoin="round"
-      />
-      {sig && <path d={d} fill="url(#spc-hatch)" />}
-    </g>
-  );
-}
-
-const Hatch = () => (
-  <defs>
-    <pattern
-      id="spc-hatch"
-      width="7"
-      height="7"
-      patternUnits="userSpaceOnUse"
-      patternTransform="rotate(45)"
-    >
-      <line
-        x1="0"
-        y1="0"
-        x2="0"
-        y2="7"
-        stroke="#000"
-        strokeOpacity="0.55"
-        strokeWidth="2.4"
-      />
-    </pattern>
-  </defs>
-);
-
-/** Your place, Days 1–8, on VIP's probability scale. */
-export function PlaceStrip({
+/**
+ * Your place, Days 1–8. It reads like the map under it: the outlook's own levels and colors on
+ * SPC Outlook, the five-step scale on Probability, so an edit to either shows here too (bug 464).
+ */
+function PlaceStrip({
   steps,
+  levels,
   days,
+  outlook,
 }: {
   steps: Step[];
+  levels: Swatch[];
   days: { d: number; label: string }[];
+  outlook: boolean;
 }) {
   const { active } = usePlaces();
   const url = active
     ? `/api/spc/point?lat=${active.lat}&lon=${active.lon}`
     : "";
-  const { data } = useJson<{ days: { day: number; step: number | null }[] }>(
-    url || "/api/spc/point",
-  );
+  const { data } = useJson<{
+    days: { day: number; step: number | null; cat: number | null }[];
+  }>(url || "/api/spc/point");
   if (!active) return null;
+  /** A day's color, number and place in line; null when nothing is drawn there. */
+  const at = (x: { step: number | null; cat: number | null }) =>
+    outlook
+      ? x.cat === null || !levels[x.cat]
+        ? null
+        : { color: levels[x.cat].color, n: x.cat, rank: x.cat + 1 }
+      : x.step
+        ? { color: steps[x.step - 1].color, n: x.step, rank: x.step }
+        : null;
+  const top = (data?.days ?? [])
+    .map(at)
+    .reduce((a, b) => ((b?.rank ?? 0) > (a?.rank ?? 0) ? b : a), null);
   return (
     <section className={s.strip}>
       <p className="eyebrow">
@@ -196,42 +158,70 @@ export function PlaceStrip({
       </p>
       <ol>
         {days.map(({ d, label }, i) => {
-          const st = data?.days.find((x) => x.day === d)?.step;
-          const step = st ? steps[st - 1] : null;
+          const x = data?.days.find((y) => y.day === d);
+          const v = x ? at(x) : null;
           return (
             <li
               key={d}
               style={{
-                ["--c" as string]: step?.color ?? "transparent",
+                ["--c" as string]: v?.color ?? "transparent",
                 ["--i" as string]: i,
               }}
             >
               <span>{label === "Tomorrow" ? "Tmrw" : label}</span>
-              <i className={step ? s.sw : s.swNone} aria-hidden />
+              <i className={v ? s.sw : s.swNone} aria-hidden />
               <b>
-                {st === undefined
+                {!x
                   ? "…"
-                  : st === null
+                  : x.step === null
                     ? "—"
-                    : step
-                      ? step.level
-                      : "0"}
+                    : !v
+                      ? "0"
+                      : outlook && !v.n
+                        ? "T"
+                        : v.n}
               </b>
             </li>
           );
         })}
       </ol>
       <p className={s.muted}>
-        {data
-          ? (() => {
-              const worst = Math.max(0, ...data.days.map((x) => x.step ?? 0));
-              return worst
-                ? `Highest this week: ${steps[worst - 1].label} (${steps[worst - 1].note}).`
-                : "No severe risk drawn over your place this week.";
-            })()
-          : "Reading the outlooks…"}
+        {!data
+          ? "Reading the outlooks…"
+          : !top
+            ? "No severe risk drawn over your place this week."
+            : outlook
+              ? `Highest this week: ${levels[top.n].label} (${SPC_WORD[top.n]}).${top.n ? "" : " T is thunder without severe storms."}`
+              : `Highest this week: ${steps[top.n - 1].label} (${steps[top.n - 1].note}).`}
       </p>
     </section>
+  );
+}
+
+/** The strip over the page's tabs: it follows whichever map is open. */
+export function SpcTabs({
+  steps,
+  levels,
+  days,
+  tabs,
+}: {
+  steps: Step[];
+  /** The outlook's six levels, thunder first, in the owner's colors. */
+  levels: Swatch[];
+  days: { d: number; label: string }[];
+  tabs: ComponentProps<typeof HomeTabs>["tabs"];
+}) {
+  const [tab, setTab] = useState(tabs[0].id);
+  return (
+    <div className="grid gap-5">
+      <PlaceStrip
+        steps={steps}
+        levels={levels}
+        days={days}
+        outlook={tab === "spc-outlook"}
+      />
+      <HomeTabs variant="vortex" label="SPC" tabs={tabs} onChange={setTab} />
+    </div>
   );
 }
 
@@ -318,16 +308,11 @@ export function OutlookView({
         emptyNote={data?.note}
         active={
           data?.polys.length
-            ? data.legend[
-                Math.max(
-                  ...data.polys.map((p) =>
-                    data.legend.findIndex((l) => l.color === p.c),
-                  ),
-                )
-              ]?.label
+            ? data.legend[Math.max(...data.polys.map((p) => p.l))]?.label
             : null
         }
         file={`sswx-spc-day${day}-${t.hazard}${t.intensity ? "-intensity" : ""}`}
+        counties
         story={
           data
             ? outlookStory(
@@ -345,24 +330,23 @@ export function OutlookView({
             <RiskCities
               areas={data.polys
                 .filter((p) => !p.sig)
-                .map((p) => ({
-                  d: p.d,
-                  level: data.legend.findIndex((l) => l.color === p.c),
-                }))}
+                .map((p) => ({ d: p.d, level: p.l }))}
               minLevel={day >= 4 || t.hazard !== "cat" ? 0 : 1}
             />
           )
         }
       >
-        <Hatch />
-        {data?.polys.map((p, i) => {
-          // A broadcast risk map: a light wash inside, a bright glowing edge, and general
-          // thunder as a dashed line only.
-          const tstm = /thunder/i.test(
-            data.legend.find((l) => l.color === p.c)?.label ?? "",
-          );
-          return <RiskArea key={i} d={p.d} c={p.c} sig={p.sig} dashed={tstm} />;
-        })}
+        <SigHatch />
+        {data?.polys.map((p, i) => (
+          <RiskArea
+            key={i}
+            d={p.d}
+            c={p.c}
+            sig={p.sig}
+            // General thunder is a pale wash inside a dashed line: not a severe level.
+            dashed={/thunder/i.test(data.legend[p.l]?.label ?? "")}
+          />
+        ))}
       </UsMap>
       <div className={s.row}>
         {data?.top && (
@@ -397,12 +381,15 @@ function outlookStory(
   dayName: string,
   t: (typeof TYPES)[number],
 ): Story {
-  const levels = d.legend.filter((l) => /level \d/i.test(l.label));
-  const levelOf = (c: string) => levels.findIndex((l) => l.color === c) + 1;
-  const at = Math.max(0, ...d.polys.map((p) => levelOf(p.c)));
+  // The numbered levels; what comes before them is general thunder, or an intensity map's
+  // plain risk area.
+  const levels = d.legend.filter((l) => /(level|intensity) \d/i.test(l.label));
+  const levelOf = (i: number) => i - (d.legend.length - levels.length) + 1;
+  const at = Math.max(0, ...d.polys.map((p) => levelOf(p.l)));
   const top = levels[at - 1];
   const word = top?.label.split(" · ")[1];
-  const thunder = !top && d.polys.length > 0;
+  const drawn = !top && d.polys.length > 0;
+  const thunder = drawn && t.hazard === "cat";
   const what =
     t.hazard === "torn"
       ? "tornadoes"
@@ -421,15 +408,19 @@ function outlookStory(
       kicker: `Highest on the map · ${dayName}`,
     },
     name: top
-      ? `Level ${at}${word ? ` · ${word}` : ""}`
+      ? `${t.intensity ? "Intensity" : "Level"} ${at}${word ? ` · ${word}` : ""}`
       : thunder
         ? "Thunder only"
-        : "No risk areas",
+        : drawn
+          ? "Usual strength"
+          : "No risk areas",
     body: !top
       ? (d.note ??
         (thunder
           ? "General thunderstorms are possible, but the Storm Prediction Center expects no severe storms."
-          : `The Storm Prediction Center has no risk of ${what} on this map.`))
+          : drawn
+            ? `There is a risk of ${what} in the shaded area, but nothing says it would be stronger than usual.`
+            : `The Storm Prediction Center has no risk of ${what} on this map.`))
       : t.intensity
         ? `Inside the shaded area, any ${what} could be stronger than usual. This is how strong, not how likely.`
         : t.hazard === "cat" && day <= 3
@@ -466,8 +457,8 @@ function outlookStory(
         : undefined,
     where: {
       areas: d.polys
-        .filter((p) => !p.sig && levelOf(p.c) > 0)
-        .map((p) => ({ d: p.d, level: levelOf(p.c) })),
+        .filter((p) => (t.intensity || !p.sig) && levelOf(p.l) > 0)
+        .map((p) => ({ d: p.d, level: levelOf(p.l) })),
       names: levels.map((l) => l.label.split(" · ")[0]),
     },
     panels: [
@@ -490,7 +481,8 @@ function outlookStory(
 
 type Prob = {
   valid: string | null;
-  polys: { c: string; d: string; o: number }[];
+  /** `l` is the step (1–5). */
+  polys: { c: string; d: string; o: number; l: number }[];
   steps: Step[];
   top: number;
   note?: string | null;
@@ -544,10 +536,7 @@ function probStory(
       );
     },
     where: {
-      areas: d.polys.map((p) => ({
-        d: p.d,
-        level: steps.findIndex((x) => x.color === p.c) + 1,
-      })),
+      areas: d.polys.map((p) => ({ d: p.d, level: p.l })),
       names: steps.map((x) => `Level ${x.level}`),
     },
     panels: [
@@ -607,23 +596,21 @@ export function ProbabilityView({
             : null
         }
         file={`sswx-severe-probability-day${day}`}
+        counties
         story={data ? probStory(data, day, days, steps) : undefined}
         scale
         zoomable
         overlay={
           data && (
             <RiskCities
-              areas={data.polys.map((p) => ({
-                d: p.d,
-                level: steps.findIndex((st) => st.color === p.c) + 1,
-              }))}
+              areas={data.polys.map((p) => ({ d: p.d, level: p.l }))}
               minLevel={2}
             />
           )
         }
       >
         {data?.polys.map((p, i) => (
-          <RiskArea key={i} d={p.d} c={p.c} wash={Math.min(0.42, p.o * 0.6)} />
+          <RiskArea key={i} d={p.d} c={p.c} dashed={p.l === 1} />
         ))}
       </UsMap>
       <section className={s.scale}>

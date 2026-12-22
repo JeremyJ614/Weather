@@ -1,6 +1,7 @@
 import { nationalScore } from "@/lib/sswxcon/live";
 import { esc, htmlHeaders, shell, themeOf } from "@/lib/embed/page";
 import { getColors } from "@/lib/colors/server";
+import { catColors } from "@/lib/colors/spc";
 import { tornadoTracks } from "@/lib/history/data";
 import {
   HISTORY_CSS,
@@ -15,13 +16,14 @@ import { LIMITS, limited } from "@/lib/ratelimit";
 /** The embeddable widgets (B7, A11): /embed/sswxcon, /embed/outlook, /embed/radar, /embed/local, /embed/history. */
 export const revalidate = 600;
 
-const RISK: Record<string, [string, string]> = {
-  TSTM: ["General thunderstorms", "#7ec980"],
-  MRGL: ["Marginal risk", "#3f9a4f"],
-  SLGT: ["Slight risk", "#e8c64c"],
-  ENH: ["Enhanced risk", "#e88f3c"],
-  MDT: ["Moderate risk", "#e2463c"],
-  HIGH: ["High risk", "#e04bd2"],
+/** SPC's categories as the badge words them, thunder first like `catColors`. */
+const RISK: Record<string, string> = {
+  TSTM: "General thunderstorms",
+  MRGL: "Marginal risk",
+  SLGT: "Slight risk",
+  ENH: "Enhanced risk",
+  MDT: "Moderate risk",
+  HIGH: "High risk",
 };
 
 export async function GET(
@@ -62,9 +64,9 @@ export async function GET(
       .reduce((a, b) => Math.max(a, b), -1);
     const [label, color] =
       top !== undefined && top >= 0
-        ? RISK[order[top]]
+        ? [RISK[order[top]], catColors(await getColors())[top]]
         : ["No severe risk today", "#94a3b8"];
-    const body = `<span class="top"><span class="eb">SPC Day 1 Outlook</span><span class="pill" style="color:${color}">${esc(label)}</span></span>
+    const body = `<span class="top"><span class="eb">SPC Day 1 Outlook</span><span class="pill" style="color:inherit;border-color:${color};background:${color}33">${esc(label)}</span></span>
 <img src="https://www.spc.noaa.gov/products/outlook/day1otlk.png" alt="Storm Prediction Center Day 1 categorical outlook map" loading="lazy">`;
     return new Response(
       shell({

@@ -16,7 +16,7 @@ import {
 } from "@/features/share/motion";
 import { addFrames, type Frames } from "@/features/maps/frames";
 import { openStage, shareStyle, type Stage } from "@/features/share/stage";
-import { unproject } from "@/lib/map/usAlbers";
+import { lobeAt, unproject, unprojectIn } from "@/lib/map/usAlbers";
 import { inches, tickAt, TICKS } from "./codes";
 import type { Meta } from "./SevenDayMap";
 
@@ -141,7 +141,7 @@ async function stageFor(
     [v.x + v.w, v.y],
     [v.x, v.y + h],
     [v.x + v.w, v.y + h],
-  ].map(([x, y]) => unproject(x, y));
+  ].map(([x, y]) => unprojectIn(lobeAt(v.x + v.w / 2, v.y + h / 2), x, y));
   const bounds: [number, number, number, number] = whole
     ? [-124.9, 24.4, -66.8, 49.6]
     : [

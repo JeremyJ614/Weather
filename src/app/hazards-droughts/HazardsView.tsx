@@ -20,6 +20,7 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import type { Hazard, Here } from "@/lib/hazards/data";
 import { HAZ_KINDS, USDM } from "@/lib/hazards/style";
 import s from "./Hazards.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 const OutageMap = dynamic(
   () => import("@/features/hazards/OutageMap").then((m) => m.OutageMap),
@@ -359,7 +360,7 @@ function useLayerJson(url: string | null) {
     let live = true;
     // NOAA's map service stumbles now and then; two quiet retries before saying so.
     const get = (n: number): Promise<Layer> =>
-      fetch(url)
+      fetch(inColors(url))
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .catch(() =>
           n > 0 && live
@@ -527,7 +528,7 @@ function DroughtHistory({
   const [i, setI] = useState(-1);
   useEffect(() => {
     let live = true;
-    fetch("/api/hazards/map?layer=usdm-history")
+    fetch(inColors("/api/hazards/map?layer=usdm-history"))
       .then((r) => (r.ok ? r.json() : []))
       .then((v: HWeek[]) => {
         if (!live) return;
@@ -642,9 +643,11 @@ function DroughtMap({
   useEffect(() => {
     let live = true;
     fetch(
-      past
-        ? `/api/hazards/map?layer=usdm&week=${past}`
-        : "/api/hazards/map?layer=usdm&shape=albers",
+      inColors(
+        past
+          ? `/api/hazards/map?layer=usdm&week=${past}`
+          : "/api/hazards/map?layer=usdm&shape=albers",
+      ),
     )
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then((v: DLayer) => live && setD(v))

@@ -11,6 +11,7 @@ import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
 import { isOpenStyle, type StyleId, type StyleOpts } from "./styles/types";
 import type { Basemap } from "./basemap";
+import { setUp } from "./warm";
 
 type Runtime = typeof import("./runtime");
 
@@ -57,6 +58,8 @@ type Props = {
   prefer?: MapProvider;
   /** Opens with this view instead of the page's saved one (Admin → Maps view editor). */
   view?: MapView;
+  /** Hears that this phone can't start the map (no WebGL), so a page can draw its own. */
+  onFail?: () => void;
 };
 
 /**
@@ -80,6 +83,7 @@ export function WeatherMap({
   colors: extra,
   prefer,
   view: viewProp,
+  onFail,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const path = usePathname();
@@ -128,6 +132,7 @@ export function WeatherMap({
     extra,
     prefer,
     viewProp,
+    onFail,
   });
   const opts = (s: StyleId, t = terrain): StyleOpts => ({
     terrain: t,
@@ -143,7 +148,8 @@ export function WeatherMap({
     if (!el) return;
     let map: AnyMap | null = null;
     let disposed = false;
-    const { onReady, forced, page, extra, prefer, viewProp } = init.current;
+    const { onReady, forced, page, extra, prefer, viewProp, onFail } =
+      init.current;
     const low = document.documentElement.dataset.tier === "low";
     const params = new URLSearchParams(location.search);
     const cfg = readMapConfig();
@@ -208,10 +214,7 @@ export function WeatherMap({
         import("maplibre-gl/dist/maplibre-gl.css"),
       ]);
       if (disposed) return;
-      if (window.matchMedia("(max-width: 639px)").matches) ml.setWorkerCount(1);
-      ml.setWorkerUrl(
-        `/vendor/maplibre/${ml.getVersion()}/maplibre-gl-worker.mjs`,
-      );
+      setUp(ml);
       const m = new ml.Map({
         container: el,
         style: rt.current!.buildStyle("maplibre", first, colors, o) as never,
@@ -312,7 +315,11 @@ export function WeatherMap({
       if (disposed) return;
       if (useMapbox && token) await startMapbox(token);
       else await startMaplibre();
-    })().catch(() => !disposed && setFailed(true));
+    })().catch(() => {
+      if (disposed) return;
+      setFailed(true);
+      onFail?.();
+    });
 
     return () => {
       disposed = true;

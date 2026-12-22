@@ -137,7 +137,8 @@ export async function outlookLayer(
     title: `${KIND_TITLE[kind]} · Day ${day}`,
     valid: validOf(feats),
     note: polys.length ? null : quietNote(feats, day, hz),
-    polys: polys.map(({ c, d, sig }) => ({ c, d, sig })),
+    /** `l` is the level's place in the legend: two levels may share a color. */
+    polys: polys.map(({ c, d, sig, i }) => ({ c, d, sig, l: i })),
     legend: pal.map((l) => ({ label: l.label, color: l.color })),
     top: top >= 0 ? pal[top].label : null,
     /** The highest SPC probability drawn (Day 1 and 2 hazard likelihood maps only). */
@@ -169,7 +170,8 @@ export async function probabilityLayer(day: number, colors: Colors) {
   return {
     valid: validOf(feats),
     note: polys.length ? null : quietNote(feats, day, "cat"),
-    polys: polys.map(({ c, d, o }) => ({ c, d, o })),
+    /** `l` is the step (1–5). */
+    polys: polys.map(({ c, d, o, s }) => ({ c, d, o, l: s })),
     steps,
     top,
   };
@@ -199,7 +201,10 @@ export function inside(g: Geometry, lon: number, lat: number): boolean {
   return polys.some((p) => inRing(p[0]) && !p.slice(1).some(inRing));
 }
 
-/** The probability-scale step (0–5) at one place for each of Days 1–8. */
+/**
+ * One place on each of Days 1–8: its probability-scale step (0–5) and its level on the outlook
+ * map (`cat`, a place in that map's legend; null where nothing is drawn).
+ */
 export async function stepsAt(lat: number, lon: number) {
   return Promise.all(
     [1, 2, 3, 4, 5, 6, 7, 8].map(async (day) => {
@@ -209,13 +214,20 @@ export async function stepsAt(lat: number, lon: number) {
           prob ? `exper/day4-8/day${day}prob` : `outlook/day${day}otlk_cat`,
         );
         let s = 0;
+        let cat: number | null = null;
         for (const f of feats) {
-          const v = probStep(String(f.properties.LABEL ?? ""), prob);
-          if (v !== null && v > s && inside(f.geometry, lon, lat)) s = v;
+          const label = String(f.properties.LABEL ?? "");
+          const v = probStep(label, prob);
+          if (v === null) continue;
+          const c = prob ? v - 1 : levelIndex("cat", false, label);
+          if (v < s || (c ?? -1) <= (cat ?? -1)) continue;
+          if (!inside(f.geometry, lon, lat)) continue;
+          s = v;
+          cat = c;
         }
-        return { day, step: s };
+        return { day, step: s, cat };
       } catch {
-        return { day, step: null };
+        return { day, step: null, cat: null };
       }
     }),
   );

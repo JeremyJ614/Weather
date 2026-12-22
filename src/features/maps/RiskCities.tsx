@@ -10,7 +10,7 @@ import type { City } from "@/lib/map/cityLabels";
  * native map text on every basemap.
  */
 let cityList: Promise<City[]> | null = null;
-const loadCities = () =>
+export const loadCities = () =>
   (cityList ??= fetch("/api/maps/cities")
     .then((r) => (r.ok ? (r.json() as Promise<City[]>) : []))
     .catch(() => {

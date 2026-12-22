@@ -4,6 +4,7 @@ import {
   moonView,
   paintMoon,
   scatter,
+  slopes,
   surfaceAt,
 } from "@/lib/sky/moonShade";
 
@@ -50,5 +51,31 @@ describe("moon shading", () => {
     const b = side(5); // waning crescent before it
     expect(a.r).toBeGreaterThan(a.l);
     expect(b.l).toBeGreaterThan(b.r);
+  });
+  it("tips ground that rises to the east away from a sun in the east", () => {
+    // A ramp climbing eastward, 40 levels a texel, seen at the middle of the disc.
+    const [w, h] = [36, 18];
+    const ramp = Uint8Array.from({ length: w * h }, (_, i) =>
+      Math.min(255, (i % w) * 7),
+    );
+    const rise = slopes(ramp, w, h, 180, 60);
+    expect(rise.east[9 * w + 18]).toBeGreaterThan(0);
+    expect(rise.north[9 * w + 18]).toBeCloseTo(0, 6);
+    const flat = { data: new Uint8Array(w * h).fill(128), w, h };
+    const at = (rough: boolean, sun: [number, number, number]) => {
+      const out = new Uint8ClampedArray(41 * 41 * 4);
+      paintMoon(
+        rough ? { ...flat, rise } : flat,
+        41,
+        { sun, lon: 0, lat: 0, fraction: 0.5 },
+        out,
+      );
+      return out[(20 * 41 + 20) * 4];
+    };
+    const east: [number, number, number] = [0.94, 0, 0.34];
+    const west: [number, number, number] = [-0.94, 0, 0.34];
+    expect(at(false, east)).toBe(at(false, west));
+    expect(at(true, east)).toBeLessThan(at(false, east));
+    expect(at(true, west)).toBeGreaterThanOrEqual(at(false, west));
   });
 });

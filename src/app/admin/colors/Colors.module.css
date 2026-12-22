@@ -3,7 +3,7 @@
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
 }
-.group summary {
+.group > summary {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -12,7 +12,7 @@
   cursor: pointer;
   font-size: 14px;
 }
-.group summary em {
+.group > summary em {
   font-style: normal;
   font-size: 11px;
   color: var(--accent);

@@ -13,6 +13,7 @@ import { fetchRun, type RunFrom } from "./runs";
 import { olderRun } from "@/lib/models/cycles";
 import { FieldPicker } from "./FieldPicker";
 import s from "./Models.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 type P = Recipe & {
   label: string;
@@ -233,7 +234,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       let last: unknown;
       for (let k = 0; k < 2; k++) {
         try {
-          const res = await fetch(fb ? `${u}&fb=1` : u, {
+          const res = await fetch(inColors(fb ? `${u}&fb=1` : u), {
             signal: AbortSignal.timeout(30000),
           });
           if (!res.ok) throw new Error(String(res.status));

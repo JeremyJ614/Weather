@@ -1,0 +1,143 @@
+/* An outlook graphic's cards, laid over the square map, with its key under it (`UsMap`'s `board`). */
+.cards {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  aspect-ratio: 1;
+  color: #f4f1ea;
+  pointer-events: none;
+}
+.cards > * {
+  margin: 0;
+}
+.issued {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 9px 4px;
+  border-bottom-left-radius: 9px;
+  background: rgb(8 9 14 / 0.88);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.title {
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 7px 16px 8px;
+  translate: -50% 0;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, #0b0c14);
+  border-radius: 13px;
+  background: linear-gradient(
+    180deg,
+    rgb(24 26 36 / 0.95),
+    rgb(9 10 16 / 0.95)
+  );
+  box-shadow:
+    0 8px 22px rgb(0 0 0 / 0.5),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  text-align: center;
+  text-wrap: balance;
+}
+.title b {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.title span {
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.logo {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  max-width: 96px;
+  padding: 5px 7px 6px;
+  border: 1.5px solid rgb(255 255 255 / 0.22);
+  border-radius: 12px;
+  background: rgb(9 10 16 / 0.88);
+  font-size: 8.5px;
+  line-height: 1.25;
+  text-align: center;
+}
+.logo img {
+  width: 62px;
+  height: auto;
+}
+.logo b {
+  font-weight: 800;
+}
+.logo span {
+  color: var(--muted);
+  font-weight: 600;
+}
+/* The whole country: over the ocean off Baja, clear of Florida. */
+.cards[data-whole] .logo {
+  right: auto;
+  left: 8px;
+}
+.key {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 9px 10px 10px;
+  color: #f4f1ea;
+  border-top: 2px solid rgb(0 0 0 / 0.65);
+  background: linear-gradient(
+    180deg,
+    rgb(30 32 43 / 0.96),
+    rgb(16 17 25 / 0.97)
+  );
+  list-style: none;
+}
+.key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.key i {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: 3px solid var(--e);
+  border-radius: 4px;
+  background: var(--c);
+  color: #fff;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 2px #000,
+    0 0 2px #000,
+    0 1px 3px #000;
+}
+@media (min-width: 640px) {
+  .title b {
+    font-size: 24px;
+  }
+  .title span {
+    font-size: 15px;
+  }
+  .key li {
+    font-size: 13.5px;
+  }
+}

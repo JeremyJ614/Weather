@@ -1,7 +1,7 @@
 "use client";
 
 import { lit as bright } from "@/lib/colors/lit";
-import { unproject } from "@/lib/map/usAlbers";
+import { unprojectShape } from "@/lib/map/usAlbers";
 import t from "../Tv.module.css";
 import s from "./Scenes.module.css";
 
@@ -85,14 +85,11 @@ export function pathRings(d: string): [number, number][][] {
       cur = [];
     }
     if (m[2] === undefined || m[3] === undefined) continue;
-    const p = unproject(Number(m[2]), Number(m[3]));
-    cur.push([
-      Math.round(p.lon * 1000) / 1000,
-      Math.round(p.lat * 1000) / 1000,
-    ]);
+    cur.push([Number(m[2]), Number(m[3])]);
   }
   if (cur.length) rings.push(cur);
-  return rings;
+  const r3 = (n: number) => Math.round(n * 1000) / 1000;
+  return rings.map((r) => unprojectShape(r).map((p) => [r3(p.lon), r3(p.lat)]));
 }
 
 export const lineFeature = (d: string, props: object) => ({

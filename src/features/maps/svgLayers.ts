@@ -257,21 +257,25 @@ function basemapPlaces(m: MaplibreMap, show: boolean) {
   }
 }
 
-let paintSeq = 0;
-/** Puts the drawing on the map (sources and layers once, then only new data). */
-export function paintSvgGeo(m: MaplibreMap, g: SvgGeo) {
+/** Each map's newest paint, so labels that took a while never land over newer ones (bug 465:
+ * one count for every map lost the labels of the first of two that drew together). */
+const paintSeq = new WeakMap<MaplibreMap, number>();
+/** Puts the drawing on the map (sources and layers once, then only new data); done once its labels are in. */
+export function paintSvgGeo(m: MaplibreMap, g: SvgGeo): Promise<unknown> {
+  let named: Promise<unknown> = Promise.resolve();
   ensureHatch(m);
-  const seq = ++paintSeq;
+  const seq = (paintSeq.get(m) ?? 0) + 1;
+  paintSeq.set(m, seq);
   const hasLabels = g.labels.features.length > 0;
   basemapPlaces(m, !hasLabels);
   for (const k of Object.keys(SRC) as (keyof typeof SRC)[]) {
     const s = m.getSource(SRC[k]) as GeoJSONSource | undefined;
     if (k === "labels" && hasLabels) {
       // Labels land once their font is in (a moment at most).
-      void loadFonts(
+      named = loadFonts(
         g.labels.features.map((f) => f.properties as unknown as LabelProps),
       ).then(() => {
-        if (seq !== paintSeq) return;
+        if (seq !== paintSeq.get(m)) return;
         try {
           (m.getSource(SRC.labels) as GeoJSONSource | undefined)?.setData(
             labelImages(m, g.labels) as never,
@@ -298,4 +302,5 @@ export function paintSvgGeo(m: MaplibreMap, g: SvgGeo) {
   }
   for (const l of LAYERS)
     if (!m.getLayer(l.id as string)) m.addLayer(l as never);
+  return named;
 }

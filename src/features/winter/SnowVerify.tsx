@@ -7,6 +7,7 @@ import { OBS_BANDS, PROB } from "@/lib/winter/style";
 import type { Grade } from "@/lib/winter/grade";
 import type { SnowIndexRow } from "@/lib/winter/verify";
 import s from "./SnowVerify.module.css";
+import { inColors } from "@/lib/colors/cv";
 
 const nice = (d: string) =>
   new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
@@ -26,7 +27,7 @@ export function SnowVerify({ colors }: { colors: Colors }) {
   } | null>(null);
 
   useEffect(() => {
-    fetch("/api/winter/verify")
+    fetch(inColors("/api/winter/verify"))
       .then((r) => (r.ok ? r.json() : []))
       .then((r: SnowIndexRow[]) => {
         setRows(r);
@@ -38,7 +39,7 @@ export function SnowVerify({ colors }: { colors: Colors }) {
   useEffect(() => {
     if (!date) return;
     const ctl = new AbortController();
-    fetch(`/api/winter/verify?date=${date}`, { signal: ctl.signal })
+    fetch(inColors(`/api/winter/verify?date=${date}`), { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((m) => m && setMeta(m))
       .catch(() => {});

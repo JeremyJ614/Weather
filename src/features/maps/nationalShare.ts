@@ -3,7 +3,7 @@ import { S, card, type Tile } from "@/features/share/card";
 import { SW } from "@/features/share/studio";
 import { openStage, shareStyle, type Stage } from "@/features/share/stage";
 import type { StyleId } from "@/features/map/styles/types";
-import { unproject } from "@/lib/map/usAlbers";
+import { lobeAt, unprojectIn } from "@/lib/map/usAlbers";
 import { lit } from "@/lib/colors/lit";
 import type { Warped } from "@/lib/map/albersWarp";
 import { warpedUrl } from "@/lib/map/albersWarp";
@@ -63,8 +63,9 @@ type Box = [number, number, number, number];
 export function viewBox(v: { x: number; y: number; w: number; h?: number }) {
   if (v.w > 880) return undefined;
   const h = v.h ?? (v.w * 610) / 975;
+  const lobe = lobeAt(v.x + v.w / 2, v.y + h / 2);
   const pts = [0, 0.5, 1].flatMap((a) =>
-    [0, 0.5, 1].map((b) => unproject(v.x + v.w * a, v.y + h * b)),
+    [0, 0.5, 1].map((b) => unprojectIn(lobe, v.x + v.w * a, v.y + h * b)),
   );
   const lon = pts.map((q) => q.lon);
   const lat = pts.map((q) => q.lat);

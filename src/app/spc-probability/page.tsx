@@ -4,15 +4,14 @@ import { Brain, Map as MapIcon, Percent } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { FrontDoorCta } from "@/features/account/FrontDoorCta";
 import { PageHero } from "@/components/ui/PageHero";
-import { HomeTabs } from "@/features/news/HomeTabs";
 import { pick } from "@/lib/colors/registry";
 import { getColors } from "@/lib/colors/server";
-import { PROB_STEPS, dayTabs } from "@/lib/colors/spc";
+import { PROB_STEPS, SPC_PALETTES, dayTabs } from "@/lib/colors/spc";
 import { getSiteDefaults } from "@/lib/settings";
 import { gameDate } from "@/lib/game/score";
 import { MlOutlook } from "@/features/engines/MlOutlook";
 import { stateOf } from "@/lib/extras/items";
-import { OutlookView, PlaceStrip, ProbabilityView } from "./SpcViews";
+import { OutlookView, ProbabilityView, SpcTabs } from "./SpcViews";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -32,6 +31,10 @@ export default async function SpcProbability() {
     ...st,
     color: pick(colors, `prob:${st.level}`, st.color),
   }));
+  const levels = SPC_PALETTES.cat.map((l, i) => ({
+    label: l.label,
+    color: pick(colors, `spc:cat:${i}`, l.color),
+  }));
   const days = dayTabs(Date.parse(`${gameDate()}T12:00:00Z`));
   // SSWX Probability sits here too while it's live, unless the owner keeps it to Extras.
   const ml =
@@ -48,37 +51,35 @@ export default async function SpcProbability() {
       {disabled.includes("spc") ? (
         <ModuleOff label="SPC & Probability" />
       ) : (
-        <div className="grid gap-5">
-          <PlaceStrip steps={steps} days={days} />
-          <HomeTabs
-            variant="vortex"
-            label="SPC"
-            tabs={[
-              {
-                id: "spc-outlook",
-                label: "SPC Outlook",
-                icon: <MapIcon aria-hidden />,
-                panel: <OutlookView days={days} />,
-              },
-              {
-                id: "spc-prob",
-                label: "Probability",
-                icon: <Percent aria-hidden />,
-                panel: <ProbabilityView days={days} steps={steps} />,
-              },
-              ...(ml
-                ? [
-                    {
-                      id: "spc-ai",
-                      label: "SSWX Probability",
-                      icon: <Brain aria-hidden />,
-                      panel: <MlOutlook colors={colors} />,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </div>
+        <SpcTabs
+          steps={steps}
+          levels={levels}
+          days={days}
+          tabs={[
+            {
+              id: "spc-outlook",
+              label: "SPC Outlook",
+              icon: <MapIcon aria-hidden />,
+              panel: <OutlookView days={days} />,
+            },
+            {
+              id: "spc-prob",
+              label: "Probability",
+              icon: <Percent aria-hidden />,
+              panel: <ProbabilityView days={days} steps={steps} />,
+            },
+            ...(ml
+              ? [
+                  {
+                    id: "spc-ai",
+                    label: "SSWX Probability",
+                    icon: <Brain aria-hidden />,
+                    panel: <MlOutlook colors={colors} />,
+                  },
+                ]
+              : []),
+          ]}
+        />
       )}
     </main>
   );

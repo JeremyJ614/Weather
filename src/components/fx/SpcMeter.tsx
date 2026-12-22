@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { catColors } from "@/lib/colors/spc";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
 import { needleAngle, settled, spring, SPC_RISK } from "@/lib/fx/risk";
+import { lift } from "@/lib/theme/contrast";
 import s from "./SpcMeter.module.css";
 
 const CX = 120;
@@ -28,6 +31,7 @@ const seg = (a0: number, a1: number) => {
  * what each level means; the needle follows. `risk` is today's category for this place.
  */
 export function SpcMeter({ risk }: { risk: string | null }) {
+  const colors = catColors(useOwnColors());
   const today = risk ? SPC_RISK.findIndex((r) => r.id === risk) : -1;
   const [pick, setPick] = useState<number | null>(null);
   const shown = pick ?? (today >= 0 ? today : null);
@@ -80,7 +84,7 @@ export function SpcMeter({ risk }: { risk: string | null }) {
             <path
               key={r.id}
               d={seg(a0, a1)}
-              fill={r.color}
+              fill={colors[i]}
               className={s.seg}
               data-on={shown === i}
               onClick={() => setPick(pick === i ? null : i)}
@@ -99,7 +103,10 @@ export function SpcMeter({ risk }: { risk: string | null }) {
           <circle cx={CX} cy={CY} r="9" className={s.hub} />
         </g>
       </svg>
-      <p className={s.name} style={{ color: cur?.color ?? "var(--muted)" }}>
+      <p
+        className={s.name}
+        style={{ color: shown === null ? "var(--muted)" : lift(colors[shown]) }}
+      >
         {cur ? cur.label : "None"}
       </p>
       <p className={s.say} aria-live="polite">
@@ -117,7 +124,7 @@ export function SpcMeter({ risk }: { risk: string | null }) {
             aria-pressed={shown === i}
             data-today={today === i}
             onClick={() => setPick(pick === i ? null : i)}
-            style={{ ["--c" as string]: r.color }}
+            style={{ ["--c" as string]: lift(colors[i]) }}
           >
             {r.id}
           </button>

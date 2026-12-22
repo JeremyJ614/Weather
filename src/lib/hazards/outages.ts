@@ -35,6 +35,9 @@ export const OUT_BANDS: {
 export const bandOf = (out: number) =>
   [...OUT_BANDS].reverse().find((b) => out >= b.min) ?? OUT_BANDS[0];
 
+/** The color key a county draws in. */
+export const outageKey = (out: number) => `outage:${bandOf(out).key}`;
+
 /** ODIN's open data only has counties now (no H3 hexagons), so the scale is honest: county only. */
 export const OUT_SCALES = ["COUNTY"] as const;
 export type OutScale = (typeof OUT_SCALES)[number];

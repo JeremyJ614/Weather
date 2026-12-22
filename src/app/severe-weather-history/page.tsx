@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { seoMeta } from "@/lib/seo/copy";
 import { History } from "lucide-react";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { PageHero } from "@/components/ui/PageHero";
 import { getColors } from "@/lib/colors/server";
+import { nationalFor } from "@/lib/map/settings";
+import { getMapConfig } from "@/lib/map/settings-server";
 import { getSiteDefaults } from "@/lib/settings";
 import { tornadoHome } from "@/lib/tornado/home";
 import { HistoryView } from "./HistoryView";
@@ -16,11 +19,24 @@ export const generateMetadata = (): Promise<Metadata> =>
   );
 
 export default async function SevereWeatherHistory() {
-  const [{ disabled }, colors, db] = await Promise.all([
+  const [{ disabled }, colors, db, map] = await Promise.all([
     getSiteDefaults(),
     getColors(),
     tornadoHome(),
+    getMapConfig(),
   ]);
+  const year = new Date().getUTCFullYear();
+  const look = nationalFor(map.settings, "severe-weather-history");
+  const first =
+    look === "flat"
+      ? undefined
+      : `/api/history/first?m=${look}&y=${year}${map.cv ? `&cv=${map.cv}` : ""}`;
+  // Asked for along with the page: the first map ready drawn, and the data it is drawn from.
+  if (!disabled.includes("history")) {
+    if (first) preload(first, { as: "image", fetchPriority: "high" });
+    for (const url of ["/api/maps/base", `/api/history/tornadoes?year=${year}`])
+      preload(url, { as: "fetch", crossOrigin: "anonymous" });
+  }
   return (
     <main className="mx-auto max-w-2xl px-4 pt-4 pb-28">
       <PageHero
@@ -34,7 +50,8 @@ export default async function SevereWeatherHistory() {
       ) : (
         <HistoryView
           colors={colors}
-          year={new Date().getUTCFullYear()}
+          year={year}
+          first={first}
           db={disabled.includes("tornado-database") ? null : db}
         />
       )}
