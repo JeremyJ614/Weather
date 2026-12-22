@@ -96,7 +96,13 @@ export async function openStage(o: {
     });
     map = m;
     await new Promise<void>((ok, no) => {
-      const t = setTimeout(() => no(new Error("map timed out")), 45000);
+      // Every tile if they come; one that never does costs a patch of ground, not the picture.
+      let styled = false;
+      m.once("style.load", () => (styled = true));
+      const t = setTimeout(
+        () => (styled ? ok() : no(new Error("map timed out"))),
+        30000,
+      );
       m.once("load", () => {
         clearTimeout(t);
         ok();

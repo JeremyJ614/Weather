@@ -45,6 +45,10 @@ export async function geoJson(geo: GeoIn): Promise<GeoOut> {
       return await new Promise<GeoOut>((ok, no) => {
         const id = ++seq;
         waiting.set(id, { ok, no });
+        // A worker that never answers must not leave the map empty: the page builds it instead.
+        setTimeout(() => {
+          if (waiting.delete(id)) no(new Error("worker timed out"));
+        }, 8000);
         w.postMessage({ id, geo });
       });
     } catch {

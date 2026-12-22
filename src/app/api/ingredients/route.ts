@@ -1,4 +1,4 @@
-import { shear06, srh } from "@/lib/sswxcon/kinematics";
+import { shear06, srh, stormMotion, uv } from "@/lib/sswxcon/kinematics";
 import { stp, swti } from "@/lib/ingredients/calc";
 import { hazardProbs, threat } from "@/lib/timing/calc";
 import { LIMITS, limited } from "@/lib/ratelimit";
@@ -56,6 +56,13 @@ export async function GET(request: Request) {
     "lifted_index",
     "dew_point_2m",
     "precipitation_probability",
+    "convective_inhibition",
+    "temperature_2m",
+    "freezing_level_height",
+    "temperature_700hPa",
+    "temperature_500hPa",
+    "geopotential_height_700hPa",
+    "geopotential_height_500hPa",
     ...LEVELS.flatMap((l) => [`wind_speed_${l}`, `wind_direction_${l}`]),
   ];
   try {
@@ -88,6 +95,29 @@ export async function GET(request: Request) {
       const s = srh(p);
       const sh = shear06(p);
       const t = swti({ cape, srh: s, shear: sh, li, dew });
+      // The winds at each height and where a storm would travel (the hodograph on the page).
+      const wind5 = [p.w10, p.w925, p.w850, p.w700, p.w500].map((x) =>
+        uv(...x).map(Math.round),
+      );
+      const move = stormMotion([
+        uv(...p.w500),
+        uv(...p.w850),
+        uv(...p.w925),
+      ]).map(Math.round);
+      const n = (k: string) => h[k]?.[j] ?? null;
+      const [t7, t5, z7, z5] = [
+        n("temperature_700hPa"),
+        n("temperature_500hPa"),
+        n("geopotential_height_700hPa"),
+        n("geopotential_height_500hPa"),
+      ];
+      const lapse =
+        t7 != null && t5 != null && z7 != null && z5 != null && z5 > z7
+          ? Math.round(((t7 - t5) / ((z5 - z7) / 1000)) * 10) / 10
+          : null;
+      const t2 = n("temperature_2m");
+      const frz = n("freezing_level_height");
+      const cin = n("convective_inhibition");
       return {
         time,
         cape: Math.round(cape),
@@ -101,6 +131,16 @@ export async function GET(request: Request) {
         tornado: t.tornado,
         hail: t.hail,
         wind: t.wind,
+        winds: wind5,
+        move,
+        lapse,
+        // Cloud base from the temperature and dew point spread (125 m per °C).
+        base:
+          t2 != null
+            ? Math.round(Math.max(0, (t2 - dew) * 125) / 10) * 10
+            : null,
+        frz: frz != null ? Math.round(frz) : null,
+        cin: cin != null ? Math.round(Math.abs(cin)) : null,
         prob: hazardProbs(cape, s, sh, li),
         threat: threat(t.score, cape),
       };

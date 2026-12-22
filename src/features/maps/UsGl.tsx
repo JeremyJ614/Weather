@@ -183,7 +183,8 @@ export default function UsGl({
       paintGeo(m, built.current);
       cb.current.onPainted?.();
     } catch {
-      /* the style is still loading: the next change paints it */
+      // The style is mid-swap: paint again as soon as it reports in.
+      m.once("styledata", () => paint());
     }
   };
   // Relief only where it can be seen, and only when asked for.
@@ -208,6 +209,8 @@ export default function UsGl({
       built.current = out;
       paint();
     });
+    // paint reads refs only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo]);
 
   useEffect(lift, [relief]);

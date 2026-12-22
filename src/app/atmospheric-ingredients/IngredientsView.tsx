@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { MapPin } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleDashed,
+  MapPin,
+  Minus,
+  Pause,
+  Play,
+} from "lucide-react";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
 import { usePlaces } from "@/features/location/usePlaces";
 import {
@@ -16,6 +24,15 @@ import {
   threatLevel,
   type Pastel,
 } from "@/lib/ingredients/calc";
+import {
+  checks,
+  GUIDE,
+  onMeter,
+  STATE_TONE,
+  verdict,
+} from "@/lib/ingredients/story";
+import { Hodo } from "./Hodo";
+import { StormEngine } from "./StormEngine";
 import s from "./Ing.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
 
@@ -37,11 +54,19 @@ export type Hour = {
   tornado: string;
   hail: string;
   wind: string;
+  winds: [number, number][];
+  move: [number, number];
+  lapse: number | null;
+  base: number | null;
+  frz: number | null;
+  cin: number | null;
+  prob: { tornado: number; hail: number; wind: number };
 };
 type Data = {
   tz: string;
   hours: Hour[];
   models: { name: string; cape: number }[];
+  sun?: { date: string; rise: string; set: string }[];
 };
 
 const when = (t: string) =>
@@ -161,6 +186,8 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
     null,
   );
   const [sel, setSel] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [open, setOpen] = useState<string | null>("cape");
   useEffect(() => {
     if (!active) return;
     let live = true;
@@ -175,6 +202,37 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
   }, [active]);
   const data = res?.key === key ? res.data : undefined;
   const hours = useMemo(() => data?.hours ?? [], [data]);
+
+  // Play walks the 72 hours; it stops at the end, or when an hour is picked by hand.
+  useEffect(() => {
+    if (!playing || !hours.length) return;
+    const t = setInterval(
+      () =>
+        setSel((x) => {
+          if (x + 1 >= hours.length) {
+            setPlaying(false);
+            return x;
+          }
+          return x + 1;
+        }),
+      260,
+    );
+    return () => clearInterval(t);
+  }, [playing, hours.length]);
+  const engine = useMemo(() => {
+    const x = hours[Math.min(sel, hours.length - 1)];
+    return x
+      ? {
+          cape: x.cape,
+          srh: x.srh,
+          shear: x.shear,
+          dew: x.dew,
+          score: x.swti,
+          color: tones[threatLevel(x.swti).tone],
+          spin: tones.rose,
+        }
+      : null;
+  }, [hours, sel, tones]);
 
   if (!active)
     return (
@@ -201,58 +259,167 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
   const lvl = threatLevel(h.swti);
   const ring = 2 * Math.PI * 52;
   const peak = hours.reduce((a, b, j) => (b.swti > hours[a].swti ? j : a), 0);
-  const next = (k: keyof Hour) =>
-    hours.slice(i, i + 24).map((x) => Number(x[k]));
-  const cards: {
+  const ft = (m: number) =>
+    `${(Math.round((m * 3.281) / 100) * 100).toLocaleString()}`;
+  const ingredients: {
+    key: string;
     label: string;
     v: string;
     unit: string;
-    lv: { label: string; tone: Pastel };
-    k: keyof Hour;
+    raw: number;
+    tone: Pastel;
+    get: (x: Hour) => number | null;
+    show: (n: number) => string;
   }[] = [
     {
-      label: "CAPE",
-      v: h.cape.toLocaleString(),
+      key: "cape",
+      label: "Fuel (CAPE)",
+      raw: h.cape,
       unit: "J/kg",
-      lv: capeLevel(h.cape),
-      k: "cape",
+      tone: capeLevel(h.cape).tone,
+      get: (x: Hour) => x.cape,
+      show: (n: number) => n.toLocaleString(),
     },
     {
-      label: "0–6 km shear",
-      v: String(h.shear),
+      key: "shear",
+      label: "Wind shear, 0 to 6 km",
+      raw: h.shear,
       unit: "kt",
-      lv: shearLevel(h.shear),
-      k: "shear",
+      tone: shearLevel(h.shear).tone,
+      get: (x: Hour) => x.shear,
+      show: String,
     },
     {
-      label: "0–3 km SRH",
-      v: String(h.srh),
+      key: "srh",
+      label: "Spin (SRH), 0 to 3 km",
+      raw: h.srh,
       unit: "m²/s²",
-      lv: srhLevel(h.srh),
-      k: "srh",
+      tone: srhLevel(h.srh).tone,
+      get: (x: Hour) => x.srh,
+      show: String,
     },
     {
-      label: "Lifted index",
-      v: String(h.li),
-      unit: "°C",
-      lv: liLevel(h.li),
-      k: "li",
-    },
-    {
+      key: "dew",
       label: "Dew point",
-      v: String(h.dew),
-      unit: "°C",
-      lv: dewLevel(h.dew),
-      k: "dew",
+      raw: h.dew,
+      unit: "°F",
+      tone: dewLevel(h.dew).tone,
+      get: (x: Hour) => x.dew,
+      show: (n: number) => String(Math.round(n * 1.8 + 32)),
     },
     {
-      label: "STP",
-      v: h.stp.toFixed(1),
-      unit: "",
-      lv: stpLevel(h.stp),
-      k: "stp",
+      key: "li",
+      label: "Lifted index",
+      raw: h.li,
+      unit: "°C",
+      tone: liLevel(h.li).tone,
+      get: (x: Hour) => x.li,
+      show: String,
     },
-  ];
+    {
+      key: "stp",
+      label: "Tornado parameter (STP)",
+      raw: h.stp,
+      unit: "",
+      tone: stpLevel(h.stp).tone,
+      get: (x: Hour) => x.stp,
+      show: (n: number) => n.toFixed(1),
+    },
+    ...(h.cin != null
+      ? [
+          {
+            key: "cin",
+            label: "The lid (CIN)",
+            raw: h.cin,
+            unit: "J/kg",
+            tone: (h.cin < 50
+              ? "yellow"
+              : h.cin < 125
+                ? "lime"
+                : "mint") as Pastel,
+            get: (x: Hour) => x.cin,
+            show: String,
+          },
+        ]
+      : []),
+    ...(h.lapse != null
+      ? [
+          {
+            key: "lapse",
+            label: "Lapse rate, 700 to 500 mb",
+            raw: h.lapse,
+            unit: "°C/km",
+            tone: (h.lapse >= 8
+              ? "coral"
+              : h.lapse >= 7
+                ? "peach"
+                : h.lapse >= 6.5
+                  ? "yellow"
+                  : "mint") as Pastel,
+            get: (x: Hour) => x.lapse,
+            show: (n: number) => n.toFixed(1),
+          },
+        ]
+      : []),
+    ...(h.base != null
+      ? [
+          {
+            key: "base",
+            label: "Cloud base",
+            raw: h.base,
+            unit: "ft",
+            tone: (h.base < 1000
+              ? "peach"
+              : h.base < 2000
+                ? "yellow"
+                : "mint") as Pastel,
+            get: (x: Hour) => x.base,
+            show: ft,
+          },
+        ]
+      : []),
+    ...(h.frz != null
+      ? [
+          {
+            key: "frz",
+            label: "Freezing level",
+            raw: h.frz,
+            unit: "ft",
+            tone: (h.frz < 2500
+              ? "sky"
+              : h.frz < 3500
+                ? "lime"
+                : "mint") as Pastel,
+            get: (x: Hour) => x.frz,
+            show: ft,
+          },
+        ]
+      : []),
+  ].map((x) => ({ ...x, v: x.show(x.raw) }));
+  const list = checks(h);
+  const ready = list.filter((x) => x.state === "ready").length;
+  // Each day's best shot: its top hour, and what that hour is missing.
+  const days = [...new Set(hours.map((x) => x.time.slice(0, 10)))].map((d) => {
+    const at = hours.reduce(
+      (a, x, j) =>
+        x.time.startsWith(d) && (a < 0 || x.swti > hours[a].swti) ? j : a,
+      -1,
+    );
+    const x = hours[at];
+    return {
+      d,
+      at,
+      x,
+      lv: threatLevel(x.swti),
+      gone: checks(x)
+        .filter((y) => y.state === "missing")
+        .map((y) => y.label.toLowerCase()),
+    };
+  });
+  const night = (time: string) => {
+    const day = data.sun?.find((x) => x.date === time.slice(0, 10));
+    return day ? time < day.rise || time > day.set : false;
+  };
   const agree = (() => {
     const v = data.models.map((m) => m.cape);
     if (v.length < 2) return null;
@@ -269,6 +436,7 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
   const pickAt = (e: React.PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     const j = Math.round(((e.clientX - r.left) / r.width) * (hours.length - 1));
+    setPlaying(false);
     setSel(Math.max(0, Math.min(hours.length - 1, j)));
   };
 
@@ -279,44 +447,71 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
           <MapPin className="mr-1 inline size-3.5" aria-hidden /> {active.label}{" "}
           · {when(h.time)}
         </p>
-        <div className={s.gauge}>
-          <svg viewBox="0 0 120 120" aria-hidden>
-            <circle cx="60" cy="60" r="52" className={s.track} />
-            <circle
-              key={i}
-              cx="60"
-              cy="60"
-              r="52"
-              className={s.arc}
-              strokeDasharray={`${(ring * h.swti) / 100} ${ring}`}
+        <div className={s.stage}>
+          {engine && (
+            <StormEngine
+              v={engine}
+              label={`Storm engine: a column of rising air with ${h.cape} joules of fuel, ${h.shear} knots of shear and ${h.srh} of spin`}
             />
-          </svg>
-          <div className={s.read}>
-            <b>
-              <CountUp key={i} value={h.swti} ms={700} />
-            </b>
-            <span className={s.unit}>SWTI</span>
+          )}
+          <div className={s.gauge}>
+            <svg viewBox="0 0 120 120" aria-hidden>
+              <circle cx="60" cy="60" r="52" className={s.track} />
+              <circle
+                cx="60"
+                cy="60"
+                r="52"
+                className={s.arc}
+                strokeDasharray={`${(ring * h.swti) / 100} ${ring}`}
+              />
+            </svg>
+            <div className={s.read}>
+              <b>
+                <CountUp value={h.swti} ms={500} />
+              </b>
+              <span className={s.unit}>of 100</span>
+            </div>
           </div>
+          <dl className={s.key}>
+            <div>
+              <dt>Rising</dt>
+              <dd>{capeLevel(h.cape).label}</dd>
+            </div>
+            <div>
+              <dt>Turning</dt>
+              <dd>{srhLevel(h.srh).label}</dd>
+            </div>
+            <div>
+              <dt>Leaning</dt>
+              <dd>{shearLevel(h.shear).label}</dd>
+            </div>
+          </dl>
         </div>
         <p className={s.level}>{lvl.level}</p>
-        <p className={s.desc}>{lvl.desc}</p>
-        <div className={s.risks}>
-          {[
-            ["Tornado", t.tornado],
-            ["Hail", t.hail],
-            ["Wind", t.wind],
-          ].map(([k, v]) => (
-            <span key={k} data-none={v === "none" || undefined}>
-              {k}: <b>{v}</b>
-            </span>
-          ))}
-        </div>
+        <p className={s.verdict}>{verdict(h, h.swti)}</p>
       </section>
 
       <section className={s.strip}>
         <div className={s.stripHead}>
+          <button
+            type="button"
+            className={s.play}
+            aria-label={playing ? "Pause" : "Play the next 72 hours"}
+            onClick={() => {
+              if (!playing && i >= hours.length - 1) setSel(0);
+              setPlaying(!playing);
+            }}
+          >
+            {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </button>
           <p className="eyebrow">Next 72 hours</p>
-          <button onClick={() => setSel(peak)} className={s.peakBtn}>
+          <button
+            onClick={() => {
+              setPlaying(false);
+              setSel(peak);
+            }}
+            className={s.peakBtn}
+          >
             Peak {hours[peak].swti} · {when(hours[peak].time)}
           </button>
         </div>
@@ -342,6 +537,18 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
             if (e.key === "ArrowLeft") setSel(Math.max(0, i - 1));
           }}
         >
+          {hours.map((x, j) =>
+            night(x.time) ? (
+              <rect
+                key={`n${j}`}
+                x={j * 5}
+                y="0"
+                width="5.05"
+                height="64"
+                className={s.night}
+              />
+            ) : null,
+          )}
           {hours.map((x, j) => (
             <rect
               key={j}
@@ -370,28 +577,206 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
         </div>
       </section>
 
-      <section className={s.cards}>
-        {cards.map((c, j) => (
-          <article
-            key={c.label}
-            className={s.card}
-            style={{
-              ["--c" as string]: tones[c.lv.tone],
-              ["--i" as string]: j,
+      <section className={s.days} aria-label="Each day's best chance">
+        {days.map((d) => (
+          <button
+            key={d.d}
+            type="button"
+            aria-pressed={
+              when(h.time).slice(0, 3) === when(d.x.time).slice(0, 3)
+            }
+            onClick={() => {
+              setPlaying(false);
+              setSel(d.at);
             }}
+            style={{ ["--c" as string]: tones[d.lv.tone] }}
           >
-            <span className={s.cardLabel}>{c.label}</span>
-            <b>
-              {c.v} <small>{c.unit}</small>
-            </b>
-            <em>{c.lv.label}</em>
-            <Spark vals={next(c.k)} color={tones[c.lv.tone]} />
-          </article>
+            <small>
+              {new Date(`${d.d}T12:00:00`).toLocaleDateString("en-US", {
+                weekday: "short",
+              })}
+            </small>
+            <b>{d.x.swti}</b>
+            <span>{d.lv.level}</span>
+            <em>
+              {new Date(`${d.x.time}:00`).toLocaleTimeString("en-US", {
+                hour: "numeric",
+              })}
+            </em>
+          </button>
         ))}
       </section>
 
+      <section className={s.panel}>
+        <div className={s.stripHead}>
+          <p className="eyebrow">What a storm needs</p>
+          <span className={s.count}>{ready} of 5 ready</span>
+        </div>
+        <ul className={s.checks}>
+          {list.map((x) => (
+            <li
+              key={x.key}
+              data-state={x.state}
+              style={{ ["--c" as string]: tones[STATE_TONE[x.state]] }}
+            >
+              <i>
+                {x.state === "ready" ? (
+                  <Check aria-hidden />
+                ) : x.state === "close" ? (
+                  <CircleDashed aria-hidden />
+                ) : (
+                  <Minus aria-hidden />
+                )}
+              </i>
+              <div>
+                <b>{x.label}</b>
+                <span>{x.say}</span>
+              </div>
+              <em>
+                {x.state === "ready"
+                  ? "Ready"
+                  : x.state === "close"
+                    ? "Close"
+                    : "Missing"}
+              </em>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={s.panel}>
+        <p className="eyebrow">If a storm forms this hour</p>
+        <div className={s.odds}>
+          {(
+            [
+              ["Tornado", h.prob.tornado, t.tornado, "tornado", "rose"],
+              ["Large hail", h.prob.hail, t.hail, "hail", "mint"],
+              ["Damaging wind", h.prob.wind, t.wind, "wind", "sky"],
+            ] as const
+          ).map(([k, n, word, key, tone]) => {
+            const all = hours.map((x) => x.prob[key]);
+            const hi = Math.max(10, ...all);
+            const line = all
+              .map(
+                (y, j) =>
+                  `${(j / (all.length - 1)) * 100},${30 - (y / hi) * 27}`,
+              )
+              .join(" ");
+            return (
+              <div key={k} style={{ ["--c" as string]: tones[tone] }}>
+                <span>{k}</span>
+                <b>
+                  {Math.round(n)}
+                  <small>%</small>
+                </b>
+                <em>{word === "none" ? "Not a concern" : word}</em>
+                <svg
+                  viewBox="0 0 100 32"
+                  preserveAspectRatio="none"
+                  aria-hidden
+                >
+                  <polygon points={`0,32 ${line} 100,32`} />
+                  <polyline points={line} />
+                  <line
+                    x1={(i / Math.max(1, all.length - 1)) * 100}
+                    x2={(i / Math.max(1, all.length - 1)) * 100}
+                    y1="0"
+                    y2="32"
+                  />
+                </svg>
+              </div>
+            );
+          })}
+        </div>
+        <p className={s.muted}>
+          Our estimate from this hour&apos;s ingredients, not an official
+          chance. The Storm Prediction Center&apos;s outlook is the one to plan
+          by.
+        </p>
+      </section>
+
+      <section className={s.panel}>
+        <p className="eyebrow">Every ingredient</p>
+        <div className={s.rows}>
+          {ingredients.map((c) => {
+            const m = onMeter(c.key, c.raw);
+            const on = open === c.key;
+            const vals = hours
+              .map((x) => c.get(x))
+              .filter((x): x is number => x != null);
+            // The most storm-friendly hour ahead: lowest for these four, highest for the rest.
+            const lowIsMore = ["li", "cin", "base", "frz"].includes(c.key);
+            const best = lowIsMore ? Math.min(...vals) : Math.max(...vals);
+            const bestAt = hours.findIndex((x) => c.get(x) === best);
+            return (
+              <article
+                key={c.key}
+                className={s.row}
+                data-open={on || undefined}
+                style={{ ["--c" as string]: tones[c.tone] }}
+              >
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  onClick={() => setOpen(on ? null : c.key)}
+                >
+                  <span>{c.label}</span>
+                  <b>
+                    {c.v} <small>{c.unit}</small>
+                  </b>
+                  <em>{m.name}</em>
+                  <ChevronDown aria-hidden />
+                  <i className={s.meter}>
+                    {m.cuts.map((x) => (
+                      <u key={x} style={{ left: `${x * 100}%` }} />
+                    ))}
+                    <span>
+                      <s style={{ transform: `translateX(${m.at * 100}%)` }} />
+                    </span>
+                  </i>
+                </button>
+                {on && (
+                  <div className={s.more}>
+                    <p>{GUIDE[c.key].what}</p>
+                    <Spark
+                      vals={hours
+                        .slice(i, i + 24)
+                        .map((x) => c.get(x) ?? c.raw)}
+                      color={tones[c.tone]}
+                    />
+                    <p className={s.moreFoot}>
+                      <span>Next 24 hours</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPlaying(false);
+                          setSel(bestAt);
+                        }}
+                      >
+                        {lowIsMore ? "Lowest" : "Peak"} {c.show(best)} {c.unit}{" "}
+                        · {when(hours[bestAt].time)}
+                      </button>
+                    </p>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className={s.panel}>
+        <p className="eyebrow">Winds from the ground up</p>
+        <Hodo winds={h.winds} move={h.move} tones={tones} />
+        <p className={s.muted}>
+          Each dot is the wind at one height, drawn from the center. A long line
+          means strong shear; a curve that bends clockwise is the shape that
+          makes storms spin.
+        </p>
+      </section>
+
       <section className={s.parts}>
-        <p className="eyebrow">What makes up the SWTI</p>
+        <p className="eyebrow">What makes up the score</p>
         {t.parts.map((p, j) => (
           <div key={p.key} className={s.part} style={{ ["--i" as string]: j }}>
             <span>{p.label}</span>
@@ -537,8 +922,8 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
       )}
       <p className={s.muted}>
         Model data from NOAA, ECMWF, DWD and Environment Canada via Open-Meteo.
-        SWTI and STP are simplified indices from the VIP dashboard, calculated
-        from a handful of pressure levels — a guide, not an SPC product.
+        The score and STP are simplified, calculated from a handful of heights:
+        a guide, not an SPC product.
       </p>
     </div>
   );

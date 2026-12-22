@@ -916,6 +916,7 @@ function Tornadoes({ colors, year: built }: { colors: Colors; year: number }) {
       <div id={mapId}>
         <UsMap
           steadyData
+          emptyNote="No surveyed tornadoes in this period."
           title={cm ? cm.title : `Tornado tracks · ${label}`}
           legend={[
             ...(bare ? cm!.efs : EF_ORDER).map((ef) => ({

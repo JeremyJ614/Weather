@@ -165,6 +165,7 @@ export function WeatherMap({
     const ready = (m: AnyMap, p: MapProvider) => {
       if (disposed) return;
       live.current = m;
+      setFailed(false);
       const R = rt.current!;
       base.current = R.startBasemap(m, first);
       if (t3d) R.setTerrain(m, true, first, cam ? pitch : undefined);
@@ -224,7 +225,9 @@ export function WeatherMap({
       });
       map = m;
       let up = false;
-      m.once("load", () => {
+      // The style, not "load": that one waits for every tile, so a single slow or missing tile
+      // left the map on screen with none of the page's data (bug 460).
+      m.once("style.load", () => {
         up = true;
         ready(m, "maplibre");
       });
@@ -261,7 +264,7 @@ export function WeatherMap({
       m.addControl(new mb.AttributionControl({ compact: true }));
       map = m;
       let loaded = false;
-      m.once("load", () => {
+      m.once("style.load", () => {
         loaded = true;
         ready(m, "mapbox");
       });

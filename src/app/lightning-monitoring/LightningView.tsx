@@ -1,39 +1,43 @@
 "use client";
 
-import { EmptyState } from "@/components/ui/EmptyState";
-import { nextWatch } from "@/lib/ui/nextWatch";
 import { pollWhileVisible } from "@/lib/client/poll";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { Flame, Map as MapIcon, Pause, Play, Radar } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
-import { LT_BANDS, LT_CLASSES, ltBand } from "@/lib/lightning/style";
+import { LT_BANDS, LT_CLASSES } from "@/lib/lightning/style";
+import type { LiveBoard } from "@/lib/lightning/boardLive";
+import {
+  allClearAt,
+  awayFrom,
+  compass,
+  compassWord,
+  heatAround,
+  motion,
+  offset,
+  type NearFrame,
+} from "@/lib/lightning/around";
+import { FlashTimer } from "./FlashTimer";
+import { Nation } from "./Nation";
+import { Scope } from "./Scope";
 import s from "./Lightning.module.css";
 
-type NearFrame = {
-  t: string;
-  in10: number;
-  in30: number;
-  in60: number;
-  nearest: { miles: number; bearing: number } | null;
-  peak: number;
-};
 type Near = {
   cellSqMi: number;
   frames: NearFrame[];
   points: [number, number, number][];
 };
-type Hotspot = {
+export type Hotspot = {
   lat: number;
   lon: number;
   peak: number;
   score: number;
   place: string;
 };
-type National = {
+export type National = {
   times: string[];
   national: {
     t: string;
@@ -49,9 +53,6 @@ const tm = (iso: string) =>
     hour: "numeric",
     minute: "2-digit",
   });
-const dir = (deg: number) =>
-  ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
-
 function useJson<T>(url: string | null, every = 0) {
   const [res, setRes] = useState<{ url: string; d: T | "error" } | null>(null);
   useEffect(() => {
@@ -86,11 +87,15 @@ export function LightningView({ colors }: { colors: Colors }) {
       LT_BANDS.find((b) => b.key === k)?.color ?? "#ffffff",
     );
   const nat = useJson<National>("/api/lightning/national", 5 * 60_000);
+  // The last few hours, ranked; the feed itself is rebuilt every 10 minutes at most.
+  const board = useJson<LiveBoard>("/api/tv/lightning-board", 15 * 60_000);
+  const { active } = usePlaces();
   return (
     <div className="grid gap-4">
-      <NearYou c={c} />
+      <NearYou c={c} nat={nat} board={board} />
       <HomeTabs
         label="Lightning"
+        variant="deck"
         tabs={[
           {
             id: "lt-map",
@@ -102,15 +107,27 @@ export function LightningView({ colors }: { colors: Colors }) {
           },
           {
             id: "lt-hot",
-            label: "Hotspots",
+            label: "Nationwide",
             icon: <Flame aria-hidden />,
-            panel: <Hotspots nat={nat} c={c} />,
+            panel: (
+              <Nation
+                nat={nat}
+                board={board}
+                at={active ? [active.lat, active.lon] : null}
+                c={c}
+              />
+            ),
           },
           {
             id: "lt-safe",
             label: "Safety",
             icon: <Radar aria-hidden />,
-            panel: <Safety />,
+            panel: (
+              <div className="grid gap-3">
+                <FlashTimer />
+                <Safety />
+              </div>
+            ),
           },
         ]}
       />
@@ -124,13 +141,51 @@ export function LightningView({ colors }: { colors: Colors }) {
   );
 }
 
-function NearYou({ c }: { c: (k: string) => string }) {
+const CLOSE = [10, 30, 60, 120];
+const WIDE = [150, 300, 450, 600];
+const NONE: [number, number, number][] = [];
+
+function NearYou({
+  c,
+  nat,
+  board,
+}: {
+  c: (k: string) => string;
+  nat: National | "error" | null;
+  board: LiveBoard | "error" | null;
+}) {
   const { active } = usePlaces();
   const d = useJson<Near>(
     active
       ? `/api/lightning/near?lat=${active.lat.toFixed(2)}&lon=${active.lon.toFixed(2)}`
       : null,
     5 * 60_000,
+  );
+  const [pickWide, setWide] = useState<boolean | null>(null);
+  const lat = active?.lat ?? 0;
+  const lon = active?.lon ?? 0;
+  const at = useMemo<[number, number]>(() => [lat, lon], [lat, lon]);
+  const heat = useMemo(
+    () =>
+      board && board !== "error"
+        ? heatAround(board.heat, board.box, at, 600)
+        : NONE,
+    [board, at],
+  );
+  const spots = useMemo(
+    () =>
+      (nat && nat !== "error" ? (nat.national?.hotspots ?? []) : []).map(
+        (h) => ({
+          h,
+          ...awayFrom(at, h.lat, h.lon),
+          xy: offset(at, h.lat, h.lon),
+        }),
+      ),
+    [nat, at],
+  );
+  const shown = useMemo(
+    () => spots.map((x): [number, number, number] => [...x.xy, x.h.peak]),
+    [spots],
   );
   if (!active)
     return (
@@ -151,124 +206,196 @@ function NearYou({ c }: { c: (k: string) => string }) {
   const now = d.frames[d.frames.length - 1];
   const first = d.frames[0];
   const ring = (r: number) => (Math.PI * r * r) / d.cellSqMi;
-  const pct = (n: number, r: number) =>
-    Math.min(100, Math.round((n / ring(r)) * 100));
-  const level =
-    !now.nearest || now.nearest.miles > 120
-      ? "none"
-      : now.nearest.miles <= 10
-        ? "danger"
-        : now.nearest.miles <= 30
-          ? "near"
-          : "far";
+  const pct = (n: number, r: number) => {
+    const v = (n / ring(r)) * 100;
+    return n && v < 1 ? "<1" : String(Math.min(100, Math.round(v)));
+  };
+  const near = now.nearest && now.nearest.miles <= 120 ? now.nearest : null;
+  const level = !near
+    ? "none"
+    : near.miles <= 10
+      ? "danger"
+      : near.miles <= 30
+        ? "near"
+        : "far";
   const trend =
     now.in60 > first.in60 * 1.25 + 5
-      ? "growing"
+      ? "Growing"
       : now.in60 < first.in60 * 0.75 - 5
-        ? "fading"
-        : "steady";
+        ? "Fading"
+        : "Steady";
+  const move = motion(d.frames);
+  const clear = allClearAt(d.frames);
+  const closest = [...spots].sort((a, b) => a.miles - b.miles)[0];
+  const wide = pickWide ?? level === "none";
+  const range = wide ? 600 : 120;
+  const color = {
+    none: "var(--accent)",
+    far: c("light"),
+    near: c("moderate"),
+    danger: c("heavy"),
+  }[level];
   return (
-    <section className={s.near} data-level={level}>
+    <section
+      className={s.near}
+      data-level={level}
+      style={{ ["--c" as string]: color }}
+    >
+      <div className={s.top}>
+        <p className={s.eyebrow}>
+          {active.label} · {tm(now.t)}
+        </p>
+        <div className={s.toggle} role="group" aria-label="Scope range">
+          {[false, true].map((w) => (
+            <button
+              key={String(w)}
+              type="button"
+              aria-pressed={wide === w}
+              onClick={() => setWide(w)}
+            >
+              {w ? "600 mi" : "120 mi"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Scope
+        at={at}
+        range={range}
+        rings={wide ? WIDE : CLOSE}
+        now={wide ? shown : d.points}
+        past={wide ? heat : NONE}
+        spots={spots
+          .filter((x) => x.miles <= range * 0.92)
+          .slice(0, 3)
+          .map((x) => ({
+            x: x.xy[0],
+            y: x.xy[1],
+            name: `${x.miles} mi`,
+          }))}
+        c={c}
+        label={`Lightning within ${range} miles of ${active.label}`}
+      />
+      <div className={s.keyRow} aria-hidden>
+        {LT_BANDS.map((b) => (
+          <span key={b.key}>
+            <i style={{ background: c(b.key) }} />
+            {b.label}
+          </span>
+        ))}
+      </div>
+      {wide && (
+        <p className={s.muted}>
+          Faint patches are the last few hours; bright dots are the strongest
+          storms now.
+        </p>
+      )}
       <div className={s.head}>
-        <p className={s.eyebrow}>Lightning · {active.label}</p>
         <h2>
-          {level === "none"
-            ? "No lightning within 120 miles"
-            : `Nearest ${now.nearest!.miles <= 2 ? "overhead" : `${now.nearest!.miles} mi ${dir(now.nearest!.bearing)}`}`}
+          {near
+            ? near.miles <= 2
+              ? "Lightning overhead"
+              : `${near.miles} miles ${compassWord(near.bearing)}`
+            : "You're in the clear"}
         </h2>
         <p className={s.read}>
           {level === "danger"
-            ? "Within 10 miles: close enough to strike you. Get indoors or into a hard-topped car and stay 30 minutes after the last thunder."
+            ? "Close enough to strike you. Get indoors or into a hard-topped car now."
             : level === "near"
-              ? "Within 30 miles and able to reach you quickly. Plan to be inside if it moves closer."
+              ? "Able to reach you quickly. Plan to be inside if it moves closer."
               : level === "far"
-                ? `Storms are active ${now.nearest!.miles} miles away and ${trend} over the last hour.`
-                : "Nothing on the ground networks around you right now."}
-        </p>
-        <p className={s.muted}>
-          As of {tm(now.t)} · 15-minute frames · lightning activity {trend} over
-          the last hour.
+                ? "Storms are active, but not close enough to strike you yet."
+                : closest
+                  ? `No lightning within 120 miles. The nearest active storm is ${closest.miles.toLocaleString()} miles ${compassWord(closest.bearing)}, ${/^\d/.test(closest.h.place) ? closest.h.place : `near ${closest.h.place}`}.`
+                  : "No lightning within 120 miles, and no active storms across the Lower 48."}
         </p>
       </div>
-      <Scope points={d.points} c={c} />
-      <div className={s.stats}>
+      <div className={s.facts}>
+        <div>
+          <span>Movement</span>
+          <b>
+            {!move
+              ? "None"
+              : move.way === "closing"
+                ? "Closing in"
+                : move.way === "leaving"
+                  ? "Moving away"
+                  : "Holding"}
+          </b>
+          <small>
+            {!move
+              ? "nothing to track"
+              : move.way === "closing"
+                ? move.minutes != null
+                  ? `overhead in about ${move.minutes} min at this pace`
+                  : "new storms nearer to you"
+                : move.way === "leaving"
+                  ? `edge pulling back ${move.mph} mph`
+                  : "staying put this hour"}
+          </small>
+        </div>
+        <div>
+          <span>Activity</span>
+          <b>{first.in60 || now.in60 ? trend : "Quiet"}</b>
+          <small>within 60 miles, past hour</small>
+        </div>
+        <div>
+          <span>30-minute rule</span>
+          <b>
+            {clear == null
+              ? "Clear"
+              : clear > Date.parse(now.t) + 15 * 60_000
+                ? tm(new Date(clear).toISOString())
+                : "Clear"}
+          </b>
+          <small>
+            {clear == null
+              ? "none within 10 mi this hour"
+              : clear > Date.parse(now.t) + 15 * 60_000
+                ? "earliest safe time, if no more"
+                : "30 minutes since the last"}
+          </small>
+        </div>
+      </div>
+      <div className={s.hour}>
+        <p className={s.eyebrow}>The last hour around you</p>
         {[
-          [10, now.in10],
-          [30, now.in30],
-          [60, now.in60],
-        ].map(([r, n]) => (
-          <div key={r}>
-            <b>{pct(n, r)}%</b>
-            <span>of the area within {r} mi</span>
+          ["10 mi", "in10", 10],
+          ["30 mi", "in30", 30],
+          ["60 mi", "in60", 60],
+        ].map(([label, key, r]) => (
+          <div key={label}>
+            <span>{label}</span>
+            {d.frames.map((f) => {
+              const n = f[key as "in10" | "in30" | "in60"];
+              return (
+                <i
+                  key={f.t}
+                  title={`${tm(f.t)}: ${pct(n, r as number)}%`}
+                  style={{
+                    opacity: n
+                      ? 0.35 + Math.min(0.65, (n / ring(r as number)) * 2.6)
+                      : 1,
+                    background: n ? color : undefined,
+                  }}
+                />
+              );
+            })}
+            <b>{pct(now[key as "in10" | "in30" | "in60"], r as number)}%</b>
           </div>
         ))}
+        <p className={s.ends}>
+          <span>{tm(first.t)}</span>
+          <span>share of the area with lightning</span>
+          <span>{tm(now.t)}</span>
+        </p>
       </div>
-      {level === "none" && (
-        <EmptyState
-          className="mt-3"
-          next={nextWatch("lightning", new Date().getMonth())}
-        />
+      {near && (
+        <p className={s.muted}>
+          Nearest edge: {near.miles} mi {compass(near.bearing)}. Distances come
+          from 8 km frames, so allow a few miles.
+        </p>
       )}
     </section>
-  );
-}
-
-/** A scope centered on you: rings at 10, 30, 60 and 120 miles, north up. */
-function Scope({
-  points,
-  c,
-}: {
-  points: [number, number, number][];
-  c: (k: string) => string;
-}) {
-  const S = 300;
-  const C = S / 2;
-  const k = (C - 12) / 120;
-  return (
-    <svg
-      viewBox={`0 0 ${S} ${S}`}
-      className="mx-auto w-full max-w-sm"
-      role="img"
-      aria-label="Lightning around you, 120-mile scope"
-    >
-      <circle cx={C} cy={C} r={C - 10} fill="var(--bg)" opacity={0.6} />
-      {[10, 30, 60, 120].map((r) => (
-        <g key={r}>
-          <circle
-            cx={C}
-            cy={C}
-            r={r * k}
-            fill="none"
-            stroke={r === 10 ? c("heavy") : "var(--line)"}
-            strokeOpacity={r === 10 ? 0.6 : 1}
-          />
-          <text x={C + 3} y={C - r * k + 10} fontSize={8} fill="var(--muted)">
-            {r} mi
-          </text>
-        </g>
-      ))}
-      <text x={C} y={9} fontSize={9} textAnchor="middle" fill="var(--muted)">
-        N
-      </text>
-      {points.map(([dx, dy, cls], i) => (
-        <circle
-          key={i}
-          cx={C + dx * k}
-          cy={C - dy * k}
-          r={1.6 + cls * 0.12}
-          fill={c(ltBand(cls).key)}
-          opacity={0.85}
-        />
-      ))}
-      <circle
-        cx={C}
-        cy={C}
-        r={4}
-        fill="#fff"
-        stroke="#0b0c14"
-        strokeWidth={1.5}
-      />
-    </svg>
   );
 }
 
@@ -406,63 +533,6 @@ function LoopMap({ times }: { times: string[] | null }) {
         (pale yellow) to {LT_CLASSES[LT_CLASSES.length - 1].v}+ (green). Last
         two hours, 15-minute frames.
       </p>
-    </div>
-  );
-}
-
-function Hotspots({
-  nat,
-  c,
-}: {
-  nat: National | "error" | null;
-  c: (k: string) => string;
-}) {
-  if (!nat) return <p className={s.muted}>Scanning the country…</p>;
-  if (nat === "error" || !nat.national)
-    return (
-      <p className={s.muted}>
-        The national lightning picture isn&apos;t answering right now.
-      </p>
-    );
-  const n = nat.national;
-  const change =
-    n.lit != null && n.litBefore
-      ? Math.round(((n.lit - n.litBefore) / n.litBefore) * 100)
-      : null;
-  return (
-    <div className="grid gap-3">
-      <section className={s.card}>
-        <h3>The busiest storms right now</h3>
-        <p className={s.muted}>
-          As of {tm(n.t)}.{" "}
-          {change != null &&
-            `Lightning area across the Lower 48 is ${change >= 0 ? "up" : "down"} ${Math.abs(change)}% from an hour ago.`}
-        </p>
-        {n.hotspots.length ? (
-          <ol className="grid gap-2">
-            {n.hotspots.map((h, i) => {
-              const b = ltBand(h.peak);
-              return (
-                <li
-                  key={`${h.lat}${h.lon}`}
-                  className={s.spot}
-                  style={{ ["--c" as string]: c(b.key) }}
-                >
-                  <span className={s.rank}>{i + 1}</span>
-                  <span className="grid">
-                    <b>{h.place}</b>
-                    <small>
-                      Peak density {LT_CLASSES[h.peak]?.v ?? "–"} · {b.label}
-                    </small>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <p className={s.read}>No lightning across the Lower 48 right now.</p>
-        )}
-      </section>
     </div>
   );
 }

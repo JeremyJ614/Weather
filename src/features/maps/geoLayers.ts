@@ -25,8 +25,8 @@ const grow = (k: number, key = "w", add = 0): Expr => {
     "interpolate",
     ["linear"],
     ["zoom"],
-    ...at(3, 0.5),
-    ...at(6, 0.85),
+    ...at(3, 0.8),
+    ...at(6, 1),
     ...at(9, 1.5),
     ...at(12, 2.4),
   ];
@@ -47,7 +47,7 @@ export const GEO_LAYERS: Record<string, unknown>[] = [
     id: "sswx-g-fill",
     type: "fill",
     source: GEO_SOURCES.fills,
-    paint: { "fill-color": ["get", "f"], "fill-opacity": 0.4 },
+    paint: { "fill-color": ["get", "f"], "fill-opacity": 0.5 },
   },
   {
     id: "sswx-g-fillline",

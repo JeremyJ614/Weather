@@ -158,6 +158,18 @@ export function Warnings({ colors }: { colors: Colors }) {
   const quick = useJson<{ polys: WarnPoly[] }>(
     short && "days" in win ? `/api/history/warnings?days=${win.days}` : null,
   );
+  // Quiet weeks happen: until a period is chosen, open on the shortest one with warnings in it.
+  const [chosen, setChosen] = useState(false);
+  const bareWindow =
+    !chosen && quick && quick !== "error" && !quick.polys.length;
+  useEffect(() => {
+    if (!bareWindow) return;
+    queueMicrotask(() =>
+      setWin((w) =>
+        "days" in w && w.days < 30 ? { days: w.days < 7 ? 7 : 30 } : w,
+      ),
+    );
+  }, [bareWindow, quick]);
   const long = useMonths(range);
   const loaded = useMemo(
     () =>
@@ -242,6 +254,7 @@ export function Warnings({ colors }: { colors: Colors }) {
   // The same warnings as real geometry, so a basemap draws them itself (sharp at any zoom).
   const camTracks = cm?.cam.tracks;
   const camWarns = cm?.cam.warnings;
+  const few = polys.length < 150;
   const geo = useMemo<GeoIn>(
     () => ({
       fills: bare
@@ -254,7 +267,8 @@ export function Warnings({ colors }: { colors: Colors }) {
               line: p.tag
                 ? pick(colors, `warntag:${p.tag}`, TAG_COLOR[p.tag])
                 : kc,
-              lw: p.tag ? 0.8 + p.tier * 0.9 : 0.6,
+              // A handful of small boxes would vanish at the national view: draw them bolder.
+              lw: (p.tag ? 0.8 + p.tier * 0.9 : 0.6) + (few ? 2.6 : 0),
             };
           }),
       picked: camTracks
@@ -272,7 +286,7 @@ export function Warnings({ colors }: { colors: Colors }) {
             fill: true,
           })),
     }),
-    [bare, polys, colors, camTracks, camWarns, picked],
+    [bare, polys, few, colors, camTracks, camWarns, picked],
   );
   // Z4 a01: the shapes are made once per list and colours, so a pick, a hover or a zoom does
   // not rebuild thousands of elements.
@@ -372,7 +386,10 @@ export function Warnings({ colors }: { colors: Colors }) {
             key={d}
             type="button"
             aria-pressed={"days" in win && d === win.days}
-            onClick={() => setWin({ days: Number(d) })}
+            onClick={() => {
+              setChosen(true);
+              setWin({ days: Number(d) });
+            }}
           >
             {l}
           </button>
@@ -384,7 +401,10 @@ export function Warnings({ colors }: { colors: Colors }) {
         custom={"from" in win}
         min="2008-01-01"
         maxDays={366}
-        onDates={(from, to) => setWin({ from, to })}
+        onDates={(from, to) => {
+          setChosen(true);
+          setWin({ from, to });
+        }}
         counts={stateCounts}
         only={only}
         setOnly={setOnly}
@@ -471,6 +491,7 @@ export function Warnings({ colors }: { colors: Colors }) {
       )}
       <UsMap
         steadyData
+        emptyNote="No warnings in this period."
         title={cm ? cm.title : `Severe warnings · ${label}`}
         // Only what is on the map, with counts (owner's follow-up #3).
         legend={[
