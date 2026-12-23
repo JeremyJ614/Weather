@@ -6,12 +6,6 @@ import dynamic from "next/dynamic";
 import { useRenameMode, useTabNames } from "@/features/ui/TabNames";
 import { flushSync } from "react-dom";
 import { Beam } from "@/components/ui/Beam";
-import {
-  morphCover,
-  morphEnabled,
-  morphReveal,
-  visible,
-} from "@/features/motion/morph";
 import s from "./HomeTabs.module.css";
 
 type Tab = {
@@ -21,6 +15,20 @@ type Tab = {
   icon?: ReactNode;
   /** One-line caption under the label (arcade cards). */
   sub?: string;
+};
+
+/**
+ * The noise dissolve between tabs is a WebGL effect that only a tap needs, so it is fetched once
+ * the page is idle. A tab opened before that slides in, as it does under reduced motion.
+ */
+let morph: typeof import("@/features/motion/morph") | null = null;
+const loadMorph = () => {
+  import("@/features/motion/morph").then(
+    (m) => {
+      morph = m;
+    },
+    () => {},
+  );
 };
 
 const nextFrame = () =>
@@ -86,6 +94,18 @@ export function HomeTabs({
     tabs.findIndex((t) => t.id === active),
   );
 
+  useEffect(() => {
+    if (morph) return;
+    const t = setTimeout(
+      () =>
+        "requestIdleCallback" in window
+          ? requestIdleCallback(loadMorph)
+          : loadMorph(),
+      1200,
+    );
+    return () => clearTimeout(t);
+  }, []);
+
   const select = async (id: string) => {
     if (id === active || busy.current) return;
     const to = tabs.findIndex((t) => t.id === id);
@@ -98,7 +118,8 @@ export function HomeTabs({
       onChange?.(id);
       slideIn(wrap.current?.querySelector(`#panel-${id}`), dir);
     };
-    if (!wrap.current || !morphEnabled()) return show();
+    if (!wrap.current || !morph?.morphEnabled()) return show();
+    const { morphCover, morphReveal, visible } = morph;
     busy.current = true;
     const before = visible(wrap.current);
     await morphCover(before, dir);
@@ -121,7 +142,10 @@ export function HomeTabs({
   };
 
   useEffect(() => {
-    if (want && want !== active) queueMicrotask(() => void select(want));
+    if (!want || want === active) return;
+    // A task of its own: the switch flushes React's work, which it can't do from inside an effect.
+    const t = setTimeout(() => void select(want), 0);
+    return () => clearTimeout(t);
     // Only a new wanted tab switches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [want]);

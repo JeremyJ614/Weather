@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { useViewer } from "@/features/account/useViewer";
 
 export type Prefill = { name: string; email: string };
 const NONE: Prefill = { name: "", email: "" };
@@ -12,10 +12,14 @@ const NONE: Prefill = { name: "", email: "" };
  */
 export function useViewerPrefill(): Prefill {
   const [me, setMe] = useState<Prefill>(NONE);
+  const { signedIn } = useViewer();
   useEffect(() => {
+    if (!signedIn) return;
     let live = true;
     (async () => {
       try {
+        // The database's client is large: only a signed-in reader loads it, once the form is up.
+        const { supabaseBrowser } = await import("@/lib/supabase/browser");
         const { data } = await supabaseBrowser().auth.getSession();
         if (!data.session) return;
         const r = await fetch("/api/me", { cache: "no-store" });
@@ -32,6 +36,6 @@ export function useViewerPrefill(): Prefill {
     return () => {
       live = false;
     };
-  }, []);
+  }, [signedIn]);
   return me;
 }

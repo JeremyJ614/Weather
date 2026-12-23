@@ -27,12 +27,9 @@ function isServiceRoleJwt(key: string): boolean {
   const part = key.split(".")[1];
   if (!part) return false;
   try {
-    const json = JSON.parse(
-      Buffer.from(
-        part.replace(/-/g, "+").replace(/_/g, "/"),
-        "base64",
-      ).toString(),
-    );
+    // `atob`, not `Buffer`: this file is in every page, and one use of Buffer there brings Node's
+    // whole Buffer along (7 kB).
+    const json = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
     return json.role === "service_role";
   } catch {
     return false;

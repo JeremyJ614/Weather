@@ -125,7 +125,9 @@ export function Scope({
       const put: [number, number][] = [];
       g.textAlign = "center";
       g.font = "600 20px sans-serif";
-      for (const [name, y0, x0] of [...MODEL_CITIES].sort((a, b) => a[3] - b[3])) {
+      for (const [name, y0, x0] of [...MODEL_CITIES].sort(
+        (a, b) => a[3] - b[3],
+      )) {
         const [dx, dy] = offset([lat, lon], y0, x0);
         const [x, y] = [C + dx * k, C - dy * k];
         if (Math.hypot(x - C, y - C) > R - 60 || Math.hypot(x - C, y - C) < 40)

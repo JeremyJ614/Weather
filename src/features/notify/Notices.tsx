@@ -3,14 +3,10 @@
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { CircleAlert, Info, TriangleAlert, X } from "lucide-react";
 import { useViewer } from "@/features/account/useViewer";
 import { rpcDirect } from "@/lib/supabase/direct";
 import { myNotices, seenNotice, trackView, type Notice } from "./actions";
-import s from "./Notices.module.css";
-
-const TONE = { info: "var(--accent)", warning: "#fbbf24", alert: "#f87171" };
-const ICON = { info: Info, warning: TriangleAlert, alert: CircleAlert };
+import type { NoticeStack } from "./NoticeStack";
 
 /** Admin notices as pop-ups (until closed), and the page-usage counter. Members only. */
 export function Notices() {
@@ -19,6 +15,19 @@ export function Notices() {
   const signedIn = member && !lens;
   const path = usePathname();
   const [list, setList] = useState<Notice[]>([]);
+  // The pop-ups' code comes with the first notice: most visits have none.
+  const [Stack, setStack] = useState<typeof NoticeStack | null>(null);
+  const any = list.length > 0;
+  useEffect(() => {
+    if (!any) return;
+    let on = true;
+    import("./NoticeStack")
+      .then((m) => on && setStack(() => m.NoticeStack))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [any]);
 
   useEffect(() => {
     if (!signedIn) return;
@@ -43,37 +52,14 @@ export function Notices() {
       .catch(() => {});
   }, [signedIn, path]);
 
-  if (!list.length) return null;
+  if (!any || !Stack) return null;
   return (
-    <div className={s.stack} role="region" aria-label="Notifications">
-      {list.slice(0, 3).map((n) => {
-        const I = ICON[n.level];
-        return (
-          <div
-            key={n.id}
-            role="status"
-            className={s.toast}
-            style={{ ["--tone" as string]: TONE[n.level] }}
-          >
-            <I aria-hidden />
-            <div>
-              <b>{n.title}</b>
-              {n.body && <p>{n.body}</p>}
-            </div>
-            <button
-              type="button"
-              aria-label="Close"
-              className={s.x}
-              onClick={() => {
-                setList((l) => l.filter((x) => x.id !== n.id));
-                seenNotice(n.id).catch(() => {});
-              }}
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-        );
-      })}
-    </div>
+    <Stack
+      list={list}
+      onClose={(id) => {
+        setList((l) => l.filter((x) => x.id !== id));
+        seenNotice(id).catch(() => {});
+      }}
+    />
   );
 }

@@ -88,7 +88,7 @@ import {
   WATCH,
 } from "@/lib/tropical/style";
 import { KIND_TITLE, PROB_STEPS, SPC_PALETTES, type Kind } from "./spc";
-import { MAP_GROUPS } from "@/features/map/styles/palette";
+import { MAP_GROUPS } from "@/features/map/styles/groups";
 import { PULSE } from "@/lib/map/globes";
 import { OUT_BANDS } from "@/lib/hazards/outages";
 import { GLOFAS } from "@/lib/flood/glofas";

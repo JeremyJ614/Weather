@@ -59,9 +59,7 @@ async function tidy() {
     .lt("started_at", new Date(Date.now() - STALL_MS).toISOString());
 }
 
-export async function queueRender(
-  raw: unknown,
-): Promise<{
+export async function queueRender(raw: unknown): Promise<{
   id?: string;
   now?: boolean;
   why?: number | "no-token" | "error" | null;

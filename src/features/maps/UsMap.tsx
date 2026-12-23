@@ -84,180 +84,6 @@ export const loadBase = () =>
 export const W = 975;
 export const H = 610;
 
-const PROPS = [
-  "fill",
-  "fill-opacity",
-  "stroke",
-  "stroke-width",
-  "stroke-opacity",
-  "stroke-dasharray",
-  "stroke-linejoin",
-  "stroke-linecap",
-  "opacity",
-  "display",
-  "visibility",
-  "font-family",
-  "font-size",
-  "font-weight",
-  "letter-spacing",
-  "text-anchor",
-  "paint-order",
-  "filter",
-  "mix-blend-mode",
-  "image-rendering",
-];
-
-/**
- * A picture or reading taken mid-animation keeps that frame (W2: chase pins read at opacity 0 on
- * first load, so only faint rings showed until something redrew). Entrance animations jump to
- * their end; looping ones are read at their resting style. Returns what restarts the loops.
- */
-function settle(svg: SVGSVGElement) {
-  const looping: Animation[] = [];
-  for (const a of svg.getAnimations?.({ subtree: true }) ?? []) {
-    try {
-      a.finish();
-    } catch {
-      looping.push(a);
-      a.cancel();
-    }
-  }
-  return () => looping.forEach((a) => a.play());
-}
-
-/**
- * The live SVG as a decoded picture, 975×610. `prune` trims the copy (after the live
- * presentation was copied onto it), so the data layer can be taken alone.
- */
-export async function svgImage(
-  svg: SVGSVGElement,
-  prune?: (clone: SVGSVGElement) => void,
-) {
-  const css = getComputedStyle(document.documentElement);
-  const restart = settle(svg);
-  // CSS-module classes do not travel with a standalone SVG, so copy each
-  // element's computed presentation onto the clone (else land paints black
-  // and the data layer vanishes).
-  const clone = svg.cloneNode(true) as SVGSVGElement;
-  const live = [svg, ...svg.querySelectorAll("*")];
-  const copy = [clone, ...clone.querySelectorAll("*")];
-  live.forEach((el, i) => {
-    const cs = getComputedStyle(el);
-    const out = copy[i] as SVGElement;
-    out.removeAttribute("class");
-    out.setAttribute(
-      "style",
-      PROPS.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(";"),
-    );
-  });
-  restart();
-  prune?.(clone);
-  clone.setAttribute("width", String(W));
-  clone.setAttribute("height", String(H));
-  let xml = new XMLSerializer().serializeToString(clone);
-  xml = xml.replace(
-    /var\(--([a-z0-9-]+)\)/gi,
-    (_, v) => css.getPropertyValue(`--${v}`).trim() || "#888",
-  );
-  // Inline any raster so the export carries it.
-  const hrefs = [
-    ...new Set(
-      [...xml.matchAll(/href="((?:\/|https?:|blob:)[^"]+)"/g)].map((m) => m[1]),
-    ),
-  ];
-  for (const h of hrefs) {
-    const blob = await fetch(h.replace(/&amp;/g, "&"))
-      .then((r) => (r.ok ? r.blob() : null))
-      .catch(() => null);
-    if (!blob) continue;
-    const data = await new Promise<string>((ok) => {
-      const fr = new FileReader();
-      fr.onload = () => ok(String(fr.result));
-      fr.readAsDataURL(blob);
-    });
-    xml = xml.split(h).join(data);
-  }
-  const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(xml)}`;
-  await img.decode();
-  return img;
-}
-
-/** A map picture (975:610) framed with the title band and legend, as a PNG. */
-function compose(
-  img: CanvasImageSource,
-  title: string,
-  sub: string,
-  legend: Swatch[],
-  /** Just the map, without the title band and legend (for layouts that frame it). */
-  bare = false,
-) {
-  const css = getComputedStyle(document.documentElement);
-  // 2925 pixels across: past 2160 on the short side, like every share (Fix list #44 item 5).
-  const k = 3;
-  if (bare) {
-    const c = document.createElement("canvas");
-    c.width = W * k;
-    c.height = H * k;
-    c.getContext("2d")!.drawImage(img, 0, 0, W * k, H * k);
-    return new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), "image/png"));
-  }
-  const band = 92;
-  const foot = legend.length ? 70 : 24;
-  const c = document.createElement("canvas");
-  c.width = W * k;
-  c.height = (H + band + foot) * k;
-  const g = c.getContext("2d")!;
-  g.scale(k, k);
-  g.fillStyle = css.getPropertyValue("--bg").trim() || "#0b0c14";
-  g.fillRect(0, 0, W, H + band + foot);
-  const font = getComputedStyle(document.body).fontFamily;
-  g.fillStyle = css.getPropertyValue("--accent").trim() || "#d9b76f";
-  g.font = `700 13px ${font}`;
-  g.fillText("SSWX WEATHER CENTER", 28, 34);
-  g.fillStyle = "#fff";
-  g.font = `800 26px ${font}`;
-  g.fillText(title, 28, 66);
-  g.fillStyle = css.getPropertyValue("--muted").trim() || "#999";
-  g.font = `500 14px ${font}`;
-  g.fillText(sub, 28, 86);
-  g.drawImage(img, 0, band, W, H);
-  let x = 28;
-  g.font = `600 13px ${font}`;
-  for (const l of legend) {
-    if (l.outline) {
-      g.strokeStyle = l.color;
-      g.lineWidth = 2;
-      g.strokeRect(x + 1, H + band + 25, 14, 14);
-    } else {
-      g.fillStyle = l.color;
-      g.fillRect(x, H + band + 24, 16, 16);
-    }
-    g.fillStyle = "#ddd";
-    g.fillText(l.label, x + 22, H + band + 37);
-    x += 30 + g.measureText(l.label).width;
-    if (x > W - 120) break;
-  }
-  g.fillStyle = css.getPropertyValue("--muted").trim() || "#999";
-  g.font = `600 11px ${font}`;
-  g.fillText("weather.sswx.space", W - 140, H + band + foot - 10);
-  return new Promise<Blob>((ok) => c.toBlob((b) => ok(b!), "image/png"));
-}
-
-/** Turns the live SVG into a 3× PNG with a title band and legend. */
-export async function toPng(
-  svg: SVGSVGElement,
-  title: string,
-  sub: string,
-  legend: Swatch[],
-  bare = false,
-) {
-  return compose(await svgImage(svg), title, sub, legend, bare);
-}
-
-/** The live map picture (a GL canvas shot) as the same titled PNG a flat map saves. */
-export const shotPng = compose;
-
 /**
  * A static national map in the app's style: dark land on a dark sea, the data
  * layer clipped to the country, state lines and labels over it, the outline
@@ -564,7 +390,10 @@ export function UsMap({
       try {
         // Shapes and labels go on the map as real layers: sharp, quick to switch, nothing to
         // warp. Only a drawing with rasters in it falls back to the picture.
-        const { svgToGeo } = await import("./svgGeo");
+        const [{ svgToGeo }, { settle, svgImage }] = await Promise.all([
+          import("./svgGeo"),
+          import("./svgImage"),
+        ]);
         if (gone || mine !== run) return;
         const restart = settle(el);
         const k = (stage.current?.clientWidth || 360) / W;
@@ -641,7 +470,7 @@ export function UsMap({
             tilt: gl && tilt,
             bounds: box || undefined,
           }
-        : { flat: await svgImage(svg.current) };
+        : { flat: await (await import("./svgImage")).svgImage(svg.current) };
     return card
       ? card(await nationalMap(map), plain)
       : nationalCard({

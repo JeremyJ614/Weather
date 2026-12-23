@@ -9,7 +9,7 @@ import {
   TERRAIN_SOURCE,
   type Spec,
 } from "@/features/map/styles";
-import { MAP_GROUPS } from "@/features/map/styles/palette";
+import { MAP_GROUPS } from "@/features/map/styles/groups";
 import { ALL_KEYS } from "@/lib/colors/registry";
 import { cleanMapSettings, styleFor } from "@/lib/map/settings";
 

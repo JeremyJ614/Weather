@@ -332,7 +332,7 @@ export async function pageMap(
   if (!svg) throw new Error("no map drawing");
   const style = shareStyle(page);
   const [{ svgImage }, { svgToGeo }] = await Promise.all([
-    import("./UsMap"),
+    import("./svgImage"),
     import("./svgGeo"),
   ]);
   // On a basemap the hidden drawing covers the whole canvas: its page's framing is on `data-view`.

@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useIsImmersive } from "@/lib/immersive";
 import { visibleNav, type NavGroup } from "@/lib/nav/registry";
-import { ADMIN_SECTIONS } from "@/lib/admin/sections";
 import { resolvePlacements } from "@/lib/nav/spots";
 import { quickGroups } from "@/lib/nav/quick";
 import { KEYS } from "@/lib/prefs-keys";
@@ -24,25 +23,6 @@ const SSWX_GROUP: NavGroup = {
     ["/onboarding", "Onboarding Process", "Route"],
     ["/applications", "Application Center", "ClipboardList"],
   ].map(([p, label, icon]) => ({ slug: "sswx" + p, label, icon, phase: "S" })),
-};
-const ADMIN_GROUP: NavGroup = {
-  id: "admin-shortcuts",
-  label: "Admin",
-  icon: "ShieldCheck",
-  pages: [
-    {
-      slug: "admin",
-      label: "Admin overview",
-      icon: "ShieldCheck",
-      phase: "11",
-    },
-    ...ADMIN_SECTIONS.filter((s) => s.href).map((s) => ({
-      slug: s.href!.slice(1),
-      label: s.label,
-      icon: s.icon,
-      phase: s.phase,
-    })),
-  ],
 };
 const SHOWCASE_GROUP: NavGroup = {
   id: "showcase",
@@ -124,6 +104,17 @@ export function MenuHost({
   // Admin-only pages are listed only for admins; the pages themselves check on the server.
   const { isAdmin, signedIn, adminShortcuts, pending, locked, roles } =
     useViewer();
+  const [adminGroup, setAdminGroup] = useState<NavGroup | null>(null);
+  useEffect(() => {
+    if (!adminShortcuts) return;
+    let on = true;
+    import("./adminGroup")
+      .then((m) => on && setAdminGroup(m.ADMIN_GROUP))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [adminShortcuts]);
   const guest = !signedIn && !pending;
   let picks: string[] = [];
   try {
@@ -176,7 +167,7 @@ export function MenuHost({
   // Guests can replay the showcase from the second menu.
   if (guest) seconds.push(SHOWCASE_GROUP);
   // The owner's switchable Admin shortcuts group (admin → Overview).
-  if (adminShortcuts) seconds.push(ADMIN_GROUP);
+  if (adminShortcuts && adminGroup) seconds.push(adminGroup);
   if (immersive || checkout) return null;
   const mains = visibleNav(mainGroups, isAdmin, signedIn, guest);
   if (roles?.includes("member") || roles?.includes("recruit"))

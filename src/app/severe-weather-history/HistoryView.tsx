@@ -548,9 +548,13 @@ export function HistoryView({
       document
         .getElementById(`tab-${decodeURIComponent(location.hash.slice(1))}`)
         ?.click();
-    open();
+    // A task of its own: opening a tab flushes React's work, which can't happen inside an effect.
+    const first = setTimeout(open, 0);
     addEventListener("hashchange", open);
-    return () => removeEventListener("hashchange", open);
+    return () => {
+      clearTimeout(first);
+      removeEventListener("hashchange", open);
+    };
   }, []);
   return (
     <CampaignProvider>

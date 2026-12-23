@@ -53,7 +53,10 @@ describe("the national map's first drawing", () => {
   });
 
   it("writes the same drawing as an SVG, each shape once", () => {
-    const land = landOf({ nation: `${track}L500 300Z`, states: [{ d: track }] });
+    const land = landOf({
+      nation: `${track}L500 300Z`,
+      states: [{ d: track }],
+    });
     const svg = quickSvg(
       camFor(CONUS, 975, 610, 10),
       paper,
