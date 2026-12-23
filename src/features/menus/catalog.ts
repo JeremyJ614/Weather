@@ -37,6 +37,7 @@ export const MENU_NAMES: Record<string, string> = {
   finder: "Filter Sidebar",
   living: "Living Icons",
   flick: "Flick Menu",
+  diamonds: "Storm Diamonds",
 };
 
 export const OFFERED = {
@@ -65,6 +66,7 @@ export const OFFERED = {
     "orbs",
   ].filter((id) => MENU_NAMES[id]),
   second: [
+    "diamonds",
     "island",
     "rotary",
     "ribbon",
@@ -84,7 +86,7 @@ export const OFFERED = {
 };
 
 /** Built-in defaults; the admin panel's choices (app_config) override them. */
-export const DEFAULT_MENUS = { main: "sweep", second: "peek" };
+export const DEFAULT_MENUS = { main: "sweep", second: "diamonds" };
 
 /** Valid, offered, distinct choices; anything else falls back to the defaults. */
 export function pickMenus(

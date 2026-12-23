@@ -23,14 +23,14 @@ describe("menu choice", () => {
   });
   it("places the default pair without overlap", () => {
     const r = resolvePlacements(
-      MENU_STYLES.sweep.placements,
-      MENU_STYLES.peek.placements,
+      MENU_STYLES[DEFAULT_MENUS.main].placements,
+      MENU_STYLES[DEFAULT_MENUS.second].placements,
     );
     expect(r.stacked).toBe(false);
   });
   it("has every offered style built", () => {
     expect(OFFERED.main).toHaveLength(22);
-    expect(OFFERED.second).toHaveLength(15);
+    expect(OFFERED.second).toHaveLength(16);
     for (const id of [...OFFERED.main, ...OFFERED.second])
       expect(MENU_STYLES[id], id).toBeDefined();
   });
@@ -83,5 +83,61 @@ describe("Hive honeycomb", async () => {
       for (let i = 1; i < r.length; i++)
         expect(Math.abs(r[i] - r[i - 1])).toBe(1);
     }
+  });
+});
+
+describe("Storm Diamonds", async () => {
+  const { namedAt, placeAt, placeOf, R, shownAt, SHOWN, turnTo } =
+    await import("@/features/menus/diamondRing");
+  const near = (p: number, x: number, y: number, left = false) => {
+    const [a, b] = placeAt(p, left);
+    expect(a).toBeCloseTo(x, 6);
+    expect(b).toBeCloseTo(y, 6);
+  };
+  it("docks its five pages where the owner's original does, bottom to top", () => {
+    near(0, 0, R);
+    near(1, -R / 2, R / 2);
+    near(2, -R, 0);
+    near(3, -R / 2, -R / 2);
+    near(4, 0, -R);
+  });
+  it("mirrors on the left side of the screen", () => {
+    near(1, R / 2, R / 2, true);
+    near(2, R, 0, true);
+  });
+  it("gathers fewer pages around the middle and keeps them still", () => {
+    expect([0, 1, 2, 3, 4].map((i) => placeOf(i, 5, 3))).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+    expect([0, 1, 2].map((i) => placeOf(i, 3, 0))).toEqual([1, 2, 3]);
+    expect(placeOf(0, 1, 0)).toBe(2);
+  });
+  it("turns more pages around the button and brings them back", () => {
+    const on = (turn: number) =>
+      Array.from({ length: 8 }, (_, i) => i).filter(
+        (i) => shownAt(placeOf(i, 8, turn)) === 1,
+      );
+    expect(on(0)).toEqual([0, 1, 2, 3, 4]);
+    expect(on(5)).toEqual([0, 1, 5, 6, 7]);
+    expect(on(8)).toEqual(on(0));
+    expect(on(-3)).toEqual(on(5));
+  });
+  it("always finds a turn that shows a page, and leaves a shown one alone", () => {
+    for (let n = 6; n <= 16; n++)
+      for (let turn = -9; turn <= 9; turn++)
+        for (let i = 0; i < n; i++) {
+          const to = turnTo(i, n, turn);
+          const p = placeOf(i, n, to);
+          expect(p >= 0 && p <= SHOWN - 1, `${i} of ${n} at ${turn}`).toBe(
+            true,
+          );
+          const was = placeOf(i, n, turn);
+          if (was >= 0 && was <= SHOWN - 1) expect(to).toBe(turn);
+        }
+  });
+  it("fades a name before the page it belongs to", () => {
+    expect(namedAt(4)).toBe(1);
+    expect(namedAt(4.4)).toBe(0);
+    expect(shownAt(4.4)).toBeCloseTo(0.6, 6);
   });
 });

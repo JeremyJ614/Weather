@@ -127,7 +127,12 @@ export async function getSiteDefaults(): Promise<SiteDefaults> {
     const res = await fetch(
       `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items,designs)`,
       {
-        headers: { apikey: key },
+        headers: {
+          apikey: key,
+          // Part of the cache key: each release reads them once more, so a default set along
+          // with it (outside the admin panel) shows from its first page.
+          "x-release": process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "",
+        },
         next: { revalidate: 86400, tags: [SITE_DEFAULTS_TAG] },
       },
     );

@@ -22,6 +22,9 @@ const FLOAT_RIGHT: Placement[] = [
   FLOAT_CENTER[0],
 ];
 
+/** For a menu that opens to one side: never the middle. */
+const CORNERS: Placement[] = FLOAT_RIGHT.slice(0, 2);
+
 const FLOAT_LEFT: Placement[] = [
   FLOAT_CENTER[2],
   FLOAT_CENTER[1],
@@ -52,6 +55,12 @@ export const MENU_STYLES: Record<string, MenuStyle> = {
     "Orb Constellation",
     FLOAT_CENTER,
     lazy(() => import("./OrbConstellation").then((m) => m.OrbConstellation)),
+  ),
+  diamonds: S(
+    "diamonds",
+    "Storm Diamonds",
+    CORNERS,
+    lazy(() => import("./Diamonds").then((m) => m.Diamonds)),
   ),
   orbstack: S(
     "orbstack",
