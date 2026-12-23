@@ -6,6 +6,8 @@ import {
   readLevel3,
   refOf,
   spinAt,
+  tallest,
+  topNear,
   valueAt,
   wetShare,
   type L3Scan,
@@ -14,6 +16,8 @@ import {
   HZ,
   buildFilm,
   filmAt,
+  foeAt,
+  placeName,
   read,
   type FilmChase,
 } from "@/lib/chasefilm/story";
@@ -40,6 +44,8 @@ import {
   overview,
   mercY,
 } from "@/lib/chasefilm/camera";
+import { lightAt } from "@/lib/chasefilm/light";
+import { heroCam, skyPath } from "@/lib/chasefilm/skycam";
 import { SCENES } from "@/features/tv/scenes";
 import { Flight } from "@/features/chasefilm/flight";
 import { Reel, type ReelState } from "@/features/chasefilm/reel";
@@ -373,6 +379,9 @@ class FakeTiles {
   asked: string[] = [];
   aborted = 0;
   bad = new Set(["57"]);
+  /** Unset until the source has answered; until then it is asked for nothing. */
+  _sourceLoaded?: boolean;
+  private wait = 20;
   _maxTileCacheSize = 0 as number | null;
   _maxTileCacheZoomLevels = 5 as number | null;
   _inViewTiles = {
@@ -380,6 +389,7 @@ class FakeTiles {
     getTileById: (id: string) => this.view.get(id),
   };
   update(at: { x: number }) {
+    if (!this._sourceLoaded) return;
     const want = [String(at.x), String(at.x + 1)];
     for (const id of want)
       if (!this.view.has(id)) {
@@ -403,6 +413,7 @@ class FakeTiles {
     this.view.set(id, { state, age: 0 });
   }
   network() {
+    if (!this._sourceLoaded && !--this.wait) this._sourceLoaded = true;
     for (const [id, t] of this.view)
       if (t.state === "loading" && ++t.age > 3) {
         t.state = this.bad.has(id) ? "errored" : "loaded";
@@ -463,6 +474,8 @@ describe("everything is loaded before it plays", () => {
     tiles.asked = [];
     for (const c of cams) tiles.update(c);
     expect(tiles.asked).toEqual([]);
+    // Room for a whole film's pieces, however small the screen.
+    expect(tiles._maxTileCacheSize).toBeGreaterThanOrEqual(500);
     fly.release();
     expect(tiles._maxTileCacheZoomLevels).toBe(5);
     expect(Object.keys(tiles)).not.toContain("_cleanUpVectorTiles");
@@ -485,6 +498,11 @@ describe("everything is loaded before it plays", () => {
     expect(now).toMatchObject({ full: false, trouble: true, want: 0 });
     down = false;
     await vi.advanceTimersByTimeAsync(15_000);
+    // Unpacking a scan takes real time, however fast the clock runs here.
+    await vi.waitFor(() => expect(now.full).toBe(true), {
+      timeout: 4_000,
+      interval: 50,
+    });
     expect(now.want).toBeGreaterThan(12);
     expect(now).toMatchObject({ full: true, trouble: false, have: now.want });
     reel.close();
@@ -499,5 +517,141 @@ describe("everything is loaded before it plays", () => {
         if (l.source) expect(s.sources[String(l.source)], l.id).toBeDefined();
     }
     expect(SCENES.find((x) => x.id === "chase-replay")?.flat).toBe(true);
+  });
+});
+
+describe("the 3D film", () => {
+  // Heights: code 2 is the ground, and one more is a thousand feet; the top bit marks "or higher".
+  const heights = (value: (row: number, gate: number) => number) =>
+    readLevel3(
+      file(135, (r, g) => value(r, g) + 2),
+      "LOT",
+      whole,
+    );
+
+  it("reads how high the storms stand, and marks the tower itself", () => {
+    const s = heights((r) => (r > 60 && r < 120 ? 45 : 20));
+    expect(s.kind).toBe("top");
+    expect(valueAt(s, 90, 4_500)).toBe(45);
+    const t = topNear(s, s.lat, s.lon)!;
+    expect(t.ft).toBe(45);
+    expect(t.lon).toBeGreaterThan(s.lon);
+    expect(Math.abs(t.lat - s.lat)).toBeLessThan(0.03);
+    // "Or higher" is still that height.
+    expect(
+      valueAt(
+        heights(() => 128 + 50),
+        10,
+        3_500,
+      ),
+    ).toBe(50);
+  });
+  it("takes no single stray reading for a storm", () => {
+    const s = heights((r, g) => (r === 90 && g === 5 ? 69 : 38));
+    expect(topNear(s, s.lat, s.lon)?.ft).toBe(38);
+    expect(
+      topNear(
+        heights(() => 9),
+        s.lat,
+        s.lon,
+      ),
+    ).toBeNull();
+  });
+  it("counts a height that held for two scans, from close enough", () => {
+    const top = (min: number, ft: number, km = 110, site = "MKX") => ({
+      site,
+      time: min * 60,
+      ft,
+      range: km * 1000,
+    });
+    // Milwaukee's radar on July 27, 2026: 69 once, from 105 miles away.
+    const day = [
+      top(37, 65),
+      top(49, 64, 129),
+      top(55, 63, 127),
+      top(80, 60, 148),
+      top(87, 69, 169),
+      top(94, 63, 161),
+      top(42, 57, 142, "LOT"),
+    ];
+    expect(tallest(day)).toBe(64);
+    // Only far ones, only one, none.
+    expect(tallest([top(0, 60, 200), top(7, 58, 210)])).toBe(58);
+    expect(tallest([top(0, 41)])).toBe(41);
+    expect(tallest([])).toBeNull();
+    // Two radars, or hours apart, do not back each other up.
+    expect(tallest([top(0, 60), top(5, 50), top(90, 60)])).toBe(50);
+  });
+  it("names the tornado on the ground before one that is over or still to come", () => {
+    const at = (dx: number): [number, number][] => [
+      [-88 + dx, 41],
+      [-88 + dx, 41.05],
+    ];
+    const { torn } = make(36, 2, [
+      { ...near, coords: at(0.05), start: 9_000, end: 9_600 },
+      { ...near, coords: at(0.09), start: 9_640, end: 10_400 },
+    ]);
+    const who = (t: number) => foeAt(torn, 41, -88, t)?.i;
+    expect(who(9_300)).toBe(0);
+    expect(who(9_700)).toBe(1);
+    expect(who(12_000)).toBeUndefined();
+  });
+  it("writes a survey's file name as a place", () => {
+    for (const [from, to] of [
+      ["BrownsburgTor", "Brownsburg"],
+      ["ParkeCoTor", "Parke County"],
+      ["OhioCity, OH", "Ohio City, OH"],
+      ["Starke, IN Tornado #1", "Starke, IN"],
+      ["Sun River Terrace 2", "Sun River Terrace"],
+      ["Melrose OH EF1", "Melrose OH"],
+      ["Kankakee - Roselawn", "Kankakee – Roselawn"],
+      ["Sweester_Marion, IN", "Sweester – Marion, IN"],
+      ["McHenry", "McHenry"],
+      ["DeMotte", "DeMotte"],
+      ["Victor", "Victor"],
+    ])
+      expect(placeName(from)).toBe(to);
+  });
+  it("always has light on a storm, and never jumps from one light to the next", () => {
+    const bright = (a: number) => {
+      const l = lightAt(a);
+      // What a tall storm's top gets: sunlight only above the Earth's own shadow.
+      const lit = l.shade > 14 ? 0 : 1;
+      return l.sun[1] * lit + l.fill[1];
+    };
+    for (let a = 60; a >= -60; a -= 0.25) {
+      expect(bright(a), `${a}`).toBeGreaterThan(0.12);
+      expect(Math.abs(bright(a) - bright(a - 0.25)), `${a}`).toBeLessThan(0.15);
+    }
+    expect(lightAt(-20).moon).toBe(1);
+    expect(lightAt(5).moon).toBe(0);
+    expect(lightAt(-20).stars).toBe(1);
+  });
+  it("flies without a jolt whichever camera is picked", () => {
+    const f = make();
+    const pic = { w: 1080, h: 1350, top: 0, bottom: 0, left: 0, right: 0 };
+    for (const v of [
+      "director",
+      "behind",
+      "top",
+      "storm",
+      "orbit",
+      "whole",
+    ] as const) {
+      const p = skyPath(f, v, pic);
+      // A jolt is a sudden change of speed, not speed itself.
+      const jolt = (a: Float64Array, i: number) =>
+        Math.abs(a[i + 1] - 2 * a[i] + a[i - 1]);
+      for (let i = 1; i < p.n - 1; i++) {
+        expect(Number.isFinite(p.x[i] + p.y[i] + p.zoom[i]), v).toBe(true);
+        expect(p.pitch[i]).toBeLessThan(80);
+        expect(jolt(p.zoom, i), `${v} zoom ${i}`).toBeLessThan(0.02);
+        expect(jolt(p.pitch, i), `${v} pitch ${i}`).toBeLessThan(0.5);
+      }
+    }
+    const a = heroCam(f, 0, pic);
+    const b = heroCam(f, 1, pic);
+    expect(b.zoom).toBeGreaterThan(a.zoom);
+    expect(Math.abs(b.bearing - a.bearing)).toBeGreaterThan(20);
   });
 });

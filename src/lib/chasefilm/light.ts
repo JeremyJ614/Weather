@@ -1,4 +1,4 @@
-import { clamp01, lerp } from "./story";
+import { clamp01, lerp, smooth } from "./story";
 
 /**
  * The light of a chase film (W16): what color the sky, the sun and the storms are for how high
@@ -11,13 +11,15 @@ export type Light = {
   zenith: Rgb;
   horizon: Rgb;
   behind: Rgb;
-  /** Sunlight on a storm, and the light from everywhere else. */
+  /** Sunlight on a storm (moonlight once it is dark), and the light from everywhere else. */
   sun: Rgb;
   fill: Rgb;
   /** 0 to 1. */
   stars: number;
-  /** Kilometers up below which the sun has set (0 while it is up). */
+  /** Kilometers up below which the sun has set (0 while it is up, and once the moon has taken over). */
   shade: number;
+  /** 0 to 1: how far the light has gone over from where the sun set to the moon. */
+  moon: number;
 };
 
 type Key = {
@@ -31,11 +33,11 @@ type Key = {
 const KEYS: Key[] = [
   {
     alt: -14,
-    zenith: [0.01, 0.016, 0.042],
-    horizon: [0.045, 0.062, 0.125],
-    behind: [0.03, 0.043, 0.095],
+    zenith: [0.016, 0.027, 0.074],
+    horizon: [0.072, 0.105, 0.208],
+    behind: [0.05, 0.076, 0.162],
     sun: [0.1, 0.14, 0.26],
-    fill: [0.075, 0.1, 0.19],
+    fill: [0.092, 0.126, 0.24],
   },
   {
     alt: -6,
@@ -80,6 +82,10 @@ const KEYS: Key[] = [
 ];
 
 const EARTH_KM = 6371;
+/** The sun this far down lights no storm any more (its shadow stands 20 km high). */
+const NIGHT = -4.5;
+/** Without it a storm in the dark has no sides: every part of it is the same blue. */
+const MOON: Rgb = [0.3, 0.385, 0.6];
 
 export function lightAt(altDeg: number): Light {
   const a = Math.min(34, Math.max(-14, altDeg));
@@ -93,15 +99,22 @@ export function lightAt(altDeg: number): Light {
     lerp(x[1], y[1], k),
     lerp(x[2], y[2], k),
   ];
+  // By 4.5 degrees down even the tallest top is in the Earth's shadow: the moon comes up then.
+  const last = 1 - smooth(-2.6, NIGHT, altDeg);
+  const moon = smooth(NIGHT, -8, altDeg);
+  const s = m(p.sun, q.sun);
   return {
     zenith: m(p.zenith, q.zenith),
     horizon: m(p.horizon, q.horizon),
     behind: m(p.behind, q.behind),
-    sun: m(p.sun, q.sun),
+    sun: [0, 1, 2].map((j) => s[j] * last + MOON[j] * moon) as Rgb,
     fill: m(p.fill, q.fill),
     stars: clamp01((-altDeg - 6) / 6),
     // After sunset the tops of tall storms still see the sun: the Earth's own shadow climbs.
     shade:
-      altDeg >= 0 ? 0 : EARTH_KM * (1 / Math.cos((altDeg * Math.PI) / 180) - 1),
+      altDeg >= 0 || altDeg < NIGHT
+        ? 0
+        : EARTH_KM * (1 / Math.cos((altDeg * Math.PI) / 180) - 1),
+    moon: smooth(-3.8, -5.2, altDeg),
   };
 }

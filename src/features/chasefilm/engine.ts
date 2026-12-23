@@ -56,6 +56,13 @@ import { loader } from "./loader";
 import { RadarFilm, type Pair, type Show } from "./RadarFilm";
 import { Reel, type ReelState } from "./reel";
 
+/** Where the sun stands, from a place at a moment (degrees). */
+type SkyAt = (
+  d: Date,
+  lat: number,
+  lon: number,
+) => { azimuth: number; altitude: number };
+
 /**
  * Plays a chase film on the map (W15): one clock drives the camera, the radar, the lines, the
  * 3D tornadoes and everything drawn over them, so nothing on the picture is ever a beat behind
@@ -231,13 +238,7 @@ export class FilmEngine {
   protected marks: H.DockState["marks"] = [];
   protected spins = new Map<string, number | null>();
   protected sunAt = -1;
-  protected sun:
-    | ((
-        d: Date,
-        lat: number,
-        lon: number,
-      ) => { azimuth: number; altitude: number })
-    | null = null;
+  protected sun: SkyAt | null = null;
   protected fonts: { font: HudCtx["font"]; ink: string } | null = null;
 
   constructor(
@@ -576,13 +577,7 @@ export class FilmEngine {
     );
     this.m.triggerRepaint();
     if (lack) {
-      this.radar.set(null);
-      this.funnels?.setFrame([], 0, {
-        enabled: false,
-        maxFunnels: 0,
-        heightScale: 1,
-        steps: 1,
-      });
+      this.quiet();
       return false;
     }
     // Everything is here: the first picture is drawn behind the screen until the graphics card has
@@ -597,6 +592,17 @@ export class FilmEngine {
     this.go(this.resume);
     this.say();
     return true;
+  }
+
+  /** Nothing of the storms is drawn while the film loads. */
+  protected quiet() {
+    this.radar.set(null);
+    this.funnels?.setFrame([], 0, {
+      enabled: false,
+      maxFunnels: 0,
+      heightScale: 1,
+      steps: 1,
+    });
   }
 
   protected dense(r: number) {
@@ -1204,6 +1210,13 @@ export class FilmEngine {
   /** The smallest a tornado stands on the picture (1080 across). */
   protected funnelPx = FUNNEL;
 
+  /** How much of a place on the ground is in sight (something drawn in the air can stand in front of it). */
+  protected seen(
+    _: Moment,
+  ): ((lat: number, lon: number) => number) | undefined {
+    return undefined;
+  }
+
   protected set(m: Moment) {
     const f = this.film!;
     const s = Math.round(m.s);
@@ -1255,6 +1268,7 @@ export class FilmEngine {
         minRadiusPx: 7 * this.lay.u,
         pxPerYd: 0.016 * this.lay.u,
         steady: !!window.__sswxClock?.running(),
+        seen: this.seen(m),
       });
       if (this.sun && Math.abs(m.t - this.sunAt) > 240) {
         this.sunAt = m.t;
@@ -1532,8 +1546,7 @@ export class FilmEngine {
         (on
           ? lerp(FUNNEL * Math.sin((m.cam.pitch * Math.PI) / 180) + 8, 30, flat)
           : 20) * u;
-      const name =
-        on && q === foe ? w.name.replace(/\s+-\s+/g, " – ") : undefined;
+      const name = on && q === foe ? w.name : undefined;
       const half = (name ? 40 + name.length * 6.4 : 34) * u;
       const box: [number, number, number, number] = [
         p.x - half,

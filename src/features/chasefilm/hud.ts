@@ -638,7 +638,7 @@ export function card(
     c.over ? alpha(h.ink, 0.7) : look.torn,
     { space: 1.6 },
   );
-  const name = c.t.name.replace(/\s+-\s+/g, " – ");
+  const name = c.t.name;
   fitType(h, name, 38, tw);
   g.textAlign = "left";
   g.fillStyle = h.ink;

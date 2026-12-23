@@ -12,7 +12,7 @@ import {
   type Cam,
   type Path,
 } from "@/lib/chasefilm/camera";
-import { topNear } from "@/lib/chasefilm/level3";
+import { polar, tallest, topNear } from "@/lib/chasefilm/level3";
 import { lightAt, type Light } from "@/lib/chasefilm/light";
 import type { Motion } from "@/lib/chasefilm/picks";
 import {
@@ -74,8 +74,13 @@ export class StormEngine extends FilmEngine {
     spin: null,
   };
   protected heading: Motion | null = null;
-  protected sky: { t: number; az: number; alt: number; light: Light } | null =
-    null;
+  protected sky: {
+    t: number;
+    az: number;
+    alt: number;
+    light: Light;
+  } | null = null;
+  protected glow: { az: number; alt: number } | null = null;
   protected titled = "";
 
   protected override funnelPx = 190;
@@ -109,6 +114,7 @@ export class StormEngine extends FilmEngine {
     this.tops?.clear();
     this.best = { n: -1, tall: null, spin: null };
     this.heading = null;
+    this.glow = null;
     this.titled = "";
     super.setFilm(f);
     this.events = this.plan(f);
@@ -133,19 +139,17 @@ export class StormEngine extends FilmEngine {
       const w = f.torn[a.tornadoIndex];
       const ef = (EF_ORDER[w.ef] ?? -1) + 1;
       const near = a.metres / 1609.34;
-      if (near > 40) return;
+      if (near > 30) return;
       const [pa, po] = tornadoPositionAt(w, w.start);
       const at = filmAt(f, w.start);
       const s = Math.round(sampleOf(f, at));
       const d = mi(f.lat[s], f.lon[s], pa, po);
-      if (w.start > f.from && w.start < f.to && d < 60)
+      if (w.start > f.from && w.start < f.to && d < 45)
         list.push({
           at: at - 0.1,
           until: at + 2.5,
           kick: `Tornado touches down ${T.far(d)} miles away`,
-          text: [w.name.replace(/\s+-\s+/g, " – "), wind(w)]
-            .filter(Boolean)
-            .join(", "),
+          text: [w.name, wind(w)].filter(Boolean).join(", "),
           ef: w.ef,
           w: ef * 1.4 - d / 14,
         });
@@ -252,6 +256,18 @@ export class StormEngine extends FilmEngine {
     return this.sky;
   }
 
+  /**
+   * Where the light comes from after dark: across the way the camera looks at the day's best
+   * moment, so every storm has a bright side and a dark one.
+   */
+  protected night() {
+    this.glow ??= {
+      az: (heroCam(this.film!, 0.5, this.pic).bearing + 255) % 360,
+      alt: 34,
+    };
+    return this.glow;
+  }
+
   /** The storms' usual heading, for the billows (one direction all day, so they never jump). */
   protected usual(): Motion {
     if (this.heading) return this.heading;
@@ -303,6 +319,11 @@ export class StormEngine extends FilmEngine {
     return Math.min(this.pic.w, this.pic.h) / pxPerKm(c.zoom, latOf(c.y));
   }
 
+  protected override quiet() {
+    super.quiet();
+    this.storm?.set(null);
+  }
+
   protected override put() {
     super.put();
     const m = this.m;
@@ -323,6 +344,50 @@ export class StormEngine extends FilmEngine {
     } catch {
       /* the style is still changing: the next frame tries again */
     }
+  }
+
+  /** Kilometers a place is past the car, the way the camera looks. */
+  protected ahead(m: Moment, at: [number, number]) {
+    const f = this.film!;
+    const lat = read(f.lat, m.s);
+    const b = (m.cam.bearing * Math.PI) / 180;
+    return (
+      111.195 *
+      ((at[0] - lat) * Math.cos(b) +
+        (at[1] - read(f.lon, m.s)) *
+          Math.cos((lat * Math.PI) / 180) *
+          Math.sin(b))
+    );
+  }
+
+  /** Where the storms begin to stand: from the tornado on, unless it is too far off to wait for. */
+  protected front(m: Moment) {
+    const W = this.acrossKm(m.cam);
+    const ramp = Math.min(24, Math.max(5, W * 0.19));
+    const along = this.ahead(m, this.eyeAt(m.s));
+    return {
+      az: m.cam.bearing,
+      km: Math.min(W * 0.42, Math.max(-5, along - ramp * 0.55)),
+      ramp,
+      // Seen across the ground, a storm nearer than the car would hide it. From above, or with the
+      // whole day on the picture, none is in the way.
+      k: smooth(36, 54, m.cam.pitch) * (1 - smooth(190, 300, W)),
+    };
+  }
+
+  /** A tornado well past the front of the storms has them standing before it. */
+  protected override seen(m: Moment) {
+    if (!this.film || this.cloud === "off") return undefined;
+    const c = this.front(m);
+    const k = c.k * (this.cloud === "glass" ? 0.45 : 1);
+    return (lat: number, lon: number) =>
+      1 -
+      k *
+        smooth(
+          c.km + c.ramp * 0.8,
+          c.km + c.ramp * 1.7,
+          this.ahead(m, [lat, lon]),
+        );
   }
 
   protected override set(m: Moment) {
@@ -357,20 +422,13 @@ export class StormEngine extends FilmEngine {
       lat + Math.cos(b) * on,
       lon + (Math.sin(b) * on) / Math.cos((lat * Math.PI) / 180),
     ];
-    const glass = this.cloud === "glass" ? 0.36 : 1;
+    const glass = this.cloud === "glass" ? 0.46 : 1;
     const motion = this.usual();
     const km = (m.t - f.peak) / 1000;
     const end = ease((m.sec - (f.secs - f.tail)) / 1.1);
     const car: [number, number] = [read(f.lat, m.s), read(f.lon, m.s)];
     const title = m.hero;
     const tall = this.tallAt(W);
-    // They stand from the tornado on, and over the car: its underside is far above the road.
-    const ramp = Math.min(24, Math.max(5, W * 0.19));
-    const eye = this.eyeAt(m.s);
-    const along =
-      111.195 *
-      ((eye[0] - car[0]) * Math.cos(b) +
-        (eye[1] - car[1]) * Math.cos((lat * Math.PI) / 180) * Math.sin(b));
     this.writeTitle();
     this.storm.set({
       top: this.cloud === "off" ? null : this.pair("top", m.radar.t),
@@ -380,22 +438,21 @@ export class StormEngine extends FilmEngine {
       half,
       light: sun.light,
       sun,
+      moon: this.night(),
       solid:
         this.cloud === "off"
           ? 0
-          : glass * lerp(0.42, 1, smooth(38, 70, c.pitch)) * (1 - end),
+          : glass *
+            lerp(0.4, 1, smooth(30, 56, c.pitch)) *
+            lerp(1, 0.55, smooth(190, 300, W)) *
+            (1 - end),
       core: this.cloud === "glass" ? 0.95 : 0.62,
       tall,
       drift: [motion.e * km, motion.n * km],
       boil: (m.t - f.peak) * 0.0045 + m.sec * 0.05,
       haze: smooth(52, 70, c.pitch),
       car: { at: car, km: W * 0.2, k: 0.94 * (1 - low) },
-      cut: {
-        az: c.bearing,
-        km: Math.min(W * 0.42, Math.max(-5, along - ramp * 0.55)),
-        ramp,
-        k: low,
-      },
+      cut: this.front(m),
       // The funnel hangs from the storm's underside, whatever size it is drawn.
       base: Math.min(
         lerp(3.3, 1.5, smooth(45, 120, W)),
@@ -513,18 +570,28 @@ export class StormEngine extends FilmEngine {
     };
   }
 
+  /** The day's records take a moment to work out: behind the loading screen, not in mid flight. */
+  protected override prepare() {
+    if (this.reelState.full) this.records();
+    return super.prepare();
+  }
+
   /** The day's tallest storm near the car and fastest rotation, from every scan that is in. */
   protected records() {
     const n = this.reel.has("top") * 1000 + this.reel.has("vel");
     if (this.best.n === n) return this.best;
     const f = this.film!;
     const T0 = f.chase.T0;
-    let tall = 0;
-    for (const s of this.reel.all("top")) {
-      const i = Math.round(sampleOf(f, filmAt(f, s.time - T0)));
-      const q = topNear(s, f.lat[i], f.lon[i], 80);
-      if (q) tall = Math.max(tall, q.ft);
-    }
+    const tall = tallest(
+      this.reel.all("top").flatMap((s) => {
+        const i = Math.round(sampleOf(f, filmAt(f, s.time - T0)));
+        const q = topNear(s, f.lat[i], f.lon[i], 80);
+        const { site, time } = s;
+        return q
+          ? [{ site, time, ft: q.ft, range: polar(s, q.lat, q.lon).range }]
+          : [];
+      }),
+    );
     let spin = 0;
     for (const s of this.reel.all("vel")) {
       const t = s.time - T0;
@@ -538,10 +605,49 @@ export class StormEngine extends FilmEngine {
     }
     this.best = {
       n,
-      tall: tall > 20 ? tall * 1000 : null,
+      tall: tall && tall > 20 ? tall * 1000 : null,
       spin: spin > 60 ? spin : null,
     };
     return this.best;
+  }
+
+  /** The tornadoes in sight, where their ratings go, the one that matters most first. */
+  protected onGround(h: HudCtx, m: Moment, full: boolean): T.Mark[] {
+    const f = this.film!;
+    const lat = read(f.lat, m.s);
+    const lon = read(f.lon, m.s);
+    const foe = f.foe[Math.round(m.s)];
+    const see = this.seen(m);
+    const lift =
+      this.funnelPx *
+      this.lay.u *
+      0.5 *
+      Math.sin((m.cam.pitch * Math.PI) / 180);
+    const out: (T.Mark & { rank: number })[] = [];
+    f.torn.forEach((w, q) => {
+      if (m.t < w.start || m.t > w.end + 40) return;
+      const p = tornadoPositionAt(w, Math.min(w.end, m.t));
+      const d = mi(lat, lon, p[0], p[1]);
+      const k =
+        Math.max(m.play, m.hero) *
+        (1 - smooth(45, 65, d)) *
+        smooth(w.start, w.start + 25, m.t) *
+        (1 - smooth(w.end, w.end + 40, m.t)) *
+        (see?.(p[0], p[1]) ?? 1);
+      if (k < 0.02) return;
+      const at = this.air(p[0], p[1]);
+      if (!at || at.x < 0 || at.x > h.w || at.y < 0 || at.y > h.h) return;
+      const near = q === foe && d < 45 && m.play > 0.5 && full;
+      out.push({
+        x: at.x,
+        y: at.y - lift,
+        ef: w.ef,
+        name: near ? w.name : null,
+        k,
+        rank: (near ? 10 : 0) + (EF_ORDER[w.ef] ?? -1) - d / 200,
+      });
+    });
+    return out.sort((a, b) => b.rank - a.rank);
   }
 
   protected override draw(h: HudCtx, m: Moment) {
@@ -581,34 +687,13 @@ export class StormEngine extends FilmEngine {
         n.lens,
         foe >= 0 ? this.spinOf(f.torn[foe], m.t) : null,
         full,
+        this.air(lat, lon),
       );
     }
 
     /* Every tornado on the ground. */
     const me = this.air(lat, lon);
-    if (m.finale < 0.5)
-      f.torn.forEach((w, q) => {
-        if (m.t < w.start || m.t > w.end + 40) return;
-        const p = tornadoPositionAt(w, Math.min(w.end, m.t));
-        const d = mi(lat, lon, p[0], p[1]);
-        if (d > 90) return;
-        const at = this.air(p[0], p[1]);
-        if (!at || at.x < 0 || at.x > h.w || at.y < 0 || at.y > h.h) return;
-        const near = q === foe && d < 45 && m.play > 0.5 && full;
-        const lift =
-          this.funnelPx * u * 0.5 * Math.sin((m.cam.pitch * Math.PI) / 180);
-        const side = at.x > h.w * 0.56 ? -1 : 1;
-        if (some)
-          T.badge(
-            h,
-            K,
-            { x: at.x, y: at.y - lift },
-            w.ef,
-            near ? w.name.replace(/\s+-\s+/g, " – ") : null,
-            Math.max(m.play, m.hero) * (1 - smooth(60, 90, d)),
-            side,
-          );
-      });
+    if (some && m.finale < 0.5) T.badges(h, K, this.onGround(h, m, full));
 
     /* The truck. */
     if (me && m.finale < 1) {
@@ -674,7 +759,7 @@ export class StormEngine extends FilmEngine {
           mph: read(f.mph, s),
           miles: read(f.gone, s) * f.chase.miles,
           near:
-            foe >= 0 && d < 100
+            foe >= 0 && d < 45
               ? { mi: d, dir: this.dirTo(foe, i), ef: f.torn[foe].ef }
               : null,
           marks: this.marks,
@@ -688,7 +773,8 @@ export class StormEngine extends FilmEngine {
       if (top && m.play > 0 && this.cloud !== "off") {
         const W = this.acrossKm(m.cam);
         const stand = this.storm?.stands(top.at[0], top.at[1]) ?? 1;
-        const km = top.ft * 0.3048 * this.tallAt(W) * stand * 0.95;
+        const ft = Math.min(top.ft, (this.records().tall ?? 99_000) / 1000);
+        const km = ft * 0.3048 * this.tallAt(W) * stand * 0.95;
         const p = this.air(top.at[0], top.at[1], km);
         if (p) {
           const x = Math.min(L.x1 - 20 * u, Math.max(L.x0 + 20 * u, p.x));
@@ -704,7 +790,7 @@ export class StormEngine extends FilmEngine {
             L,
             K,
             { x, y },
-            `${(Math.round(top.ft) * 1000).toLocaleString("en-US")} ft`,
+            `${(Math.round(ft) * 1000).toLocaleString("en-US")} ft`,
             "storm top",
             m.play * seen,
             p.x > h.w * 0.6 ? -1 : 1,

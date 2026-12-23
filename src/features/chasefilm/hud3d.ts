@@ -6,7 +6,7 @@ import {
   type Stamp,
 } from "@/features/tv/scenes/video/clip";
 import { rampAt } from "@/features/replay/radar/level2/palettes";
-import { clamp01, lerp, read, type Film } from "@/lib/chasefilm/story";
+import { clamp01, lerp, read, smooth, type Film } from "@/lib/chasefilm/story";
 import { dayStats, fitType, niceTitle, type Lay, type Look } from "./hud";
 
 /**
@@ -405,6 +405,7 @@ export function lens(
   k: number,
   spin: number | null,
   caption: boolean,
+  car: Pt | null,
 ) {
   const pts = ring.filter((p): p is Pt => !!p);
   if (k <= 0 || pts.length < ring.length) return;
@@ -423,13 +424,21 @@ export function lens(
     g.stroke();
   }
   if (caption && k > 0.6) {
-    const a = clamp01((k - 0.6) / 0.4);
-    g.globalAlpha = a;
     // Under the near edge, where the ground is empty.
     const low = pts.reduce((p, c) => (c.y > p.y ? c : p));
     const mid = pts.reduce((s, p) => s + p.x, 0) / pts.length;
     const x = Math.min(h.w - 250 * u, Math.max(250 * u, mid));
+    // Gone with the circle when it leaves the picture.
+    g.globalAlpha =
+      clamp01((k - 0.6) / 0.4) *
+      (1 - smooth(110 * u, 230 * u, Math.abs(x - mid)));
     let y = low.y + 32 * u;
+    // The car is often right there: then they go under it.
+    if (car)
+      y +=
+        Math.max(0, car.y + 50 * u - y) *
+        (1 - smooth(120 * u, 200 * u, Math.abs(car.x - x))) *
+        (1 - smooth(70 * u, 130 * u, car.y - y));
     if (spin != null && spin > 60) {
       y += 14 * u;
       words(h, `${Math.round(spin)} mph of rotation`, x, y, 44, h.ink, {
@@ -445,26 +454,78 @@ export function lens(
   g.restore();
 }
 
-/** A tornado's rating beside it, with its name when it is the near one. */
-export function badge(
-  h: HudCtx,
-  look: Look,
-  p: Pt,
-  ef: string,
-  name: string | null,
-  k: number,
-  side: -1 | 1,
-) {
-  if (k <= 0) return;
+/** A tornado to be marked: its place on the picture, its rating, and its name if it is the near one. */
+export type Mark = Pt & { ef: string; name: string | null; k: number };
+
+/**
+ * Each tornado's rating beside it. Two side by side lean apart, easing over as they close in,
+ * and where there still isn't room the lesser one gives way.
+ */
+export function badges(h: HudCtx, look: Look, list: Mark[]) {
   const { g, u } = h;
-  g.save();
-  g.globalAlpha = k;
-  const c = look.ef[ef] ?? h.ink;
-  const x = p.x + side * 22 * u;
-  const align = side > 0 ? "left" : "right";
-  words(h, ef, x, p.y, name ? 46 : 32, c, { face: "display", align });
-  if (name) words(h, name, x, p.y + 28 * u, 23, h.ink, { align, max: 330 * u });
-  g.restore();
+  const took: [number, number, number, number][] = [];
+  const put = (m: Mark, side: -1 | 1, k: number) => {
+    if (k < 0.02) return;
+    const big = (m.name ? 46 : 32) * u;
+    g.font = `800 ${big}px ${h.font.display}`;
+    let wide = g.measureText(m.ef).width;
+    if (m.name) {
+      g.font = `700 ${23 * u}px ${h.font.body}`;
+      wide = Math.max(wide, Math.min(330 * u, g.measureText(m.name).width));
+    }
+    const x = m.x + side * 22 * u;
+    const box: [number, number, number, number] = [
+      side > 0 ? x : x - wide,
+      m.y - big * 0.8,
+      side > 0 ? x + wide : x,
+      m.y + (m.name ? 34 : 4) * u,
+    ];
+    const area = (box[2] - box[0]) * (box[3] - box[1]);
+    let under = 0;
+    for (const b of took)
+      under +=
+        Math.max(0, Math.min(b[2], box[2]) - Math.max(b[0], box[0])) *
+        Math.max(0, Math.min(b[3], box[3]) - Math.max(b[1], box[1]));
+    const a = k * (1 - clamp01((under / area) * 5));
+    if (a < 0.02) return;
+    if (k > 0.5) took.push(box);
+    const align = side > 0 ? "left" : "right";
+    g.save();
+    g.globalAlpha = a;
+    words(h, m.ef, x, m.y, m.name ? 46 : 32, look.ef[m.ef] ?? h.ink, {
+      face: "display",
+      align,
+    });
+    if (m.name)
+      words(h, m.name, x, m.y + 28 * u, 23, h.ink, { align, max: 330 * u });
+    g.restore();
+  };
+  const near = (a: number, b: number, v: number) =>
+    1 - clamp01((Math.abs(v) - a * u) / ((b - a) * u));
+  list.forEach((m, i) => {
+    const side = m.x > h.w * 0.56 ? -1 : 1;
+    let c = 0;
+    let away: -1 | 1 = side;
+    list.forEach((o, q) => {
+      if (q === i) return;
+      const n = near(170, 300, m.x - o.x) * near(60, 110, m.y - o.y) * o.k;
+      if (n <= c) return;
+      c = n;
+      const d = m.x - o.x;
+      // Drawn on the same spot, the first takes its own side and the other the far one.
+      away =
+        Math.abs(d) < 14 * u
+          ? i < q
+            ? side
+            : ((o.x > h.w * 0.56 ? 1 : -1) as -1 | 1)
+          : d < 0
+            ? -1
+            : 1;
+    });
+    if (away === side) return put(m, side, m.k);
+    put(m, side, m.k * clamp01(1 - 2 * c));
+    put(m, away, m.k * clamp01(2 * c - 1));
+  });
 }
 
 export type Event = {
@@ -588,6 +649,17 @@ export function opening(h: HudCtx, L: Lay, f: Film, look: Look, k: number) {
   g.save();
   g.globalAlpha = k;
   const mid = h.w / 2;
+  // Names on the map under the words would be read along with them.
+  g.save();
+  g.translate(mid, L.y1 - 50 * u);
+  g.scale(Math.min(mid, 460 * u), 130 * u);
+  const s = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+  s.addColorStop(0, `${INK}0.82)`);
+  s.addColorStop(0.55, `${INK}0.6)`);
+  s.addColorStop(1, `${INK}0)`);
+  g.fillStyle = s;
+  g.fillRect(-1, -1, 2, 2);
+  g.restore();
   words(h, "Storm Chase Replay", mid, L.y1 - 58 * u, 58, look.gold, {
     face: "display",
     align: "center",

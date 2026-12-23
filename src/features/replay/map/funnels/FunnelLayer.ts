@@ -66,6 +66,8 @@ export interface FunnelSettings {
   pxPerYd?: number;
   /** Keep full detail whatever the frame rate (a file is drawn slower than it plays). */
   steady?: boolean;
+  /** How much of a tornado at this place is in sight, 0 to 1 (a storm drawn in 3D can stand in front). */
+  seen?: (lat: number, lon: number) => number;
 }
 
 export const DEFAULT_FUNNEL_SETTINGS: FunnelSettings = {
@@ -199,6 +201,8 @@ export class FunnelLayer implements CustomLayerInterface {
       // During the forming phase it hangs over the touchdown point.
       const when = Math.max(t.start, this.at);
       const [lat, lon] = tornadoPositionAt(t, when);
+      const seen = this.settings.seen?.(lat, lon) ?? 1;
+      if (seen < 0.02) continue;
       const perMetre = metresToMercator(lat);
       const mpp =
         (EARTH_CIRCUMFERENCE * Math.cos((lat * Math.PI) / 180)) /
@@ -252,7 +256,7 @@ export class FunnelLayer implements CustomLayerInterface {
       arr[o + 1] = mercatorY(lat);
       arr[o + 2] = heightM * perMetre;
       arr[o + 3] = bound;
-      arr[o + 4] = life.intensity;
+      arr[o + 4] = life.intensity * seen;
       arr[o + 5] = life.reach;
       arr[o + 6] = ch.darkness;
       arr[o + 7] = ch.debris;

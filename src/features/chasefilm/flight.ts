@@ -16,6 +16,10 @@ type Tiles = {
     getTileById: (id: string) => Tile | undefined;
   };
   _reloadTile?: (id: string, state: string) => unknown;
+  /** Set once the source has said what it holds: before that it is asked for nothing. */
+  _sourceLoaded?: boolean;
+  _sourceErrored?: boolean;
+  used?: boolean;
   _maxTileCacheSize?: number | null;
   _maxTileCacheZoomLevels?: number | null;
 };
@@ -25,8 +29,11 @@ type Styled = {
   transform?: unknown;
 };
 
-/** How many screens of tiles each map source may keep (the map's own answer is five). */
-const KEEP = { low: 16, mid: 40, high: 60 };
+/**
+ * How many pieces each map source may keep. The map's own answer is five screens full, so on a phone
+ * it let go of what the film had just loaded, and asked for it again while it played.
+ */
+const KEEP = { low: 500, mid: 800, high: 1200 };
 /** Pieces of the map asked for at once. */
 const BATCH = { low: 14, mid: 24, high: 32 };
 /** One batch never holds the film longer than this, ms. */
@@ -48,6 +55,7 @@ export class Flight {
   private at = 0;
   private inAt = -1;
   private retry = 0;
+  private asked = 0;
   private renders = 0;
   private tries = new Map<string, number>();
   private kept = new Map<Tiles, () => void>();
@@ -67,6 +75,7 @@ export class Flight {
     this.at = 0;
     this.inAt = -1;
     this.retry = 0;
+    this.asked = 0;
     this.tries.clear();
     this.done = false;
   }
@@ -91,7 +100,7 @@ export class Flight {
     for (const [, t] of this.all) {
       if (this.kept.has(t)) continue;
       const { _maxTileCacheSize: size, _maxTileCacheZoomLevels: zooms } = t;
-      t._maxTileCacheSize = null;
+      t._maxTileCacheSize = KEEP[this.tier];
       t._maxTileCacheZoomLevels = KEEP[this.tier];
       this.kept.set(t, () => {
         t._maxTileCacheSize = size;
@@ -116,6 +125,17 @@ export class Flight {
         delete t._cleanUpVectorTiles;
         delete t._cleanUpRasterTiles;
       }
+  }
+
+  /** Every source has said what it holds (or cannot be reached). */
+  private known(now: number) {
+    this.asked ||= now;
+    return (
+      now - this.asked > 2 * PATIENCE ||
+      this.all.every(
+        ([, t]) => t._sourceLoaded || t._sourceErrored || t.used === false,
+      )
+    );
   }
 
   /** Asks for the map under the camera now, without waiting for a drawing. */
@@ -156,6 +176,7 @@ export class Flight {
     if (this.done) return true;
     this.keep();
     const t0 = performance.now();
+    if (!this.known(t0)) return false;
     if (!this.at) {
       // On along the way until enough has been asked for.
       this.hold(true);

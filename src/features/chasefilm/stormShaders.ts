@@ -107,7 +107,8 @@ void main() {
   // Towers and saddles wider than the radar's own steps, traveling with the storms.
   vec2 g = (v_km + u_slide.xy) / 46.0;
   float lump = textureLod(u_puff, vec3(g, u_slide.z), 1.0).r * 0.6 + textureLod(u_puff, vec3(g.yx * 2.3 + 0.4, u_slide.z + 0.5), 1.0).r * 0.4;
-  s.r *= 0.8 + 0.42 * lump;
+  // Those over heavy rain rise highest, out of the wide flat deck around them.
+  s.r *= 0.77 + 0.28 * lump + 0.2 * smoothstep(0.28, 0.62, s.g);
   // The height the shadow of anything toward the sun reaches here.
   vec2 h = u_L.xy / max(length(u_L.xy), 1e-3);
   float slope = max(u_L.z, 0.035) / max(length(u_L.xy), 1e-3) / u_tall;
@@ -134,7 +135,7 @@ precision highp sampler3D;
 in vec3 v_dir;
 uniform sampler2D u_shape, u_lut;
 uniform sampler3D u_puff;
-uniform vec3 u_eye, u_L;                 // km; toward the sun
+uniform vec3 u_eye, u_L, u_S;            // km; toward the light on the storms; toward the sun
 uniform vec3 u_zen, u_hor, u_beh, u_sun, u_fill;
 uniform vec4 u_cut;                      // as in FIELD
 uniform float u_low;
@@ -149,15 +150,15 @@ float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return f
 vec3 sky(vec3 d) {
   float e = max(d.z, 0.0);
   vec2 h = d.xy / max(length(d.xy), 1e-4);
-  float s = dot(h, u_L.xy / max(length(u_L.xy), 1e-3)) * 0.5 + 0.5;
+  float s = dot(h, u_S.xy / max(length(u_S.xy), 1e-3)) * 0.5 + 0.5;
   vec3 c = mix(mix(u_beh, u_hor, s * s), u_zen, 1.0 - exp(-e * 4.4));
-  float g = max(dot(d, normalize(vec3(u_L.xy, max(u_L.z, 0.0)))), 0.0);
+  float g = max(dot(d, normalize(vec3(u_S.xy, max(u_S.z, 0.0)))), 0.0);
   c += u_sun * (pow(g, 14.0) * 0.16 + pow(g, 180.0) * 0.4) * u_up;
   if (u_stars > 0.0 && e > 0.02) {
     vec3 q = d * 210.0;
     float n = hash(floor(q));
     float k = smoothstep(0.45, 0.0, length(fract(q) - 0.5));
-    c += vec3(0.85, 0.92, 1.0) * k * step(0.9965, n) * (0.35 + 0.65 * fract(n * 913.0)) * u_stars * smoothstep(0.02, 0.2, e);
+    c += vec3(0.85, 0.92, 1.0) * k * step(0.9965, n) * (0.35 + 0.65 * fract(n * 913.0)) * u_stars * smoothstep(0.004, 0.09, e);
   }
   return c;
 }
@@ -188,7 +189,10 @@ float form(vec3 p, vec3 lod, out vec4 f, out float n, out float foot) {
   // They swell sideways too, so a storm's walls are as full as its top.
   f = field(p.xy + (vec2(a.r, a.g) - 0.48) * (4.2 - 2.4 * lod.z));
   float top = f.r * 20.0;
-  float crown = top + (n - 0.5) * min(top, 12.0) * 0.5;
+  // Over the heavy rain the top boils; the deck is smooth.
+  float amp = mix(0.4, 1.0, smoothstep(14.0, 42.0, f.g * 80.0));
+  float crown = top + (n - 0.5) * min(top, 12.0) * 0.5 * amp;
+  n = mix(0.52, n, amp);
   // The base is flat and ragged; where little rain falls it is the underside of an anvil.
   foot = u_base + (a.g - 0.4) * 1.1;
   foot = mix(max(foot, top * 0.5), foot, smoothstep(4.0, 24.0, f.g * 80.0));
@@ -256,7 +260,7 @@ void main() {
         if (rain > 0.01) {
           step_ = min(step_, max(1.4, t * 0.02));
           float streak = textureLod(u_puff, vec3((p.xy - u_drift) / 3.1, z * 0.04), lod.y).g;
-          float w = rain * (0.02 + 0.13 * streak) * u_solid;
+          float w = rain * (0.02 + 0.13 * streak);
           vec3 hue = textureLod(u_lut, vec2(clamp((dbz + 10.0) / 90.0, 0.0, 1.0), 0.5), 0.0).rgb;
           vec3 r = 1.0 - exp(-(hue * (0.3 + 0.34 * length(u_fill)) + u_fill * 0.25 + u_sun * 0.06));
           float a = 1.0 - exp(-w * clear * step_);
@@ -297,7 +301,7 @@ void main() {
         float under = 0.34 + 0.66 * smoothstep(0.08, 0.66, up);
         float sunny = lit * (0.1 + 0.9 * smoothstep(-0.3, 0.95, dot(N, u_L)));
         float rim = pow(1.0 - abs(dot(N, rd)), 3.0) * pow(face, 3.0) * lit;
-        skin = u_sun * (sunny * fold * under * 0.82 + rim * 0.9) + u_fill * open * fold * (0.62 + 0.38 * N.z);
+        skin = u_sun * (sunny * fold * under * 0.82 + rim * 0.9) + u_fill * (0.12 + 0.88 * open * fold * (0.62 + 0.38 * N.z));
         // Heavy rain and hail glow through the lower half of the tower in the radar's own colors.
         vec3 hue = textureLod(u_lut, vec2(clamp((dbz + 10.0) / 90.0, 0.0, 1.0), 0.5), 0.0).rgb;
         float core = smoothstep(38.0, 60.0, dbz) * (1.0 - smoothstep(0.25, 0.85, up)) * u_core;
@@ -309,7 +313,7 @@ void main() {
         inside = true;
         dt = max(0.24, t * 0.003);
       }
-      float thick = clamp(-d / 0.5, 0.0, 1.0) * smoothstep(1.6, 4.4, top) * 1.55 * u_solid;
+      float thick = clamp(-d / 0.5, 0.0, 1.0) * smoothstep(1.6, 4.4, top) * 1.55;
       float a = 1.0 - exp(-thick * clear * dt);
       C += T * a * skin;
       T *= 1.0 - a;
@@ -317,7 +321,19 @@ void main() {
       t += dt;
       dt = min(dt * 1.35, max(1.1, t * 0.0125));
     }
+    // Out of looks in a tight fold: what is there is more storm, in shade, never the dark behind it.
+    if (t < t1 && T > 0.02) {
+      vec3 p = u_eye + rd * t;
+      float z = p.z / u_tall, top = field(p.xy).r * 20.0;
+      float in_ = smoothstep(2.0, 5.0, top) * smoothstep(1.5, -1.0, z - top) * smoothstep(u_base - 0.6, u_base + 0.8, z);
+      float a = in_ * clear;
+      C += T * a * (dot(skin, skin) > 0.0 ? skin * 0.85 : 1.0 - exp(-u_fill * 0.7));
+      T *= 1.0 - a;
+    }
   }
+  // How solid they are goes on last: a see-through storm keeps its whole shape.
+  C *= u_solid;
+  T = 1.0 - (1.0 - T) * u_solid;
   o_col = vec4(C + T * bg, 1.0 - T * (1.0 - ba));
   o_thru = vec4(T, h, 0.0, 1.0);
 }`;

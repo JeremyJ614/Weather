@@ -28,6 +28,8 @@ export type StormShow = {
   light: Light;
   /** Degrees: clockwise from north, above the horizon. */
   sun: { az: number; alt: number };
+  /** Where the light on the storms comes from after dark. */
+  moon: { az: number; alt: number };
   /** 0 (gone) to 1. */
   solid: number;
   /** How much the radar's colors show through the towers, 0 to 1. */
@@ -53,6 +55,12 @@ export type StormShow = {
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 const WORLD_KM = 40075.016686;
 const D = Math.PI / 180;
+/** The way to a light in the sky, east, north and up. */
+const toward = (az: number, alt: number) => [
+  Math.sin(az * D) * Math.cos(alt * D),
+  Math.cos(az * D) * Math.cos(alt * D),
+  Math.sin(alt * D),
+];
 
 /** The usual 4x4 inverse, in doubles. */
 function invert(m: ArrayLike<number>): Float64Array | null {
@@ -463,14 +471,14 @@ export class StormFilm {
     if (!this.a) this.a = this.square(gl);
     if (!this.b) this.b = this.square(gl);
     const side = this.budget.side;
-    const az = s.sun.az * D;
     // Toward the sun; once it is down the last light still comes in flat from there.
-    const alt = Math.max(-1, s.sun.alt) * D;
-    const L = [
-      Math.sin(az) * Math.cos(alt),
-      Math.cos(az) * Math.cos(alt),
-      Math.sin(alt),
-    ];
+    const S0 = toward(s.sun.az, Math.max(-1, s.sun.alt));
+    // The storms' own light goes over to the moon as it gets dark.
+    const dark = s.light.moon;
+    const mo = toward(s.moon.az, s.moon.alt);
+    const mix = S0.map((v, n) => v * (1 - dark) + mo[n] * dark);
+    const size = Math.hypot(...mix) || 1;
+    const L = mix.map((v) => v / size);
 
     /* The scans on a square of ground. */
     let q = this.field!;
@@ -580,7 +588,7 @@ export class StormFilm {
 
     const W = gl.drawingBufferWidth;
     const H = gl.drawingBufferHeight;
-    const still = window.__sswxClock?.running() ? 1.5 : 1;
+    const still = window.__sswxClock?.running() ? 1.15 : 1;
     const k = Math.min(
       0.75,
       Math.sqrt((this.budget.px * still * this.pace()) / (W * H)),
@@ -605,6 +613,7 @@ export class StormFilm {
     v3("u_dy", dy);
     v3("u_eye", eye);
     v3("u_L", L);
+    v3("u_S", S0);
     v3("u_zen", s.light.zenith);
     v3("u_hor", s.light.horizon);
     v3("u_beh", s.light.behind);
@@ -629,7 +638,7 @@ export class StormFilm {
     f1("u_shadeKm", s.light.shade || -9);
     f1("u_near", Math.max(1, down * 0.1));
     f1("u_shadow", s.solid * 0.72);
-    f1("u_up", s.sun.alt > -4 ? 1 : 0);
+    f1("u_up", smooth(-7, -2.5, s.sun.alt));
     gl.uniform2f(
       q.u.u_drift ?? null,
       s.drift[0] - ground[0],

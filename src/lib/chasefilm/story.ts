@@ -137,6 +137,18 @@ export function posAt(track: Fix[], t: number): [number, number] {
 }
 
 /** A survey whose clock makes no sense (it ends a day later) is given its path at 35 mph instead. */
+/** A survey's file name for a tornado ("BrownsburgTor", "Starke, IN Tornado #1") as a place. */
+export const placeName = (s: string) =>
+  s
+    .trim()
+    .replace(/_/g, " - ")
+    .replace(/\s+EF[0-5U]$/, "")
+    .replace(/[\s,]*(?:#\d{1,2}|(?<=[a-z\s])\d)$/, "")
+    .replace(/(?:[\s,]+|(?<=[a-z]))Tor(?:nado)?$/, "")
+    .replace(/([a-z]{3})([A-Z][a-z])/g, "$1 $2")
+    .replace(/ Co$/, " County")
+    .replace(/\s+-\s+/g, " – ") || s;
+
 function saneTorn(t: FilmTorn): FilmTorn {
   const life = t.end - t.start;
   if (life > 0 && life <= 3.5 * 3600) return t;
@@ -159,7 +171,10 @@ function saneTorn(t: FilmTorn): FilmTorn {
 export const closeness = (d: number) =>
   clamp01(1 - Math.log(Math.max(d, 1.5) / 1.5) / Math.log(NEAR_MI / 1.5));
 
-/** The tornado nearest to a place among those on the ground at a moment (or about to be, or just gone). */
+/**
+ * The tornado nearest to a place among those on the ground at a moment. One about to touch down,
+ * or just gone, counts as up to three times as far, so the one that is there is the one named.
+ */
 export function foeAt(
   torn: PreparedTornado[],
   lat: number,
@@ -169,12 +184,17 @@ export function foeAt(
   after = 120,
 ): { i: number; mi: number; at: [number, number] } | null {
   let best: { i: number; mi: number; at: [number, number] } | null = null;
+  let rank = Infinity;
   for (let i = 0; i < torn.length; i++) {
     const w = torn[i];
     if (t < w.start - before || t > w.end + after) continue;
     const at = tornadoPositionAt(w, Math.min(w.end, Math.max(w.start, t)));
     const d = mi(lat, lon, at[0], at[1]);
-    if (!best || d < best.mi) best = { i, mi: d, at };
+    const off = Math.max(0, (w.start - t) / before, (t - w.end) / after);
+    const r = d * (1 + 2 * off);
+    if (r >= rank) continue;
+    rank = r;
+    best = { i, mi: d, at };
   }
   return best;
 }
@@ -183,7 +203,13 @@ const SLOW = [0, 3, 8, 16, 32];
 
 export function buildFilm(input: FilmChase, o: StoryOpts): Film | null {
   if (!input.track || input.track.length < 8) return null;
-  const chase = { ...input, torn: (input.torn ?? []).map(saneTorn) };
+  const chase = {
+    ...input,
+    torn: (input.torn ?? []).map((t) => ({
+      ...saneTorn(t),
+      name: placeName(t.name),
+    })),
+  };
   const track = chase.track;
   const prep = prepareChase({
     title: chase.title,

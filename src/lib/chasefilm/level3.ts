@@ -251,6 +251,9 @@ export function wetShare(s: L3Scan, lat: number, lon: number, km: number) {
   return wet / all;
 }
 
+/** One stray reading is no storm: this many square kilometers have to stand as high. */
+const TOWER = 4;
+
 /**
  * The highest storm within `km` of a place: thousands of feet, and where it stands. Null when
  * nothing there reached 15,000 feet.
@@ -260,28 +263,63 @@ export function topNear(s: L3Scan, lat: number, lon: number, km = 14) {
   const a0 = (c.az * Math.PI) / 180;
   const e0 = (Math.sin(a0) * c.range) / 1000;
   const n0 = (Math.cos(a0) * c.range) / 1000;
-  let ft = 15;
-  let e = 0;
-  let n = 0;
-  let sum = 0;
+  const area = new Uint32Array(128);
+  const pts: [number, number, number][] = [];
   for (let y = -km; y <= km; y++)
     for (let x = -km; x <= km; x++) {
       if (x * x + y * y > km * km) continue;
       const r = Math.hypot(e0 + x, n0 + y) * 1000;
       const v = valueAt(s, (Math.atan2(e0 + x, n0 + y) * 180) / Math.PI, r);
-      if (v == null || v < ft) continue;
-      if (v > ft) sum = e = n = 0;
-      ft = v;
-      sum++;
-      e += x;
-      n += y;
+      if (v == null || v < 15) continue;
+      const ft = Math.min(127, Math.round(v));
+      area[ft]++;
+      pts.push([ft, x, y]);
     }
-  if (!sum) return null;
+  let ft = 127;
+  let sum = 0;
+  while (ft >= 15 && (sum += area[ft]) < TOWER) ft--;
+  if (ft < 15) return null;
+  // The tallest of them nearest the place, and the middle of what stands as high around it.
+  const high = pts.filter((p) => p[0] >= ft);
+  const far = (p: [number, number, number]) => p[1] * p[1] + p[2] * p[2];
+  const one = high.reduce((a, b) => (far(b) < far(a) ? b : a));
+  const all = high.filter((p) => Math.hypot(p[1] - one[1], p[2] - one[2]) < 6);
+  const e = all.reduce((t, p) => t + p[1], 0) / all.length;
+  const n = all.reduce((t, p) => t + p[2], 0) / all.length;
   return {
     ft,
-    lat: lat + n / sum / 111.195,
-    lon: lon + e / sum / (111.195 * Math.cos((lat * Math.PI) / 180)),
+    lat: lat + n / 111.195,
+    lon: lon + e / (111.195 * Math.cos((lat * Math.PI) / 180)),
   };
+}
+
+/** Past this many meters a radar's beam is over two kilometers thick, and its heights are rough. */
+const SHARP = 140_000;
+/** Scans of one radar further apart than this do not follow each other, seconds. */
+const NEXT = 20 * 60;
+
+/**
+ * The day's tallest storm, thousands of feet. One scan can jump, above all far from its radar, so a
+ * storm counts at the height it held in two scans running, seen from close enough if any was.
+ */
+export function tallest(
+  tops: { site: string; time: number; ft: number; range: number }[],
+): number | null {
+  const held: { ft: number; range: number }[] = [];
+  const last = new Map<string, (typeof tops)[number]>();
+  for (const t of [...tops].sort((a, b) => a.time - b.time)) {
+    const was = last.get(t.site);
+    if (was && t.time - was.time <= NEXT)
+      held.push({
+        ft: Math.min(was.ft, t.ft),
+        range: Math.max(was.range, t.range),
+      });
+    last.set(t.site, t);
+  }
+  const all: { ft: number; range: number }[] = held.length ? held : tops;
+  const near = all.filter((x) => x.range <= SHARP);
+  const of = near.length ? near : all;
+  return of.length ? Math.max(...of.map((x) => x.ft)) : null;
 }
 
 /**
