@@ -1,0 +1,388 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 458.3333333333333,
+ "dz": 218.75,
+ "origin": [
+  33.0525,
+  -90.556
+ ],
+ "name": "Rolling Fork 2023 (EF4)",
+ "radar": {
+  "id": "KDGX",
+  "lat": 32.279945373535156,
+  "lon": -89.98444366455078
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2023-03-25 00:54:28Z",
+   "file": "KDGX20230325_005428_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f00/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f00/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f00/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f00/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2023-03-25 01:06:51Z",
+   "file": "KDGX20230325_010651_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f01/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f01/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f01/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f01/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 33.0298,
+    "lon": -90.4602,
+    "dv": 24,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2023-03-25 01:18:44Z",
+   "file": "KDGX20230325_011844_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f02/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f02/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f02/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f02/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 32.9967,
+    "lon": -90.6862,
+    "dv": 51,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2023-03-25 01:30:47Z",
+   "file": "KDGX20230325_013047_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f03/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f03/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f03/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f03/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 33.0628,
+    "lon": -90.5388,
+    "dv": 62,
+    "top_km": 2.8,
+    "debris": false,
+    "column": [
+     [
+      33.0752,
+      -90.5388,
+      0.11
+     ],
+     [
+      33.0835,
+      -90.5388,
+      0.55
+     ],
+     [
+      33.0835,
+      -90.5388,
+      0.98
+     ],
+     [
+      33.0835,
+      -90.5388,
+      1.42
+     ],
+     [
+      33.0835,
+      -90.5388,
+      1.86
+     ],
+     [
+      33.0835,
+      -90.5388,
+      2.3
+     ],
+     [
+      33.0835,
+      -90.5388,
+      2.73
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2023-03-25 01:37:39Z",
+   "file": "KDGX20230325_013739_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f04/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f04/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f04/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f04/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 33.0959,
+    "lon": -90.4553,
+    "dv": 64,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2023-03-25 01:48:56Z",
+   "file": "KDGX20230325_014856_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f05/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f05/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f05/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f05/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2023-03-25 02:00:30Z",
+   "file": "KDGX20230325_020030_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f06/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f06/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f06/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f06/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 33.1041,
+    "lon": -90.5093,
+    "dv": 35,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2023-03-25 02:12:19Z",
+   "file": "KDGX20230325_021219_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f07/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f07/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f07/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f07/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  }
+ ],
+ "ground": "plain",
+ "couplet": {
+  "lat": 33.0959,
+  "lon": -90.4553,
+  "dv": 64,
+  "top_km": 0.0,
+  "debris": false,
+  "column": []
+ }
+}

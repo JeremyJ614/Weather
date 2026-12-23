@@ -1,0 +1,381 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 237.5,
+ "dz": 218.75,
+ "origin": [
+  37.026,
+  -94.407
+ ],
+ "name": "Joplin 2011 (EF5)",
+ "radar": {
+  "id": "KSGF",
+  "lat": 37.23527908325195,
+  "lon": -93.40027618408203
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2011-05-22 22:29:19Z",
+   "file": "KSGF20110522_222919_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f00/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f00/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f00/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  },
+  {
+   "time": "2011-05-22 22:38:58Z",
+   "file": "KSGF20110522_223858_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f01/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f01/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f01/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   },
+   "couplet": {
+    "lat": 37.057,
+    "lon": -94.5446,
+    "dv": 60,
+    "top_km": 0.7,
+    "debris": false,
+    "column": [
+     [
+      37.0699,
+      -94.5313,
+      0.11
+     ],
+     [
+      37.0742,
+      -94.5286,
+      0.55
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2011-05-22 22:43:48Z",
+   "file": "KSGF20110522_224348_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f02/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f02/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f02/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   },
+   "couplet": {
+    "lat": 37.0485,
+    "lon": -94.4965,
+    "dv": 67,
+    "top_km": 3.3,
+    "debris": false,
+    "column": [
+     [
+      37.0613,
+      -94.4832,
+      0.11
+     ],
+     [
+      37.0763,
+      -94.4725,
+      0.55
+     ],
+     [
+      37.0763,
+      -94.4698,
+      0.98
+     ],
+     [
+      37.0763,
+      -94.4698,
+      1.42
+     ],
+     [
+      37.0763,
+      -94.4698,
+      1.86
+     ],
+     [
+      37.0784,
+      -94.4671,
+      2.3
+     ],
+     [
+      37.0784,
+      -94.4671,
+      2.73
+     ],
+     [
+      37.0784,
+      -94.4645,
+      3.17
+     ]
+    ]
+   }
+  },
+  {
+   "time": "2011-05-22 22:53:28Z",
+   "file": "KSGF20110522_225328_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f03/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f03/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f03/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   },
+   "couplet": {
+    "lat": 37.0378,
+    "lon": -94.4137,
+    "dv": 65,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2011-05-22 23:03:07Z",
+   "file": "KSGF20110522_230307_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f04/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f04/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f04/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   },
+   "couplet": {
+    "lat": 37.0335,
+    "lon": -94.3335,
+    "dv": 50,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2011-05-22 23:12:47Z",
+   "file": "KSGF20110522_231247_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f05/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f05/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f05/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  },
+  {
+   "time": "2011-05-22 23:17:36Z",
+   "file": "KSGF20110522_231736_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f06/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f06/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f06/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  },
+  {
+   "time": "2011-05-22 23:27:16Z",
+   "file": "KSGF20110522_232716_V03.gz",
+   "fields": {
+    "reflectivity": {
+     "file": "f07/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f07/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f07/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    }
+   }
+  }
+ ],
+ "ground": "plain",
+ "couplet": {
+  "lat": 37.0485,
+  "lon": -94.4965,
+  "dv": 67,
+  "top_km": 3.3,
+  "debris": false,
+  "column": [
+   [
+    37.0613,
+    -94.4832,
+    0.11
+   ],
+   [
+    37.0763,
+    -94.4725,
+    0.55
+   ],
+   [
+    37.0763,
+    -94.4698,
+    0.98
+   ],
+   [
+    37.0763,
+    -94.4698,
+    1.42
+   ],
+   [
+    37.0763,
+    -94.4698,
+    1.86
+   ],
+   [
+    37.0784,
+    -94.4671,
+    2.3
+   ],
+   [
+    37.0784,
+    -94.4671,
+    2.73
+   ],
+   [
+    37.0784,
+    -94.4645,
+    3.17
+   ]
+  ]
+ }
+}

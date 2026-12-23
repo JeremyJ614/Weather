@@ -1,0 +1,682 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 83.33333333333333,
+ "dz": 218.75,
+ "origin": [
+  40.5119,
+  -84.0132
+ ],
+ "name": "Scan before Lakeview",
+ "radar": {
+  "id": "KILN",
+  "lat": 39.42048263549805,
+  "lon": -83.82144927978516
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2024-03-14 23:29:52Z",
+   "file": "KILN20240314_232952_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f00/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f00/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f00/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f00/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.5243,
+    "lon": -84.1309,
+    "dv": 53,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:34:28Z",
+   "file": "KILN20240314_233428_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f01/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f01/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f01/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f01/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.525,
+    "lon": -84.0885,
+    "dv": 51,
+    "top_km": 0.0,
+    "debris": true,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:38:52Z",
+   "file": "KILN20240314_233852_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f02/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f02/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f02/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f02/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.5055,
+    "lon": -84.0393,
+    "dv": 49,
+    "top_km": 0.0,
+    "debris": true,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:43:15Z",
+   "file": "KILN20240314_234315_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f03/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f03/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f03/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f03/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.4973,
+    "lon": -83.9881,
+    "dv": 56,
+    "top_km": 0.0,
+    "debris": true,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:47:45Z",
+   "file": "KILN20240314_234745_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f04/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f04/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f04/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f04/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.5003,
+    "lon": -83.9507,
+    "dv": 54,
+    "top_km": 0.0,
+    "debris": true,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:52:15Z",
+   "file": "KILN20240314_235215_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f05/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f05/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f05/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f05/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.4304,
+    "lon": -84.0413,
+    "dv": 46,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-14 23:57:14Z",
+   "file": "KILN20240314_235714_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f06/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f06/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f06/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f06/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.4342,
+    "lon": -83.9566,
+    "dv": 26,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-15 00:02:00Z",
+   "file": "KILN20240315_000200_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f07/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f07/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f07/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f07/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   },
+   "couplet": {
+    "lat": 40.4387,
+    "lon": -83.9113,
+    "dv": 20,
+    "top_km": 0.0,
+    "debris": false,
+    "column": []
+   }
+  },
+  {
+   "time": "2024-03-15 00:06:57Z",
+   "file": "KILN20240315_000657_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f08/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f08/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f08/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f08/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:12:41Z",
+   "file": "KILN20240315_001241_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f09/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f09/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f09/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f09/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:18:39Z",
+   "file": "KILN20240315_001839_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f10/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f10/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f10/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f10/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:24:16Z",
+   "file": "KILN20240315_002416_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f11/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f11/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f11/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f11/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:30:05Z",
+   "file": "KILN20240315_003005_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f12/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f12/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f12/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f12/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:35:54Z",
+   "file": "KILN20240315_003554_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f13/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f13/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f13/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f13/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:42:05Z",
+   "file": "KILN20240315_004205_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f14/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f14/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f14/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f14/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:48:15Z",
+   "file": "KILN20240315_004815_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f15/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f15/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f15/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f15/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  },
+  {
+   "time": "2024-03-15 00:54:26Z",
+   "file": "KILN20240315_005426_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "f16/hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "f16/hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "f16/hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "f16/hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  }
+ ],
+ "couplet": {
+  "lat": 40.4973,
+  "lon": -83.9881,
+  "dv": 56,
+  "top_km": 0.0,
+  "debris": true,
+  "column": []
+ },
+ "ground": "plain"
+}
