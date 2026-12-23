@@ -23,7 +23,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 - [x] **1.3** The Server option starts right away instead of waiting (ZW3)
 
 ## Phase 2. Your additions: share designs and the new menu
-- [ ] **2.1** New share and download designs for Radar and for Model Runs, for whatever map is loaded (ZW1)
+- [x] **2.1** New share and download designs for Radar and for Model Runs, for whatever map is loaded (ZW1)
 - [ ] **2.2** New secondary menu built from your floating action button (ZW4)
   - zzgx:1 Burst button: A diamond button that unfolds into five tools. / Weather: share and save. Dashboard: quick add. Studio: contact options. **OWNER: No. This menu is absolutely horrible. I want you to get the exact menu out of the .zip file that opens smoothly and more slowly and looks good and all the blocks are not spread out like that and it just doesn't look that bad. I want this menu only added to the weather center secondary menu, and I want it to perform, act and be structured EXACTLY like the .zip file just with a visual upgrade.**
 

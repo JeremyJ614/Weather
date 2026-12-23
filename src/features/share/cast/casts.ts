@@ -1,0 +1,382 @@
+import type { AnyMap } from "@/features/map/WeatherMap";
+import type { Product } from "@/lib/radar/products";
+import { tileUrl } from "@/lib/radar/products";
+import { dbzRamp } from "@/lib/radar/n0q";
+import { MODEL_CITIES } from "@/lib/models/cities";
+import { modelReel, radarReel } from "../reels";
+import { areaName, echoMark, liveWarnings, nameSpot, readEchoes } from "./read";
+import type { Cast, CastKey, Stat } from "./types";
+import { inView } from "./view";
+
+type Layers = {
+  getStyle: () => { layers: { id: string }[] };
+  getLayer: (id: string) => unknown;
+  addSource: (id: string, s: unknown) => void;
+  addLayer: (l: unknown, before?: string) => void;
+  removeLayer: (id: string) => void;
+  removeSource: (id: string) => void;
+  setPaintProperty: (id: string, k: string, v: unknown) => void;
+  on: (e: string, f: (x: { sourceId?: string }) => void) => void;
+  off: (e: string, f: (x: { sourceId?: string }) => void) => void;
+};
+type Bounds = {
+  getBounds: () => {
+    getWest: () => number;
+    getSouth: () => number;
+    getEast: () => number;
+    getNorth: () => number;
+  } | null;
+  isSourceLoaded: (id: string) => boolean;
+  getSource: (id: string) => unknown;
+};
+const boxNow = (map: unknown) => {
+  const b = (map as Bounds).getBounds();
+  return b
+    ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
+    : [-125, 24, -66, 50];
+};
+/** Polls until `ok` says yes (at most `ms`). */
+async function until(ok: () => boolean, ms: number) {
+  const end = performance.now() + ms;
+  while (!ok() && performance.now() < end)
+    await new Promise((r) => setTimeout(r, 60));
+}
+
+const RADAR_KEY: CastKey = {
+  unit: "dBZ",
+  colors: dbzRamp(5, 75, 36),
+  ticks: [5, 15, 25, 35, 45, 55, 65, 75],
+  words: ["Drizzle", "Light", "Moderate", "Heavy", "Hail"],
+};
+const keyAt = (dbz: number) => Math.max(0, Math.min(1, (dbz - 5) / 70));
+
+/**
+ * The loop's frames for a share: layers of its own where the page's sit, asking for tiles twice
+ * as fine as the screen's, so rain keeps its edges at 2160 pixels. Only the frame being filmed
+ * and its neighbors are on the map at once.
+ */
+function fineFrames(
+  map: unknown,
+  o: {
+    url: (k: number) => string;
+    count: number;
+    max: number;
+    opacity: number;
+  },
+) {
+  const m = map as Layers & Bounds;
+  const id = (k: number) => `cast-radar-${k}`;
+  const on = new Set<number>();
+  // A tile the feed refuses leaves a hole in the rain: that frame is asked for again.
+  const holes = new Set<number>();
+  const missed = (e: { sourceId?: string }) => {
+    const k = Number(/^cast-radar-(\d+)$/.exec(e.sourceId ?? "")?.[1] ?? -1);
+    if (k >= 0) holes.add(k);
+  };
+  m.on("error", missed);
+  const load = (k: number) => {
+    if (k < 0 || k >= o.count || on.has(k)) return;
+    const order = m.getStyle().layers.map((l) => l.id);
+    const top = order.findLastIndex((x) => /^(cast-)?radar-\d+$/.test(x));
+    m.addSource(id(k), {
+      type: "raster",
+      tiles: [o.url(k)],
+      tileSize: 128,
+      maxzoom: o.max,
+    });
+    m.addLayer(
+      {
+        id: id(k),
+        type: "raster",
+        source: id(k),
+        paint: {
+          "raster-opacity": 0,
+          "raster-opacity-transition": { duration: 0, delay: 0 },
+          "raster-fade-duration": 0,
+        },
+      },
+      order[top + 1],
+    );
+    on.add(k);
+  };
+  const drop = (k: number) => {
+    if (m.getLayer(id(k))) m.removeLayer(id(k));
+    if (m.getSource(id(k))) m.removeSource(id(k));
+    on.delete(k);
+  };
+  const show = (k: number) => {
+    load(k);
+    load(k + 1);
+    for (const j of [...on]) {
+      if (Math.abs(j - k) > 1) drop(j);
+      else m.setPaintProperty(id(j), "raster-opacity", j === k ? o.opacity : 0);
+    }
+  };
+  const whole = (k: number) => !on.has(k) || m.isSourceLoaded(id(k));
+  return {
+    show,
+    ready: async (k: number) => {
+      await until(() => whole(k), 9000);
+      for (let i = 0; i < 2 && holes.has(k); i++) {
+        holes.delete(k);
+        await new Promise((ok) => setTimeout(ok, 500));
+        drop(k);
+        show(k);
+        await until(() => whole(k), 6000);
+      }
+    },
+    clear: () => {
+      m.off("error", missed);
+      [...on].forEach(drop);
+    },
+  };
+}
+
+const CONUS = [-125, 24.4, -66.8, 49.6];
+
+/** Live radar, MRMS and satellite. */
+export async function radarCast(
+  d: Parameters<typeof radarReel>[0] & { bust: number },
+): Promise<Cast> {
+  const reel = radarReel(d);
+  const p: Product = d.prod;
+  const now = Date.now();
+  const fine = fineFrames(d.map, {
+    url: (k) => tileUrl(p, d.bust, d.frames[k]),
+    count: d.frames.length,
+    max: p.source === "iem" ? 10 : 8,
+    opacity: d.opacity,
+  });
+  const box = boxNow(d.map);
+  const area = areaName(box);
+  const near =
+    box[2] - box[0] < 9
+      ? await nameSpot((box[1] + box[3]) / 2, (box[0] + box[2]) / 2).catch(
+          () => null,
+        )
+      : null;
+  const place = near?.name ? `${near.name} area` : area;
+  // The Iowa mosaic and NOAA's backup of it are the only feeds whose colors are an exact scale.
+  const exact = p.source === "iem";
+  return {
+    map: d.map as AnyMap,
+    flag:
+      p.group === "Satellite"
+        ? "Live satellite"
+        : p.group === "MRMS"
+          ? "Live MRMS"
+          : "Live radar",
+    live: true,
+    title: p.label,
+    sub: [
+      place,
+      p.group === "Satellite"
+        ? "GOES-East"
+        : p.group === "MRMS"
+          ? "Every radar merged"
+          : p.source === "realearth"
+            ? "Every radar merged"
+            : "National radar mosaic",
+    ]
+      .filter(Boolean)
+      .join("  ·  "),
+    about: p.desc,
+    key: exact
+      ? RADAR_KEY
+      : p.legend.length
+        ? {
+            colors: p.legend.map((l) => l.color),
+            words: p.legend.map((l) => l.label),
+          }
+        : null,
+    source:
+      p.source === "iem"
+        ? "NEXRAD mosaic: Iowa Environmental Mesonet"
+        : p.source === "wms"
+          ? "NOAA/NWS radar mosaic"
+          : "SSEC RealEarth, UW–Madison",
+    count: reel.count,
+    at: reel.at,
+    dwell: 620,
+    time: (k) => new Date(now - d.age(d.frames[k]) * 60_000),
+    tag: (k) => reel.label(k)[1],
+    show: async (k) => {
+      // The page's own frames step aside for the finer ones.
+      await reel.show(-1);
+      fine.show(k);
+      return true;
+    },
+    ready: fine.ready,
+    restore: () => {
+      fine.clear();
+      reel.restore();
+    },
+    read: exact
+      ? async (k, view) => {
+          const e = await readEchoes(
+            (z, x, y) =>
+              tileUrl(p, d.bust, d.frames[k])
+                .replace("{z}", String(z))
+                .replace("{x}", String(x))
+                .replace("{y}", String(y)),
+            view,
+          ).catch(() => null);
+          if (!e) return { stats: [], marks: [] };
+          const pct = e.cover * 100;
+          const cover: Stat = {
+            k: "Rain or snow over",
+            v: pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`,
+            sub: "of this view",
+          };
+          if (!e.dbz)
+            return {
+              stats: [
+                { k: "Strongest echo", v: "None", sub: "nothing on radar" },
+                cover,
+              ],
+              marks: [],
+            };
+          const mark = echoMark(e);
+          return {
+            stats: [
+              {
+                // A wide view's tiles skip pixels between the ones they show.
+                k: e.fine ? "Strongest echo" : "Strongest shown",
+                v: mark.text,
+                sub: (await nameSpot(e.lat, e.lon).catch(() => null))?.text,
+                color: mark.color,
+                at: keyAt(e.dbz),
+              },
+              cover,
+            ],
+            marks: [mark],
+          };
+        }
+      : undefined,
+    focus: CONUS,
+    warnings: p.group === "Satellite" ? undefined : liveWarnings,
+  };
+}
+
+/** The key's color for a value. */
+const keyHex = (p: { colors: string[]; levels: number[] }, v: number) =>
+  p.colors[Math.round((levelAt(p.levels, v) ?? 1) * (p.colors.length - 1))] ??
+  "#ffffff";
+
+/** Where a value sits on a key whose levels are evenly spaced but not even in value. */
+export function levelAt(levels: (number | string)[], v: number) {
+  const n = levels.map(Number);
+  if (n.some(Number.isNaN) || n.length < 2) return undefined;
+  if (v <= n[0]) return 0;
+  for (let i = 1; i < n.length; i++)
+    if (v <= n[i])
+      return (i - 1 + (v - n[i - 1]) / (n[i] - n[i - 1] || 1)) / (n.length - 1);
+  return 1;
+}
+
+/** Maps where the low end means as much as the high end. */
+const BOTH =
+  /tmp|dpt|hgt|mslp|thetae|rh\d|lapse|blftx|cin|vis|cldbase|lcl|fzlvl|vvel/;
+/** Maps where the low end is the one that matters. */
+const LOW = /blftx|cin|vis|cldbase|lcl/;
+
+/** HRRR, GFS and REFS. */
+export function modelCast(
+  d: Parameters<typeof modelReel>[0] & {
+    param: { key: string; levels: number[] };
+    valid: (k: number) => Date;
+    /** Resolves when the zoomed redraw of the frame on screen is in, where there is one. */
+    crisp?: () => Promise<void>;
+  },
+): Cast {
+  const reel = modelReel(d);
+  const p = d.param;
+  const unit = p.unit ? (/^[°%]/.test(p.unit) ? p.unit : ` ${p.unit}`) : "";
+  const text = (v: number) =>
+    `${String(v).replace("-", "−")}${/^°/.test(p.unit) ? "°" : unit}`;
+  return {
+    map: d.map as AnyMap,
+    flag: `${d.model} forecast`,
+    live: false,
+    title: p.label,
+    sub: [d.region === "CONUS" ? "United States" : d.region, `${d.run} run`]
+      .filter(Boolean)
+      .join("  ·  "),
+    about: `${d.model} model guidance from NOAA, drawn by SSWX.`,
+    key: {
+      unit: p.unit || undefined,
+      colors: p.colors,
+      ticks: p.levels,
+    },
+    source: `NOAA ${d.model}. A forecast, not an observation`,
+    count: d.count,
+    at: d.at,
+    dwell: Math.max(300, Math.min(620, 15_000 / d.count)),
+    time: d.valid,
+    tag: (k) => d.label(k)[1],
+    show: reel.show,
+    ready: async (k) => {
+      if (k === d.at) await d.crisp?.();
+    },
+    restore: reel.restore,
+    focus: d.view,
+    read: async (k, view) => {
+      const vals = d.values(k);
+      const seen = MODEL_CITIES.map(([name, lat, lon], i) => ({
+        name,
+        lat,
+        lon,
+        v: vals?.[i] ?? null,
+      })).filter(
+        (c): c is typeof c & { v: number } =>
+          c.v !== null && inView(view, c.lon, c.lat),
+      );
+      if (seen.length < 2) return { stats: [], marks: [] };
+      const by = [...seen].sort((a, b) => b.v - a.v);
+      const hi = by[0];
+      const lo = by[by.length - 1];
+      if (hi.v === lo.v)
+        return {
+          stats: [
+            {
+              k: hi.v === 0 ? "In every city shown" : "Every city shown",
+              v: hi.v === 0 ? "None" : text(hi.v),
+            },
+          ],
+          marks: [],
+        };
+      const cell = (k: string, c: typeof hi): Stat => ({
+        k,
+        v: text(c.v),
+        sub: c.name,
+        at: levelAt(p.levels, c.v),
+      });
+      const both = BOTH.test(p.key);
+      const top = LOW.test(p.key) ? lo : hi;
+      const next = by[1];
+      const on = by.filter((c) => c.v >= p.levels[0]).length;
+      return {
+        stats: [
+          cell("Highest", hi),
+          both
+            ? cell("Lowest", lo)
+            : next.v >= p.levels[0]
+              ? cell("Next highest", next)
+              : { k: "Everywhere else", v: "None", sub: "at the cities shown" },
+        ],
+        marks:
+          both || on
+            ? [
+                {
+                  lon: top.lon,
+                  lat: top.lat,
+                  name: top.name,
+                  text: text(top.v),
+                  color: keyHex(p, top.v),
+                },
+              ]
+            : [],
+      };
+    },
+  };
+}

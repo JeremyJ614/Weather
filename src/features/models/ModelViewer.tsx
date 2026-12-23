@@ -14,6 +14,7 @@ import { olderRun } from "@/lib/models/cycles";
 import { FieldPicker } from "./FieldPicker";
 import s from "./Models.module.css";
 import { inColors } from "@/lib/colors/cv";
+import { useDesign } from "@/features/designs/Designs";
 
 type P = Recipe & {
   label: string;
@@ -43,8 +44,10 @@ const cycleDate = (c: string) =>
   );
 const cycleLabel = (c: string) =>
   `${c.slice(8)}Z ${cycleDate(c).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
+const validAt = (c: string, fh: number) =>
+  new Date(cycleDate(c).getTime() + fh * 3600_000);
 const validLabel = (c: string, fh: number) =>
-  new Date(cycleDate(c).getTime() + fh * 3600_000).toLocaleString("en-US", {
+  validAt(c, fh).toLocaleString("en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -52,6 +55,9 @@ const validLabel = (c: string, fh: number) =>
     minute: "2-digit",
   });
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
+  ssr: false,
+});
+const MapShare = dynamic(() => import("@/features/share/MapShare"), {
   ssr: false,
 });
 /** The outline casing: the model frames are slipped in under it, so the lines stay on top. */
@@ -126,6 +132,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   const [loaded, setLoaded] = useState<Record<string, "ok" | "err">>({});
   const map = useRef<MaplibreMap | null>(null);
   const [ready, setReady] = useState(false);
+  const sharing = useDesign("map-share");
+  // While a share films the map, the run on it stays put.
+  const filming = useRef(false);
+  /** The zoomed redraw under way (settles once it's on the map), for a share to wait on. */
+  const crisp = useRef<Promise<void>>(Promise.resolve());
   // City values per frame: they come with the frame; /api/models/points is asked only for a
   // frame that came without them, and a failed ask is tried once more.
   const values = useRef(new Map<string, (number | null)[]>());
@@ -181,8 +192,10 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   // every ten minutes on a live one so a new run turns up without a reload.
   useEffect(() => {
     const wait = run === "error" ? 20000 : from === "live" ? 600000 : 45000;
-    const t = setTimeout(() => setRetry((n) => n + 1), wait);
-    return () => clearTimeout(t);
+    const t = setInterval(() => {
+      if (!filming.current) setRetry((n) => n + 1);
+    }, wait);
+    return () => clearInterval(t);
   }, [run, from, retry]);
 
   const r = run && run !== "error" ? run : null;
@@ -509,7 +522,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     }
     let live = true;
     let local = "";
-    drawFrame({
+    crisp.current = drawFrame({
       url: fill(
         r.tpl,
         cycle.slice(0, 8),
@@ -676,6 +689,33 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     return <p className={s.muted}>Finding the newest run…</p>;
   const fh = hours[Math.min(i, hours.length - 1)];
   const done = urls.filter((u) => loaded[u]).length;
+  const name = `sswx-${model}-${p.key}-${cycle}-f${String(fh ?? 0).padStart(3, "0")}`;
+  /** The loop as it stands, for a share. */
+  const loop = () => ({
+    map: map.current,
+    model: r.label,
+    param: p,
+    region: reg.label,
+    run: cycleLabel(cycle),
+    count: urls.length,
+    at: Math.min(i, urls.length - 1),
+    blob: (k: number) => blobs.current.get(urls[k]),
+    want: (k: number) => {
+      at.current = k;
+      kick.current();
+    },
+    cities: (k: number) =>
+      cityLabels(values.current.get(pointsUrl(urls[k])) ?? null),
+    coords: corners(reg.f ?? reg.b),
+    frame: reg.f ?? reg.b,
+    view: reg.b,
+    values: (k: number) => values.current.get(pointsUrl(urls[k])) ?? null,
+    label: (k: number): [string, string] => [
+      validLabel(cycle, hours[k]),
+      `F${String(hours[k]).padStart(3, "0")}`,
+    ],
+    pause: () => setPlaying(false),
+  });
   return (
     <div className="grid gap-3">
       <div className={s.runCard}>
@@ -828,39 +868,34 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           <span>F{String(hours[hours.length - 1]).padStart(3, "0")}</span>
         </div>
       </div>
-      {ready && reg && (
-        <MotionShare
-          file={`sswx-${model}-${p.key}-${cycle}-f${String(hours[Math.min(i, hours.length - 1)] ?? 0).padStart(3, "0")}`}
-          frames={urls.length}
-          reel={async () =>
-            (await import("@/features/share/reels")).modelReel({
-              map: map.current,
-              model: r.label,
-              param: p,
-              region: reg.label,
-              run: cycleLabel(cycle),
-              count: urls.length,
-              at: Math.min(i, urls.length - 1),
-              blob: (k) => blobs.current.get(urls[k]),
-              want: (k) => {
-                at.current = k;
-                kick.current();
-              },
-              cities: (k) =>
-                cityLabels(values.current.get(pointsUrl(urls[k])) ?? null),
-              coords: corners(reg.f ?? reg.b),
-              frame: reg.f ?? reg.b,
-              view: reg.b,
-              values: (k) => values.current.get(pointsUrl(urls[k])) ?? null,
-              label: (k) => [
-                validLabel(cycle, hours[k]),
-                `F${String(hours[k]).padStart(3, "0")}`,
-              ],
-              pause: () => setPlaying(false),
-            })
-          }
-        />
-      )}
+      {ready &&
+        reg &&
+        (sharing === "classic" ? (
+          <MotionShare
+            file={name}
+            frames={urls.length}
+            reel={async () =>
+              (await import("@/features/share/reels")).modelReel(loop())
+            }
+          />
+        ) : (
+          <MapShare
+            file={name}
+            cast={async () =>
+              (await import("@/features/share/cast/casts")).modelCast({
+                ...loop(),
+                valid: (k) => validAt(cycle, hours[k]),
+                crisp: () =>
+                  // The redraw for the share's own view starts a moment after the map moves.
+                  new Promise<void>((ok) => {
+                    setTimeout(() => void crisp.current.then(ok), 200);
+                    setTimeout(ok, 8000);
+                  }),
+              })
+            }
+            onFilming={(on) => (filming.current = on)}
+          />
+        ))}
       <div className={s.legend}>
         <small>
           {p.label}

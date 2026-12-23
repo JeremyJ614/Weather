@@ -19,6 +19,7 @@ import {
   DEFAULT_LIGHTNING,
   type LightningBackdrop,
 } from "@/lib/lightning";
+import { cleanDesigns, type Designs } from "@/lib/designs";
 
 export const SITE_DEFAULTS_TAG = "site-defaults";
 
@@ -40,6 +41,8 @@ export type SiteDefaults = {
   lightning: LightningBackdrop;
   /** Where SSWX Probability shows (admin → Extras). */
   mlSpot: MlSpot;
+  /** Which look each redesigned part of the app wears (admin → Designs). */
+  designs: Designs;
 };
 
 export const FALLBACK: SiteDefaults = {
@@ -52,6 +55,7 @@ export const FALLBACK: SiteDefaults = {
   confidence: DEFAULT_CONFIDENCE,
   lightning: DEFAULT_LIGHTNING,
   mlSpot: "both",
+  designs: {},
 };
 
 /** Keeps only valid, offered values; anything else falls back to the built-in default. */
@@ -107,6 +111,7 @@ export function cleanDefaults(
     confidence,
     lightning,
     mlSpot: cleanMlSpot((ex as { _mlSpot?: unknown } | undefined)?._mlSpot),
+    designs: cleanDesigns(raw.find((r) => r.key === "designs")?.value),
   };
 }
 
@@ -120,7 +125,7 @@ export async function getSiteDefaults(): Promise<SiteDefaults> {
   if (!url || !key) return FALLBACK;
   try {
     const res = await fetch(
-      `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items)`,
+      `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items,designs)`,
       {
         headers: { apikey: key },
         next: { revalidate: 86400, tags: [SITE_DEFAULTS_TAG] },

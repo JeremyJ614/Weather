@@ -13,6 +13,7 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import { Pause, Play, RefreshCw } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { usePlaces } from "@/features/location/usePlaces";
+import { useDesign } from "@/features/designs/Designs";
 import {
   LOOP,
   PRODUCTS,
@@ -33,6 +34,9 @@ import {
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
+  ssr: false,
+});
+const MapShare = dynamic(() => import("@/features/share/MapShare"), {
   ssr: false,
 });
 // Rotation Tracks (F11): its controls and drawing load after the radar.
@@ -61,6 +65,9 @@ export function RadarMap() {
   const { active } = usePlaces();
   const map = useRef<MaplibreMap | null>(null);
   const [ready, setReady] = useState(false);
+  const sharing = useDesign("map-share");
+  // While a share films the map, its frames stay as they are.
+  const filming = useRef(false);
   // `chosen` is what the viewer picked; `prod` is what is drawn: the same, unless that feed is
   // down, when a working source stands in and a note says so (lib/radar/health.ts).
   const [chosen, setProd] = useState<Product>(PRODUCTS[0]);
@@ -201,7 +208,9 @@ export function RadarMap() {
   useEffect(() => {
     // The cache buster only moves while the radar can be seen; coming back refreshes it at once.
     return pollWhileVisible(
-      () => setBust(Math.floor(Date.now() / 240000)),
+      () => {
+        if (!filming.current) setBust(Math.floor(Date.now() / 240000));
+      },
       60000,
       { immediate: false },
     );
@@ -227,6 +236,18 @@ export function RadarMap() {
     );
     setFrame(i);
   };
+
+  /** The loop as it stands, for a share. */
+  const loop = () => ({
+    map: map.current,
+    prod,
+    frames,
+    at: frame,
+    opacity: OPACITY,
+    age: (f: string) => ageOf(prod, f),
+    pause: () => setPlaying(false),
+    restore: show,
+  });
 
   const onReady = ({ map: any }: ReadyMap) => {
     map.current = any as unknown as MaplibreMap;
@@ -310,24 +331,29 @@ export function RadarMap() {
           <RefreshCw className="size-4" />
         </button>
       </div>
-      {ready && (
-        <MotionShare
-          file={`sswx-${prod.id}`}
-          frames={frames.length}
-          reel={async () =>
-            (await import("@/features/share/reels")).radarReel({
-              map: map.current,
-              prod,
-              frames,
-              at: frame,
-              opacity: OPACITY,
-              age: (f) => ageOf(prod, f),
-              pause: () => setPlaying(false),
-              restore: show,
-            })
-          }
-        />
-      )}
+      {ready &&
+        (sharing === "classic" ? (
+          <MotionShare
+            file={`sswx-${prod.id}`}
+            frames={frames.length}
+            reel={async () =>
+              (await import("@/features/share/reels")).radarReel(loop())
+            }
+          />
+        ) : (
+          <MapShare
+            file={`sswx-${prod.id}`}
+            cast={async () =>
+              (await import("@/features/share/cast/casts")).radarCast({
+                ...loop(),
+                // A loop that is playing is shared at its newest frame.
+                at: playing ? frames.length - 1 : frame,
+                bust,
+              })
+            }
+            onFilming={(on) => (filming.current = on)}
+          />
+        ))}
       <Rotation map={map} ready={ready} />
       <p className={s.desc}>{prod.desc}</p>
       {prod.legend.length > 0 && (

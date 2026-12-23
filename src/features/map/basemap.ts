@@ -38,6 +38,8 @@ type LooseMap = {
   /** MapLibre only (Mapbox keeps its ground on the style). */
   getTerrain?: () => unknown;
   terrain?: { tileManager?: { releaseAllRTT?: () => void } } | null;
+  style?: { hasTransitions?: () => boolean };
+  triggerRepaint?: () => void;
   easeTo: (o: Record<string, unknown>) => unknown;
   getPitch: () => number;
   isStyleLoaded: () => boolean | void;
@@ -74,6 +76,24 @@ function liveGround(m: LooseMap) {
     if (g.want && !m.getTerrain?.()) raise(m, g.want);
   });
   m.on("moveend", () => level(m, g.want));
+  // A fade is baked at its first instant and never again, so a radar loop showed the frame before
+  // the one its clock named, and a layer brought back from nothing stayed invisible (bug 534).
+  // The ground bakes again on every frame of a fade, and once more when it has ended.
+  let fading = false;
+  m.on("render", () => {
+    if (!m.getTerrain?.()) return;
+    const now = !!m.style?.hasTransitions?.();
+    if (now || fading) m.terrain?.tileManager?.releaseAllRTT?.();
+    if (fading && !now) m.triggerRepaint?.();
+    fading = now;
+  });
+  // A loop's next frame lands at once: one bake a step instead of one for every screen refresh.
+  const paint = m.setPaintProperty.bind(m);
+  m.setPaintProperty = (...a) => {
+    if (a[1] === "raster-opacity" && m.getTerrain?.())
+      paint(a[0], "raster-opacity-transition", { duration: 0, delay: 0 });
+    return paint(...a);
+  };
   const addSource = m.addSource.bind(m);
   m.addSource = (id, src) => {
     const r = addSource(id, src);

@@ -312,6 +312,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     href: "/admin/ar",
   },
   {
+    id: "designs",
+    perm: "menus",
+    group: "look",
+    label: "Designs",
+    icon: "Layers",
+    phase: "Upgrade 2",
+    href: "/admin/designs",
+  },
+  {
     id: "subtabs",
     perm: "menus",
     group: "look",

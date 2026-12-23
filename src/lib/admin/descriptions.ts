@@ -42,6 +42,7 @@ export const ADMIN_DESC: Record<string, string> = {
   stormscope:
     "Build a 3D scan of any storm, the newest or any since 1991, and choose which stay in StormScope's History",
   ar: "Camera AR: the newest 3D radar scan near you, or a famous storm, over your phone's camera; save to your phone, the site, or until a set time",
+  designs: "Every new look next to the one it replaced: switch back any time",
   subtabs: "Rename the subtabs on any page, right on the page",
   copilot:
     "Ask what broke today: errors, jobs, AI limits and storage, explained",

@@ -9,6 +9,7 @@ import { Notices } from "@/features/notify/Notices";
 import { FollowPing } from "@/features/notify/FollowPing";
 import { Suspense } from "react";
 import { MenuHost } from "@/features/menus/MenuHost";
+import { DesignsProvider } from "@/features/designs/Designs";
 import { AppHeader } from "@/components/AppHeader";
 import { SiteFxProvider } from "@/features/maps/warnfxStore";
 import { getWarnFx } from "@/lib/warnfx-server";
@@ -149,7 +150,9 @@ export default async function RootLayout({
             until={defaults.banner.until}
           />
           <TabNamesProvider tabs={uiLabels.tabs}>
-            <SiteFxProvider value={fx}>{children}</SiteFxProvider>
+            <DesignsProvider value={defaults.designs}>
+              <SiteFxProvider value={fx}>{children}</SiteFxProvider>
+            </DesignsProvider>
           </TabNamesProvider>
           <script
             id={MAP_CONFIG_ID}

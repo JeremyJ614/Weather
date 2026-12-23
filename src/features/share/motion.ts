@@ -314,6 +314,8 @@ export async function mp4Sink(
   FW: number,
   FH: number,
   fps = 10,
+  /** Bits for each pixel of each frame. */
+  bits = 0.25,
 ): Promise<Sink | null> {
   const step = 1_000_000 / fps;
   if (typeof VideoEncoder === "undefined") return null;
@@ -330,7 +332,7 @@ export async function mp4Sink(
       codec,
       width: FW,
       height: FH,
-      bitrate: Math.round(FW * FH * fps * 0.25),
+      bitrate: Math.round(FW * FH * fps * bits),
       framerate: fps,
     };
     if (
