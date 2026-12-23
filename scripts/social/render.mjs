@@ -9,14 +9,24 @@ import { appendFileSync } from "node:fs";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { barOf, ffmpegArgs, fileOf, KEEP_MS, shardsOf } from "./lib.mjs";
+import {
+  barOf,
+  CRF,
+  ffmpegArgs,
+  fileOf,
+  KEEP_MS,
+  limitOf,
+  MAX_BYTES,
+  shardsOf,
+  stallOf,
+  tighter,
+} from "./lib.mjs";
 
 const SITE = process.env.SITE ?? "https://weather.sswx.space";
 const SB =
   process.env.SUPABASE_URL ?? "https://katgjzkvscexswsqqooi.supabase.co";
 const BUCKET = "social-renders";
-const STALL_MS = 45 * 60_000; // a row left "working" by a run that died
-const RUN_MS = 100 * 60_000; // stop starting new clips after this (the job's cap is 120 minutes)
+const RUN_MS = 100 * 60_000; // stop starting new clips after this (the job's cap is 340 minutes)
 
 let token = { v: "", at: 0 };
 async function oidc() {
@@ -89,18 +99,24 @@ async function tidy() {
     );
     console.log(`expired ${old.length} file(s)`);
   }
-  await relay(
-    `rest/v1/social_jobs?status=eq.working&started_at=lt.${iso(now - STALL_MS)}`,
-    {
-      method: "PATCH",
-      body: {
-        status: "failed",
-        error: "The server stopped before this one finished. Try it again.",
-        note: "",
+  const dead = (
+    (await relay(
+      "rest/v1/social_jobs?select=id,kind,max_quality,secs,started_at&status=eq.working&limit=100",
+    )) ?? []
+  ).filter((r) => Date.parse(r.started_at) < now - stallOf(r));
+  if (dead.length)
+    await relay(
+      `rest/v1/social_jobs?status=eq.working&id=in.(${dead.map((r) => r.id).join(",")})`,
+      {
+        method: "PATCH",
+        body: {
+          status: "failed",
+          error: "The server stopped before this one finished. Try it again.",
+          note: "",
+        },
+        headers: { prefer: "return=minimal" },
       },
-      headers: { prefer: "return=minimal" },
-    },
-  );
+    );
   await relay(
     `rest/v1/social_jobs?status=in.(failed,expired)&created_at=lt.${iso(now - 7 * 24 * 3600_000)}`,
     {
@@ -167,27 +183,36 @@ async function make(job) {
       job,
       dir: `${dir}/frames`,
       onProgress: report,
+      limitMs: limitOf(job),
     });
     if (!got.frames) throw new Error("The page made no frames.");
     const t1 = Date.now();
     await patch(job.id, { progress: 0.9, note: "Making the file" });
     const f = fileOf(job.id, job.kind);
     const out = `${dir}/out.${f.ext}`;
-    await encode(
-      ffmpegArgs({
-        kind: job.kind,
-        fps: got.fps,
-        dir: `${dir}/frames`,
-        ext: got.ext,
-        out,
-      }),
-    );
-    const t2 = Date.now();
-    const bytes = (await stat(out)).size;
-    if (bytes > 150 * 1024 * 1024)
-      throw new Error(
-        "The file came out larger than the 150 MB limit. Make it shorter or at Standard quality.",
+    let crf = CRF;
+    let bytes = 0;
+    for (;;) {
+      await encode(
+        ffmpegArgs({
+          kind: job.kind,
+          fps: got.fps,
+          dir: `${dir}/frames`,
+          ext: got.ext,
+          out,
+          crf,
+        }),
       );
+      bytes = (await stat(out)).size;
+      if (bytes <= MAX_BYTES) break;
+      const next = job.kind === "video" ? tighter(crf, bytes) : null;
+      if (next == null)
+        throw new Error(
+          "The file came out larger than the 50 MB limit. Make it shorter or at Standard quality.",
+        );
+      crf = next;
+    }
+    const t2 = Date.now();
     await patch(job.id, { progress: 0.96, note: "Saving the file" });
     await upload(f.name, f.type, out);
     const finished = await patch(job.id, {
@@ -218,7 +243,7 @@ async function make(job) {
       bytes,
       `frames ${got.frames} in ${Math.round((t1 - t0) / 1000)}s,`,
       `browsers ${shardsOf(job)},`,
-      `encode ${Math.round((t2 - t1) / 1000)}s,`,
+      `encode ${Math.round((t2 - t1) / 1000)}s at ${crf},`,
       `save ${Math.round((Date.now() - t2) / 1000)}s`,
     );
     await fetch(`${SITE}/api/social/render/done`, {

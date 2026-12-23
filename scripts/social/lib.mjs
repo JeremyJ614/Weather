@@ -26,6 +26,24 @@ export const fpsOf = (job) =>
   job.kind === "gif" ? FPS.gif : job.max_quality ? FPS.high : FPS.std;
 export const framesOf = (job) => Math.max(1, Math.round(job.secs * fpsOf(job)));
 
+const MIN = 60_000;
+/**
+ * How long a clip may take to draw: ten minutes to load, then up to 4 s a frame (6 s at Highest, which
+ * is 1.8 times the pixels), never under 35 minutes. The longest stays inside the workflow's own cap
+ * (timeout-minutes) even when it starts at the very end of a run (RUN_MS). The admin page keeps the
+ * same sums in src/lib/social/jobs.ts.
+ */
+export const limitOf = (job) =>
+  Math.min(
+    230 * MIN,
+    Math.max(
+      35 * MIN,
+      10 * MIN + framesOf(job) * (job.max_quality ? 6_000 : 4_000),
+    ),
+  );
+/** A row still "working" after this was left behind by a run that died. */
+export const stallOf = (job) => limitOf(job) + 10 * MIN;
+
 /**
  * How many browsers draw a clip at once. The Social Corner videos (scene ids "vid-...") are drawn
  * from the clip's time alone, so any frame can be drawn without the ones before it and the clip
@@ -78,8 +96,9 @@ export function renderUrl(site, job, part) {
  * A GIF gets its own palette (diff mode keeps the moving parts clean); an MP4 is H.264 at a
  * visually lossless rate with even sides, BT.709 color and the index up front so it starts
  * playing at once and every social app takes it.
+ * @param {{kind: string, fps: number, dir: string, ext: string, out: string, crf?: number}} o
  */
-export function ffmpegArgs({ kind, fps, dir, ext, out }) {
+export function ffmpegArgs({ kind, fps, dir, ext, out, crf = CRF }) {
   const input = [
     "-y",
     "-hide_banner",
@@ -108,7 +127,7 @@ export function ffmpegArgs({ kind, fps, dir, ext, out }) {
     "-preset",
     "medium",
     "-crf",
-    "16",
+    String(crf),
     "-profile:v",
     "high",
     "-colorspace",
@@ -125,6 +144,20 @@ export function ffmpegArgs({ kind, fps, dir, ext, out }) {
     out,
   ];
 }
+
+/** Visually lossless, and the tightest a file may be packed. */
+export const CRF = 16;
+const CRF_MOST = 34;
+/** The largest file kept: Supabase's free plan takes 50 MB at a time, whatever the bucket allows. */
+export const MAX_BYTES = 50_000_000;
+/**
+ * The rate to pack a video at that came out too large (six steps halve a file), null when it is as
+ * tight as it may be. A long film at Highest is about three times the limit at the first try.
+ */
+export const tighter = (crf, bytes) => {
+  const next = crf + Math.max(1, Math.ceil(6 * Math.log2(bytes / 47_000_000)));
+  return crf >= CRF_MOST ? null : Math.min(CRF_MOST, next);
+};
 
 /** What the job's file is called in the bucket, and what it is. */
 export const fileOf = (id, kind) => ({

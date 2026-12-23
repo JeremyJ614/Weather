@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { TvHandle } from "@/features/tv/capture";
 import type { Sink } from "@/features/share/motion";
+import { said } from "@/features/social/said";
 import type { RenderArgs } from "./args";
 
 /** What the worker reads from the page: still going, finished, or why not. */
@@ -107,7 +108,7 @@ export function Runner({ args }: { args: RenderArgs }) {
     })().catch((e) =>
       put({
         state: "failed",
-        error: e instanceof Error ? e.message : "The render failed.",
+        error: said(e, "The render failed."),
       }),
     );
   }, [args]);

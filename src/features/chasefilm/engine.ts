@@ -231,6 +231,8 @@ export class FilmEngine {
   protected dead = false;
   protected swap: { cam: Cam; at: number } | null = null;
   protected lastCam: Cam | null = null;
+  /** The clip's time at the last step (`tick`), while a file is made. */
+  protected steppedAt = -1;
   protected windows: [number, number][] = [];
   protected eye = { lat: new Float64Array(0), lon: new Float64Array(0) };
   protected cards: { i: number; a: number; b: number }[] = [];
@@ -937,6 +939,10 @@ export class FilmEngine {
     if (!f || !this.measure()) return;
     if (this.m.style?._loaded === false) return;
     const filming = !!window.__sswxClock?.running();
+    // The clip's clock stands still while a frame of a file waits for its tiles. That moment is
+    // set already: setting it again drew the whole map again, twice for every frame on average.
+    const at = performance.now();
+    if (filming && this.open && at === this.steppedAt) return;
     if (this.open && !filming) {
       const lack = this.lack();
       const now = performance.now();
@@ -967,6 +973,7 @@ export class FilmEngine {
     this.put();
     this.set(m);
     this.m.triggerRepaint();
+    this.steppedAt = filming ? at : -1;
   }
 
   /** The film's camera with whatever the owner changed laid over it. */

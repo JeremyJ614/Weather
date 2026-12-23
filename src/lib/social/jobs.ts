@@ -14,8 +14,19 @@ export const KEEP_MS = 2 * 3600_000;
 export const KEPT_CAP_BYTES = 400 * 1024 * 1024;
 /** Queued plus working jobs one admin may have at a time. */
 export const MAX_ACTIVE = 6;
-/** A working job with no word for this long is marked failed. */
-export const STALL_MS = 45 * 60_000;
+/**
+ * How long a clip may be "working" before it counts as left behind by a run that died: the worker's
+ * own limit for it (scripts/social/lib.mjs `limitOf`) and ten minutes.
+ */
+export function stallOf(j: {
+  kind: string;
+  max_quality: boolean;
+  secs: number;
+}) {
+  const fps = j.kind === "gif" ? 12.5 : j.max_quality ? 30 : 24;
+  const draw = 10 + (Math.round(j.secs * fps) * (j.max_quality ? 6 : 4)) / 60;
+  return (Math.min(230, Math.max(35, draw)) + 10) * 60_000;
+}
 
 export type RenderKind = "gif" | "video";
 export type RenderStatus = "queued" | "working" | "done" | "failed" | "expired";

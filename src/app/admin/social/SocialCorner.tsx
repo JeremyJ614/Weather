@@ -19,6 +19,7 @@ import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
 import { CUE_KEYS } from "@/lib/chasefilm/cues";
 import dynamic from "next/dynamic";
+import { said } from "@/features/social/said";
 import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
 import { saveLook } from "./actions";
 import {
@@ -441,7 +442,7 @@ export function SocialCorner({
       });
       setMade({ ...r, kind, url: URL.createObjectURL(r.blob) });
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setNote(said(e, "That didn't work. Try again."));
     } finally {
       setBusy(null);
     }

@@ -29,7 +29,8 @@ jobs:
   social:
     if: ${{ vars.JOBS_OFF != '1' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The longest clip at Highest may take 230 minutes (scripts/social/lib.mjs `limitOf`).
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
         with:

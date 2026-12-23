@@ -167,11 +167,12 @@
 .label {
   position: absolute;
   left: calc(var(--u) * 44);
-  top: calc(var(--u) * 170);
+  top: calc(var(--u) * 222);
   max-width: calc(var(--u) * 520);
-  font-size: calc(var(--u) * 16);
-  opacity: 0.75;
+  font-size: calc(var(--u) * 18);
+  opacity: 0.85;
   font-style: italic;
+  text-shadow: 0 0 calc(var(--u) * 8) var(--ink);
 }
 .hottest {
   position: absolute;

@@ -263,24 +263,31 @@ export function ChaseFilm({
   }, [ok, chase, wantWarn, look]);
 
   // Nothing to play: say so (and let the page show it).
-  const empty = !!data && (!chase || !film);
-  const bad = failed && !data;
+  const why =
+    failed && !data
+      ? "The Chase Log couldn't be read just now. Try again in a minute."
+      : !data || (chase && film)
+        ? ""
+        : day
+          ? "There is no chase with a drive on this day in the Chase Log."
+          : "The Chase Log has no chase with a drive yet.";
   useEffect(() => {
-    if (empty || bad) mark();
-  }, [empty, bad]);
+    if (!why) return;
+    mark();
+    // A file of that one sentence is no use to anyone: whoever asked for it is told why instead.
+    const refuse = async () => {
+      throw new Error(why);
+    };
+    window.__sswxHold = refuse;
+    return () => {
+      if (window.__sswxHold === refuse) delete window.__sswxHold;
+    };
+  }, [why]);
 
   return (
     <>
       <canvas ref={canvas} data-live aria-hidden className={v.film} />
-      {(empty || bad) && (
-        <p className={v.none}>
-          {bad
-            ? "The Chase Log couldn't be read just now. Try again in a minute."
-            : day
-              ? "There is no chase with a drive on this day in the Chase Log."
-              : "The Chase Log has no chase with a drive yet."}
-        </p>
-      )}
+      {why && <p className={v.none}>{why}</p>}
     </>
   );
 }

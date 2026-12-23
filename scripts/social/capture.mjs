@@ -23,6 +23,10 @@ const ARGS = [
   "--hide-scrollbars",
   "--mute-audio",
   "--autoplay-policy=no-user-gesture-required",
+  // Nobody watches this screen, so nothing waits for its next refresh (a chase film's frame took
+  // 1.4 s with the limit and 0.84 s without, on four cores).
+  "--disable-gpu-vsync",
+  "--disable-frame-rate-limit",
 ];
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -40,7 +44,8 @@ async function captureOne({
   part,
   gate = { stop: false },
   channel = "chrome",
-  stallMs = 300_000,
+  // A film loads all of its radar and map before its first frame, and gives up by itself at five.
+  stallMs = 420_000,
   limitMs = 3_600_000,
 }) {
   const ext = job.kind === "gif" ? "png" : "jpg";

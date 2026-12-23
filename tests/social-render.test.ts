@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   KEPT_CAP_BYTES,
@@ -5,9 +6,11 @@ import {
   keepRoom,
   mergeJobs,
   minutesLeft,
+  stallOf as adminStall,
   type RenderJob,
 } from "@/lib/social/jobs";
 import { renderArgs } from "@/app/tv-render/args";
+import { said } from "@/features/social/said";
 import { GUEST_PATHS } from "@/lib/nav/guest";
 import {
   barOf,
@@ -16,10 +19,14 @@ import {
   frameName,
   FPS,
   framesOf,
+  limitOf,
+  MAX_BYTES,
   parseFrameUrl,
   rangesOf,
   renderUrl,
   shardsOf,
+  stallOf,
+  tighter,
 } from "../scripts/social/lib.mjs";
 
 const known = (s: string) => s === "spc-d1-cat" || s === "tracks-warn";
@@ -159,6 +166,75 @@ describe("render page address", () => {
       style: null,
       kind: "video",
     });
+  });
+});
+
+describe("how long a clip may take", () => {
+  const min = (ms: number) => Math.round(ms / 60_000);
+  const clip = (secs: number, max: boolean, kind = "video") => ({
+    kind,
+    secs,
+    max_quality: max,
+  });
+  it("gives a long or Highest clip the time it needs, inside the workflow's cap", () => {
+    expect(min(limitOf(clip(10, false)))).toBe(35);
+    expect(min(limitOf(clip(36, false)))).toBe(68);
+    expect(min(limitOf(clip(36, true)))).toBe(118);
+    expect(min(limitOf(clip(110, true)))).toBe(230);
+    const cap = Number(
+      /timeout-minutes: (\d+)/.exec(
+        readFileSync(".github/workflows/social-render.yml", "utf8"),
+      )?.[1],
+    );
+    const run = Number(
+      /RUN_MS = (\d+) \* 60_000/.exec(
+        readFileSync("scripts/social/render.mjs", "utf8"),
+      )?.[1],
+    );
+    expect(run + min(limitOf(clip(120, true)))).toBeLessThan(cap);
+  });
+  it("the admin page and the worker give up on a clip at the same moment", () => {
+    for (const secs of [2, 10, 36, 60, 110])
+      for (const max of [false, true])
+        for (const kind of ["video", "gif"]) {
+          const j = clip(secs, max, kind);
+          expect(adminStall(j)).toBeCloseTo(stallOf(j), 3);
+          expect(stallOf(j)).toBeGreaterThan(limitOf(j));
+        }
+  });
+});
+
+describe("a file that fits the free plan's 50 MB", () => {
+  it("packs a video that came out too large tighter, about as much as it needs", () => {
+    expect(tighter(16, 100_000_000)).toBe(23);
+    expect(tighter(16, 51_000_000)).toBe(17);
+    expect(tighter(23, 52_000_000)).toBe(24);
+    // Halving takes six steps, so one more try is enough for a film three times the limit.
+    const crf = tighter(16, 150_000_000)!;
+    expect(150_000_000 / 2 ** ((crf - 16) / 6)).toBeLessThan(MAX_BYTES);
+  });
+  it("stops where a file would look bad", () => {
+    expect(tighter(16, 5_000_000_000)).toBe(34);
+    expect(tighter(34, 60_000_000)).toBeNull();
+  });
+  it("uses the rate it is given, and the best one otherwise", () => {
+    const o = { kind: "video", fps: 24, dir: "/f", ext: "jpg", out: "/o.mp4" };
+    const at = (a: string[]) => a[a.indexOf("-crf") + 1];
+    expect(at(ffmpegArgs(o))).toBe("16");
+    expect(at(ffmpegArgs({ ...o, crf: 23 }))).toBe("23");
+  });
+});
+
+describe("why a file was refused", () => {
+  it("keeps the reason of an error from inside the filmed page's frame", () => {
+    // Another window's Error: the same shape, not this window's class.
+    const theirs = { name: "Error", message: "There is no chase on this day." };
+    expect(theirs instanceof Error).toBe(false);
+    expect(said(theirs, "It failed.")).toBe("There is no chase on this day.");
+    expect(said(new Error("Mine."), "It failed.")).toBe("Mine.");
+    expect(said(null, "It failed.")).toBe("It failed.");
+    expect(said("text", "It failed.")).toBe("It failed.");
+    expect(said({ message: "" }, "It failed.")).toBe("It failed.");
   });
 });
 

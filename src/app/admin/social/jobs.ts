@@ -8,10 +8,10 @@ import {
   KEEP_MS,
   KEPT_CAP_BYTES,
   MAX_ACTIVE,
-  STALL_MS,
   cleanSpec,
   keepRoom,
   mergeJobs,
+  stallOf,
   type RenderJob,
 } from "@/lib/social/jobs";
 
@@ -28,6 +28,11 @@ async function me() {
   const { viewer } = await requireAdmin("tv");
   return viewer.id;
 }
+
+/** A job left "working" by a server run that died. */
+const left = (
+  j: Parameters<typeof stallOf>[0] & { started_at: string | null },
+) => !!j.started_at && Date.parse(j.started_at) < Date.now() - stallOf(j);
 
 /** Removes files whose two hours ran out, and gives up on a job that stopped answering. */
 async function tidy() {
@@ -49,14 +54,23 @@ async function tidy() {
         old.map((j) => j.id),
       );
   }
-  await db
+  const { data: going } = await db
     .from("social_jobs")
-    .update({
-      status: "failed",
-      error: "The render stopped before it finished. Try again.",
-    })
-    .eq("status", "working")
-    .lt("started_at", new Date(Date.now() - STALL_MS).toISOString());
+    .select("id, kind, max_quality, secs, started_at")
+    .eq("status", "working");
+  const dead = (going ?? []).filter(left);
+  if (dead.length)
+    await db
+      .from("social_jobs")
+      .update({
+        status: "failed",
+        error: "The render stopped before it finished. Try again.",
+      })
+      .eq("status", "working")
+      .in(
+        "id",
+        dead.map((j) => j.id),
+      );
 }
 
 export async function queueRender(raw: unknown): Promise<{
@@ -166,9 +180,7 @@ export async function listRenders(): Promise<RenderJob[]> {
         !j.kept &&
         j.expires_at &&
         Date.parse(j.expires_at) < now) ||
-      (j.status === "working" &&
-        j.started_at &&
-        Date.parse(j.started_at) < now - STALL_MS),
+      (j.status === "working" && left(j)),
   );
   if (!stale) return rows;
   await tidy();

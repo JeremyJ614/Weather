@@ -1,3 +1,4 @@
+import { drawOnce } from "./drawOnce";
 import type { AnyMap, MapCtl } from "@/features/map/WeatherMap";
 import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
@@ -567,6 +568,7 @@ export function installCapture(o: {
         ev.on("render", onRender);
         ev.on("data", onData);
       }
+      const once = keep ? drawOnce(m, () => ({ kept, news })) : null;
       const queued = () => !!(ev._frame || ev._frameRequest);
       /** Waits for the map's next render (asking for one), false when none comes in `ms`. */
       const nextRender = (ms: number) =>
@@ -664,21 +666,25 @@ export function installCapture(o: {
         over = await dom(scale, CLEAR, true, layered ? "front" : "all");
         if (layered) back = await dom(scale, CLEAR, true, "back");
       };
-      // A moved map asks for new tiles: give them a moment (the page's clock is held still) so the
-      // frame is never half-drawn.
+      // A moved map asks for new tiles as it draws: this frame's drawing first, then a moment for
+      // them (the page's clock is held still) so the frame is never half-drawn.
       const settle = async (c: NonNullable<typeof clock>) => {
         const done = (m as unknown as { areTilesLoaded?: () => boolean })
           .areTilesLoaded;
-        await c.wait(10);
+        if (once && queued()) await nextRender(4000);
+        else await c.wait(10);
         for (let t = 0; t < 900 && done && !done.call(m); t += 30)
           await c.wait(30);
+        once?.settled();
       };
       return {
         w,
         h,
         fixed: !!clock,
         frame: async () => {
+          once?.step();
           clock?.advance(step);
+          once?.open();
           const seen = kept;
           const draw = async () => {
             if (clock && hasMap()) await settle(clock);
@@ -696,6 +702,7 @@ export function installCapture(o: {
         },
         blank: () => ({ frames, flat: flats, ...motion.read() }),
         end: () => {
+          once?.end();
           if (keep) {
             ev.off("render", onRender);
             ev.off("data", onData);
