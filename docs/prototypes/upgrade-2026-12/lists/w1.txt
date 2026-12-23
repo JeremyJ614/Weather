@@ -1,0 +1,119 @@
+# zzw2a | w | Radar page upgrades | Ten big upgrades to the radar page itself. | what,pro,con | diff,size,free
+Storm-cell tracker with arrival times | Every storm gets a tag with its speed, direction, top height, hail size and rotation, and a dotted path with minutes to each town. Tap your town to see "arrives 6:42 pm". | Turns the radar into a forecast; the thing chasers open the page for | Only as good as the storm's last two scans, so brand-new storms wait about 4 minutes | 24,14,2
+Dual-pane and quad-pane radar | Two or four products side by side (reflectivity, velocity, correlation, lightning) that move together with one shared crosshair. | What professionals use; spot debris and rotation at once | Four maps use more phone memory, so older phones get two | 22,13,2
+Real single-site Level 2 radar | Full-detail reflectivity and velocity from the nearest NEXRAD site, every tilt, read straight from NOAA's public bucket by the phone. | Far sharper than any mosaic; sees rotation others smooth away | Files are 5 to 10 MB each, so it loads on demand with a data-saver note | 25,19,2
+3D storm slice | Drag a line across a storm and see it cut open from the ground up: hail core, tilt, echo top and overhang. | Beautiful and truly useful for hail and tornado structure | Needs the 3D mosaic (33 heights), so it takes a few seconds to load | 24,17,3
+Time machine | Pick any date back to 2020 (MRMS) and replay that storm with the same tools as live radar. | Every past outbreak becomes a page; endless content for videos | Old days load a little slower | 21,11,2
+Sixty-frame smooth loop | Loops up to 2 hours with frames blended by motion, so storms glide instead of jumping. | Looks like broadcast TV; works on every radar product | Blending is a visual effect; the share picture always uses the real scans | 20,9,1
+Inspector lens | Press and hold for a magnifying lens with the exact value under your finger, its meaning in plain words and a mini 1-hour graph. | No more guessing from the color key; great for beginners | None to speak of | 19,7,1
+Radar layer dock with saved looks | One dock for products, warnings, storm reports, highways, counties and lightning. Save your set-ups as "Chase", "Winter", "Home" and flip between them. | One tap instead of six; remembers what you like | Replaces today's button rows, so there is a small learning curve | 18,8,1
+Chase mode | Big buttons, night colors, your moving dot, distance and bearing to the nearest rotation, and a safety ring that turns red when you are in the path. | Made for your real chases; pairs with the Chasing Log | GPS uses battery; never to be used by the driver alone | 23,13,1
+Auto-director | Leave the page open and it flies to the most dangerous storm in the country, explains it in one line, then moves on. Works on a TV too. | Hands-free storm coverage; instant wow for first visitors | Can be turned off if people want a still map | 22,11,2
+# zzw2b | w | New MRMS parameters | Every one was checked on 23 December: live files minutes old, decoded by us, free, and read by the visitor's phone straight from NOAA, so your Vercel limits are not touched. Pictures are real: the May 16, 2025 outbreak and the April 5, 2025 flood. | what,pro,con | diff,free
+Low-level rotation (0 to 2 km) | Live spin near the ground, every 2 minutes. The first place a tornado shows. | The best single tornado product NOAA makes | Can flicker near the radar site | 25,1 | img:p/azlow
+Mid-level rotation (3 to 6 km) | Live spin higher up: the mesocyclone. | Often shows a storm organizing 10 to 20 minutes early | Less exact far from a radar | 21,1 | img:p/azmid
+Rotation tracks, last 24 hours | The full day's paths of strong rotation. | Shows where to look for damage the next morning | Updates every 30 minutes | 22,1 | img:p/rot24
+Mid-level rotation tracks, 60 minutes | The last hour of mesocyclone paths. | Pairs with the low-level tracks you already have | Similar look to the existing map | 16,1 | img:p/rotml
+Hail swaths, last 24 hours | The biggest hail drawn as long swaths across the map. | Stunning after an outbreak; perfect for videos | Radar estimate, not ground truth | 23,1 | img:p/mesh24
+Chance of severe hail | Percent chance a storm is dropping 1-inch hail or larger right now. | Simple number anyone understands | Overdoes it in very warm air | 20,1 | img:p/posh
+Severe hail index | How much hail energy is in the storm. | Separates a wet storm from a hail monster | Needs a short explainer | 15,1 | img:p/shi
+Echo tops, 18 dBZ | How tall the storms are, in thousands of feet. | Tall storms are strong storms; great in 3D | None | 18,1 | img:p/et18
+Echo tops, 30 dBZ | Height of the solid rain and hail. | Less fooled by thin anvil cloud | Close cousin of the 18 dBZ map | 14,1 | img:p/et30
+Echo tops, 50 dBZ | Height of the violent core. | One of the best severe hail signals | Empty on quiet days | 18,1 | img:p/et50
+Vertically integrated liquid (VIL) | All the water and hail in the column above you. | A classic chasers know and ask for | Best read with the height map | 18,1 | img:p/vil
+VIL density | VIL divided by storm height. | Finds large hail even in short storms | Technical name | 15,1 | img:p/vild
+Vertically integrated ice | How much ice is up in the storm. | Jumps before lightning does | Empty in warm shallow rain | 15,1 | img:p/vii
+Lightning chance, next 30 minutes | NOAA's own probability of a strike in the next half hour. | Real safety value for ball games and pools | Percent maps look sparse on quiet days | 22,1 | img:p/ltg30
+Lightning chance, next 60 minutes | The same, an hour out. | More warning time | Softer edges than the 30-minute map | 19,1 | img:p/ltg60
+Ground lightning density, 30 minutes | Strikes hitting the ground per square mile. | Shows the most electric storm at a glance | Not individual strikes | 17,1 | img:p/cg30
+60 dBZ height above freezing | How far the hail core stands above the freezing level. | Very strong giant-hail signal | Only lights up in serious storms | 17,1 | img:p/h60
+50 dBZ height above minus 20 C | The hail growth zone, measured. | Used by forecasters for warning decisions | Technical name | 16,1 | img:p/h50
+Reflectivity at minus 20 C | Radar sliced where hail is born. | Clean view of the strongest updrafts | None | 16,1 | img:p/refm20
+Correlation coefficient mosaic | Shows what the radar sees: rain, snow, hail or debris. | Debris balls from tornadoes stand out nationally | Lots of harmless clutter on clear days | 21,1 | img:p/rho
+Differential reflectivity mosaic | Drop shape: flat big raindrops or tumbling hail. | Finds hail shafts and the storm's inflow | Needs an explainer | 15,1 | img:p/zdr
+Strongest radar, last hour | The highest echo at every spot in the past hour. | Draws the storm's whole path in one picture | None | 17,1 | img:p/ref1h
+Seamless hybrid scan | The lowest clean radar beam everywhere, with gaps filled. | Truest rain map in the mountains | Close to the existing base map | 12,1 | img:p/hsr
+Rain, last 24 hours | Radar rain totals, every hour. | People check this every rainy morning | None | 21,1 | img:p/qpe24
+Rain, last 72 hours (gauge corrected) | Three-day totals fixed with real rain gauges. | The most trusted total NOAA has | About 90 minutes behind | 19,1 | img:p/qpe72
+Rain rarity | How rare this rain is: a 10, 50 or 200-year event. | Headline-ready: "a once in 200 years rain" | Empty most days | 23,1 | img:p/ari
+Rain versus flash flood guidance | How far the rain is past what the ground can take. | Flash floods seen before the warning | Every 10 minutes | 22,1 | img:p/ffg
+Stream surge | NOAA's flood model for small streams right now. | Sees creeks no river gauge covers | Best for the East and Plains | 20,1 | img:p/crest
+# zzw3a | w | The four best models to add | Each was proven end to end: free, public, readable by the phone, and decoded correctly by our own code. Real sample pictures. | what,pro,con | sev,page,size,free
+RRFS (single run), 3 km | NOAA's newest high-resolution model, the one replacing the HRRR. Every hour, out to 60 hours, with 15-minute steps early on. | The future of US storm forecasting; reads with the code you already have | Can run hot on storm strength | 25,25,6,1 | img:p/m_rrfs_refc,p/m_rrfs_uh,p/m_rrfs_hail
+RAP, 13 km | The hourly model SPC's own mesoanalysis is built on. | Best source for CAPE, shear and helicity right now | Too coarse to draw single storms; needs a small map-math addition (already proven) | 22,20,7,1 | img:p/m_rap_cape,p/m_rap_srh
+ECMWF IFS (the "Euro"), 25 km | The most accurate global model in the world, now open and free. Out to 15 days. | People ask for the Euro by name; best for days 3 to 10 | Needs a special unpacker; I wrote one and it matches ECMWF's own to the digit | 18,24,9,1 | img:p/m_ec_mucape,p/m_ec_2t,p/m_ec_10fg
+NBM (National Blend), 2.5 km | NOAA's blend of 30-plus models: the numbers behind NWS forecasts. | Best everyday accuracy: thunder chance, highs, wind, rain | Smooths away extreme storms | 16,21,6,1 | img:p/m_nbm_tstm
+# zzw3b | w | Ten new HRRR maps | Not on the site today. All decoded with the site's own reader. Pictures: March 15, 2025. | what,pro,con | diff
+Hail size at the ground | The size of hail that actually lands, after melting. | More honest than hail in the cloud | Empty on quiet days | 24 | img:p/h_hail
+Future satellite | What the infrared satellite will look like. | Gorgeous; makes amazing videos | None | 24 | img:p/h_irsat
+Supercell composite | One number for "will storms be supercells". | The first map chasers check | None | 23 | img:p/h_scp
+Lapse rate, 700 to 500 mb | How fast it cools with height: fuel for hail. | Explains why some days explode | Needs a one-line explainer | 17 | img:p/h_lapse
+Strongest downdraft | Where damaging wind gusts will come down. | Finds straight-line wind threats | None | 18 | img:p/h_downdraft
+Level of free convection | How high air must rise before storms fire. | Low values mean tornado-friendly air | Technical | 16 | img:p/h_lfc
+VIL | How much water and hail each future storm holds. | Matches the new radar VIL map | None | 16 | img:p/h_vil
+Rain, snow or ice | The type of precipitation at every spot. | The winter map everyone wants | None | 22 | img:p/h_ptype
+Low-level jet (850 mb wind) | The river of wind that feeds night storms. | Beautiful and useful | None | 19 | img:p/h_llj850
+Low-level spin, 0 to 1 km | How fast air is spinning near the ground in each storm. | Best tornado hint in the model | Tiny dots; needs zoom | 22 | img:p/h_relv1
+# zzw3c | w | Ten new GFS maps | Not on the site today, all proven. | what,pro,con | diff
+Supercell composite | Supercell potential up to 16 days out. | Early heads-up on outbreaks | Low skill past day 7 | 20 | img:p/g_scp
+Moisture transport, 850 mb | Where Gulf moisture is surging north. | Shows the fuel arriving days early | None | 19 | img:p/g_transport
+K-Index | A quick thunder and heavy rain score. | Simple and classic | Not for severe storms | 13 | img:p/g_kindex
+Precipitation type | Rain, snow, sleet or ice. | Long-range winter storms | None | 20 | img:p/g_ptype
+Feels-like temperature | Heat index and wind chill in one map. | Everyone understands it | None | 19 | img:p/g_feels
+Thickness, 1000 to 500 mb | The classic rain or snow line. | Weather fans love it | Technical | 13 | img:p/g_thick
+Thunderstorm rain | Only the rain that comes from storms. | Separates storms from steady rain | None | 14 | img:p/g_conv
+Dynamic tropopause | The jet stream's energy as a glowing map. | Probably the prettiest map on the site | For weather nerds | 18 | img:p/g_tropo
+Soil moisture | How wet the top of the ground is. | Farming, drought and flood risk | Changes slowly | 14 | img:p/g_soil
+Wind at 700 mb | Steering winds for storms. | Shows where storms will move | None | 13 | img:p/g_wind700
+# zzw3d | w | Ten new RRFS Ensemble maps | Not on the site today, all proven, and all from a bucket the phone can read by itself. | what,pro,con | diff
+Average CAPE | The average storm fuel across the ensemble. | Steadier than any one model | None | 18 | img:p/r_mucape
+Average wind shear, 0 to 6 km | The average storm-organizing wind. | Pairs with CAPE for outbreaks | None | 18 | img:p/r_shear
+Best-guess radar | Blends members but keeps storms sharp. | The nicest ensemble radar there is | None | 22 | img:p/r_refd
+Chance of big CAPE (over 1500) | Odds the air is truly loaded. | Simple percent map | None | 17 | img:p/r_cape1500
+Chance of tall storms (over 35,000 ft) | Odds of deep storms overhead. | Great for aviation and chasers | None | 17 | img:p/r_etop35
+Chance of 3 inches in 3 hours | Odds of flash-flood rain. | Real life-safety value | Rare on most days | 21 | img:p/r_3h3
+Chance of 5 inches in 12 hours | Odds of major flooding rain. | Great for tropical systems | Rare | 19 | img:p/r_rain12
+Chance of 12 inches of snow | Odds of a foot of snow in 12 hours. | Winter headline maker | Winter only | 21 | img:p/r_snow12
+Fire weather chance | Odds of dangerous fire weather. | Feeds the Fire Weather page | Mostly the West and Plains | 18 | img:p/r_fire
+Model disagreement | Where members argue about strong rotation. | Honest: shows how sure the forecast is | Needs an explainer | 16 | img:p/r_uhspread
+# zzw4 | w | Fix, update and tweak list | What I found going through the app, its build notes, its tests and its code. | what,do,pro,con | diff,size
+Badges that lag the screen | Each badge draws about 10 moving layers with tilt and glow. A page of 20 badges moves 200 layers at once. | Replace with the badge concept you pick: one still picture per badge. | Smooth profile and leaderboard on any phone | You lose the constant motion | 25,8
+RRFS Ensemble is drawn on your Vercel server | It is the only model your server draws, and it uses the CPU time Vercel warned you about. | Move it to the visitor's phone like HRRR and GFS. I proved the files can be read that way. | Big cut in Vercel CPU; maps load faster | Phone does the drawing (about half a second) | 24,9
+22 pages are heavier than the limit we set | The build check is red. The worst are Map Colors (admin) and SPC Probability at 115%. | Load tabs and preview maps only when opened. | Faster first load on phones; green check | None you would see | 19,8
+MRMS reader only understands simple files | It can't open the 16-bit and 24-bit files that rotation, hail and rain use. | Swap in the reader I already proved. | Unlocks all 28 new radar maps | None | 22,5
+Animations keep running off screen | 138 animation loops in the code, but only 32 places stop when the tab is hidden. | One shared clock that pauses anything not on screen. | Less heat, longer battery, smoother scrolling | None | 21,7
+69 blurred-glass surfaces | Blur is the most costly effect on mid-range phones. | Swap for a pre-blurred look on phones; keep real blur on strong devices. | Noticeably smoother scrolling | Very slight look change on phones | 18,6
+22 pictures load before they are needed | Some pictures lower on the page load right away. | Load them as you scroll and give each a fixed size. | Less data; no jumping layout | None | 12,3
+Five old tests fail | Two search-engine tests, supporter perks, chase check and the "one location" test have failed for weeks. | Fix the tests or the code behind them. | Real problems can't hide behind old red marks | No visible change | 11,4
+Apple Pay and in-site checkout are half on | The code is ready, but one public Stripe key and the Apple Pay domain are missing. | I wire it; you confirm the Stripe account. | One-tap upgrades for iPhone users | Needs one step in Stripe | 19,3
+Error and empty states differ by page | Some maps say "try again", some stay blank when a feed is down. | One friendly card everywhere: what is down, since when, last good map, retry. | Feels professional even on bad days | None | 16,5
+Loading looks differ by page | Several spinner styles and some blank gaps. | One skeleton system that matches each page's shape. | Feels faster and more expensive | None | 17,5
+Text sizes on dense pages | Some data tables drop under 12 px on phones. | A pass over tables, keys and map labels with a minimum size and a "larger text" switch. | Easier for older members | A few tables get taller | 14,5
+Search across the site | You must know which page holds what. | One search for pages, towns, terms, storms, badges and stories. | People find what they need in seconds | Index adds about 20 KB, loaded on tap | 20,8
+Old release notes and plans in the repo | Status notes have grown to hundreds of lines and slow every session. | Archive finished work and keep one short status page. | Cheaper, faster sessions for every future build | None | 10,2
+# zzw5 | w | 25 performance upgrades | | what,pro,con | diff,size,free
+Move the RRFS Ensemble to the phone | The phone reads NOAA's files itself; the server does nothing. | Removes the biggest single CPU cost | First map takes about half a second | 25,9,1
+Draw maps on the graphics chip (WebGPU) | Color model and radar grids on the graphics chip where the phone supports it. | 5 to 10 times faster frames; instant color changes | Falls back to today's way on older phones | 24,14,1
+Share one decoder across tabs | Open two model tabs and they share one worker and one memory pool. | Half the memory, no double downloads | None | 15,6,1
+Fetch the next three frames early | While you look at hour 6, hours 7 to 9 are already coming. | Scrubbing feels instant | A bit more data; off in data saver | 22,4,1
+Keep decoded frames on the phone | Store finished frames so a second visit is instant. | Opens in under a tenth of a second | Uses up to 60 MB, cleaned daily | 20,6,1
+Only repaint what changed | Overlays, labels and radar on separate layers. | Smoother panning | None | 18,6,1
+Pause anything off screen | One shared animation clock for the whole site. | Cooler phone, longer battery | None | 21,6,1
+Load the 3D engine only when a 3D page opens | The 3D library never touches normal pages. | Hundreds of KB saved | 3D pages show a skeleton for a moment | 17,4,1
+Split the admin from the public site | Visitors never download any admin code. | Smaller site for everyone | None | 15,5,1
+Compress saved forecasts in the database | Store big forecast records packed. | Database grows about 4 times slower | A small unpack step | 13,5,1
+Warm pages by route, not by timer | Refresh stored pages when their data changes. | Far fewer cache writes | None | 19,6,1
+Smaller fonts | Ship only the letters used and load two weights, not six. | About 150 KB saved on first visit | None | 14,3,1
+Preload the page you are about to tap | On press, the next page starts loading before your finger lifts. | Pages feel instant | None | 19,3,2
+Skeletons that match the page | Reserve exact space before data arrives. | No layout jumps | None | 14,5,1
+One request for the home screen | Bundle six small calls into one edge-cached call. | Fewer function calls; faster home | One slow feed must not hold the rest | 18,6,1
+Cap pixel density on maps | Draw at 2x at most on 3x and 4x phones. | Up to half the work with no visible change | None | 16,2,1
+Virtual lists | Long lists draw only the rows you see. | Leaderboards and tables scroll like butter | None | 13,4,1
+Trim every request to what is shown | Ask for only the fields the page uses. | Less data for members and Supabase | None | 12,4,1
+Smarter service worker | Keep the app shell and last maps so it opens with no signal. | True offline start for chasers | Needs careful updates | 18,7,1
+Phone tier check at start | Measure speed once and pick High, Balanced or Light effects. | Slow phones stay smooth; fast phones get everything | None | 20,5,1
+Image CDN sizes for every picture | Right size and format for each screen. | Half the picture weight | Made at build time to spare your limits | 14,4,1
+Long lists of warnings drawn as one shape | Thousands of warning shapes merged per type. | Outbreak days stay smooth | Tapping needs a hit test | 17,6,1
+Fewer re-draws in React | Split big components so typing or a timer doesn't redraw the page. | Crisper taps | None | 15,6,1
+Live speed board | Real members' speed by page in Admin, sampled 1 in 20. | We fix what is truly slow | Tiny rows in the database | 13,4,2
+Budget guard per page | The build fails if a page gets heavier than its limit. | Speed can never quietly slip | A push can be stopped until fixed | 12,2,1

@@ -1,0 +1,77 @@
+# zzv1 | v | 25 performance upgrades | | what,pro,con | diff,size,free
+Smaller start for the game | The play page carries about 2 MB of code. Split battle, menus and builder parts. | Much faster open on phones | None | 25,9,1
+Battle drawing on the graphics chip | Move sprites and spell effects to WebGL. | Room for far bigger spells at 60 frames | A careful swap | 25,15,1
+Particle pool | Reuse sparks instead of making new ones. | No hitches in big spells | None | 20,4,1
+Load art by scene | Only the pictures the next scene needs. | Less memory and data | None | 21,6,1
+Prepare the next area early | Load it while you walk to the door. | No loading between maps | None | 22,5,1
+Sprite sheets for everyone | People and foes in packed sheets. | Fewer requests, faster draws | None | 18,6,1
+Ground drawn once | Keep the map as big tiles until it changes. | Smooth walking on weak phones | None | 19,5,1
+Steady clock | Game logic at a fixed beat, drawing as fast as the phone can. | Same feel on 60, 90 and 120 Hz | None | 20,5,1
+Battle math in a worker | AI turns think off the main thread. | No pause before enemy turns | None | 16,5,1
+Pause when hidden | Everything stops in the background. | Battery saved | None | 15,2,1
+Automatic quality | Watches frame time and adjusts effects. | Always smooth | None | 21,4,1
+Smaller saves | Pack saves before sending. | Faster saves, less database | None | 14,3,1
+Save only changes | Send what changed, not the whole save. | Quicker crystals | None | 14,5,1
+Painted art in modern format | Half the size, same look. | 6 MB of art becomes about 3 | None | 18,3,1
+Sound loaded by area | Music and effects as needed. | Faster start | None | 14,4,1
+Preload spell effects at battle start | First cast never stutters. | Clean first impression | None | 17,3,1
+Menus drawn once | Redraw only the row that changed. | Snappier menus | None | 15,4,1
+Builder lists that only draw what you see | Hundreds of entries stay fast. | Smooth builder | None | 17,4,1
+Builder saves in the background | No waiting between edits. | Flow | Needs clear marks | 18,5,1
+Light effects on the graphics chip | Lamps, dusk and lightning. | Prettier and cheaper | None | 17,7,1
+Path finding remembered | Townspeople reuse their routes. | Big towns stay smooth | None | 12,4,1
+Startup from the phone | Last game opens with no network. | Instant start | None | 18,5,1
+Memory cleanup after battles | Free big pictures. | No crashes on long sessions | None | 17,3,1
+Faster tests | They spend half their time loading the same files. | Cheaper sessions for every build | No visible change | 11,2,1
+Frame meter for you | A hidden meter in the creator console. | We see what's slow on your phone | None | 12,2,1
+# zzv2 | v | 25 visual enhancements | Live previews where it's small enough to show. | what | diff,size
+Theme: Dawnforge | Deep plum-black with forge gold and rose. | 20,3 | demo:theme?#0f0a10,#1b121c,#fbeee0,#f2b457,#e0708a
+Theme: Skyway | Night sky blue with moonlit silver. | 19,3 | demo:theme?#070d1c,#0f1932,#eaf0ff,#a9c1f5,#f3d58a
+Theme: Slag and Ember | Iron black with molten orange. | 19,3 | demo:theme?#0d0a09,#1a1412,#ffe9d6,#ff8a3c,#8fb3c9
+Buttons: Rune press | A rune lights inside the button. | 21,4 | demo:btn?rune
+Buttons: Steel | Beveled metal with a moving glint. | 19,3 | demo:btn?foil
+Buttons: Ember | Sparks lift off when pressed. | 20,4 | demo:btn?spark
+Cards: Codex page | Dark parchment with gold corners. | 20,4 | demo:card?codex
+Cards: Star chart | Constellation lines link inside the card. | 21,4 | demo:card?iso
+Cards: Relic foil | Foil that shifts as you tilt. | 21,4 | demo:card?foil
+HP and MP bars with a trail | Damage leaves a fading ghost bar. | 22,4 | demo:hp
+Menu cursor with weight | The hand cursor swings and settles. | 18,3 | demo:tabs?liquid
+Rolling gold and XP | Numbers roll up after battle. | 19,2 | demo:odo
+Text that acts | Whispered, shouted and trembling words. | 22,5 | demo:text
+Scene change: ink flood | Ink washes over and clears to the new place. | 21,5 | demo:wipe
+Rarity frames | Item frames from plain to mythic. | 21,5 | demo:rarity
+Status icons redrawn | One clear family with motion. | 18,6 | demo:icons2
+Low HP feel | Edges pulse and sound dulls. | 19,3 | demo:lowhp
+Title screen: living sky | Clouds, isles and ships drift at real time of day. | 24,10
+Portrait frames by faction | Each power gets its own frame. | 18,6
+Camera with emotion | Push in, tilt and hold on key lines. | 22,8
+Better weather in the world | Rain on ground, wind in cloth, fog in valleys. | 22,9
+Night lights | Windows, lamps and reflections. | 20,6
+Shadows that move with the sun | Long at dusk, short at noon. | 19,6
+Cinematic bars and names | New areas announce themselves. | 18,3
+Photo mode | Hide menus, move the camera, add a frame. | 20,7
+# zzv3 | v | 10 web components, live | Running here. Touch them. | what | diff,size
+Soul Drive Gauge | Tap to charge; it erupts when full. | 24,6 | demo:vc1
+Turn Ribbon | See the order change as speed changes. | 23,6 | demo:vc2
+Rune Cast | Draw the rune to cast the spell. | 25,9 | demo:vc3
+Star Board | Light a path through your constellation. | 23,8 | demo:vc4
+Guardian Card | Tilt it. The art sits deep inside. | 23,6 | demo:vc5
+Choice with Weight | Choices show how much they matter, never what happens. | 22,5 | demo:vc6
+Relic Chest | Open it. Light tells the rarity first. | 23,6 | demo:vc7
+Element Wheel | Tap an element to see what it beats. | 20,5 | demo:vc8
+Damage Burst | Hits, crits and breaks with real punch. | 22,5 | demo:vc9
+Sky Isle | A little floating world you can turn from noon to night. | 24,9 | demo:vc10
+# zzv4 | v | Fix, update and tweak list | From its build notes, tests and a fresh build (all tests pass today). | what,do,pro,con | diff,size
+Battle models and comic panels aren't painted | Picture models refuse the current keys. | Draw them in code with the new art engine from these badges, and keep the paid path ready. | No more blank art | Real AI paintings still need billing | 24,16
+Play page is 2 MB of code | Everything loads at once. | Split it. | Faster open | None | 22,9
+Prologue and Chapter 1 aren't built with you yet | It's the first real content. | Build them in the builder from your notes. | The game truly begins | Needs your story notes | 25,18
+Secret ending has no way in | The tools exist, the story doesn't. | Wire a hidden path from your idea. | A legend for players | Needs one paragraph from you | 19,5
+The card game was never described | It's an open box. | Design one for you to approve. | A beloved side game | You approve the rules first | 20,16
+60 frames was never measured on a real phone | Only on a computer. | Add a frame meter and test on yours. | Proof, not hope | Needs two minutes of your time | 18,3
+Saves from other devices show no picture | The in-game load screen lacks thumbnails. | Show them. | Easy to pick the right save | None | 12,3
+Forged sprites only work for people | Monsters and props can't use them. | Extend to all. | Matching art everywhere | None | 17,6
+Portraits only breathe in some screens | The front card stays flat. | Use living portraits everywhere. | Characters feel alive | None | 18,5
+Rivals' maps don't show who roams | Holder changes don't change foes. | Add roaming foes per holder. | The faction war feels real | None | 19,6
+Gravity switches were skipped | The puzzle set is missing one. | Build it. | New puzzle rooms | None | 14,6
+Words need a pass | Some help lines are technical. | Rewrite in plain words. | Easier to use the builder | None | 13,3
+Handoff notes are out of date | They still point at Phase 10. | Clean them up. | Cheaper sessions | None | 9,1

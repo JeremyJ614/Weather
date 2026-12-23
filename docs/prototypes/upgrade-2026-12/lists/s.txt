@@ -1,0 +1,96 @@
+# zzs1 | s | Fix, update and tweak list | From its build notes, a phone-size visit to the live site and a fresh local build. | what,do,pro,con | diff,size
+The home page loads about 4.5 MB of pictures on a phone | Showcase and device pictures come in large. | Right-size every picture and load the lower ones as you scroll. | Much faster first visit; better Google score | None | 25,5
+Many small tap targets | 29 to 86 links and buttons per page are under 32 px tall. | Raise them to a comfortable thumb size. | Easier on phones; better accessibility score | Footer gets a little taller | 18,4
+Upgrades you picked are still open | Care plans billed automatically, monthly care report, text and push alerts, team roles, Spanish version. | Finish all five. | They were your picks | Text messages cost money, so push first | 23,14
+The admin is the heaviest page (1.2 MB of code) | All editors load at once. | Load each editor when opened. | Opens much faster on your phone | None | 18,6
+No picture on the page ever sleeps | 79 looping effects, only 2 places that pause when hidden. | Pause anything off screen or in a hidden tab. | Cooler phones, longer battery | None | 19,4
+Glass blur on phones | 33 blurred surfaces. | Lighter glass on phones, full glass on strong devices. | Smoother scrolling | Slight look change | 16,4
+Showcase has no project pages | Tapping a project has nowhere to go. | A real case-study page for each, with before and after. | Sells better than any text | Needs your stories and pictures | 24,8
+No automated tests | The price calculator and form rules aren't tested. | Add tests for prices, deals and form logic. | Prices can never be quietly wrong | No visible change | 20,6
+Portal is thin before a project starts | A new client sees little. | A welcome path: what happens next, who you are, first tasks. | Clients feel cared for on day one | None | 18,5
+Tone and words | Some lines sound like a template. | A full rewrite in your voice. | Builds trust | You approve the words | 17,4
+Search on phones | Help has search, the site doesn't. | One search for services, prices and answers. | Faster path to a request | None | 13,5
+Old starter pieces | Leftover "classic offers" code and styles. | Remove what the new pricing replaced. | Smaller, simpler site | None | 10,3
+# zzs2 | s | 25 performance upgrades | | what,pro,con | diff,size,free
+Hero pictures under 150 KB | Modern format, exact size per screen. | Page shows in half the time | None | 25,3,1
+Load below-the-fold parts later | Showcase, ads and quotes wait for scroll. | Faster start | None | 22,4,1
+Static home page | Built once, updated when you save in Studio. | Near-zero server time | None | 22,5,1
+Admin loads one tool at a time | Editors come in on tap. | Opens fast on a phone | None | 18,6,1
+Pause all effects off screen | One shared switch. | Smoother, cooler | None | 20,4,1
+Form steps load as you go | Only the current page of Begin Your Project. | Faster start to the form | None | 21,5,1
+Save answers on the phone first | Then sync quietly. | Never lags while typing | None | 17,4,1
+Price math in one small file | Shared by the form, pricing and bundles. | Less code, one truth | None | 14,4,1
+Preload on press | Next page starts before the finger lifts. | Feels instant | None | 19,2,1
+Two font files, not five | Trimmed to letters used. | About 130 KB saved | None | 15,3,1
+Draw backgrounds with the graphics chip | Skies and pulses move without repainting. | 60 frames on phones | None | 18,6,1
+Smaller icon set | One sprite for all icons. | Fewer requests | None | 11,3,1
+Cache database reads | Content kept until you publish. | Faster pages, fewer reads | None | 18,4,1
+One request per page | Bundle small calls. | Faster and cheaper | None | 14,4,1
+Lighter 3D phones and tablets | Same look with fewer layers. | No stutter on the hero | None | 17,5,1
+Stop layout jumps | Reserve space for every picture and quote. | Calm loading; better score | None | 16,3,1
+Chat loads on tap | The assistant's code waits. | Faster pages | None | 16,2,1
+Uploads shrink on the phone | Before sending. | Quick uploads, less storage | Originals kept when asked | 18,4,1
+Resume broken uploads | Continues after a drop. | No lost files | None | 14,5,1
+Drop unused styles | Remove old CSS. | Smaller site | None | 12,3,1
+Portal opens from saved data | Shows last view, then refreshes. | Instant for clients | None | 15,4,1
+Light mode for weak phones | Fewer effects automatically. | Smooth for everyone | None | 17,4,1
+Video only on play | Posters first. | Saves data | None | 13,2,1
+Speed limit in the build | A push fails if a page gets too heavy. | Stays fast forever | A push may wait for a fix | 13,2,1
+Weekly speed card | Real visitors' speed in your admin. | Proof for clients too | None | 13,3,1
+# zzs3 | s | 25 visual enhancements | Live previews where it's small enough to show. | what | diff,size
+Theme: Liquid Graphite | Graphite with polished silver and one electric line. | 20,3 | demo:theme?#0a0b0d,#15171b,#eef1f5,#c8d2dd,#5cc8ff
+Theme: Copper Press | Dark ink with copper foil, like fine printing. | 21,3 | demo:theme?#0f0b09,#1a1411,#f6e9dd,#d98a55,#f0c39a
+Theme: Studio Noir | Pure black gallery walls and warm spotlights. | 20,3 | demo:theme?#050505,#101010,#f7f3ea,#f0d9a8,#9aa0a6
+Theme: Blueprint Night | Deep blueprint blue with chalk lines. | 19,3 | demo:theme?#06122a,#0b1d40,#e8f1ff,#8fc1ff,#ffd37a
+Buttons: Foil press | A foil stamp shine follows your press. | 20,3 | demo:btn?foil
+Buttons: Magnetic | The button leans toward your finger. | 19,3 | demo:btn?magnet
+Buttons: Ink fill | Ink floods in from where you touch. | 19,3 | demo:btn?ink
+Cards: Paper stack | Cards sit on real layered sheets that fan on tap. | 20,4 | demo:card?stack
+Cards: Spotlight | A soft light under your finger reveals texture. | 18,3 | demo:card?spot
+Cards: Foil edge | Thin metal edge that turns with the phone. | 20,4 | demo:card?foil
+Headline weight wave | Letters swell as you pass over them. | 21,4 | demo:wave
+Number rolls for prices | Prices roll to the new total. | 20,3 | demo:odo
+Tabs like folders | File-folder tabs that come forward. | 16,4 | demo:tabs?folder
+Section change like turning a board | The page turns a panel at a time. | 19,6 | demo:wipe
+Ruler and crop marks | Fine design-studio marks around pictures. | 16,3 | demo:crop
+Color chips that click | Swatches like a paint fan. | 17,4 | demo:chips
+Progress as a printed bar | Registration dots fill as you go. | 15,3 | demo:print
+Hand-drawn underline | Key words get a real ink stroke. | 16,2 | demo:ink
+Case-study layout | Full-width pictures, numbers and a story. | 23,8
+New hero: the build table | A desk seen from above where a site gets built as you scroll. | 25,13
+Services as a shelf of objects | Each service is a small 3D object you pick up. | 22,11
+Bigger, calmer pricing page | One price per screen, less noise. | 19,6
+Footer that feels like a business card | Your card, your number, one button. | 17,4
+Client portal with your brand | The client's own colors take over their portal. | 20,6
+Seasonal looks | Fall, winter and storm-season dress you switch on. | 15,6
+# zzs4 | s | 10 web components, live | All running here. Touch them. | what | diff,size
+Mercury Button | Liquid metal drops split off and rejoin. | 22,5 | demo:sc1
+Price Dial | Turn the dial; the total and what you get change with it. | 24,7 | demo:sc2
+Palette Mixer | Drag three color drops and watch a tiny site recolor. | 24,8 | demo:sc3
+Folding Brochure | A paper brochure you open with your thumb. | 21,6 | demo:sc4
+Device Morph | One page flows from phone to tablet to laptop. | 23,7 | demo:sc5
+Flip Board | An old airport board that spells your services. | 21,5 | demo:sc6
+Signature Seal | Sign with your finger; a wax seal stamps it. | 24,7 | demo:sc7
+Filmstrip | Drag the strip; the center frame comes alive. | 20,5 | demo:sc8
+Expanding Gallery | Tap a slice and it opens like a door. | 20,4 | demo:sc9
+Before and After Blade | A light blade cuts from the old site to the new. | 23,5 | demo:sc10
+# zzs5 | s | Begin Your Project: 15 upgrades | | what,pro,con | diff
+Site preview that builds itself | As they answer, a real little website takes shape with their name, colors and photos. | The biggest reason to finish the form | A larger build | 25
+Paste your current website | We read it and fill in the name, colors, logo and pages. | Saves 5 minutes of typing | Some sites block reading | 23
+Talk instead of type | Every long answer has a mic. | Phones hate typing | Uses the phone's own speech tool | 20
+Pick by looking | Swipe through 12 site styles; we learn their taste. | More fun, better briefs | None | 23
+Price that explains itself | Tap the total to see exactly why. | Trust | None | 21
+Budget first path | Start with a budget; we show the best package for it. | Great for small businesses | None | 22
+Pay the deposit at the end | Finish and hold your start date. | Money the same day | Uses your Stripe | 24
+Book a call inside | Pick a time from your real calendar. | More closed deals | Needs calendar access | 21
+Send to a partner | Another person adds answers from their phone. | Real for couples and teams | None | 17
+Smart skip | Asks only what matters for the services picked. | Shorter form | None | 20
+Start-date picker with real openings | Shows your next open weeks. | Honest and creates urgency | You keep it updated | 18
+Files in one drop | Logos, photos and papers all at once with thumbnails. | Less back and forth | Storage is capped | 17
+Plan you can keep | A beautiful PDF of their plan and price. | They show others | None | 20
+Reminder that helps | If they stop, one friendly email with their preview picture. | Brings people back | One email only | 19
+Celebration finish | Their site preview unfolds with "what happens next". | A great last feeling | None | 18
+# zzs6 | s | The three best ideas for the Studio | | what,pro,con | diff,wow,size,free
+Website in Ten Minutes | A visitor answers a few questions and walks away with a real, live starter site on a preview link. To keep it, they start a project with you. | The strongest sales tool a studio can have | Previews must expire to protect your limits | 25,24,22,6
+The Living Contract | One page that is the proposal, contract, payment and project tracker. It updates itself as work is done. | Clients never ask "where are we?" | Replaces several screens | 23,17,17,3
+Studio Window | A live view of what you're building right now: today's commits, before and after, next open slot. | Proof you're real and busy | You choose what shows | 21,20,12,3

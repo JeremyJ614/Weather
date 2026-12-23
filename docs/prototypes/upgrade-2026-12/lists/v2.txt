@@ -1,0 +1,192 @@
+# zzv5 | v | Game builder: 30 upgrades | | what,pro,con | diff
+Talk it into being | Describe a scene out loud; it drafts people, map, lines and fights for you to edit. | Hours become minutes | Uses the free AI limit | 25
+Play from anywhere | Press Play on any node, map tile or fight. | Fastest way to test | None | 24
+Endless undo with a timeline | Slide back through your whole session. | No fear | None | 22
+Story map | The whole game as one zoomable web with colors by faction. | See holes and loops | None | 23
+Choice tracer | Pick a choice; everything it changes lights up. | Decisions that truly matter later | None | 24
+Ripple finder | Warns when a choice is never used again. | No empty choices | None | 21
+Side-by-side branches | Edit two versions of a scene together. | Easier branching | None | 18
+Copy as template | Turn any quest, town or fight into a stamp. | Reuse your best work | None | 20
+Cut-scene timeline | Drag camera, lines, sound and motion on tracks. | Real directing | A larger build | 24
+Pose and expression picker | Choose by picture, not by name. | Faster scenes | None | 19
+Spell effect maker | Mix shapes, colors, motion and sound; preview live. | Your own spells look unique | None | 25
+Boss designer | Phases, warnings, weak points and speeches on one board. | Memorable bosses | None | 24
+Fight tester while you type | A small meter shows win rate as you change numbers. | Balance as you go | None | 22
+Gear generator with rules | Makes sets that fit a level and theme. | Fills shops fast | You approve them | 19
+Loot simulator | See 1,000 drops in a second. | Fair rewards | None | 16
+Map from a sketch | Draw blobs; it makes coast, roads and woods. | Dream maps in minutes | None | 23
+Town life preview | Slide the clock and watch people move. | Catches silly schedules | None | 18
+Dungeon maker with a mood | Pick theme, length and trick; get rooms that connect. | Quick dungeons | None | 21
+Music cues by feeling | Tag scenes calm, dread or triumph; the right track plays. | Better mood | Needs tracks | 18
+Voice of each character | Save how they talk; lines are checked against it. | Everyone sounds like themselves | Uses the free AI limit | 20
+Spelling and tone check | Across every line. | Polished game | None | 15
+Search and replace everywhere | Names, items, places. | Rename safely | None | 17
+Unused things list | Shows people and items never seen in the game. | Clean project | None | 14
+Notes on anything | Pin a note or to-do to any entry. | Nothing forgotten | None | 13
+Checklist to publish | Clear red and green list with Fix buttons. | Publish with confidence | None | 18
+Compare versions | See what changed since the last publish. | Safe updates | None | 16
+Phone-size builder | Bottom tools and big handles. | Build from the couch | None | 22
+Player heat map | Where players fight, die, quit and smile. | Real feedback | Tiny rows in the database | 20
+Two-person editing | A friend helps in the same project. | More hands | Needs locks to avoid clashes | 16
+Story bible export | A beautiful book of your world as PDF. | A keepsake and a pitch | None | 17
+# zzv6 | v | 20 additions that make the game run better | Things to add. | what,pro,con | diff,free
+Quality slider | Beautiful, Balanced, Light. | Players choose | None | 19,1
+Smart preloader | Learns your likely next room. | No waits | None | 20,1
+Effect budget | A cap on sparks per frame. | Never stutters | None | 18,1
+Battle speed 1x, 2x, 3x | Faster animations. | Less grind | None | 21,1
+Skip seen scenes | Hold to skip what you've read. | Replays fly by | None | 19,1
+Instant retry | Restart a lost fight with no loading. | Less pain | None | 22,1
+Background autosave | Never freezes. | Safe | None | 18,1
+Low data mode | Smaller pictures on mobile data. | Friendly | None | 13,1
+Battery saver | 30 frames and dim effects. | Longer play | None | 14,1
+Offline pack | Download the whole game. | Play anywhere | About 40 MB on the phone | 20,2
+Controller support | Bluetooth pads. | Console feel | None | 18,1
+Tap-ahead commands | Queue the next move. | Battles flow | None | 17,1
+Smooth camera | Follows with weight, never jerks. | Feels expensive | None | 18,1
+Dynamic resolution | Drops detail for a moment in huge spells. | Steady frames | None | 17,1
+Fast map travel | Fold the map, tap, arrive. | Less walking | None | 15,1
+One-time warm-up | Prepares effects on first start. | Smooth from minute one | Three extra seconds once | 15,1
+Memory guard | Frees old areas by itself. | No crashes | None | 16,1
+Input rescue | Remembers taps during heavy moments. | No missed buttons | None | 16,1
+Save slots preview | Pictures and party for each save. | Clear | None | 12,1
+Crash catcher | Brings you back to the exact moment. | Trust | None | 19,1
+# zzv7 | v | 20 improvements to gameplay and feel | Things to improve. | what,pro,con | diff,free
+First ten minutes | A stronger opening: action, mystery, one big choice. | Players stay | Needs your story eye | 25,1
+Hit feel | Tiny freeze, recoil and sound on each blow. | Battles feel heavy | None | 23,1
+Turn preview | See where a move puts your next turn before you pick. | Smart play | None | 21,1
+Enemy intent | A small sign of what a foe is planning. | Fair and tactical | Harder modes can hide it | 22,1
+Clearer weak points | Learned weaknesses show on target. | Less menu digging | None | 18,1
+Party banter in fights | Friends react to crits and falls. | Personality | None | 20,1
+Swap flourish | Members tag in with style. | Fun | None | 17,1
+Smarter foes | They protect healers and punish patterns. | Real fights | Tuned by difficulty | 21,1
+Boss warnings | Big moves are telegraphed. | Fair | None | 21,1
+Better rewards screen | Level-ups you want to watch. | Pride | None | 18,1
+Star Board guidance | Suggested paths by play style. | Less overwhelm | None | 20,1
+Bag that sorts itself | New, useful, sellable. | Less clutter | None | 14,1
+Compare gear in one glance | Green and red numbers. | Quick choices | None | 17,1
+Quest reminders in story voice | A friend reminds you, not a pop-up. | Immersion | None | 17,1
+Walking feels better | Start, stop and turn with weight. | You feel it every second | None | 18,1
+Secrets that hint | Light, sound or wind near hidden things. | Joy of finding | None | 19,1
+Gentle difficulty | Offers help after three losses. | Nobody quits | Can be turned off | 18,1
+Text speed and size | Real choices for reading. | Comfort | None | 13,1
+Vibration | Soft taps on hits and choices. | Physical | Android only | 14,1
+Sound mix | Music ducks under voices and hits. | Clear and rich | None | 17,1
+# zzv8a | v | 15 new Spirit Guardians | Checked against the ones you have; no repeats. | what | diff
+Vesperion, the Last Lamplighter | A tall figure with a lantern for a heart. Light and void. Drive: Every Window Lit, heals the party and burns the dark. | 23
+Karnyx, Horn of the First War | A bronze boar with a war horn spine. Earth and wind. Drive: The Charge That Never Ended. | 20
+Ysolde Threnody | A singing glass swan. Ice and holy. Drive: Requiem in Shatter Major, breaks every shield. | 23
+Tarrasque Meridian | A walking compass-tortoise carrying a city. Earth and gravity. Drive: All Roads Fall In. | 22
+Noctiluca Prime | A jellyfish of deep-sea stars. Water and lightning. Drive: Bloom of Ten Thousand Suns. | 24
+Oathbreaker Vane | A knight of broken swords who fights harder the more allies are down. Wind and void. Drive: Every Promise Returned. | 24
+The Clockmother | Porcelain face, gear wings. Gravity. Drive: One More Hour, gives everyone an extra turn. | 25
+Sirocco Jackal | A fox of hot sand and mirrors. Fire and wind. Drive: Mirage of You, copies the last spell. | 22
+Emberline, the Phoenix Unborn | A living egg that hatches in battle. Fire and holy. Drive: First Breath. | 23
+Hollowroot | A forest spirit wearing a stag skull. Earth and void. Drive: Winter Inside the Tree. | 21
+Marrowtide | A ghost whale of bones. Water and void. Drive: The Sea Remembers, returns all damage taken. | 23
+Paragon Null | A perfect white shape with no face. Gravity and cosmic. Drive: Delete. | 24
+Stormwright Isolde | A smith who hammers thunderheads. Lightning and fire. Drive: Anvil Cloud. | 24
+Lullaby Gaunt | A gentle giant moth of dreams. Wind and holy. Drive: Sleep Now, Sleep Forever. | 20
+The Twin Verdict | Two judges sharing one crown. Holy and void. Drive: Both Are True; the player picks mercy or ruin, and the story remembers. | 25
+# zzv8b | v | 15 gameplay and place ideas | | what | diff
+The Upside City | A town hanging under an isle; you walk on ceilings and fall up. | 24
+The Quiet Mile | A road where no sound exists; battles have no spells, only gestures. | 22
+Market of Lost Years | Trade memories for gear; the story forgets with you. | 25
+Whale-fall Harbor | A port built in the bones of a sky whale. | 22
+The Burning Library | Save three books before it falls; each changes the ending. | 24
+Mirror Marsh | You fight the party you could have been. | 23
+The Long Train | A moving dungeon across the cloud sea, car by car. | 24
+Garden of Names | Every ally you lose has a flower here. | 21
+Clocktower Siege | One real-time hour, three places to be, you can't save all. | 25
+The Paper Kingdom | A land drawn in ink; rain is the enemy. | 23
+Airship racing | Your crew, your ship, sky currents. | 21
+Guardian bonds | Walk, feed and talk to them; bonds unlock new Drives. | 23
+The Heist | Plan the job with your crew; the plan can fail in funny ways. | 23
+Fishing the cloud sea | Calm side game with strange catches and rare lore. | 17
+The Court | A trial where your past choices are the evidence. | 25
+# zzv9a | v | Content to add to today's game | After reading what's in it: 31 or so guardians, 16 classes, three chapters, hunts, arena, 24 recruits, rivals. | what | diff,size
+More foes for the middle levels | 25 new, in families with shared weak points. | 22,9
+Eight real bosses | Each with phases and a trick. | 25,14
+Soul Drives for every class | The Kensai Ranger drives exist only by name; finish all. | 24,10
+Status effects with meaning | Doom, Charm, Mirror, Frostbite, Marked, Oath. | 19,6
+Two-person team attacks | Pairs with history get one. | 24,10
+Set gear | 12 sets with a bonus for wearing all. | 19,6
+Villain chapters | Play one night as Loki and one as Dalton. | 24,12
+Faction quests | Three for each of the 16 powers. | 23,16
+Seasonal areas | Snowbound, harvest and monsoon versions of towns. | 18,9
+Lore pages | 60 short finds that tell the old war. | 17,6
+Music and themes | A theme for each power and main character. | 22,8
+Small stories | 20 five-minute side scenes with heart. | 21,10
+# zzv9b | v | Battle Lab: 15 upgrades | | what,pro,con | diff
+Run 1,000 fights in a second | With charts for wins, turns and who fell. | Real balance answers | None | 24
+Compare two teams | Side by side results. | Quick decisions | None | 20
+Slow motion and frame step | Check every spell. | Better animations | None | 19
+Change numbers mid-fight | Sliders for HP, speed and damage. | Instant feel | None | 23
+Save fights as cards | Name and reuse them. | Your test library | None | 17
+Watch the AI think | Shows why a foe picked a move. | Smarter foes | None | 21
+Damage breakdown | Tap a number to see how it was made. | No mystery | None | 20
+Spell gallery | Play every move on a loop. | Find weak visuals | None | 21
+Background and weather picker | Test in any place. | See it as players do | None | 15
+Stress test | Seven allies, six foes, biggest spells, frame meter on. | Finds slow spots | None | 18
+Tune for me | Ask for "a hard 6-turn fight"; it adjusts the foe. | Saves hours | You approve | 24
+Replay with seed | Share the exact fight. | Bugs are easy to fix | None | 15
+Record a clip | Save any battle as a video. | Great for social | None | 19
+Guardian duels | Test summons against each other. | Fun and useful | None | 16
+Level curve view | The same fight from level 1 to 99. | Shows where it breaks | None | 20
+# zzv10a | v | Economy and AI Director: 16 upgrades | | what,pro,con | diff,free
+Live balance slider | Change prices and rewards; the whole curve moves. | See it at once | None | 23,1
+Player types | Saver, spender, explorer, rusher. | Fair for all | None | 20,1
+Shop health check | Flags gear nobody would buy. | Better shops | None | 18,1
+Reward planner | Paces big finds across chapters. | Steady joy | None | 20,1
+Grind meter | Shows hours needed for each goal. | No boring stretches | None | 19,1
+Money sinks | Ideas that take gold out in fun ways. | Gold keeps its worth | None | 16,1
+Faction markets | Prices follow who holds the town. | Living world | None | 21,1
+Director remembers your style | Learns your names, tone and rules. | Drafts sound like you | Uses the free AI limit | 23,3
+Ask for three versions | Pick the best or mix them. | Better ideas | Uses more AI calls | 22,4
+Director explains its choices | A line on why. | You stay in charge | None | 16,2
+Edit by talking | "Make her angrier. Shorter." | Fast polishing | Uses the free AI limit | 23,3
+Consistency check | Finds facts that clash across chapters. | Solid story | Uses the free AI limit | 22,3
+Whole-chapter outline | Beats, fights, places, choices on one board. | A clear plan | You approve | 23,3
+Picture style lock | Every picture matches. | One look | Real AI pictures need billing | 20,3
+Queue while you sleep | It drafts a list of asks. | Wake up to options | Runs inside daily limits | 19,4
+Cost meter | Shows AI use left today. | No surprises | None | 12,1
+# zzv10b | v | 20 visual gameplay upgrades | Spells, moves and battle models. | what,pro,con | diff,size,free
+New battle figures | Hand-shaped, more joints, cloth and hair that move. | The biggest visual jump in the game | A large build | 25,18,1
+Twelve poses for each fighter | Idle, taunt, low HP, victory and more. | Alive | None | 23,12,1
+Spells in layers | Wind-up, travel, hit, aftermath. | Every spell feels designed | None | 25,14,1
+Soul Drive cinematics | Camera, speed lines, cut-in and impact frame. | Goosebumps | Skippable | 25,14,1
+Guardian entrances | The sky opens; the ground reacts. | Epic | Skippable | 25,12,1
+Ground that reacts | Scorch, ice, cracks and puddles stay for the fight. | Weight | None | 21,8,1
+Light from spells | Fighters are lit by fire and lightning. | Rich look | None | 23,9,1
+Weapon trails | Clean arcs that match each class. | Speed | None | 20,5,1
+Impact frames | One bold frame on the biggest hits. | Style | Reduced for flash-sensitive players | 22,4,1
+Element signatures | Each element has its own motion and shape. | Know it at a glance | None | 22,8,1
+Backgrounds with depth | Five moving layers per place. | Real places | None | 22,10,1
+Boss scale | Bosses fill the screen and get closer. | Fear | None | 23,8,1
+Break and shatter | Armor flies off in pieces. | Satisfying | None | 20,6,1
+Status you can see | Burning, frozen, asleep on the body. | Clear | None | 19,6,1
+Camera work | Push, pan and shake by move. | Cinematic | Follows the motion setting | 22,7,1
+Numbers with character | Crits crack, heals float. | Juicy | None | 17,3,1
+Weather in battle | Rain helps lightning; wind bends fire. | Looks and tactics | None | 21,8,1
+Victory shots | Party poses by mood and losses. | Personality | None | 18,6,1
+Enemy deaths by type | Ash, light, shards, smoke. | Drama | None | 18,6,1
+Dawn to night battles | Same place, new light. | Variety for free | None | 18,5,1
+# zzv10c | v | 15 big additions to the game | | what,pro,con | diff,size,free
+Many endings that truly differ | Eight endings with their own last chapter. | Worth replaying | Needs your story voice | 25,20,1
+Choices that come back later | A kindness in chapter 1 saves you in chapter 9. | Players will talk about it | Careful planning | 25,14,1
+People who can be lost | Or saved, depending on you. | Real stakes | Your rule: only through story choices | 24,12,1
+A villain you can turn | Or become. | Unforgettable | Extra scenes | 24,14,1
+Romance and rivalry | Bonds that change battles and endings. | Heart | You set the limits | 22,13,1
+A base that grows | Your airship fills with people you saved. | Home | None | 23,14,1
+World that moves on | Towns fall or rise while you're away. | Alive | None | 23,13,1
+Living war map | Powers push borders each chapter. | Big scale | Builds on the faction map | 22,10,1
+Crafting with Ultana | Forge named weapons with stories. | Pride | None | 20,10,1
+New Game Plus | Keep some things, see new scenes. | Long life | You said no before; asking again | 19,7,1
+Card game | Played in every inn, with rare cards. | A classic hook | You approve rules | 21,14,1
+Endless tower | Weekly floors with a score. | Reason to return | None | 18,9,2
+Hidden super bosses | Six, each with a riddle to find. | Legends | None | 22,11,1
+Dreams | Short playable scenes that hint at the truth. | Mystery | None | 21,10,1
+Your legend | The end prints a book of your choices. | A keepsake to share | None | 24,9,1
+# zzv11 | v | The three best ideas for Spectra | | what,pro,con | diff,wow,size,free
+The World Remembers | Every person keeps a short memory of what you did: saved, stole, lied, helped. They act on it, tell others, and it shapes prices, quests, fights and the end. | This is what makes a game loved for years | Deep system; built in stages | 25,18,20,2
+Souls of Other Players | When a friend finishes, their hero appears in your world as a wandering spirit with their gear, choices and last words. | Quietly magical; ties friends together | Small, safe data only | 24,21,13,3
+The Sky That Watches | One huge living sky over the whole game that changes with your choices: stars go out when people die, new ones light when you save them. The final board is that sky. | One image people will never forget | Art-heavy | 25,25,16,1

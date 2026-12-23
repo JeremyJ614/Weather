@@ -1,0 +1,123 @@
+# zzw6 | w | 35 new pages | None of these exist today. The last three are the truly unique ones. Each uses only free data. | what,pro,con | diff,wow,size,free
+Birthday Weather | Type any date and town back to 1940 and get a printed-looking card of that day's weather. | Very shareable; brings in new visitors | Old data is modeled, not a gauge | 20,20,6,2
+Road Trip Weather | Enter start and finish; see weather along the drive at the time you pass each town. | Daily-life value for everyone | Needs a free routing service with a daily limit | 23,18,12,4
+Storm Shelter Plan | A family safety plan builder with nearby public shelters from open maps and a printable sheet. | Saves lives | Shelter listings can be incomplete; says so | 19,11,8,2
+School Delay Odds | Chance your school delays tomorrow from snow, ice, wind chill and past closings. | Every parent will open it in winter | An estimate, clearly marked | 24,15,9,2
+Power Outage Odds | How likely your lights go out in the next 3 days from wind, ice and lightning. | Real planning value | An estimate, clearly marked | 21,14,9,2
+Cloud Spotter | Point your camera; it names the cloud and what it means for the next few hours. | Fun and educational | Uses the free AI limit, so a daily cap per person | 21,20,12,6
+Weather Records Board | Every record set in the US today: hottest, coldest, wettest, with how old the broken record was. | Fresh content every day | Records arrive in the evening | 20,16,8,2
+Storm Anatomy | A 3D supercell you can spin, slice and explode into parts, each explained. | A true showpiece for learning | 3D page, lighter version on old phones | 23,25,15,1
+Heat Safety Coach | Work, sport and pet limits for today's heat with rest and water timers. | Safety for workers and coaches | Summer only | 17,12,6,1
+Snow Day Tracker | Season snow totals by town against normal, with a race between cities. | Winter favorite | Winter only | 18,16,8,2
+Flight Delay Weather | Why airports are delayed now and which storms are next. | Travelers love it | Reads FAA's public status page | 20,15,8,3
+Turbulence Forecast | Bumpy-ride map by flight height for your route. | Rare on free sites | Guidance only | 19,18,10,2
+Space Weather Desk | Solar flares, solar wind, satellites and radio effects in plain words. | Goes beyond the aurora page | Niche | 17,20,8,2
+Volcano and Ash Watch | Live volcano status and ash clouds worldwide. | Striking maps | Quiet days exist | 15,20,8,2
+Earthquake Live | Quakes as they happen on a 3D globe with shaking maps. | Instant updates, huge search traffic | Not weather | 20,22,8,2
+Tide and Rip Current Beach Day | Tides, surf, rip current risk, water temp and best beach hours. | Summer hit for coastal members | Coast only | 20,17,9,2
+Lake and Boat Forecast | Waves, wind and lightning for lakes and bays with a go or no-go dial. | Boaters check daily | Best on big lakes | 18,16,8,2
+Mountain and Ski Report | Snow depth, new snow, summit wind and best runs of weather for 300-plus resorts. | Winter traffic | No lift status | 19,17,10,3
+Garden Frost Alarm | First and last frost odds and a 10-day frost watch for your plants. | Different from Farm & Garden: one job, alerts you | Spring and fall | 16,11,6,1
+Allergy Diary | Log how you feel; see which weather or pollen is behind it. | Personal and sticky | Private notes need care | 17,12,9,2
+Migraine and Joint Forecast | Pressure swings and humidity that bother many people, 3 days out. | Loyal daily users | Not medical advice | 19,13,7,1
+Photographer's Light Planner | Golden hour, cloud color odds, fog and lightning-photo windows. | Goes further than the sunset score | Niche | 17,18,8,1
+Storm Chase Trip Planner | Tomorrow's target, fuel, hotels zone, road network and escape routes on one page. | Chasers will pay for it | Planning aid only | 22,17,13,3
+Chaser Meetups | Members post where they are heading and find others in the same area, opt-in. | Builds community | Needs safety rules and moderation | 18,12,12,4
+Member Photo Wall | A gorgeous wall of members' storm photos with place, time and radar at that moment. | Pride, sharing, content | Picture storage must be capped | 22,22,11,9
+Guess the Storm | A radar loop plays; guess the famous day. New one daily. | Addictive, shareable score | Needs a good archive of loops | 21,19,9,2
+Weather Bingo | A new card each week that fills itself from real events. | Light fun, brings people back | Seasonal balance | 16,14,8,2
+Storm Naming Desk | Members suggest and vote names for the season's big storms. | Community ownership | Not official names | 15,12,6,2
+Climate Twin | Finds the town whose weather today matches yours in 2050, or whose weather yours matched in 1950. | Makes climate easy to feel | Uses published projections | 20,19,10,1
+Weather Alarm Clock | A wake-up screen that rises earlier when there's snow to shovel or a storm on the way. | Daily habit in the app | Works best in the Android app | 21,17,11,1
+Newsroom Mode | A full teleprompter, script and map set-up to record your own forecast video on a phone. | Turns members into forecasters | Camera work on many phones | 21,18,15,2
+Kids' Weather Lab | Safe at-home experiments and a cartoon storm guide with badges for kids. | Schools and parents | Needs careful wording | 18,18,11,1
+Your House in the Storm | Your real street in 3D with tomorrow's rain, wind, snow depth and light on it, hour by hour. | Nobody else has it; jaw-dropping | Buildings come from free open maps and are simple in rural areas | 25,25,19,4
+The Living Atmosphere | One endless zoom: from the whole planet's winds, to a storm, to a cloud, to a raindrop forming, all real data at each level. | The most beautiful weather page anywhere | A big build | 24,25,22,3
+Echoes | Stand anywhere and hear and see every notable storm that ever passed over that spot, as rings in time you can walk through in AR. | Truly new; emotional | Needs AR phones for the full effect | 24,25,20,2
+# zzw7a | w | Admin panel: 10 improvements | Better versions of what is there. | what,pro,con | size
+One command bar | Press / or tap search and jump to any setting, member, badge or page. | Ends the hunt through 38 sections | None | 6
+Home that shows what needs you | New messages, failing feeds, limits near full, posts waiting, all in one list. | Open it once and you're done | None | 8
+Undo on everything | Every admin change can be rolled back from a history drawer. | No fear of breaking things | Small extra storage | 10
+Free-limit dashboard that predicts | Shows what day you'd hit each Vercel and Supabase limit at today's pace. | No more surprise pauses | Vercel hides some numbers, so parts are estimates | 9
+Map & Data Colors loads in half the time | Preview maps open one at a time. | It's the heaviest page on the site today | None | 5
+Bulk edits | Select many members, stories or badges and change them at once. | Saves an hour a week | None | 7
+Phone-first admin | Bottom tabs, thumb-size buttons and swipe actions. | You run this from your phone | Desktop keeps its layout | 9
+Better member page | One timeline per member: visits, badges, payments, messages. | Answers "what happened?" fast | None | 8
+Feed health with reasons | Each data feed shows last good time, speed and a one-tap retry. | Finds the broken feed before members do | None | 6
+Social Corner queue | Favorites, recent renders and one-tap repeat with the same settings. | Faster daily posting | None | 7
+# zzw7b | w | Admin panel: 10 additions | New tools. | what,pro,con | size
+Badge workshop | Design a badge, set its rule and tier, preview it on a member's page, publish. | Unlimited new badges without me | Picks up the concept you choose | 13
+Post scheduler | Plan stories, notices and polls on a calendar. | Posts go out while you sleep | One daily timer, inside limits | 10
+Storm day switch | One button: storm banner, storm home layout, push message and TV wall. | Ready in 5 seconds when it matters | None | 9
+Member mailer | Email groups (new, supporters, inactive) with templates. | Brings people back | Free plan allows 100 emails a day | 11
+A/B home tests | Try two home layouts and see which keeps people longer. | Decisions from facts | Needs some traffic to be fair | 10
+Page builder | Build simple pages from blocks. | New pages without code | Keep to simple pages | 16
+Moderation desk | One place for reports, photos, comments and bans. | Safer community | Only needed with member content | 9
+Money room | Monthly income, supporters gained and lost, and a forecast. | Clear picture of growth | Reads Stripe only when opened | 8
+Voice notes to tasks | Speak an idea; it becomes a saved request with a title. | You think of things on the road | Uses the free AI limit lightly | 6
+AI co-host | Writes your captions, headlines and storm summaries in your voice from today's data. | Hours saved each week | You approve before anything posts | 9
+# zzw8 | w | Social Corner: upgrades and fixes | For pages and videos that exist now. | what,pro,con | diff
+Render in 1440p and true 60 fps | Every video gets a Best quality choice. | Sharper after TikTok and Facebook squeeze it | Renders take about twice as long | 21
+One-tap posting pack | Makes the tall, square and wide versions, a cover, caption and hashtags together. | One tap instead of ten | None | 24
+Hook in the first second | Every video opens on its strongest moment, then explains. | More people keep watching | Opening styles need your taste | 22
+Safe zones | Nothing important sits under TikTok's buttons or captions. | No more covered text | Slightly tighter layouts | 19
+Auto captions | Big animated words that follow the story. | Most people watch with sound off | Can be turned off | 20
+Sound beds and hits | Built-in, free-to-use storm rumbles, risers and beats timed to the scenes. | Feels like a real trailer | Sounds made by us, so no music claims | 21
+Batch night run | Pick five videos; they render one after another while the phone sits. | Your day is ready each morning | Phone must stay on that page | 18
+Brand kit | One place for logo, handle, colors and end card used by every video. | Consistent brand | None | 17
+Resume a stopped render | If the app closes, it continues where it left off. | No lost work | None | 17
+Template remix | Save any video's settings as your own template. | Your own shows, repeatable | None | 16
+Real 3D ground in more videos | Use the terrain from the 3D Chase Replay in Hail, Tracks and Outbreak videos. | Huge visual jump | Longer first load | 22
+Preview in two seconds | A fast, small preview before the full render. | No waiting to see a change | Preview is softer than the final | 19
+# zzw9 | w | 25 new Social Corner pages | Still pages, not videos. No repeats of what is there. | what | diff,size,free
+Top 5 Hail Reports | Today's biggest stones next to real objects, with towns. | 21,6,1
+Alert of the Hour | The most dangerous warning now as a bold poster. | 22,5,1
+Record Smasher | One record broken today: old holder crossed out, new one stamped in. | 21,6,1
+Rainfall Podium | Gold, silver and bronze for the wettest towns. | 17,5,1
+Wind Gust Wall | The day's 10 strongest gusts as bent-tree bars. | 18,6,1
+Coldest and Hottest | The nation's extremes today, split like fire and ice. | 19,5,1
+Storm Report Heat Grid | Tornado, hail and wind reports as a glowing hex map. | 20,7,1
+This Day Last Year | Radar and temps: today against a year ago. | 17,6,1
+Risk Ladder | The SPC risk explained as five steps with your state's step lit. | 21,5,1
+What That Means | One weather word a day, drawn beautifully. | 16,5,1
+Myth or Fact | A bold claim, then the truth. | 19,4,1
+City Scorecard | One city's week graded A to F. | 18,6,1
+Snow Leaderboard | Season snow by city as stacked snow. | 20,6,1
+Hurricane Name Tracker | Names used, active and retired this season. | 17,5,1
+Lightning Count Clock | Strikes in the last 24 hours around a clock face. | 20,6,1
+Drought Slider | Then and now drought map. | 16,5,1
+River Danger Board | Rivers in flood with feet above stage. | 18,6,1
+Fire Size Comparison | Today's biggest fire laid over a city you know. | 21,7,1
+Tornado Count Tape | This year's count on a measuring tape against normal. | 20,5,1
+Weekend Decision | Go, maybe or stay home for Saturday and Sunday. | 21,6,1
+Storm Quote Card | A forecaster's words over today's radar. | 15,3,1
+Satellite Postcard | The best satellite view of the day as a real postcard. | 20,5,1
+Member of the Week | A member's card, badges and best call. | 18,5,1
+Forecast Receipt | Yesterday's forecast as a store receipt: right, close or wrong. | 23,6,1
+The Weather Tarot | A fun, gorgeous card for the week's mood drawn from real data. | 20,8,1
+# zzw10 | w | 25 new Social Corner videos | No repeats of what is there. | what | diff,size,free
+Birth of a Supercell | A real storm from first cloud to wall cloud, narrated on screen. | 24,14,2
+Tornado Path Fly-Along | Fly the exact track of a historic tornado at ground level. | 25,15,2
+Hail Drop | Stones the size of today's reports crash onto a car hood in slow motion. | 24,12,1
+The Atmosphere in Slices | A forecast sliced like a cake from ground to jet stream. | 21,11,1
+Wind Tunnel City | Tomorrow's wind blowing through a 3D skyline. | 22,14,1
+60 Seconds of Lightning | Every US strike in the past day as fireworks with a counter. | 23,9,1
+Snow Globe | Shake; tomorrow's snow falls on your town. | 21,12,1
+Storm Heartbeat | Radar pulsing to a heartbeat that speeds up as danger rises. | 22,8,1
+Race to the Coast | A hurricane's forecast against the last 5 like it. | 21,10,1
+Before the Siren | The 30 minutes before a famous tornado, minute by minute. | 24,12,2
+Planet of Fire | A year of wildfires glowing on the dark side of Earth. | 22,10,2
+Temperature Drop Challenge | A front crosses the country as cities fall like dominoes. | 21,9,1
+Raindrop's Journey | One drop from the Gulf to your roof. | 20,13,1
+Model Battle Royale | Five models drop in; the closest to reality wins. | 21,10,1
+One Year of Weather in 30 Seconds | Your city's whole year as a flowing ribbon. | 22,9,1
+Storm Scale | From a dust devil to a hurricane, zooming out each time. | 23,12,1
+Night Shift | The country asleep, storms rolling, city lights flickering under them. | 23,12,1
+The Cold Front Machine | How a front works, drawn as a moving machine. | 18,11,1
+EF Scale House | One house, six wind speeds. | 24,14,1
+Forecast in Five Pictures | Five drawn icons tell the week, stamped to a beat. | 17,6,1
+Sunrise to Storm | One sky over 12 hours from calm to severe. | 22,12,1
+The Longest Track | The longest tornado paths ever, laid end to end across a map. | 21,9,1
+Behind the Forecast | Your own face or logo inside a holographic map wall. | 20,13,1
+Snowflake Portraits | Tonight's flake type grown crystal by crystal from the real sounding. | 21,11,1
+Severe Season Trailer | A movie trailer for the coming season with real stats. | 24,13,1

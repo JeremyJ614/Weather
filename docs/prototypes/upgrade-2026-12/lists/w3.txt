@@ -1,0 +1,41 @@
+# zzw11 | w | 25 visual enhancements | Themes, layout, buttons, cards and details. Anything small enough to show has a live preview: tap and drag it. | what | diff,size
+Theme: Doppler Noir | Near-black with velocity red and green as the only colors. | 20,3 | demo:theme?#07090b,#0f1417,#dfe9e4,#ff4d5a,#27e08a
+Theme: Midnight Almanac | Old weather almanac at night: ink blue, bone text, brass lines. | 21,3 | demo:theme?#0b1220,#131c2e,#efe6d2,#d2a45a,#7fa3c7
+Theme: Deep Freeze | Black ice with pale cyan frost edges. | 18,3 | demo:theme?#060d13,#0c1a24,#e4f6ff,#7fe3ff,#b7c9ff
+Theme: Red Flag | Charcoal and ember for fire and heat days. | 18,3 | demo:theme?#0e0907,#1a100c,#ffeadb,#ff7a3d,#ffc857
+Sky that matches your sky | The top of the page takes the real color of your sky right now, from dawn to storm. Drag it. | 24,8 | demo:sky
+Lit-edge cards | A thin light follows your finger around each card's edge. | 21,4 | demo:card?edge
+Contour cards | Fine isobar lines engraved in each card, different per page. | 20,4 | demo:card?iso
+Radar-glass cards | Dark glass with a faint sweep reflection on press. | 17,4 | demo:card?sweep
+Buttons: Pressure | The button sinks like a real key and the glow squeezes out. | 19,3 | demo:btn?press
+Buttons: Front line | A cold front draws itself around the edge on press. | 20,4 | demo:btn?front
+Buttons: Charged | Tiny static sparks run along the outline. | 19,4 | demo:btn?spark
+Tab bar with a liquid marker | The marker stretches and snaps to the tab you tap. | 21,5 | demo:tabs?liquid
+Rolling numbers | Temperatures and counts roll like an odometer. | 20,3 | demo:odo
+Heading ink-in | Titles draw in like weather-map pen strokes. | 17,4 | demo:ink
+Storm-front page change | A thin radar line wipes from one page to the next. | 22,7 | demo:wipe
+Better switches | Toggles that flip from sun to storm. | 15,2 | demo:toggle
+Gauge set | One matching family of dials for wind, pressure, humidity and UV. | 21,8 | demo:gauge
+Mini charts with a glow tip | Every small chart has a soft lit end and a finger scrubber. | 18,5 | demo:spark
+New weather icon set | One hand-drawn animated line set for every condition. | 22,11 | demo:icons
+Alert banner redesign | Color, shape and motion tell the danger level before you read. | 22,5 | demo:alert
+Map key redesign | Slim color keys that show the exact value you touch on the map. | 19,5 | demo:key
+Depth on scroll | Hero pictures and maps move at slightly different speeds. | 18,5
+Bigger, bolder home | One giant living answer at the top: what matters today. | 24,12
+Storm-day look | On high-risk days the whole site shifts to a serious, high-contrast layout. | 23,9
+Magazine layout for stories | Big pictures, pull quotes and chapter marks. | 19,9
+# zzw12 | w | 10 web components, live | All built and running here. Touch them. | what | diff,size
+Storm Dial | Spin the ring to move through the day; sky, sun and temperature follow. | 23,8 | demo:wc1
+Rain Glass | Rain runs down the glass. Wipe it with your finger. | 23,7 | demo:wc2
+Isobar Field | Pressure lines bend around your touch like a low forming. | 22,5 | demo:wc3
+Wind Table | Streamlines you can steer. Drag to turn the wind. | 23,6 | demo:wc4
+Hail Lab | Slide to grow a real-looking hailstone from pea to softball. | 22,6 | demo:wc5
+Alert Deck | Swipe through stacked warnings like cards. | 21,6 | demo:wc6
+Ridge Week | Seven days of temperatures as a glowing mountain range. | 22,6 | demo:wc7
+Strike Counter | Tap anywhere for a lightning strike; it counts and rolls thunder distance. | 20,5 | demo:wc8
+Sounding Strip | Run a finger up the atmosphere and read every height. | 21,7 | demo:wc9
+Cell Scope | A round radar scope with a storm you can lock on to. | 24,8 | demo:wc10
+# zzw13 | w | The three best ideas for this app | | what,pro,con | diff,wow,size,free
+Storm Guardian | Name the people and places you love. When a dangerous storm heads for one of them, you get one calm message: who, when, what to do, with a button that sends it to them. It learns nothing private and works for free with the alerts you already have. | Turns the app into something families keep forever. No other weather app does this well | Must be careful and tested: people will trust it | 25,18,14,3
+The Living Storm | Tap any storm on radar and fly inside it in 3D, right now: real radar heights, wind, hail and lightning, built from the 33-level mosaic on your phone. Scrub back to its birth. | The single most jaw-dropping thing on any weather site; every clip is free marketing | Biggest build here; lighter version on older phones | 25,25,23,3
+You versus the Models | Every member makes a 10-second forecast each day. The app scores you against the HRRR, the Euro and the NWS for your town, all season, with ranks and badges. | Daily habit, bragging rights, and a reason to earn the new badges | Needs steady daily scoring (small and cheap) | 24,17,12,3

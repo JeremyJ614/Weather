@@ -1,0 +1,9 @@
+# zzg | g | Your five components, in our style | Each is rebuilt from the piece you sent, restyled, and running here. Every item lists where it fits in all four apps. | what,use | diff,size | big
+Paged storm cards | Glass cards in clean pages. A light sweep crosses the card you touch, and cards deal in like a hand. | Weather: Storm stories, badges, Free library. Studio: showcase and services. Spectra: items and guardians. Dashboard: Vault and Playground. | 21,5 | demo:g1
+Ghost Card | A real window into the card: a glowing spirit skull drifts inside while foil light plays around the frame. Tilt it. | Spectra: guardian and Specter reveals. Weather: legendary badges and storm legends. Studio: a hidden Easter egg card. Dashboard: Black Book cover. | 25,8 | demo:g2
+Honeycomb grid | Hexagons that refill any width by themselves, with no fixed sizes. | Weather: badge wall and Weather Engines. Studio: services and tools. Spectra: Star Board and element picks. Dashboard: Launchpad. | 21,5 | demo:g3
+Date and time wheels | The exact scroll wheels you sent, with a brushed edge, a center light and a gentle click. | Weather and Studio: every date and time picker, as you asked. Also fits the Dashboard's Calendar, Bills and Chase Log, and Spectra's day and night clock. | 24,7 | demo:g4
+Radial menu | One button opens into a ring of choices around your thumb. | Weather: radar tools. Studio: quick actions in admin. Spectra: battle commands. Dashboard: the add button. | 22,5 | demo:g5
+# zzgx | g | Two extras from your zip | They were in the file but not on the list, so I built them too. | what,use | diff,size | big
+Select wheel | A picker where nearby choices blur away and the chosen one is sharp. | Weather: parameter and region pickers. Studio: form dropdowns. Spectra: moves and items. | 21,5 | demo:g6
+Burst button | A diamond button that unfolds into five tools. | Weather: share and save. Dashboard: quick add. Studio: contact options. | 19,3 | demo:g7

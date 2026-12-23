@@ -1,0 +1,113 @@
+# zzj1 | j | Fix, update and tweak list | From its build notes, code and a fresh local build. | what,do,pro,con | diff,size
+The Chase Log downloads every route every time | Opening the page reads all chases with full routes and drawings, about 6 MB. | Load a light list first; fetch a route when you open it. | Opens several times faster; much less Supabase traffic | None | 25,7
+Every page carries about 830 KB of code | The menus, intro and settings load everywhere. | Split them so a page brings only what it needs. | Faster start in the Android app | None | 22,9
+The black-hole intro loads even when skipped | Its 3D engine comes along on each start. | Load it only when it will play. | Quicker open | None | 18,3
+Notifications check every 20 seconds | The page asks the server 180 times an hour while open. | Let the database push changes instead. | Instant updates, far fewer calls | None | 17,4
+Several cards refresh on their own timers | Nine timers run on Home, Monitor, Quota and more. | One shared refresh that sleeps when the app is in the background. | Less battery and fewer function calls | None | 18,5
+39 blur surfaces | Blur is heavy on phones. | Pre-blurred panels on phones. | Smoother scrolling | Tiny look change | 16,5
+Projects and Chase Log are the heaviest pages | About 1 MB of code each. | Load the editor and map tools when you open them. | Faster taps | None | 17,6
+AI pictures were never finished | Free keys refuse picture models. | Use the browser to build art where possible and leave the paid path ready. | No more dead end | Real AI pictures still need a paid key | 12,6
+APK rebuild is by hand | It is signed only from a script here. | Add a clear "new app version" card with what changed. | You always know if the app is current | Building still needs this session | 13,4
+Sheets is heavy on phones | The spreadsheet engine is large. | Quick View first; load the full editor on Edit. | Opens in a blink | One extra tap to edit | 17,6
+Error messages are not all the same | Some saves fail with a technical line. | One plain message with Retry everywhere. | Never lose work or guess | None | 15,4
+Old picks in the build plan | The status paragraph is one giant block. | Clean it into a short status page. | Cheaper, faster sessions | None | 9,1
+# zzj2 | j | 25 performance upgrades | | what,pro,con | diff,size,free
+Light chase list, routes on demand | Names, dates and stats first. | The biggest speed win in the app | None | 25,6,1
+Store routes as simplified shapes | A small version for the overview, the full one for detail. | Map draws 10 times faster | Extra 20 KB per chase | 22,6,2
+Save chase data on the phone | Opens instantly, then checks for changes. | Works with no signal | None | 21,5,1
+Load each page's code on tap | Menus know the pages but don't carry them. | Smaller start | None | 20,5,1
+Skip the 3D intro code when off | Only loads if it plays. | Faster cold start | None | 17,2,1
+Push instead of polling | Database tells the app when something changed. | Fewer calls, instant updates | None | 19,6,1
+Pause timers in the background | Nothing runs when you can't see it. | Better battery | None | 17,3,1
+One Home request | All Home cards in one cached call. | Faster Home | None | 18,5,1
+Virtual lists | Only draw rows on screen in Finance, Tasks and Ledger. | Smooth with years of data | None | 18,4,1
+Finance totals pre-added | Month and year totals kept ready. | Stats open instantly | None | 19,6,1
+Map tiles kept on the phone | Areas you visit often stay saved. | Saves Mapbox loads | Up to 80 MB, adjustable | 20,5,1
+One map for the whole app | Reuse the same map when switching pages. | No reload, saves map quota | None | 19,8,1
+Heavy math off the main thread | Route and stats math in a worker. | No stutter while saving | None | 16,5,1
+Smaller thumbnails in the Vault | Right-size pictures per screen. | Faster grid, less storage traffic | None | 17,4,2
+Preload the next page on press | Starts before your finger lifts. | Feels instant | None | 18,2,1
+Fonts trimmed | Only the letters and weights used. | Saves about 120 KB | None | 12,2,1
+Fewer blurs and shadows on phones | Same look, cheaper to draw. | Smoother scrolling | None | 16,4,1
+Skeletons that match | No jumping when data arrives. | Feels calmer | None | 13,4,1
+Save in the background | Changes show at once and sync quietly. | No waiting on saves | Needs clear retry marks | 20,6,1
+Spreadsheet quick view | Show the sheet as a fast table first. | Opens in under half a second | Tap Edit for tools | 17,6,1
+Text editor on demand | Black Book's editor loads when you tap a page. | Faster unlock | None | 14,3,1
+Clean up old server files | Remove code nobody calls. | Smaller deploys | None | 11,3,1
+Pre-count streaks and stats | Checklist stats kept ready each night on your phone. | Instant charts | None | 13,4,1
+Hardware-smooth sheets and drawers | Panels move on the graphics chip only. | 60 frames on open and close | None | 16,3,1
+Speed page in Admin | See your real load times by page. | We fix what's truly slow | None | 12,3,1
+# zzj3a | j | Admin: 10 improvements | | what,pro,con | size
+Settings search | Type "map" and see every map setting. | No hunting | None | 4
+Live preview beside every setting | See the change before saving. | No guessing | None | 7
+Undo last change | One tap back on anything. | Safe to play | None | 5
+Backup and restore in one tap | Download everything; restore any part. | Peace of mind | None | 8
+Rearrange Home by dragging | Cards snap into place. | Your dashboard, your way | None | 7
+Theme maker | Build and name your own theme with live preview. | Endless looks | None | 8
+Toolbar editor you can feel | Drag icons into the real toolbar. | Faster than lists | None | 5
+Plain-words error log | What broke, where, and if it's fixed. | Clear answers | None | 5
+Free-limit bars with a forecast | Shows when a limit would be hit. | No surprises | Some numbers are estimates | 6
+Device list | See and sign out phones that remember you. | Safer | None | 4
+# zzj3b | j | Admin: 10 additions | | what,pro,con | size
+App hub | Weather, Studio and Spectra status, last push and one-tap open. | One place for all your apps | None | 7
+Push button deploy check | See the last build of each app and whether it's live. | Know it shipped | Needs one Vercel token | 5
+Automation maker | "When X happens, do Y": chase saved, make a story. | Saves daily work | Start with simple rules | 13
+Voice commands | "Log gas, 42 dollars." | Hands-free on the road | Uses the phone's own speech tool | 9
+Daily report | A morning card: money, tasks, weather, site health. | One look and go | None | 7
+Secret safe | Keep API keys sealed with your PIN, never shown in full. | Safer than a PDF | You must not lose the PIN | 9
+Data explorer | Search every page's data at once. | Find anything | None | 8
+Widget maker | Make a phone home-screen widget from any number. | See it without opening | Needs an app update | 12
+Changelog | What changed in each app, in plain words. | Always up to date | None | 3
+Session notes | Send ideas straight to your build list for me. | Nothing gets lost | None | 4
+# zzj4 | j | Chase Log: 15 performance upgrades | | what,pro,con | diff
+Open from a light list | Names and stats first, shapes later. | About 6 MB less per open | None | 25
+Two versions of every route | Simple for the big map, full when zoomed. | Smooth with hundreds of chases | None | 23
+Draw all routes as one layer on the graphics chip | Colors come from data, not separate layers. | No lag when panning | None | 22
+Keep the map alive between tabs | Statistics and back without a reload. | Instant and saves map quota | None | 21
+Save only what changed | Editing a note doesn't resend the route. | Saves in a blink | None | 20
+Offline first | Log a chase with no signal; it syncs later. | Made for the field | None | 24
+Smooth playback | Playback moves on the map's own clock. | True 60 frames | None | 18
+Stats worked out once | Kept until a chase changes. | Charts open instantly | None | 18
+Icons in one sheet | All pins drawn from one picture. | Faster map | None | 13
+Snap roads in batches | Fewer map calls while drawing. | Quicker drawing, saves quota | None | 17
+Loads the drawing tools when you draw | Not before. | Lighter page | None | 15
+Labels that never pile up | Smart hiding by zoom. | Clean and faster | None | 14
+Share card made in the background | No freeze while it draws. | Smoother | None | 13
+Heatmap from ready-made points | Built once per change. | Instant on | None | 12
+GPS import in a worker | Big tracks don't freeze the screen. | Smooth even with hours of GPS | None | 16
+# zzj5 | j | Chase Log: 15 features | | what,pro,con | diff
+Live Chase recording | Press Start; the phone logs route, stops, speed and radar snapshots by itself. | Never draw a route again | Uses battery; screen can be off in the app | 25
+Radar on your playback | The real archived radar plays under your route. | Relive the day exactly | Goes back to 2020 for the mosaic | 25
+Photo and video pins | Drop media on the map at the spot and minute. | Your chases become stories | Videos stay on the phone; pictures shrink | 23
+Chase story page | One tap makes a scrolling story with map, photos and radar. | Share with friends or SSWX | None | 22
+Compare to the official tornado survey | Your track beside NWS damage paths. | See how close you were | Surveys take a few days | 21
+Forecast versus result | Save your target in the morning; score it at night. | Makes you a better forecaster | None | 20
+Auto fill from NOAA | Date and place fill in tornadoes, hail and warnings nearby. | Saves typing | You can edit all of it | 23
+Chase money | Fuel, food and hotels per chase, linked to Finance. | True cost per tornado | None | 17
+Season wrap | A yearly recap video from your chases. | Great for social | None | 21
+Partners | Tag who rode along and see stats together. | Fun and useful | None | 14
+Best roads map | Roads you've chased, rated for view, mud and signal. | Real local knowledge | Grows over time | 17
+Gear checklist | Pack list tied to the chase type. | Never forget a charger | None | 13
+Close calls log | Distance to the tornado and lessons learned. | Safety and honesty | None | 16
+3D chase film | Send any chase to the Weather Center's 3D replay with one tap. | Uses what we already built | None | 22
+Bucket list of storms | Wall cloud, wedge, triple rainbow: tick them off. | Pure fun; ties to badges | None | 18
+# zzj6 | j | 15 new pages | | what | diff,size
+Morning Brief | One card for today: money, tasks, weather, sites, birthdays. | 24,7
+Goals | Big goals with steps, streaks and a finish date that updates itself. | 21,8
+Health Log | Sleep, weight, water and how you feel, with simple trends. | 19,9
+Garage | Vehicle, miles, oil and repairs; reads miles from chases. | 20,8
+Subscriptions | Everything you pay for monthly with cancel dates. | 21,6
+Content Planner | Posts, videos and stories on a calendar for every brand. | 23,10
+People | Contacts who matter, last talk, gifts, birthdays. | 17,8
+Income Streams | Each app and side job: money in, money out, trend. | 23,8
+Password Hints | Which login goes with what, sealed by PIN. No real passwords. | 14,7
+Reading and Watch List | Books, shows and videos with notes. | 13,5
+Idea Board | Endless board of cards you can link together. | 21,13
+Travel Day | Packing, route, tickets and weather for one trip. | 18,9
+Home Inventory | What you own, value and receipts for insurance. | 17,8
+Focus Room | Timer, one task, storm sounds and a daily score. | 19,7
+Year in Review | Your whole year as a beautiful scrolling page. | 22,11
+# zzj7 | j | The three best ideas for the dashboard | | what,pro,con | diff,wow,size,free
+Command Center | One screen that runs your life and every app: see each site's visitors, money, errors and last push, and start a build or post from there. | You stop switching between six sites | Needs one Vercel token | 25,22,16,3
+Autopilot Journal | At the end of each day it writes your day for you from chases, money, tasks and places. You fix a word and save. | A real life story with no effort | Uses the free AI limit once a day | 23,18,11,3
+The Chase Table | A 3D tabletop of the US with every chase carved into it: routes glow, tornadoes stand where you saw them, and you can walk through your years. | Nobody has this. A showpiece for SSWX | Heavier 3D, light mode for old phones | 24,25,18,2
