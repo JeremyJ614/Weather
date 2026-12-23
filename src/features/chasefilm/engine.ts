@@ -24,6 +24,7 @@ import {
   type Path,
   type Pic,
 } from "@/lib/chasefilm/camera";
+import { aimed, aimText, plainZoom, type Aim } from "@/lib/chasefilm/aim";
 import {
   spinAt,
   wetShare,
@@ -34,6 +35,7 @@ import { motionAt, type Motion } from "@/lib/chasefilm/picks";
 import {
   CUE,
   HZ,
+  beatAt,
   blur,
   clamp01,
   cueAt,
@@ -43,6 +45,8 @@ import {
   read,
   sampleOf,
   smooth,
+  type Beat,
+  type Peaks,
   type Cue,
   type Film,
   type RadarMode,
@@ -50,6 +54,7 @@ import {
 } from "@/lib/chasefilm/story";
 import { stamp } from "@/features/tv/scenes/video/clip";
 import * as H from "./hud";
+import { event, type Event } from "./hud3d";
 import { Flight } from "./flight";
 import { LineFilm, type Stroke } from "./LineFilm";
 import { loader } from "./loader";
@@ -77,6 +82,8 @@ export type FilmOpts = {
   /** How much is written on the picture. */
   info: "full" | "light" | "none";
   cues: Cue[];
+  /** The owner's own zoom and angle, over whatever the camera does. */
+  aim: Aim;
 };
 
 const cueKey = (c: Cue[]) =>
@@ -239,6 +246,8 @@ export class FilmEngine {
   protected ticks: H.Tick[] = [];
   protected marks: H.DockState["marks"] = [];
   protected spins = new Map<string, number | null>();
+  /** The film whose peaks have been read off the radar. */
+  protected peaked: Film | null = null;
   protected sunAt = -1;
   protected sun: SkyAt | null = null;
   protected fonts: { font: HudCtx["font"]; ink: string } | null = null;
@@ -253,6 +262,8 @@ export class FilmEngine {
       opts: FilmOpts;
       /** The page makes files too: its shape and picks must match them exactly. */
       onState: (s: EngineState) => void;
+      /** When the radar measured each tornado at its strongest (chase seconds): the film is built on it. */
+      onPeaks: (f: Film, peaks: Peaks) => void;
     },
   ) {
     this.m = o.map as GMap;
@@ -420,7 +431,7 @@ export class FilmEngine {
     const vel =
       uses.has("vel") || uses.has("half")
         ? "all"
-        : uses.has("auto") || scope
+        : uses.has("auto") || uses.has("beat") || scope
           ? "storm"
           : "none";
     void this.reel.plan(
@@ -506,15 +517,17 @@ export class FilmEngine {
   }
   protected homeKey() {
     const h = window.__sswxHome;
-    return h
+    const home = h
       ? [...h.center, h.zoom, h.pitch, h.bearing]
           .map((x) => x.toFixed(3))
           .join()
       : "";
+    return `${home}@${aimText(this.opts.aim)}`;
   }
 
   /** What the film still needs. */
   protected lack(): "" | "radar" | "way" | "home" {
+    if (!this.film!.timed) return "radar";
     if (this.flown !== this.wayKey(this.opts) || this.skin !== this.m.style)
       return "way";
     if (
@@ -552,6 +565,11 @@ export class FilmEngine {
   /** One frame of loading. True when all of it is in and the film goes on. */
   protected prepare(): boolean {
     const f = this.film!;
+    // The day slows down at a tornado's strongest: when that was is read off the scans first.
+    if (!f.timed && this.reelState.full && this.peaked !== f) {
+      this.peaked = f;
+      this.o.onPeaks(f, this.peaks(f));
+    }
     const way = `${this.wayKey(this.opts)}#${this.homeKey()}`;
     if (this.flying !== way || this.skin !== this.m.style) {
       this.flying = way;
@@ -662,6 +680,40 @@ export class FilmEngine {
       used += b - a;
     }
     return out.sort((a, b) => a[0] - b[0]);
+  }
+
+  /** When each tornado the day slows down for turned hardest, by the scans that saw it on the ground. */
+  protected peaks(f: Film): Peaks {
+    const out: Peaks = {};
+    for (const i of new Set(f.beats.map((b) => b.i))) {
+      const all = this.reel.life(i).map((s) => ({
+        t: s.time - f.chase.T0,
+        v: this.spinIn(s, f.torn[i]) ?? 0,
+      }));
+      let top = 0;
+      out[i] = null;
+      all.forEach(({ t, v }, j) => {
+        // One scan can be fooled: what the ones beside it saw counts too.
+        const by = [all[j - 1], all[j + 1]].map((x) => x?.v ?? v * 0.9);
+        const score = (v * 2 + by[0] + by[1]) / 4;
+        if (v < 45 || score <= top) return;
+        top = score;
+        out[i] = t;
+      });
+    }
+    return out;
+  }
+
+  /** How hard the air turns around a tornado in one scan, mph (null: too little to tell by). */
+  protected spinIn(s: L3Scan, w: PreparedTornado): number | null {
+    const key = `${w.index}|${s.site}|${s.time}`;
+    if (!this.spins.has(key)) {
+      const at = s.time - this.film!.chase.T0;
+      const q = tornadoPositionAt(w, Math.min(w.end, Math.max(w.start, at)));
+      const v = spinAt(s, q[0], q[1], 2400);
+      this.spins.set(key, v == null ? null : v * 2.236936);
+    }
+    return this.spins.get(key)!;
   }
 
   /** Which tornado's card is up when: the nearest one, each for long enough to read. */
@@ -889,7 +941,36 @@ export class FilmEngine {
       vel01: on.vel01,
       mode: on.mode,
       view: on.view,
-      cam: on.cam,
+      cam: this.own(on.cam, v, s),
+    };
+  }
+
+  /**
+   * The camera with the owner's own zoom and angle over it. The opening and the closing picture
+   * show the whole day: they stay as they are.
+   */
+  protected own(c: Cam, v: number, s: number): Cam {
+    const f = this.film!;
+    const k =
+      ease((v - f.lead) / 1.1) * (1 - ease((v - (f.secs - f.tail)) / 1.1));
+    return aimed(
+      c,
+      this.opts.aim,
+      k,
+      { x: mercX(read(f.lon, s)), y: mercY(read(f.lat, s)) },
+      Math.min(this.pic.w, this.pic.h),
+    );
+  }
+
+  /** The camera's own zoom and angle at the moment on the picture, before the owner's. */
+  bare(): { zoom: number; tilt: number; turn: number } | null {
+    if (!this.film || !this.now) return null;
+    const v = this.now.sec;
+    const c = this.switches(v, sampleOf(this.film, v)).cam;
+    return {
+      zoom: plainZoom(c.zoom, Math.min(this.pic.w, this.pic.h)),
+      tilt: Math.min(75, c.pitch),
+      turn: ((c.bearing % 360) + 360) % 360,
     };
   }
 
@@ -907,6 +988,8 @@ export class FilmEngine {
     const share = (m: RadarMode) => {
       if (m === "vel") return 1;
       if (m === "half") return 0.5;
+      if (m === "beat")
+        return this.reel.has("vel") ? ease(beatAt(f.beats, v)?.k ?? 0) : 0;
       if (m !== "auto") return 0;
       let k = 0;
       for (const [a, b] of this.windows)
@@ -955,7 +1038,12 @@ export class FilmEngine {
           this.lackAt = now;
         }
         this.lackAt ||= now;
-        if (now - this.lackAt > (lack === "home" ? 700 : 120)) this.shut(true);
+        // The clock stands while the picture is framed anew, and while it is paused that is all:
+        // the owner sees each change on the map, and the rest of the way loads when it plays.
+        if (lack === "home") this.go(this.sec);
+        const rest =
+          lack !== "home" ? 120 : this.playing || this.fine ? 700 : Infinity;
+        if (now - this.lackAt > rest) this.shut(true);
       }
     }
     if (!this.open && !this.prepare()) return;
@@ -1209,6 +1297,7 @@ export class FilmEngine {
       vel: this.pair("vel", m.radar.t),
       motion,
       alpha: 0.88 * m.radar.a,
+      velAlpha: 0.97 * m.radar.a,
       vel01: this.reel.has("vel") ? m.vel01 : 0,
       slant: 0.16,
     };
@@ -1394,13 +1483,27 @@ export class FilmEngine {
     const s = p.k < 0.5 ? p.a : p.b;
     const at = s.time - f.chase.T0;
     if (at < w.start - 200 || at > w.end + 120) return null;
-    const key = `${w.index}|${s.site}|${s.time}`;
-    if (!this.spins.has(key)) {
-      const q = tornadoPositionAt(w, Math.min(w.end, Math.max(w.start, at)));
-      const v = spinAt(s, q[0], q[1], 2400);
-      this.spins.set(key, v == null ? null : v * 2.236936);
-    }
-    return this.spins.get(key)!;
+    return this.spinIn(s, w);
+  }
+
+  /** A moment the day slows down for, in words. */
+  protected beatLine(b: Beat): Event {
+    const w = this.film!.torn[b.i];
+    const spin = b.kind === "peak" ? this.spinOf(w, b.t) : null;
+    return {
+      at: b.at - b.secs / 2,
+      until: b.at + b.secs / 2,
+      kick: "Storm-relative velocity",
+      text:
+        b.kind === "down"
+          ? `${/^EF\d/.test(w.ef) ? w.ef : "Tornado"} touches down: ${w.name}`
+          : spin != null && spin > 60
+            ? `Peak strength: ${Math.round(spin)} mph of rotation`
+            : w.maxwind > 0
+              ? `Peak strength: ${Math.round(w.maxwind)} mph winds`
+              : `Peak strength: ${w.name}`,
+      ef: w.ef,
+    };
   }
 
   protected draw(h: HudCtx, m: Moment) {
@@ -1622,9 +1725,26 @@ export class FilmEngine {
       H.legend(h, L, K, m.vel01 > 0.5 && !half ? "vel" : "ref", m.play, lx, ly);
     if (half) H.legend(h, L, K, "vel", m.play, lx + 342 * u, ly);
     const room = (this.opts.scope ? L.scope.x - L.scope.r : L.x1) - lx - 24 * u;
+    // What the day has slowed down for. The nearest tornado's card makes room for it.
+    let hush = 0;
+    if (m.mode === "beat")
+      for (const b of f.beats) {
+        event(
+          h,
+          { ...L, x1: lx + room, dock: { ...L.dock, y: ly - 6 * u } },
+          K,
+          this.beatLine(b),
+          m.sec,
+          m.play,
+        );
+        const off = Math.abs(m.sec - b.at) - b.secs / 2;
+        hush = Math.max(hush, 1 - clamp01(off / 0.3));
+      }
     const cw = Math.min(room, (wide ? 560 : 640) * u);
     for (const c of this.cards) {
-      const k = Math.min((m.sec - c.a) / 0.4, (c.b - m.sec) / 0.25);
+      const k =
+        clamp01(Math.min((m.sec - c.a) / 0.4, (c.b - m.sec) / 0.25)) *
+        (1 - hush);
       if (k <= 0) continue;
       const w = f.torn[c.i];
       const p = tornadoPositionAt(w, Math.min(w.end, Math.max(w.start, m.t)));

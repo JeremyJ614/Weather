@@ -5,7 +5,7 @@
  */
 export type Cue = { p: number; key: string };
 export const CUE = {
-  radar: { a: "auto", r: "ref", v: "vel", h: "half", x: "off" },
+  radar: { a: "auto", r: "ref", v: "vel", h: "half", m: "beat", x: "off" },
   view: {
     D: "director",
     B: "behind",
@@ -27,7 +27,7 @@ const order = (c: Cue[]) => c.slice().sort((a, b) => a.p - b.p);
 
 export function parseCues(s: string): Cue[] {
   return order(
-    [...String(s ?? "").matchAll(/([avrhxDBTSOW])(\d{3})/g)].map((m) => ({
+    [...String(s ?? "").matchAll(/([avrhmxDBTSOW])(\d{3})/g)].map((m) => ({
       key: m[1],
       p: +m[2] / 1000,
     })),

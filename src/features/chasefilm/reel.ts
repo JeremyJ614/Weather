@@ -12,6 +12,7 @@ import {
 import {
   between,
   hoursOf,
+  lifePicks,
   pickScans,
   spread,
   turns,
@@ -244,6 +245,8 @@ export class Reel {
   private blind = false;
   private retry: ReturnType<typeof setTimeout> | null = null;
   private wants: Record<L3Kind, Pick[]> = { ref: [], vel: [], top: [] };
+  /** The scans through the lives of the tornadoes a film slows down for, until it is timed. */
+  private lives = new Map<number, Pick[]>();
   private ready: Record<L3Kind, L3Scan[]> = { ref: [], vel: [], top: [] };
   private stamp = 0;
   private bytes = 0;
@@ -277,6 +280,7 @@ export class Reel {
     if (this.retry) clearTimeout(this.retry);
     this.retry = null;
     this.planning++;
+    this.tell();
     try {
       this.turns = turns(film, (la, lo) => nearestSites(la, lo, 4));
       if (tops)
@@ -287,25 +291,44 @@ export class Reel {
         );
       const cap = (k: L3Kind) =>
         Math.min(RATE[k], MOST[k][this.low ? 1 : 0] / film.secs);
+      // To find when a tornado was at its strongest, all of its life is read.
+      const lives = film.timed ? [] : film.beats.map((b) => film.torn[b.i]);
+      const span: [number, number] = [
+        Math.min(film.storm[0], ...lives.map((w) => w.start)),
+        Math.max(film.storm[1], ...lives.map((w) => w.end)),
+      ];
       const [r, v, h] = await Promise.all([
         ref ? this.list("ref", film) : Promise.resolve([]),
         vel === "none"
           ? Promise.resolve([])
-          : this.list("vel", film, vel === "storm" ? film.storm : undefined),
+          : this.list("vel", film, vel === "storm" ? span : undefined),
         tops ? this.list("top", film) : Promise.resolve([]),
       ]);
       if (this.gone || mine !== this.stamp) return;
       this.blind = false;
+      const was = this.lives;
+      this.lives = film.timed ? new Map() : lifePicks(film, v);
+      const show = pickScans(
+        film,
+        v,
+        cap("vel"),
+        vel === "storm" ? film.storm : undefined,
+      );
+      const more = [...this.lives.values()].flat();
       this.wants = {
         ref: pickScans(film, r, cap("ref")),
-        vel: pickScans(
-          film,
-          v,
-          cap("vel"),
-          vel === "storm" ? film.storm : undefined,
-        ),
+        vel: [
+          ...show,
+          ...more.filter((p) => !show.some((x) => x.key === p.key)),
+        ].sort((a, b) => a.time - b.time),
         top: pickScans(film, h, cap("top")),
       };
+      // Read for that only, and not shown: a phone has better uses for the room.
+      for (const p of [...was.values()].flat())
+        if (!this.wanted("vel", p.key)) {
+          this.scans.delete(p.key);
+          this.asked.delete(p.key);
+        }
       this.sortReady();
       this.fetchAll(film);
       if (!this.moved) {
@@ -525,6 +548,13 @@ export class Reel {
   /** Every scan of a kind that is here, in order. */
   all(kind: L3Kind): readonly L3Scan[] {
     return this.ready[kind];
+  }
+
+  /** Every scan through one tornado's life, in order, while the film still has to be timed. */
+  life(i: number): L3Scan[] {
+    return (this.lives.get(i) ?? [])
+      .map((p) => this.scans.get(p.key))
+      .filter((s): s is L3Scan => !!s);
   }
 
   /** The scans about to be needed (the next two of each kind), so they are on the graphics card in time. */

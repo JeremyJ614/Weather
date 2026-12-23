@@ -211,7 +211,10 @@ void main() {
     float x = ground / u_hazeKm;
     h = mix(1.0 - exp(-x * x * x), 1.0, smoothstep(3.0, 5.0, x)) * u_haze;
     clear = 1.0 - u_car.w * (1.0 - smoothstep(u_car.z * 0.5, u_car.z, distance(p, u_car.xy)));
-    clear *= 1.0 - u_lens.w * (1.0 - smoothstep(u_lens.z * 0.96, u_lens.z * 1.1, distance(p, u_lens.xy)));
+    float lens = 1.0 - u_lens.w * (1.0 - smoothstep(u_lens.z * 0.96, u_lens.z * 1.1, distance(p, u_lens.xy)));
+    clear *= lens;
+    // A storm throws no shade on the wind shown under it.
+    shadow *= lens;
   }
   vec3 air = sky(normalize(vec3(rd.xy, max(rd.z, 0.0))));
   vec3 bg = air * h;

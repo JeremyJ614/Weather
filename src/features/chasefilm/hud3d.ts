@@ -454,6 +454,34 @@ export function lens(
   g.restore();
 }
 
+/** A gold edge running out over the ground. What of it is behind the camera (null) is left out. */
+export function wave(h: HudCtx, look: Look, edge: (Pt | null)[], k: number) {
+  if (k <= 0) return;
+  const { g, u } = h;
+  g.save();
+  g.globalAlpha = clamp01(k);
+  for (const [c, w] of [
+    [`${INK}0.55)`, 11],
+    [look.gold, 4.4],
+  ] as const) {
+    g.strokeStyle = c;
+    g.lineWidth = w * u;
+    g.beginPath();
+    let on = false;
+    for (const p of edge) {
+      // Far out of the picture a line is only work for the graphics card.
+      if (!p || Math.abs(p.x) > h.w * 6 || Math.abs(p.y) > h.h * 6) on = false;
+      else if (on) g.lineTo(p.x, p.y);
+      else {
+        g.moveTo(p.x, p.y);
+        on = true;
+      }
+    }
+    g.stroke();
+  }
+  g.restore();
+}
+
 /** A tornado to be marked: its place on the picture, its rating, and its name if it is the near one. */
 export type Mark = Pt & { ef: string; name: string | null; k: number };
 

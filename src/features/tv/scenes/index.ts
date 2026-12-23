@@ -2389,6 +2389,7 @@ export const SCENES: SceneDef[] = [
       "cues",
       "cuesb",
       "cuesc",
+      "aim",
     ],
     opt: {
       day: "",
@@ -2403,6 +2404,7 @@ export const SCENES: SceneDef[] = [
       cues: "",
       cuesb: "",
       cuesc: "",
+      aim: "",
     },
     opts: [
       {
@@ -2476,6 +2478,10 @@ export const SCENES: SceneDef[] = [
           ["ref", "Reflectivity"],
           ["vel", "Storm-relative velocity"],
           ["half", "Half and half"],
+          [
+            "beat",
+            "Reflectivity, slow-motion velocity at touchdown and peak strength",
+          ],
           ["off", "No radar"],
         ],
         def: "auto",
@@ -2514,6 +2520,7 @@ export const SCENES: SceneDef[] = [
       { key: "cues", label: "Recorded switches", type: "hidden", def: "" },
       { key: "cuesb", label: "More of them", type: "hidden", def: "" },
       { key: "cuesc", label: "And more", type: "hidden", def: "" },
+      { key: "aim", label: "My zoom and angle", type: "hidden", def: "" },
     ],
     load: () => import("./ChaseReplay"),
   },
@@ -2545,6 +2552,7 @@ export const SCENES: SceneDef[] = [
       "cues",
       "cuesb",
       "cuesc",
+      "aim",
     ],
     opt: {
       day: "",
@@ -2559,6 +2567,7 @@ export const SCENES: SceneDef[] = [
       cues: "",
       cuesb: "",
       cuesc: "",
+      aim: "",
     },
     opts: [
       {
@@ -2632,6 +2641,10 @@ export const SCENES: SceneDef[] = [
           ["ref", "Reflectivity"],
           ["vel", "Storm-relative velocity"],
           ["half", "Half and half"],
+          [
+            "beat",
+            "Reflectivity, slow-motion velocity at touchdown and peak strength",
+          ],
           ["off", "No radar"],
         ],
         def: "auto",
@@ -2671,6 +2684,7 @@ export const SCENES: SceneDef[] = [
       { key: "cues", label: "Recorded switches", type: "hidden", def: "" },
       { key: "cuesb", label: "More of them", type: "hidden", def: "" },
       { key: "cuesc", label: "And more", type: "hidden", def: "" },
+      { key: "aim", label: "My zoom and angle", type: "hidden", def: "" },
     ],
     load: () => import("./ChaseStorm"),
   },

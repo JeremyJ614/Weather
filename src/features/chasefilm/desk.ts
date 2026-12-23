@@ -19,6 +19,10 @@ export type StoryState = {
   /** What is on right now (a recorded switch may have changed it). */
   view: ViewId;
   radar: RadarMode;
+  /** The camera's own zoom and angle right now, before the owner's (`lib/chasefilm/aim`). */
+  cam: { zoom: number; tilt: number; turn: number } | null;
+  /** Between the opening and the closing picture (seconds): where the owner's zoom and angle show. */
+  drive: [number, number];
   /** The film's tornadoes, 0 to 1 along it. */
   marks: { p: number; ef: string; name: string; color: string }[];
   /** The clock on the picture ("5:24 PM"). */

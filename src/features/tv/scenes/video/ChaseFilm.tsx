@@ -10,14 +10,18 @@ import {
   velocityStops,
 } from "@/features/replay/radar/level2/palettes";
 import {
+  CUE,
   buildFilm,
   filmAt,
   cuesOf,
   type Film,
   type FilmChase,
+  type Peaks,
   type RadarMode,
   type ViewId,
 } from "@/lib/chasefilm/story";
+import { parseAim } from "@/lib/chasefilm/aim";
+import { brightVelocity } from "@/lib/chasefilm/glow";
 import { chaseRDef } from "@/lib/chasereplay/style";
 import { pick } from "@/lib/colors/pick";
 import { useFeed, useScene } from "../../core";
@@ -26,19 +30,24 @@ import v from "../ChaseReplay.module.css";
 
 type Opt = Record<string, string | number | boolean>;
 const VIEWS = ["director", "behind", "top", "storm", "orbit", "whole"];
-const RADARS = ["auto", "ref", "vel", "half", "off"];
+const RADARS = ["auto", "ref", "vel", "half", "beat", "off"];
 const CLOUDS = ["solid", "glass", "off"];
+const NONE: Peaks = {};
 
 /** The film's options as they are in force (`live`: changed from the Social Corner while it plays). */
 function read(opt: Opt, open?: number) {
   const secs = Number(opt.len);
   const slow = Number(opt.slow);
+  const cues = cuesOf(opt);
   return {
     story: {
       secs: Number.isFinite(secs) ? Math.min(120, Math.max(8, secs)) : 36,
       slow: Number.isFinite(slow) ? Math.min(4, Math.max(0, slow)) : 2,
       part: opt.part === "storm" ? ("storm" as const) : ("all" as const),
       open,
+      beats:
+        opt.radar === "beat" ||
+        cues.some((c) => CUE.radar[c.key as "m"] === "beat"),
     },
     film: {
       view: (VIEWS.includes(String(opt.view))
@@ -52,7 +61,8 @@ function read(opt: Opt, open?: number) {
       info: (["light", "none"].includes(String(opt.info))
         ? opt.info
         : "full") as FilmOpts["info"],
-      cues: cuesOf(opt),
+      cues,
+      aim: parseAim(opt.aim),
       cloud: (CLOUDS.includes(String(opt.cloud)) ? opt.cloud : "solid") as
         "solid" | "glass" | "off",
     } satisfies FilmOpts & { cloud: string },
@@ -90,14 +100,20 @@ export function ChaseFilm({
   const [live, setLive] = useState<Record<string, string>>({});
   const opt = useMemo(() => ({ ...ctx.opt, ...live }), [ctx.opt, live]);
   const now = useMemo(() => read(opt, open), [opt, open]);
-  const { secs, slow, part } = now.story;
+  const { secs, slow, part, beats } = now.story;
   // Both are asked for again every few minutes: the same answer must never start the film over.
   const told = useMemo(() => JSON.stringify(data?.chase ?? null), [data]);
   const chase = useMemo(() => JSON.parse(told) as FilmChase | null, [told]);
   const tint = useMemo(() => JSON.stringify(colors ?? {}), [colors]);
+  // The day slows down where the radar measured a tornado at its strongest. That is known once this
+  // film's scans are in: it is built again on it then, before it plays.
+  const T0 = chase?.T0;
+  const [peak, setPeak] = useState<{ T0?: number; at: Peaks }>({ at: NONE });
+  const peaks = beats && peak.T0 === T0 ? peak.at : NONE;
   const film = useMemo<Film | null>(
-    () => (chase ? buildFilm(chase, { secs, slow, part, open }) : null),
-    [chase, secs, slow, part, open],
+    () =>
+      chase ? buildFilm(chase, { secs, slow, part, open, beats, peaks }) : null,
+    [chase, secs, slow, part, open, beats, peaks],
   );
   const look = useMemo<Look>(() => {
     const c = JSON.parse(tint) as Record<string, string>;
@@ -109,7 +125,7 @@ export function ChaseFilm({
       meet: pick(c, "chaser:meet", chaseRDef("chaser:meet")),
       ef: { ...PAL.ef },
       ref: reflectivityStops(),
-      vel: velocityStops(),
+      vel: brightVelocity(velocityStops()),
     };
   }, [tint]);
 
@@ -136,6 +152,8 @@ export function ChaseFilm({
       want: s.want,
       view: m.view,
       radar: m.mode,
+      cam: e.bare(),
+      drive: [f.lead + 1.1, f.secs - f.tail] as [number, number],
       marks: f.torn
         .map((w, i) => ({
           w,
@@ -156,6 +174,9 @@ export function ChaseFilm({
 
   /* The engine lives as long as the map and the colors do. */
   const ok = ctx.ready && !!ctx.map && !!film && (colors !== null || failed);
+  const peaked = useEffectEvent((f: Film, at: Peaks) => {
+    if (f === film) setPeak({ T0, at: { ...peaks, ...at } });
+  });
   const start = useEffectEvent(() => {
     const e = make({
       map: ctx.map!,
@@ -166,6 +187,7 @@ export function ChaseFilm({
       opts: now.film,
       // The film has its own loading screen: the page is up as soon as that is.
       onState: () => mark(),
+      onPeaks: (f, at) => peaked(f, at),
     });
     e.setFilm(film!);
     engine.current = e;

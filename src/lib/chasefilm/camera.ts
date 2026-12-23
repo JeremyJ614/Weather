@@ -1,5 +1,6 @@
 import {
   HZ,
+  beatPull,
   blur,
   clamp01,
   lerp,
@@ -290,6 +291,20 @@ export function buildPath(f: Film, view: ViewId, pic: Pic): Path {
       const look = smooth(0.42, 0.72, c) * smooth(0.6, 2.4, foeKm[i]);
       hold = 0.25 + 0.75 * look;
       aim = lerp(lean, lean + turn(lean, at) * 0.85, look);
+      // Slow motion: the tornado is the picture, seen from higher up so its wind lies open.
+      const b = beatPull(f.beats, i / HZ);
+      if (b) {
+        const w = f.torn[b.i];
+        const p = tornadoPositionAt(
+          w,
+          Math.min(w.end, Math.max(w.start, f.time[i])),
+        );
+        const d = mi(f.lat[i], f.lon[i], p[0], p[1]) * 1.609;
+        km = lerp(km, Math.min(150, Math.max(34, d * 1.8 + 18)), b.k);
+        fx = lerp(fx, mercX(p[1]), 0.55 * b.k);
+        fy = lerp(fy, mercY(p[0]), 0.55 * b.k);
+        pitch = lerp(pitch, 42, b.k);
+      }
     }
     span[i] = Math.log2(km);
     out.x[i] = fx;

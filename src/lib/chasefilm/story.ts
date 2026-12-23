@@ -6,6 +6,7 @@ import {
   type Approach,
   type PreparedTornado,
 } from "@/features/replay/core/chase";
+import { brake, pickBeats, type Beat, type Peaks } from "./beats";
 
 /**
  * Storm Chase Replay (W15), how a whole day becomes a short film: which moment of the chase each
@@ -53,6 +54,10 @@ export type StoryOpts = {
   part: "all" | "storm";
   /** Longest the opening may run, seconds (3 when left out). */
   open?: number;
+  /** Time all but stops where a tornado touches down and where it is at its strongest. */
+  beats?: boolean;
+  /** When the radar measured each tornado at its strongest (chase seconds; null: it never saw it). */
+  peaks?: Peaks;
 };
 
 export type Film = {
@@ -69,6 +74,9 @@ export type Film = {
   storm: [number, number];
   /** The day's best moment (chase seconds): its closest strong tornado. */
   peak: number;
+  /** Where time all but stops, and whether the radar has had its say on every one of them. */
+  beats: Beat[];
+  timed: boolean;
   /* One value a sample. */
   n: number;
   time: Float64Array;
@@ -288,32 +296,50 @@ export function buildFilm(input: FilmChase, o: StoryOpts): Film | null {
   const i1 = n - 1 - Math.round(tail * HZ);
   const span = Math.max(1, i1 - i0);
 
-  /* Film time to chase time: walk the running total of the weights evenly. */
+  /* Film time to chase time: walk the running total of the weights evenly, over `len` samples. */
   const run = new Float64Array(m + 1);
   for (let i = 0; i < m; i++) run[i + 1] = run[i] + w[i];
-  const rate = new Float64Array(span);
-  let j = 0;
-  let prev = from;
-  for (let k = 1; k <= span; k++) {
-    const goal = (k / span) * run[m];
-    while (j < m - 1 && run[j + 1] < goal) j++;
-    const at =
-      from +
-      ((j + (goal - run[j]) / (run[j + 1] - run[j] || 1)) / m) * (to - from);
-    rate[k - 1] = Math.log(Math.max(1e-6, at - prev));
-    prev = at;
-  }
-  // The pace itself changes gently (about half a second), so the day never lurches.
-  const eased = blur(rate, 0.32 * HZ);
-  let total = 0;
-  for (let k = 0; k < span; k++) total += eased[k] = Math.exp(eased[k]);
+  const pace = (len: number) => {
+    const rate = new Float64Array(len);
+    let j = 0;
+    let prev = from;
+    for (let k = 1; k <= len; k++) {
+      const goal = (k / len) * run[m];
+      while (j < m - 1 && run[j + 1] < goal) j++;
+      const at =
+        from +
+        ((j + (goal - run[j]) / (run[j + 1] - run[j] || 1)) / m) * (to - from);
+      rate[k - 1] = Math.log(Math.max(1e-6, at - prev));
+      prev = at;
+    }
+    // The pace itself changes gently (about half a second), so the day never lurches.
+    const eased = blur(rate, 0.32 * HZ);
+    let total = 0;
+    for (let k = 0; k < len; k++) total += eased[k] = Math.exp(eased[k]);
+    const day = new Float64Array(len + 1);
+    let t = (day[0] = from);
+    for (let k = 0; k < len; k++)
+      day[k + 1] = t += (eased[k] / total) * (to - from);
+    return day;
+  };
+  const beats = o.beats
+    ? pickBeats(
+        torn,
+        prep.approaches,
+        from,
+        to,
+        span / HZ,
+        o.peaks ?? {},
+        chase.title,
+      )
+    : [];
+  const day = beats.length
+    ? brake(beats, span, HZ, pace, (a) => blur(a, 0.1 * HZ))
+    : pace(span);
+  for (const b of beats) b.at += i0 / HZ;
   const time = new Float64Array(n);
   time.fill(from, 0, i0 + 1);
-  let t = from;
-  for (let k = 0; k < span; k++) {
-    t += (eased[k] / total) * (to - from);
-    time[i0 + 1 + k] = t;
-  }
+  time.set(day, i0);
   time.fill(to, i1);
 
   /* Where everything is at each sample. */
@@ -334,6 +360,8 @@ export function buildFilm(input: FilmChase, o: StoryOpts): Film | null {
     to,
     storm,
     peak,
+    beats,
+    timed: beats.every((b) => b.i in (o.peaks ?? {})),
     n,
     time,
     lat: new Float64Array(n),
@@ -411,3 +439,4 @@ export function filmAt(f: Film, t: number) {
 }
 
 export * from "./cues";
+export * from "./beats";

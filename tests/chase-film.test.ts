@@ -14,6 +14,7 @@ import {
 } from "@/lib/chasefilm/level3";
 import {
   HZ,
+  beatAt,
   buildFilm,
   filmAt,
   foeAt,
@@ -32,6 +33,7 @@ import {
 } from "@/lib/chasefilm/cues";
 import {
   between,
+  lifePicks,
   motionAt,
   pickScans,
   spread,
@@ -44,12 +46,21 @@ import {
   overview,
   mercY,
 } from "@/lib/chasefilm/camera";
+import {
+  AIM_MOST,
+  NO_AIM,
+  aimText,
+  aimed,
+  parseAim,
+} from "@/lib/chasefilm/aim";
+import { brightVelocity, lightness } from "@/lib/chasefilm/glow";
 import { lightAt } from "@/lib/chasefilm/light";
 import { heroCam, skyPath } from "@/lib/chasefilm/skycam";
 import { SCENES } from "@/features/tv/scenes";
 import { Flight } from "@/features/chasefilm/flight";
 import { Reel, type ReelState } from "@/features/chasefilm/reel";
 import { STYLE_IDS, buildStyle } from "@/features/map/styles";
+import { rampAt, velocityStops } from "@/features/replay/radar/level2/palettes";
 
 /* The archive's own packing is not what is tested here. */
 vi.mock("bz2", () => ({ decompress: (b: Uint8Array) => b }));
@@ -653,5 +664,237 @@ describe("the 3D film", () => {
     const b = heroCam(f, 1, pic);
     expect(b.zoom).toBeGreaterThan(a.zoom);
     expect(Math.abs(b.bearing - a.bearing)).toBeGreaterThan(20);
+  });
+});
+
+describe("slow motion at touchdown and at peak strength", () => {
+  const slowmo = (secs = 36, more: object = {}, torn = [near]) =>
+    buildFilm(chase(torn), {
+      secs,
+      slow: 2,
+      part: "all",
+      beats: true,
+      ...more,
+    })!;
+  /** Chase seconds that pass in one second of film. */
+  const speed = (f: ReturnType<typeof slowmo>, sec: number) =>
+    (read(f.time, (sec + 0.1) * HZ) - read(f.time, (sec - 0.1) * HZ)) / 0.2;
+
+  it("all but stops at both, and runs on between them, at every speed on offer", () => {
+    for (const secs of [12, 22, 36, 60, 110]) {
+      const f = slowmo(secs);
+      expect(f.beats.map((b) => b.kind)).toEqual(["down", "peak"]);
+      expect(f.beats[0].t).toBeCloseTo(near.start, -1);
+      for (const b of f.beats) {
+        expect(filmAt(f, b.t)).toBeCloseTo(b.at, 1);
+        expect(speed(f, b.at), `${secs} s, ${b.kind}`).toBeLessThan(12);
+        expect(beatAt(f.beats, b.at)?.k).toBe(1);
+      }
+      // The film is as long as it was asked to be, and covers the whole drive in order.
+      expect(f.n).toBe(Math.round(secs * HZ) + 1);
+      expect(f.time[f.n - 1]).toBeCloseTo(21_600, 3);
+      for (let i = 1; i < f.n; i++)
+        expect(f.time[i]).toBeGreaterThanOrEqual(f.time[i - 1]);
+      const [a, b] = f.beats;
+      const mid = (a.at + a.secs / 2 + b.at - b.secs / 2) / 2;
+      expect(beatAt(f.beats, mid), `${secs} s: rain between`).toBeNull();
+      expect(speed(f, mid)).toBeGreaterThan(speed(f, a.at) * 5);
+    }
+    // About a second of it at touchdown and a couple at the peak.
+    const [down, peak] = slowmo().beats;
+    expect(down.secs).toBeGreaterThan(1.5);
+    expect(peak.secs).toBeGreaterThan(2.5);
+    expect(make().beats).toEqual([]);
+  });
+  it("brakes over several frames, never between two", () => {
+    const f = slowmo();
+    let most = 0;
+    for (let i = Math.round(f.lead * HZ) + 2; i < f.n - f.tail * HZ - 2; i++) {
+      const a = f.time[i] - f.time[i - 1];
+      const b = f.time[i + 1] - f.time[i];
+      most = Math.max(most, a / b, b / a);
+    }
+    expect(most).toBeLessThan(1.8);
+  });
+  it("goes by the radar for the peak once it has been read", () => {
+    expect(slowmo().timed).toBe(false);
+    const f = slowmo(36, { peaks: { 0: near.start + 610 } });
+    expect(f.timed).toBe(true);
+    expect(f.beats[1].t).toBe(near.start + 610);
+    // No scan saw it: timed by the survey. Another tornado's peak says nothing about this one.
+    expect(slowmo(36, { peaks: { 0: null } }).timed).toBe(true);
+    expect(slowmo(36, { peaks: { 3: 9_500 } }).timed).toBe(false);
+    // The scans it goes by are the same however long the film is, and all from its life.
+    const T0 = f.chase.T0;
+    const scans = Array.from({ length: 240 }, (_, i) => ({
+      site: "ILN",
+      key: `s${i}`,
+      time: T0 + i * 90,
+    }));
+    const [a, b] = [12, 110].map((x) => lifePicks(slowmo(x), scans).get(0)!);
+    expect(a.map((p) => p.key)).toEqual(b.map((p) => p.key));
+    expect(a.length).toBeGreaterThan(3);
+    expect(a.length).toBeLessThanOrEqual(26);
+    for (const p of a) {
+      expect(p.time - T0).toBeGreaterThanOrEqual(near.start);
+      expect(p.time - T0).toBeLessThanOrEqual(near.end);
+    }
+    // A day without a tornado has nothing to slow down for.
+    expect(slowmo(36, {}, []).beats).toEqual([]);
+    expect(slowmo(36, {}, []).timed).toBe(true);
+  });
+  it("holds still on the very moment, not minutes to either side of it", () => {
+    for (const secs of [12, 36, 110]) {
+      const f = slowmo(secs);
+      for (const b of f.beats)
+        for (const side of [-1, 1]) {
+          const edge = read(f.time, (b.at + side * (b.secs / 2 - 0.1)) * HZ);
+          expect(Math.abs(edge - b.t), `${secs} s, ${b.kind}`).toBeLessThan(60);
+        }
+    }
+  });
+  it("keeps to its share of the film on a day with many, each with room to be read", () => {
+    const many = Array.from({ length: 8 }, (_, i) => ({
+      ...near,
+      name: `T${i}`,
+      start: 9_000 + i * 700,
+      end: 9_400 + i * 700,
+    }));
+    const f = slowmo(60, {}, many);
+    expect(f.beats.length).toBeGreaterThanOrEqual(4);
+    expect(f.beats.reduce((s, b) => s + b.secs, 0)).toBeLessThan(
+      (f.secs - f.lead - f.tail) * 0.45,
+    );
+    for (let i = 1; i < f.beats.length; i++)
+      expect(
+        f.beats[i].at - f.beats[i - 1].at,
+        `rain between ${i - 1} and ${i}`,
+      ).toBeGreaterThan((f.beats[i].secs + f.beats[i - 1].secs) / 2 + 0.8);
+    // Two at once: the stronger one has the moment.
+    const both = slowmo(36, {}, [
+      { ...near, ef: "EF0" },
+      { ...near, ef: "EF4" },
+    ]);
+    expect(both.beats.length).toBe(2);
+    expect(both.beats.every((b) => both.torn[b.i].ef === "EF4")).toBe(true);
+    // The one the day is named after comes before a stronger one.
+    const day = {
+      ...chase([
+        { ...near, name: "Lima – Kenton", ef: "EF1" },
+        { ...near, name: "Dola", ef: "EF4" },
+      ]),
+      title: "Lima - Kenton",
+    };
+    const own = buildFilm(day, {
+      secs: 22,
+      slow: 2,
+      part: "all",
+      beats: true,
+    })!;
+    expect(own.beats.every((b) => own.torn[b.i].ef === "EF1")).toBe(true);
+  });
+  it("can be switched to in mid film, and is on offer in both films", () => {
+    expect(parseCues("m250")).toEqual([{ key: "m", p: 0.25 }]);
+    expect(CUE.radar.m).toBe("beat");
+    for (const id of ["chase-replay", "chase-storm"]) {
+      const s = SCENES.find((x) => x.id === id)!;
+      const radar = s.opts!.find((o) => o.key === "radar")!;
+      expect(radar.choices!.map((c) => c[0])).toEqual([
+        "auto",
+        "ref",
+        "vel",
+        "half",
+        "beat",
+        "off",
+      ]);
+      expect(s.live).toContain("aim");
+      expect(s.opt).toHaveProperty("aim", "");
+    }
+  });
+  it("has the camera on the tornado in slow motion", () => {
+    const pic = { w: 1080, h: 1350, top: 0, bottom: 0, left: 0, right: 0 };
+    const f = slowmo();
+    for (const path of [buildPath, skyPath]) {
+      const p = path(f, "director", pic);
+      for (const b of f.beats) {
+        const c = camAt(p, b.at * HZ);
+        expect(c.pitch).toBeLessThan(62);
+        const [lon, lat] = near.coords[0];
+        const px = 512 * 2 ** c.zoom;
+        if (b.kind === "down") {
+          expect(Math.abs((lon + 180) / 360 - c.x) * px).toBeLessThan(500);
+          expect(Math.abs(mercY(lat) - c.y) * px).toBeLessThan(500);
+        }
+      }
+    }
+  });
+});
+
+describe("the wind's colors", () => {
+  it("are bright enough to see on a dark map, green in and red out", () => {
+    const was = velocityStops();
+    const now = brightVelocity(was);
+    for (let v = -55; v <= 55; v += 0.5) {
+      const c = rampAt(now, v);
+      expect(lightness(c.r, c.g, c.b), `${v} m/s`).toBeGreaterThan(48);
+      expect(c.a).toBeGreaterThan(0.85);
+      if (v <= -4) expect(c.g).toBeGreaterThan(c.r);
+      if (v >= 4) expect(c.r).toBeGreaterThan(c.g);
+    }
+    // What most of a storm's wind is: twice as light as it was.
+    for (const v of [-6, 6]) {
+      const [a, b] = [rampAt(was, v), rampAt(now, v)];
+      expect(lightness(b.r, b.g, b.b)).toBeGreaterThan(
+        lightness(a.r, a.g, a.b) * 1.7,
+      );
+    }
+    // Colors that are bright already are left alone.
+    expect(rampAt(now, 50)).toEqual(
+      rampAt(was, 50).a >= 1 ? rampAt(was, 50) : { ...rampAt(was, 50), a: 1 },
+    );
+  });
+});
+
+describe("the owner's own zoom and angle", () => {
+  const cam = { x: 0.25, y: 0.38, zoom: 9, pitch: 60, bearing: 350 };
+  const car = { x: 0.2503, y: 0.3801 };
+  it("travels in the address and comes back the same", () => {
+    const a = parseAim("1.25,-10,35");
+    expect(a).toEqual({ zoom: 1.25, tilt: -10, turn: 35, hold: null });
+    expect(aimText(a)).toBe("1.25,-10,35");
+    const held = { ...a, hold: { zoom: 10.123, tilt: 61.4, turn: -20 } };
+    expect(aimText(held)).toBe("1.25,-10,35,10.12,61,340");
+    expect(aimText(held)).toMatch(/^[\w .,:-]{1,40}$/);
+    for (const none of ["", "x", "1,2", undefined, "0,0,0"])
+      expect(aimText(parseAim(none))).toBe("");
+    expect(parseAim("99,0,0").zoom).toBe(AIM_MOST.zoom);
+  });
+  it("goes over what the camera does, about the car", () => {
+    expect(aimed(cam, NO_AIM, 1, car)).toBe(cam);
+    expect(aimed(cam, parseAim("1,-10,35"), 0, car)).toBe(cam);
+    const c = aimed(cam, parseAim("1,-10,35"), 1, car);
+    expect([c.zoom, c.pitch, c.bearing]).toEqual([10, 50, 385]);
+    // The car keeps its place in the picture.
+    expect((car.x - c.x) * 2 ** c.zoom).toBeCloseTo(
+      (car.x - cam.x) * 2 ** 9,
+      6,
+    );
+    // It still comes in when the film's camera does.
+    expect(aimed({ ...cam, zoom: 11 }, parseAim("1,-10,35"), 1, car).zoom).toBe(
+      12,
+    );
+    // The map leans no farther than it can.
+    expect(aimed(cam, parseAim("0,60,0"), 1, car).pitch).toBe(75);
+  });
+  it("can stay put whatever the camera does", () => {
+    const a = parseAim("0.5,0,10,9,40,350");
+    for (const c of [cam, { ...cam, zoom: 11, pitch: 20, bearing: 100 }]) {
+      const z = aimed(c, a, 1, car);
+      expect(z.zoom).toBeCloseTo(9.5);
+      expect(z.pitch).toBeCloseTo(40);
+      expect(((z.bearing % 360) + 360) % 360).toBeCloseTo(0);
+    }
+    // The same ground on a smaller picture.
+    expect(aimed(cam, a, 1, car, 540).zoom).toBeCloseTo(8.5);
   });
 });

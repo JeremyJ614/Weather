@@ -18,8 +18,9 @@ export type Show = {
   vel: Pair | null;
   /** Storm motion toward the east and north, m/s (none: scans only fade into each other). */
   motion: Motion | null;
-  /** 0 to 1. */
+  /** 0 to 1: the rain, and the wind (which has less of its own light to spare). */
   alpha: number;
+  velAlpha: number;
   /**
    * How much of the picture shows velocity: 0 none, 1 all; between, everything to the right of
    * a slanted line that far from the right edge.
@@ -167,8 +168,8 @@ void main() {
     }
     if (p.y < 0.02) discard;
     v = p.x;
-    // Light wind steps back so the turn beside a tornado is what the eye finds.
-    a *= smoothstep(0.1, 0.6, p.y) * mix(0.5, 1.0, smoothstep(3.0, 24.0, abs(v)));
+    // Light wind steps back a little, so the turn beside a tornado is what the eye finds.
+    a *= smoothstep(0.1, 0.6, p.y) * mix(0.88, 1.0, smoothstep(2.0, 14.0, abs(v)));
     if (u_mask > 0.5) {
       float d = dbz(u_ma, u_gma, u_cma, v_km - u_mshift.xy);
       if (u_k.y > 0.0) d = mix(d, dbz(u_mb, u_gmb, u_cmb, v_km - u_mshift.zw), u_k.y);
@@ -570,7 +571,7 @@ export class RadarFilm {
     if (s.alpha < 0.01) return;
     gl.useProgram(this.p);
     gl.uniform3f(this.u.u_disc, 0, 0, 0);
-    gl.uniform2f(this.u.u_rain, 4, 17);
+    gl.uniform2f(this.u.u_rain, 1, 11);
     gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     const W = gl.drawingBufferWidth;
     const H = gl.drawingBufferHeight;
@@ -580,17 +581,18 @@ export class RadarFilm {
     const at = (1 - v) * (W + Math.abs(lean)) - Math.abs(lean) / 2;
     const clip = (side: number) => [side, at - lean / 2, at + lean / 2, H];
     const on = { m, motion: s.motion, alpha: s.alpha };
+    const wind = { ...on, alpha: s.velAlpha };
     const all = [0, 0, 0, H];
     if (s.ring && s.vel) {
       if (s.ref)
         this.pair(gl, { ...on, ring: s.ring, side: -1 }, s.ref, 0, all, null);
-      this.pair(gl, { ...on, ring: s.ring, side: 1 }, s.vel, 1, all, s.ref);
+      this.pair(gl, { ...wind, ring: s.ring, side: 1 }, s.vel, 1, all, s.ref);
       return;
     }
     if (s.ref && v < 0.999)
       this.pair(gl, on, s.ref, 0, clip(v > 0.001 ? -1 : 0), null);
     if (s.vel && v > 0.001)
-      this.pair(gl, on, s.vel, 1, clip(v < 0.999 ? 1 : 0), s.ref);
+      this.pair(gl, wind, s.vel, 1, clip(v < 0.999 ? 1 : 0), s.ref);
   }
 
   /** A square of the picture (its middle and half sides) showing the ground round (e, n) km from a radar. */

@@ -161,3 +161,33 @@ export function motionAt(
     n: lerp(radar.n, o.motion.n, k),
   };
 }
+
+/** The most scans one tornado's life is read in: over an hour of it, one every three minutes. */
+const LIFE = 26;
+
+/**
+ * The scans through the life of each tornado a film slows down for (by its place in the film's
+ * list), to find when it was at its strongest. The same ones however long the film is, so every
+ * film of a day finds the same moment.
+ */
+export function lifePicks(film: Film, have: Pick[]): Map<number, Pick[]> {
+  const out = new Map<number, Pick[]>();
+  const list = have.slice().sort((a, b) => a.time - b.time);
+  for (const i of new Set(film.beats.map((b) => b.i))) {
+    const w = film.torn[i];
+    const mine = list.filter((p) => {
+      const t = p.time - film.chase.T0;
+      return t >= w.start && t <= w.end;
+    });
+    const n = Math.min(LIFE, mine.length);
+    out.set(
+      i,
+      Array.from(
+        { length: n },
+        (_, k) =>
+          mine[Math.round((k * (mine.length - 1)) / Math.max(1, n - 1))],
+      ),
+    );
+  }
+  return out;
+}

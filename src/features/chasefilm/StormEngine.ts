@@ -24,6 +24,7 @@ import {
 } from "@/lib/chasefilm/skycam";
 import {
   HZ,
+  beatAt,
   blur,
   clamp01,
   filmAt,
@@ -32,6 +33,7 @@ import {
   read,
   sampleOf,
   smooth,
+  type Beat,
   type Film,
   type ViewId,
 } from "@/lib/chasefilm/story";
@@ -62,11 +64,14 @@ type Now = Moment & {
   back: number;
   /** How far the wind circle has opened. */
   lens: number;
+  /** How far the wind has run out over all of the ground (slow motion), and the tornado it runs from. */
+  flood: number;
+  eye: [number, number] | null;
 };
 
 export class StormEngine extends FilmEngine {
   protected storm: StormFilm | null = null;
-  protected events: T.Event[] = [];
+  protected events: (T.Event & { beat?: Beat })[] = [];
   protected tops = new Map<string, ReturnType<typeof topNear>>();
   protected best: { n: number; tall: number | null; spin: number | null } = {
     n: -1,
@@ -127,8 +132,19 @@ export class StormEngine extends FilmEngine {
   }
 
   /** What gets a line of its own, and when: a tornado coming down near the car, and the closest pass. */
-  protected plan(f: Film): T.Event[] {
-    const list: (T.Event & { w: number })[] = [];
+  protected plan(f: Film): (T.Event & { beat?: Beat })[] {
+    const list: (T.Event & { w: number; beat?: Beat })[] = [];
+    // Slow motion has the line to itself.
+    for (const beat of f.beats)
+      list.push({
+        at: beat.at - beat.secs / 2,
+        until: beat.at + beat.secs / 2 + 0.3,
+        kick: "",
+        text: "",
+        ef: "",
+        w: 99,
+        beat,
+      });
     const wind = (w: PreparedTornado) =>
       w.maxwind > 0 ? `${Math.round(w.maxwind)} mph winds` : "";
     const wide = (w: PreparedTornado) =>
@@ -164,7 +180,7 @@ export class StormEngine extends FilmEngine {
           w: ef * 1.4 + 3 - near / 3,
         });
     });
-    const out: T.Event[] = [];
+    const out: typeof list = [];
     const end = f.secs - f.tail;
     for (const e of list.sort((a, b) => b.w - a.w)) {
       if (e.at < f.lead || e.until > end + 0.4) continue;
@@ -225,7 +241,10 @@ export class StormEngine extends FilmEngine {
     if (opening) {
       const hero = heroCam(f, still, this.pic);
       cam = back > 0 ? rewindCam(hero, cam, f, back, this.pic) : hero;
-    }
+    } else cam = this.own(cam, v, s);
+    const flood = on.mode === "beat" && !opening ? on.vel01 : 0;
+    const beat = flood > 0 ? beatAt(f.beats, v)?.beat : null;
+    const w = beat && f.torn[beat.i];
     return {
       sec: v,
       s,
@@ -237,8 +256,17 @@ export class StormEngine extends FilmEngine {
       play:
         ease((v - f.lead + 0.35) / 0.45) * (1 - ease((v - endAt - 0.1) / 0.4)),
       finale,
-      vel01: on.mode === "auto" ? 0 : on.vel01,
+      vel01:
+        on.mode === "auto"
+          ? 0
+          : on.mode === "beat"
+            ? +(flood > 0.999)
+            : on.vel01,
       lens: on.mode === "auto" && !opening ? on.vel01 : 0,
+      flood,
+      eye: w
+        ? tornadoPositionAt(w, Math.min(w.end, Math.max(w.start, t)))
+        : null,
       mode: on.mode,
       view: on.view,
       cam,
@@ -294,11 +322,28 @@ export class StormEngine extends FilmEngine {
     return {
       ...out,
       alpha: m.radar.a * lerp(0.86, 0.72, low),
-      ring:
-        n.lens > 0.01 && out.vel
-          ? { at: this.eyeAt(m.s), km: this.ringKm(m) * ease(n.lens) }
-          : null,
+      ring: !out.vel
+        ? null
+        : n.eye && n.flood < 0.999
+          ? { at: n.eye, km: this.floodKm(n) }
+          : n.lens > 0.01
+            ? { at: this.eyeAt(m.s), km: this.ringKm(m) * ease(n.lens) }
+            : null,
     };
+  }
+
+  /** How far the wind has run out from the tornado: slowly at first, then past the horizon. */
+  protected floodKm(n: Now) {
+    return 3 * 90 ** n.flood;
+  }
+
+  /**
+   * How much of the storms is left where wind is what the ground shows. It is measured under the
+   * rain, right where they stand: solid ones would hide nearly all of it.
+   */
+  protected thin(m: Moment) {
+    const flood = (m as Now).flood;
+    return lerp(1, 0.24, m.vel01) * (1 - smooth(0.15, 0.95, flood));
   }
 
   protected eyeAt(s: number): [number, number] {
@@ -379,7 +424,7 @@ export class StormEngine extends FilmEngine {
   protected override seen(m: Moment) {
     if (!this.film || this.cloud === "off") return undefined;
     const c = this.front(m);
-    const k = c.k * (this.cloud === "glass" ? 0.45 : 1);
+    const k = c.k * (this.cloud === "glass" ? 0.45 : 1) * this.thin(m);
     return (lat: number, lon: number) =>
       1 -
       k *
@@ -443,10 +488,12 @@ export class StormEngine extends FilmEngine {
         this.cloud === "off"
           ? 0
           : glass *
+            this.thin(m) *
             lerp(0.4, 1, smooth(30, 56, c.pitch)) *
             lerp(1, 0.55, smooth(190, 300, W)) *
             (1 - end),
-      core: this.cloud === "glass" ? 0.95 : 0.62,
+      // The rain's colors inside them would be taken for the wind's.
+      core: (this.cloud === "glass" ? 0.95 : 0.62) * (1 - m.vel01),
       tall,
       drift: [motion.e * km, motion.n * km],
       boil: (m.t - f.peak) * 0.0045 + m.sec * 0.05,
@@ -458,8 +505,9 @@ export class StormEngine extends FilmEngine {
         lerp(3.3, 1.5, smooth(45, 120, W)),
         (0.8 * this.funnelPx * this.lay.u) / px / tall,
       ),
-      lens:
-        n.lens > 0
+      lens: n.eye
+        ? { at: n.eye, km: this.floodKm(n), k: 1 }
+        : n.lens > 0
           ? { at: this.eyeAt(m.s), km: this.ringKm(m) * n.lens, k: n.lens }
           : null,
       alpha: 1,
@@ -691,6 +739,25 @@ export class StormEngine extends FilmEngine {
       );
     }
 
+    /* Slow motion: the edge of the wind as it runs out over the ground. */
+    if (n.eye && n.flood < 0.999) {
+      const km = this.floodKm(n);
+      const [la, lo] = n.eye;
+      const wide = 111.195 * Math.cos((la * Math.PI) / 180);
+      T.wave(
+        h,
+        K,
+        Array.from({ length: 145 }, (_, q) => {
+          const a = (q / 144) * Math.PI * 2;
+          return this.air(
+            la + (Math.cos(a) * km) / 111.195,
+            lo + (Math.sin(a) * km) / wide,
+          );
+        }),
+        1 - smooth(0.7, 1, n.flood),
+      );
+    }
+
     /* Every tornado on the ground. */
     const me = this.air(lat, lon);
     if (some && m.finale < 0.5) T.badges(h, K, this.onGround(h, m, full));
@@ -741,7 +808,7 @@ export class StormEngine extends FilmEngine {
           K,
           n.lens > 0.5 || m.mode === "half"
             ? "both"
-            : m.vel01 > 0.5
+            : m.vel01 > 0.5 || n.flood > 0.5
               ? "vel"
               : "ref",
           full ? scan : null,
@@ -784,7 +851,8 @@ export class StormEngine extends FilmEngine {
             (1 - smooth(h.w - 20 * u, h.w + 60 * u, p.x)) *
             (1 - smooth(120, 190, W)) *
             smooth(0.55, 0.8, stand) *
-            (1 - n.lens);
+            (1 - n.lens) *
+            smooth(0.3, 0.9, this.thin(m));
           T.note(
             h,
             L,
@@ -798,7 +866,15 @@ export class StormEngine extends FilmEngine {
           );
         }
       }
-      for (const e of this.events) T.event(h, L, K, e, m.sec, m.play);
+      for (const e of this.events)
+        T.event(
+          h,
+          L,
+          K,
+          e.beat ? this.beatLine(e.beat) : e,
+          m.sec,
+          e.beat && m.mode !== "beat" ? 0 : m.play,
+        );
     }
     if (some) {
       T.opening(h, L, f, K, m.hero);

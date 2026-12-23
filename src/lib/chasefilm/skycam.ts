@@ -1,5 +1,6 @@
 import {
   HZ,
+  beatPull,
   blur,
   clamp01,
   lerp,
@@ -249,6 +250,20 @@ export function skyPath(f: Film, view: ViewId, pic: Pic): Path {
       const sway = 26 + 9 * Math.sin((i / HZ) * 0.42);
       aim = toStorm - sway * smooth(0.02, 0.35, c + 0.12);
       hold = T.has[i] ? 0.2 + 0.8 * smooth(0.7, 4, km) : 0.5;
+      // Slow motion: up over the storm, looking down on all of its wind.
+      const b = beatPull(f.beats, i / HZ);
+      if (b) {
+        const q = f.torn[b.i];
+        const p = tornadoPositionAt(
+          q,
+          Math.min(q.end, Math.max(q.start, f.time[i])),
+        );
+        const d = mi(f.lat[i], f.lon[i], p[0], p[1]) * 1.609344;
+        w = lerp(w, Math.min(140, Math.max(40, d * 1.5 + 26)), b.k);
+        fx = lerp(fx, mercX(p[1]), 0.6 * b.k);
+        fy = lerp(fy, mercY(p[0]), 0.6 * b.k);
+        pitch = lerp(pitch, 54, b.k);
+      }
     }
     span[i] = Math.log2(w);
     out.x[i] = fx;
