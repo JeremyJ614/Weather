@@ -1,7 +1,12 @@
 "use server";
 
+import { after } from "next/server";
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { dispatch, dispatchWhy } from "@/lib/jobs/dispatch";
+import {
+  dispatch,
+  dispatchWhy,
+  type DispatchResult,
+} from "@/lib/jobs/dispatch";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
   JOB_COLUMNS,
@@ -16,8 +21,9 @@ import {
 } from "@/lib/social/jobs";
 
 const BUCKET = "social-renders";
-const KICK_AFTER_MS = 60_000;
-const KICK_EVERY_MS = 90_000;
+// A server takes a job 5 to 15 seconds after the tap, so half a minute of silence is a lost start.
+const KICK_AFTER_MS = 30_000;
+const KICK_EVERY_MS = 45_000;
 
 /**
  * Social Corner server renders (A5). The admin queues a GIF or video; GitHub Actions draws it
@@ -76,7 +82,8 @@ async function tidy() {
 export async function queueRender(raw: unknown): Promise<{
   id?: string;
   now?: boolean;
-  why?: number | "no-token" | "error" | null;
+  /** GitHub's answer when it would not start the job. */
+  why?: DispatchResult;
   error?: string;
 }> {
   const user = await me();
@@ -87,7 +94,8 @@ export async function queueRender(raw: unknown): Promise<{
   if ("error" in c) return { error: c.error };
   const { spec } = c;
   const db = supabaseAdmin();
-  await tidy();
+  // Nothing may stand between the tap and the server's start: the clean-up runs after the reply.
+  after(tidy);
   const { count } = await db
     .from("social_jobs")
     .select("id", { count: "exact", head: true })
@@ -117,12 +125,12 @@ export async function queueRender(raw: unknown): Promise<{
     .single();
   if (error || !data) return { error: "It couldn't be queued. Try again." };
   const d = await dispatchWhy("social-render");
-  return { id: data.id, now: d.ok, why: d.ok ? null : d.status };
+  return { id: data.id, now: d.ok, why: d.ok ? undefined : d };
 }
 
 /**
- * A job still waiting a minute after it was queued means the start was lost (GitHub turned the
- * call down or timed out): ask again, at most every 90 seconds. The row's kicked_at is claimed in
+ * A job still waiting half a minute after it was queued means the start was lost (GitHub turned the
+ * call down or timed out): ask again, at most every 45 seconds. The row's kicked_at is claimed in
  * the same write, so two open pages never ask twice. The hourly schedule is no safety net: GitHub
  * runs it only a few times a day.
  */

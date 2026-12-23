@@ -6,6 +6,7 @@
  * server nothing and no page carries it until it's used.
  */
 import { lit } from "@/lib/colors/lit";
+import { brandLogo, drawLogo } from "./logo";
 
 type Ctx = CanvasRenderingContext2D & { letterSpacing?: string };
 
@@ -17,6 +18,8 @@ export type Tokens = {
   bg: string;
   sans: string;
   disp: string;
+  /** The StormSync Media logo; null when it could not load. */
+  logo?: HTMLImageElement | null;
 };
 
 /** The theme's tokens, with the display face loaded; `accent` overrides the glow color. */
@@ -25,11 +28,15 @@ export async function tokens(accent?: string): Promise<Tokens> {
   const v = (n: string, d: string) => css.getPropertyValue(n).trim() || d;
   const sans = getComputedStyle(document.body).fontFamily;
   const disp = v("--font-display", sans);
-  await Promise.all([
-    document.fonts.load(`800 72px ${disp}`),
-    document.fonts.load(`700 20px ${sans}`),
-  ]).catch(() => {});
+  // Each on its own: a font that can't be named here must not cost the picture its logo.
+  const [logo] = await Promise.all([
+    brandLogo(),
+    ...[`800 72px ${disp}`, `700 20px ${sans}`].map((f) =>
+      document.fonts.load(f).catch(() => {}),
+    ),
+  ]);
   return {
+    logo,
     accent: accent || v("--accent", "#d9b76f"),
     text: v("--text", "#f2f2f5"),
     muted: v("--muted", "#9a9aa6"),
@@ -194,7 +201,7 @@ export class Card {
     this.gap(10);
   }
 
-  /** The link top left, the time top right, then SSWX Weather Center over the page's name. */
+  /** The link top left, the logo as the crest, the time top right, then the page's name. */
   header(title: string, sub?: string, right?: string) {
     const g = this.g;
     if (this.bare) {
@@ -221,7 +228,7 @@ export class Card {
       this.y,
     );
     this.reset();
-    this.y += 74;
+    this.y += drawLogo(g, this.t.logo, W / 2, 20, 138, "center") ? 136 : 74;
     g.textAlign = "center";
     this.font(800, 19);
     this.track(9);

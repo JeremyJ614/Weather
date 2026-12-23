@@ -323,7 +323,7 @@ export default function PeopleUnder() {
 
       <footer className={s.brand}>
         {/* eslint-disable-next-line @next/next/no-img-element -- brand logo */}
-        <img src="/brand/logo-primary-176.webp" alt="" />
+        <img src="/brand/sswx-logo-288.webp" alt="" />
         <span>
           weather.sswx.space
           <em>2020 Census population inside active NWS warnings</em>

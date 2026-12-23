@@ -3,6 +3,7 @@ import { geoPath } from "@/lib/map/geo";
 import { pick } from "@/lib/colors/pick";
 import { getColors } from "@/lib/colors/server";
 import { activeAlerts } from "@/lib/nws/active";
+import { boxOf } from "./aim";
 import { classify, type Report } from "./reports";
 import { kindOf, type WarnKind } from "@/lib/warnfx";
 import { ON_LAND, PATIENT, quoted, Rebuilding, zones } from "./layer";
@@ -46,6 +47,8 @@ export async function warningsList() {
         }),
         pds: /PARTICULARLY DANGEROUS SITUATION/i.test(p.description ?? ""),
         d: f.geometry ? geoPath(f.geometry, 0.8) : "",
+        /** Its polygon's box, for a screen that zooms to it; null for one drawn by county. */
+        box: f.geometry ? boxOf(f.geometry) : null,
         // The time zone the warning is local to: its first zone's state, and the polygon's middle where it has one.
         zone: (() => {
           const mid = f.geometry ? centroid(f.geometry) : null;

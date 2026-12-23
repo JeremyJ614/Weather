@@ -32,6 +32,12 @@ type LooseMap = {
   setLayoutProperty: (...a: unknown[]) => unknown;
   setFilter: (...a: unknown[]) => unknown;
   once: (type: string, fn: () => void) => unknown;
+  on: (type: string, fn: () => void) => unknown;
+  addSource: (id: string, src: unknown) => unknown;
+  getSource: (id: string) => unknown;
+  /** MapLibre only (Mapbox keeps its ground on the style). */
+  getTerrain?: () => unknown;
+  terrain?: { tileManager?: { releaseAllRTT?: () => void } } | null;
   easeTo: (o: Record<string, unknown>) => unknown;
   getPitch: () => number;
   isStyleLoaded: () => boolean | void;
@@ -48,9 +54,64 @@ export type Basemap = {
 
 const ON_TOP = new Set(["symbol", "circle"]);
 
+/** The 3D ground each MapLibre map was asked for, kept apart from whether it is up right now. */
+const GROUND = new WeakMap<object, { want: object | null }>();
+/** Under this tilt 3D ground looks just like the flat map and costs several times the drawing. */
+const TILT = 8;
+
+/**
+ * 3D ground on MapLibre. It bakes everything that lies on the ground into one picture per tile
+ * and bakes again only when it hears of a change, and a canvas source changes its pixels without
+ * a word: on a fast phone the ground was baked before a screen's data arrived and stayed empty,
+ * on every one of the five open basemaps (bug 529). So the ground is up only while the camera is
+ * tilted enough to see it, and each time a live canvas is read again the baked pictures go too.
+ */
+function liveGround(m: LooseMap) {
+  const g: { want: object | null } = { want: null };
+  GROUND.set(m, g);
+  // Up before the first tilted frame, so nothing jumps; down once the camera rests flat.
+  m.on("pitchstart", () => {
+    if (g.want && !m.getTerrain?.()) raise(m, g.want);
+  });
+  m.on("moveend", () => level(m, g.want));
+  const addSource = m.addSource.bind(m);
+  m.addSource = (id, src) => {
+    const r = addSource(id, src);
+    if ((src as { type?: string }).type !== "canvas") return r;
+    const live = m.getSource(id) as
+      { prepare?: () => void; _playing?: boolean } | undefined;
+    const read = live?.prepare?.bind(live);
+    if (live && read)
+      live.prepare = () => {
+        const fresh = live._playing;
+        read();
+        if (fresh) m.terrain?.tileManager?.releaseAllRTT?.();
+      };
+    return r;
+  };
+}
+
+const raise = (m: LooseMap, t: object | null) => {
+  try {
+    m.setTerrain(t);
+  } catch {
+    /* style still loading */
+  }
+};
+const level = (m: LooseMap, want: object | null) => {
+  const up = !!m.getTerrain?.();
+  const should = !!want && m.getPitch() >= TILT;
+  if (up !== should) raise(m, should ? want : null);
+};
+
 /** Call once right after the first load, before the page adds anything. */
-export function startBasemap(map: unknown, style: StyleId): Basemap {
+export function startBasemap(
+  map: unknown,
+  style: StyleId,
+  provider: MapProvider,
+): Basemap {
   const m = map as LooseMap;
+  if (provider === "maplibre") liveGround(m);
   const s = m.getStyle();
   const b: Basemap = {
     style,
@@ -264,15 +325,17 @@ export function setTerrain(
   keepPitch?: number,
 ) {
   const m = map as LooseMap;
+  const want = on
+    ? { source: TERRAIN_SOURCE, exaggeration: TERRAIN_STRETCH[style] ?? 1.45 }
+    : null;
+  const g = GROUND.get(m);
   try {
-    m.setTerrain(
-      on
-        ? {
-            source: TERRAIN_SOURCE,
-            exaggeration: TERRAIN_STRETCH[style] ?? 1.45,
-          }
-        : null,
-    );
+    if (g) {
+      g.want = want;
+      // A new style's stretch takes over a ground that is already up.
+      if (want && m.getTerrain?.()) raise(m, want);
+      level(m, want);
+    } else m.setTerrain(want);
     if (keepPitch !== undefined) return;
     if (on && m.getPitch() < 30) m.easeTo({ pitch: 52, duration: 900 });
     if (!on && m.getPitch() > 0) m.easeTo({ pitch: 0, duration: 600 });

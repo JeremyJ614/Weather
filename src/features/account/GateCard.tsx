@@ -40,10 +40,10 @@ export function GateCard({
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny static logo */}
         <img
-          src="/brand/logo-primary.webp"
-          alt="StormSync"
-          width={116}
-          height={34}
+          src="/brand/sswx-logo-288.webp"
+          alt="StormSync Media"
+          width={121}
+          height={128}
           className={s.logo}
         />
         <h2 id="gate-title" className={s.title}>

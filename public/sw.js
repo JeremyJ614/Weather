@@ -6,7 +6,7 @@
      Only when there is no connection at all is the copy from the last visit shown, and the
      page reloads by itself as soon as the connection is back. Warnings, alerts, account and
      payment calls are never answered from a saved copy. */
-const SHELL = "sswx-shell-v3";
+const SHELL = "sswx-shell-v4";
 const STATIC = "sswx-static-v1";
 const LAST = "sswx-last-v2";
 /** Archived radar tiles for the replays (Z4 c13): a past scan never changes. */
@@ -15,7 +15,7 @@ const KEEP = [SHELL, STATIC, LAST, RADAR];
 const SHELL_FILES = [
   "/offline",
   "/icons/icon-192.png",
-  "/brand/logo-primary.webp",
+  "/brand/sswx-logo-288.webp",
 ];
 /** Caps (entries): code ~300 files, last-visit copies ~120 (about 15 MB at most). */
 const MAX = { [STATIC]: 300, [LAST]: 120, [RADAR]: 400 };

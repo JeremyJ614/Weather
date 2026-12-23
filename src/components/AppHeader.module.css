@@ -14,96 +14,54 @@
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-.logo {
-  pointer-events: auto;
-  position: absolute;
-  top: calc(17px + env(safe-area-inset-top, 0px));
-  left: 14px;
-  opacity: 0.92;
-  animation: in 700ms var(--ease) both;
-}
-:global(html[data-logo-side="right"]) .logo {
-  left: auto;
-  right: 14px;
-}
-/* A menu in the top-right corner: the place stacks under a smaller logo. */
-:global(html[data-top-right]) .logo,
-:global(html[data-logo-side="right"]) .logo {
-  top: calc(8px + env(safe-area-inset-top, 0px));
-}
-:global(html[data-top-right]) .logo img,
-:global(html[data-logo-side="right"]) .logo img {
-  height: 19px;
-}
-.logo img {
-  display: block;
-  height: 24px;
-  width: auto;
-}
 .mast {
   pointer-events: auto;
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(4px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 7px;
 }
-.radar {
+/* A phone's place button shares this row: the masthead steps aside for it. */
+@media (max-width: 480px) {
+  .mast {
+    left: calc(50% - 18px);
+  }
+  :global(html[data-top-right]) .mast {
+    left: calc(50% + 18px);
+  }
+}
+/* The logo is art, not an icon: full size, over a radar sweep that fades out before its edge. */
+.logo {
   position: relative;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  background:
-    radial-gradient(
-      circle,
-      transparent 34%,
-      color-mix(in srgb, var(--accent) 22%, transparent) 35%,
-      transparent 37%
-    ),
-    radial-gradient(
-      circle,
-      transparent 64%,
-      color-mix(in srgb, var(--accent) 18%, transparent) 65%,
-      transparent 67%
-    ),
-    color-mix(in srgb, var(--bg) 60%, #000);
-  box-shadow:
-    0 0 16px -4px var(--accent),
-    inset 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent);
+  width: 49px;
+  height: 52px;
+  flex: none;
+}
+.logo img {
+  position: relative;
+  display: block;
+  width: 49px;
+  height: 52px;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.6));
 }
 .sweep {
   position: absolute;
-  inset: 0;
+  inset: -7px;
+  border-radius: 50%;
+  opacity: 0.75;
   background: conic-gradient(
     from 0deg,
-    transparent 0deg 300deg,
-    color-mix(in srgb, var(--accent) 12%, transparent) 320deg,
-    color-mix(in srgb, var(--accent) 55%, transparent) 359deg,
+    transparent 0deg 280deg,
+    color-mix(in srgb, var(--accent) 14%, transparent) 310deg,
+    color-mix(in srgb, var(--accent) 60%, transparent) 359deg,
     transparent 360deg
   );
-  animation: spin 3.2s linear infinite;
-}
-.radar::after {
-  content: "";
-  position: absolute;
-  inset: calc(50% - 1.5px);
-  border-radius: 50%;
-  background: var(--accent);
-}
-.blip {
-  position: absolute;
-  top: 8px;
-  left: 18px;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #ff5a6a;
-  box-shadow: 0 0 6px #ff5a6a;
-  animation: blip 3.2s linear infinite;
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%);
+  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: spin 5s linear infinite;
 }
 .words {
   display: grid;
@@ -111,7 +69,9 @@
   text-align: left;
 }
 .sswx {
+  flex: none;
   width: 84px;
+  margin-right: -9px;
   height: 20px;
   overflow: visible;
   font-family: var(--font-display);
@@ -127,17 +87,18 @@
   transform: skewX(-18deg);
   animation: shine 6s var(--ease) 1.2s infinite;
 }
-.row2 {
+/* The version sits beside SSWX, so the words stay clear of the place button on a phone. */
+.row1 {
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-top: 3px;
+  gap: 6px;
 }
-.row2 > :global(*):last-child {
+.row1 > :global(*):last-child:not(svg) {
   transform: scale(0.82);
   transform-origin: left center;
 }
 .center {
+  margin-top: 3px;
   white-space: nowrap;
   font-size: 8.5px;
   font-weight: 700;
@@ -149,7 +110,7 @@
   position: absolute;
   left: 18%;
   right: 18%;
-  bottom: 6px;
+  bottom: 0;
   height: 1px;
   background: linear-gradient(
     90deg,
@@ -163,18 +124,6 @@
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes blip {
-  0%,
-  70% {
-    opacity: 0;
-  }
-  76% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
 @keyframes shine {
@@ -191,14 +140,7 @@
     transform: scaleX(0);
   }
 }
-@keyframes in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-}
 :global(html[data-tier="low"]) .sweep,
-:global(html[data-tier="low"]) .shine,
-:global(html[data-tier="low"]) .blip {
+:global(html[data-tier="low"]) .shine {
   animation: none;
 }

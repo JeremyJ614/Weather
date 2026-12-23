@@ -96,7 +96,7 @@ export function invoiceHtml(
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(pre)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${BG}" style="background:${BG}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:${FONT}">
-<tr><td align="center" style="padding:0 0 18px"><a href="${site}" style="text-decoration:none"><img src="${site}/brand/logo-email.png" width="220" height="66" alt="StormSync Media" style="display:block;border:0;width:220px;height:auto"></a></td></tr>
+<tr><td align="center" style="padding:0 0 18px"><a href="${site}" style="text-decoration:none"><img src="${site}/brand/sswx-email.png" width="113" height="120" alt="StormSync Media" style="display:block;border:0;width:113px;height:120px"></a></td></tr>
 <tr><td bgcolor="${CARD}" style="background:${CARD};border:1px solid ${a}55;border-top:4px solid ${a};border-radius:20px;padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="padding:26px 26px 6px">
@@ -121,7 +121,7 @@ ${
 <tr><td style="padding:26px 26px 26px"><p style="margin:0;padding-top:18px;border-top:1px dashed ${RULE};font-size:13px;line-height:20px;color:${MUTED}">${esc(fill(t.footer, vars))}</p>
 <p style="margin:10px 0 0;font-size:13px;line-height:20px"><a href="${site}/settings" style="color:${a};text-decoration:underline">Manage your plan</a> <span style="color:${RULE}">&nbsp;|&nbsp;</span> <a href="${site}/faq?tab=plans-billing" style="color:${a};text-decoration:underline">Billing FAQ</a> <span style="color:${RULE}">&nbsp;|&nbsp;</span> <a href="${site}/contact?tab=support" style="color:${a};text-decoration:underline">Contact us</a></p></td></tr>
 </table></td></tr>
-<tr><td align="center" style="padding:20px 10px 0"><img src="${site}/brand/icon-email.png" width="28" height="28" alt="" style="display:block;border:0;border-radius:7px;opacity:.85"><p style="margin:10px 0 0;font-size:11px;line-height:17px;color:#5d6075">StormSync Media &middot; <a href="${site}" style="color:#5d6075;text-decoration:underline">weather.sswx.space</a><br>Payments are processed securely by Stripe. We never see or store your card number.</p></td></tr>
+<tr><td align="center" style="padding:20px 10px 0"><img src="${site}/brand/sswx-icon-email.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:7px;opacity:.85"><p style="margin:10px 0 0;font-size:11px;line-height:17px;color:#5d6075">StormSync Media &middot; <a href="${site}" style="color:#5d6075;text-decoration:underline">weather.sswx.space</a><br>Payments are processed securely by Stripe. We never see or store your card number.</p></td></tr>
 </table></td></tr></table></body></html>`;
   const text = [
     `${t.fromName} · ${t.heading}`,

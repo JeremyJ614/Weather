@@ -25,7 +25,7 @@ export const BRANDS: Record<
   weather: {
     name: "StormSync Weather Center",
     url: "weather.sswx.space",
-    logo: "/tv/ads/weather-logo.webp",
+    logo: "/brand/sswx-logo-288.webp",
     accent: "#f5c86b",
     accent2: "#4cc9f0",
     cta: "Free to start",
@@ -41,7 +41,7 @@ export const BRANDS: Record<
   studio: {
     name: "StormSync Studio",
     url: "studio.sswx.space",
-    logo: "/tv/ads/studio-logo.webp",
+    logo: "/brand/sswx-logo-288.webp",
     accent: "#e0b45a",
     accent2: "#c084fc",
     cta: "Free site scan",

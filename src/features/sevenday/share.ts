@@ -7,6 +7,7 @@
  * own data, on the basemap the page is set to (W5), never read off the screen.
  */
 import { S, bareLine, mapCredit, tokens } from "@/features/share/card";
+import { drawLogo } from "@/features/share/logo";
 import {
   gifSink,
   mp4Sink,
@@ -426,7 +427,8 @@ async function make(
       g.font = `700 15px ${t.sans}`;
       g.letterSpacing = "5px";
       g.fillStyle = t.accent;
-      g.fillText(`SSWX WEATHER CENTER · LAST 7 DAYS`, 48, 62);
+      const lw = drawLogo(g, t.logo, 40, 14, 66);
+      g.fillText(`SSWX WEATHER CENTER · LAST 7 DAYS`, lw ? 50 + lw : 48, 62);
       g.textAlign = "right";
       g.fillText("WEATHER.SSWX.SPACE", W - 48, 62);
       g.textAlign = "left";

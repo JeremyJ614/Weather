@@ -314,6 +314,32 @@
     color-mix(in srgb, var(--accent) 65%, transparent)
   );
 }
+/* A server on its way: a light runs along the bar until the job is picked up. */
+.starting i {
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent) 60%, transparent),
+    transparent
+  );
+  animation: starting 1.5s ease-in-out infinite;
+}
+@keyframes starting {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(264%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .starting i {
+    animation: none;
+    transform: translateX(82%);
+  }
+}
 .bar span {
   position: relative;
   display: grid;

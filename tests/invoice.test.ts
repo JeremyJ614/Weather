@@ -71,7 +71,7 @@ describe("receipt email", () => {
       url: "https://invoice.stripe.com/i/abc",
     });
     expect(r.html).toContain('href="https://invoice.stripe.com/i/abc"');
-    expect(r.html).toContain("https://weather.sswx.space/brand/logo-email.png");
+    expect(r.html).toContain("https://weather.sswx.space/brand/sswx-email.png");
   });
   it("writes negative money with a real minus", () => {
     expect(money(-50)).toBe("−$0.50");

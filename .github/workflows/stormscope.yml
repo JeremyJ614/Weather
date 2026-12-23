@@ -1,8 +1,8 @@
 # StormScope 3D volumes (docs/13-FIX-LIST-43-SPEC.md §14, Fix it List #44 item 7). Every 10 minutes:
 # the scans queued in Admin → StormScope scans (any radar, newest or any past scan), then a volume
 # for each new Tornado Warning (nearest radar, newest scan). Admin requests start at once when the
-# site has GITHUB_DISPATCH_TOKEN (repository_dispatch "stormscope"). Manual: Actions → StormScope →
-# Run workflow. Published to the scope-live branch: kept scans plus the newest 12 others.
+# site has GITHUB_DISPATCH_TOKEN (the site runs this workflow with no radar, which means "check the
+# queue", or sends repository_dispatch "stormscope"). Manual: Actions → StormScope → Run workflow. Published to the scope-live branch: kept scans plus the newest 12 others.
 name: StormScope
 on:
   schedule:
@@ -11,10 +11,18 @@ on:
     types: [stormscope]
   workflow_dispatch:
     inputs:
-      radar: { description: "Radar (e.g. KTLX)", required: true }
-      time: { description: "latest or UTC like 2013-05-31T23:14", default: "latest" }
-      lat: { description: "Storm latitude", required: true }
-      lon: { description: "Storm longitude", required: true }
+      radar:
+        {
+          description: "Radar (e.g. KTLX). Empty: build what is queued",
+          default: "",
+        }
+      time:
+        {
+          description: "latest or UTC like 2013-05-31T23:14",
+          default: "latest",
+        }
+      lat: { description: "Storm latitude", default: "" }
+      lon: { description: "Storm longitude", default: "" }
       name: { description: "Name", default: "Owner lab" }
 concurrency:
   group: stormscope
@@ -32,8 +40,10 @@ jobs:
         with: { ref: main, sparse-checkout: scripts/stormscope }
       - name: Anything to build? (skip the heavy setup when not)
         id: gate
+        env:
+          RADAR: ${{ inputs.radar }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "go=1" >> $GITHUB_OUTPUT; exit 0; fi
+          if [ -n "$RADAR" ]; then echo "go=1" >> $GITHUB_OUTPUT; exit 0; fi
           python3 scripts/stormscope/live.py --check
       - uses: actions/setup-python@v5
         if: steps.gate.outputs.go == '1'
@@ -42,12 +52,18 @@ jobs:
         run: pip install --quiet -r scripts/stormscope/requirements.txt
       - name: Build
         if: steps.gate.outputs.go == '1'
+        env:
+          RADAR: ${{ inputs.radar }}
+          WHEN: ${{ inputs.time }}
+          LAT: ${{ inputs.lat }}
+          LON: ${{ inputs.lon }}
+          NAME: ${{ inputs.name }}
         run: |
           # A plain clone of scope-live (a worktree would inherit this checkout's sparse paths).
           git clone -q --depth 1 --branch scope-live "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" live 2>/dev/null || mkdir -p live
           rm -rf live/.git
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python3 scripts/stormscope/live.py live --radar "${{ inputs.radar }}" --time "${{ inputs.time }}" --lat "${{ inputs.lat }}" --lon "${{ inputs.lon }}" --name "${{ inputs.name }}"
+          if [ -n "$RADAR" ]; then
+            python3 scripts/stormscope/live.py live --radar "$RADAR" --time "$WHEN" --lat "$LAT" --lon "$LON" --name "$NAME"
           else
             python3 scripts/stormscope/live.py live
           fi

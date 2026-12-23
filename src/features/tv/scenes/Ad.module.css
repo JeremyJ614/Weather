@@ -128,7 +128,7 @@
   color: var(--a);
 }
 .brand img {
-  height: calc(var(--u) * 54);
+  height: calc(var(--u) * 104);
   width: auto;
   max-width: calc(var(--u) * 180);
   object-fit: contain;

@@ -43,7 +43,7 @@ const mix = (a, b, t) =>
 export function playIntro(
   host,
   theme,
-  { onEnd, variant = "classic", fast = false } = {},
+  { onEnd, onSettled, variant = "classic", fast = false } = {},
 ) {
   const S = variant === "storm";
   const L1 = INTRO_IDS.L1,
@@ -320,9 +320,15 @@ export function playIntro(
 
   let tl = null;
   const POP_AT = 8000;
+  let settled = false;
   const timer = createTimer({
     priority: 0,
     onUpdate: () => {
+      // The lettering has landed: the app's lightning strike takes it from here.
+      if (!settled && tl && tl.currentTime > POP_AT + 2700) {
+        settled = true;
+        if (onSettled) onSettled();
+      }
       if (tl) floorGroup.visible = tl.currentTime < POP_AT + 1600;
       camera.position.z =
         (FLATTEN_DIST_NUM * flattenDezoom.value) /

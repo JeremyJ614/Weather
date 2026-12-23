@@ -6,6 +6,7 @@
  * when someone taps Share.
  */
 import { S, bareLine, type Tokens } from "./card";
+import { drawLogo } from "./logo";
 import { gifSink, mp4Sink, recordSink, type Format, type Sink } from "./motion";
 
 export const SW = 1080;
@@ -116,7 +117,13 @@ export function masthead(g: Ctx, t: Tokens, page: string, w = SW) {
   g.letterSpacing = "5px";
   g.fillStyle = t.accent;
   g.textAlign = "left";
-  g.fillText(`SSWX WEATHER CENTER · ${page}`.toUpperCase(), 48, 62, w - 380);
+  const lw = drawLogo(g, t.logo, 40, 14, 78);
+  g.fillText(
+    `SSWX WEATHER CENTER · ${page}`.toUpperCase(),
+    lw ? 52 + lw : 48,
+    62,
+    w - 380 - lw,
+  );
   g.textAlign = "right";
   g.fillText("WEATHER.SSWX.SPACE", w - 48, 62);
   g.textAlign = "left";

@@ -155,9 +155,10 @@ Admin → Page capture starts within five minutes on its own. To make it start r
    **Fine-grained tokens** → **Generate new token**.
 2. Name "Weather dispatch", Expiration as long as you like, **Repository access: Only select
    repositories → JeremyJ614/Weather**.
-3. **Permissions → Repository permissions → Contents: Read and write** (dispatching a workflow
-   needs it) → Generate token → copy it.
+3. **Permissions → Repository permissions → Actions: Read and write** (or Contents: Read and
+   write; the site uses whichever one the token allows) → Generate token → copy it.
 4. Vercel → stormsync-weather → **Settings** → **Environment Variables** → Add
    `GITHUB_DISPATCH_TOKEN` = the token, for Production → Save → Deployments → Redeploy the newest.
 
-The same token also lets StormScope's live scans and its Lab start instantly.
+The same token also starts StormScope's scans, Social Corner clips and the outage numbers. To see what
+it may do: GitHub → Actions → Scheduled jobs → Run workflow, job `cron`, arg `dispatch-check`.

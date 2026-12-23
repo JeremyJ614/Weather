@@ -4,6 +4,7 @@ import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
 import type { TvMap } from "./core";
 import "@/features/chasefilm/desk";
+import { brandLogo, drawLogo } from "@/features/share/logo";
 import { armClock } from "./vclock";
 
 /**
@@ -401,7 +402,11 @@ export function installCapture(o: {
     }
   }
 
-  /** The footer: the site and the map credits, small, along the bottom. */
+  // Fetched with the page, so the first file made has it.
+  let logo: HTMLImageElement | null = null;
+  void brandLogo().then((l) => (logo = l));
+
+  /** The footer: the logo, the site and the map credits, small, along the bottom. */
   function brand(c: HTMLCanvasElement, scale: number) {
     const g = c.getContext("2d")!;
     const k = c.width / 1080;
@@ -415,8 +420,12 @@ export function installCapture(o: {
     g.font = `700 ${Math.round(13 * k)}px ${font}`;
     const t = "WEATHER.SSWX.SPACE";
     const w = g.measureText(t).width + 26 * k;
-    const x = c.width - 16 * k - w;
     const y = c.height - 14 * k;
+    // A screen that shows the logo itself needs no second one.
+    const lw = pic().querySelector('img[src*="sswx-logo"]')
+      ? 0
+      : drawLogo(g, logo, c.width - 12 * k, c.height - 70 * k, 62 * k, "right");
+    const x = c.width - 16 * k - w - (lw ? lw + 2 * k : 0);
     g.fillStyle = "rgba(4,6,12,0.72)";
     g.beginPath();
     g.roundRect(x, y - 22 * k, w, 30 * k, 15 * k);

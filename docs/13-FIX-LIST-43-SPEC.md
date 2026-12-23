@@ -54,7 +54,7 @@ in order, with no other context. Owner review pages: #42 https://claude.ai/artif
 | `OPENROUTER_API_KEY` | OpenRouter (free models only) | account details file |
 | `GEMINI_NOWCAST_KEY` | Gemini key for the NowCast second opinion | owner sends a new key |
 | `PIRATE_WEATHER_KEY` | Pirate Weather (10k calls/month free) | owner creates at pirateweather.net |
-| `GITHUB_DISPATCH_TOKEN` | fine-grained PAT, repo `JeremyJ614/Weather`, Actions: read/write. Lets Vercel start StormScope/HQ-share workflows | owner creates. Without it, requests queue and the next scheduled jobs run picks them up |
+| `GITHUB_DISPATCH_TOKEN` | fine-grained PAT, repo `JeremyJ614/Weather`, Actions: read/write or Contents: read/write (either one works, since 2026-12-23). Lets Vercel start StormScope/HQ-share workflows | owner creates. Without it, requests queue and the next scheduled jobs run picks them up |
 
 Add each to Vercel (Production + Preview) and, where a workflow needs it, to GitHub Actions secrets.
 Add each to `docs/05-BUILDPLAN.md` §9 "Waiting on the owner" until it is set.

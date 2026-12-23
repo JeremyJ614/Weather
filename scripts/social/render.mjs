@@ -1,6 +1,8 @@
 // Jay's Social Corner, server side (A5): GIFs and videos queued from Admin -> Social Corner are
 // drawn here on GitHub Actions (.github/workflows/social-render.yml), so they finish even when
-// the app is closed. `check` counts what waits (and tidies); `run` makes it.
+// the app is closed. `check` takes the oldest waiting job at once, before any tool is installed, so
+// the Social Corner shows it moving within seconds; `run` makes it, then anything else waiting;
+// `release` hands a taken job back when the runner couldn't be set up.
 //   queue row (social_jobs) -> headless Chrome draws the page (capture.mjs) -> ffmpeg -> private
 //   bucket social-renders for two hours -> row marked done.
 // Every database and storage call goes through the OIDC relay (/api/jobs/sb), as hq.py does.
@@ -126,14 +128,70 @@ async function tidy() {
   );
 }
 
+/** Takes the oldest waiting job (the PATCH matches nothing when another run already did). */
+async function claim() {
+  for (let i = 0; i < 6; i++) {
+    const [next] =
+      (await relay(
+        "rest/v1/social_jobs?select=id&status=eq.queued&order=created_at.asc&limit=1",
+      )) ?? [];
+    if (!next) return null;
+    const [job] =
+      (await patch(
+        next.id,
+        {
+          status: "working",
+          started_at: iso(Date.now()),
+          progress: 0.02,
+          note: "The server is on it",
+        },
+        "&status=eq.queued",
+      )) ?? [];
+    if (job) return job;
+  }
+  return null;
+}
+
 async function check() {
-  await tidy().catch((e) => console.log("tidy", String(e).slice(0, 200)));
-  const rows =
-    (await relay("rest/v1/social_jobs?select=id&status=eq.queued&limit=20")) ??
-    [];
-  console.log(`${rows.length} queued`);
+  const job = await claim();
+  console.log(job ? `took ${job.scene} ${job.kind}` : "nothing queued");
   if (process.env.GITHUB_OUTPUT)
-    appendFileSync(process.env.GITHUB_OUTPUT, `n=${rows.length}\n`);
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `n=${job ? 1 : 0}\njob=${job?.id ?? ""}\n`,
+    );
+  if (!job)
+    await tidy().catch((e) => console.log("tidy", String(e).slice(0, 200)));
+}
+
+/** A runner that couldn't be set up: its job says so instead of sitting at two percent. */
+async function release(id) {
+  if (!/^[\w-]{8,64}$/.test(id ?? "")) return;
+  await patch(
+    id,
+    {
+      status: "failed",
+      note: "",
+      error: "The server couldn't get its tools ready. Tap Make it again.",
+    },
+    "&status=eq.working&progress=lte.0.02",
+  );
+}
+
+const has = (cmd) =>
+  new Promise((ok) => {
+    const p = spawn(cmd, ["-version"], { stdio: "ignore" });
+    p.on("error", () => ok(false));
+    p.on("close", (c) => ok(c === 0));
+  });
+
+/** ffmpeg installs while the page is being drawn (the workflow starts it), so wait for it here. */
+async function ffmpegReady() {
+  for (let i = 0; i < 180; i++) {
+    if (await has("ffmpeg")) return;
+    await new Promise((ok) => setTimeout(ok, 1000));
+  }
+  throw new Error("ffmpeg never installed");
 }
 
 function encode(args) {
@@ -192,6 +250,7 @@ async function make(job) {
     const out = `${dir}/out.${f.ext}`;
     let crf = CRF;
     let bytes = 0;
+    await ffmpegReady();
     for (;;) {
       await encode(
         ffmpegArgs({
@@ -274,31 +333,24 @@ async function make(job) {
 
 async function run() {
   const t0 = Date.now();
-  await tidy().catch((e) => console.log("tidy", String(e).slice(0, 200)));
-  while (Date.now() - t0 < RUN_MS) {
-    const [next] =
-      (await relay(
-        "rest/v1/social_jobs?select=*&status=eq.queued&order=created_at.asc&limit=1",
-      )) ?? [];
-    if (!next) break;
-    // Claim it: only one run takes a row (the PATCH matches nothing when another already did).
-    const [job] =
-      (await patch(
-        next.id,
-        {
-          status: "working",
-          started_at: iso(Date.now()),
-          progress: 0,
-          note: "Starting",
-        },
-        "&status=eq.queued",
-      )) ?? [];
-    if (!job) continue;
+  const mine = process.env.SOCIAL_JOB;
+  let [job] = mine
+    ? ((await relay(
+        `rest/v1/social_jobs?select=*&id=eq.${mine}&status=eq.working`,
+      )) ?? [])
+    : [];
+  for (;;) {
+    job ??= await claim();
+    if (!job) break;
     await make(job);
+    job = null;
+    if (Date.now() - t0 > RUN_MS) break;
   }
+  await tidy().catch((e) => console.log("tidy", String(e).slice(0, 200)));
 }
 
 const cmd = process.argv[2];
 if (cmd === "check") await check();
 else if (cmd === "run") await run();
-else console.log("usage: render.mjs check|run");
+else if (cmd === "release") await release(process.argv[3]);
+else console.log("usage: render.mjs check|run|release <job>");

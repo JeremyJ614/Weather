@@ -109,7 +109,7 @@ export async function openStage(o: {
       });
     });
     // Page layers go under the borders and names, as on the live maps.
-    R.startBasemap(m, o.style);
+    R.startBasemap(m, o.style, "maplibre");
     if (terrain) R.setTerrain(m, true, o.style, o.pitch ?? 0);
     if (o.globe) R.setGlobe(m, "maplibre", true);
     return {

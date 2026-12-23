@@ -7,6 +7,7 @@
  * storm with its name, strength and the land glow it leaves. Loaded only when someone shares.
  */
 import { S, tokens, type Tokens } from "@/features/share/card";
+import { drawLogo } from "@/features/share/logo";
 import { plainKey, plainTop } from "@/features/share/studio";
 import {
   gifSink,
@@ -107,7 +108,8 @@ function framer(t: Tokens, clip: Clip, plain: boolean) {
       g.font = `700 16px ${t.sans}`;
       g.letterSpacing = "3px";
       g.fillStyle = t.accent;
-      g.fillText("WEATHER.SSWX.SPACE", W - 40, 60);
+      const lw = drawLogo(g, t.logo, W - 30, 10, 84, "right");
+      g.fillText("WEATHER.SSWX.SPACE", W - 40 - lw, 60);
       g.letterSpacing = "0px";
     }
 

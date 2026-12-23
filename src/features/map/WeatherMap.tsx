@@ -189,7 +189,7 @@ export function WeatherMap({
       live.current = m;
       setFailed(false);
       const R = rt.current!;
-      base.current = R.startBasemap(m, first);
+      base.current = R.startBasemap(m, first, p);
       if (t3d) R.setTerrain(m, true, first, cam ? pitch : undefined);
       if (globeOn && p === "maplibre") R.setGlobe(m, p, true);
       setProvider(p);

@@ -4,22 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { PRODUCTS, resilientTileUrl } from "@/lib/radar/products";
 import { RADAR_QR } from "@/lib/social/qr";
 import { tvc } from "@/lib/tv/colors";
+import { aimAt, type Box } from "@/lib/warnings/aim";
+import type { Warning } from "@/lib/warnings/feed";
 import { CONUS, useColors, useFeed, useMapScene, useScene } from "../core";
 import b from "./Breaking.module.css";
 
-type W = {
-  id: string;
-  event: string;
-  area: string;
-  states?: string[];
-  sent: string;
-  expires: string;
-  sender: string;
-  color?: string;
-  rank: number;
-  pds?: boolean;
-  tags?: string[];
-};
+/** The feed's own shape, so a change there can't break this page unseen (bug 532). */
+type W = Warning;
 type Con = { total: number; band: { label: string; color: string } };
 type Geo = {
   type: "FeatureCollection";
@@ -38,24 +29,6 @@ const counties = (a: string, n: number) => {
   return l.slice(0, n).join(", ") + (l.length > n ? ` +${l.length - n}` : "");
 };
 
-function bbox(g: GeoJSON.Geometry): [number, number, number, number] {
-  let w = 180,
-    s = 90,
-    e = -180,
-    n = -90;
-  const walk = (c: unknown): void => {
-    if (typeof (c as number[])[0] === "number") {
-      const [x, y] = c as number[];
-      w = Math.min(w, x);
-      e = Math.max(e, x);
-      s = Math.min(s, y);
-      n = Math.max(n, y);
-    } else (c as unknown[]).forEach(walk);
-  };
-  walk((g as { coordinates: unknown }).coordinates);
-  return [w, s, e, n];
-}
-
 /**
  * Breaking Coverage Wall (W3-1): a network newsroom look for big days. Radar and warning
  * polygons on the shared map (any basemap, 2D or tilted, any size), a red breaking banner with a
@@ -70,7 +43,10 @@ export default function BreakingWall() {
   const zoom = String(ctx.opt.zoom ?? (layout === "storm" ? "storm" : "us"));
   const head = String(ctx.opt.head ?? "").trim();
   const showRadar = ctx.opt.radar !== "off";
-  const { data: list } = useFeed<{ items: W[] }>("/api/warnings", 60_000);
+  const { data: list, failed } = useFeed<{ items: W[] }>(
+    "/api/warnings",
+    60_000,
+  );
   const { data: geo } = useFeed<Geo>("/api/maps/geo?k=warnings", 60_000);
   const { data: con } = useFeed<Con>("/api/sswxcon", 120_000);
   const [now, setNow] = useState(() => Date.now());
@@ -102,7 +78,8 @@ export default function BreakingWall() {
 
   useMapScene(
     (kit) => {
-      if (!geo) return;
+      // The list names the storm to look at; without it the map still knows its worst shape.
+      if (!geo || (!list && !failed)) return;
       if (showRadar) {
         const p = PRODUCTS.find((x) => x.id === "n0q") ?? PRODUCTS[0];
         kit.src("bw-r", {
@@ -158,19 +135,15 @@ export default function BreakingWall() {
           "text-halo-width": 1.5,
         },
       });
-      const worst = geo.features[0];
+      const storm = zoom === "storm" ? aimAt(top, geo.features) : null;
       const pad = ctx.portrait
         ? { top: 0.16, bottom: 0.38 }
         : layout === "lower"
           ? { bottom: 0.2, top: 0.12 }
           : { top: 0.14, right: 0.34, bottom: 0.16 };
-      const box: [number, number, number, number] =
-        zoom === "storm" && worst
-          ? (() => {
-              const [w, s, e, n] = bbox(worst.geometry);
-              return [w - 1.2, s - 0.8, e + 1.2, n + 0.8];
-            })()
-          : CONUS;
+      const box: Box = storm
+        ? [storm[0] - 1.2, storm[1] - 0.8, storm[2] + 1.2, storm[3] + 0.8]
+        : CONUS;
       const cam = kit.fit(box, pad);
       kit.shot(
         { ...cam, pitch: 8 },
@@ -183,7 +156,8 @@ export default function BreakingWall() {
       );
       ctx.done();
     },
-    [geo, zoom, layout, showRadar, colors],
+    // One storm at a time: it looks again only when another one takes the lead.
+    [geo, !!list || failed, top?.id, zoom, layout, showRadar, colors],
   );
 
   const clock = new Date(now).toLocaleTimeString(undefined, {
@@ -239,8 +213,8 @@ export default function BreakingWall() {
             {counties(top.area, layout === "storm" ? 6 : 3)}
           </span>
           <div className={b.tags}>
-            {(top.tags ?? []).slice(0, 3).map((x) => (
-              <span key={x}>{x}</span>
+            {top.tags.slice(0, 3).map((x) => (
+              <span key={x.label}>{x.label}</span>
             ))}
           </div>
           <span className={b.meta}>

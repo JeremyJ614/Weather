@@ -33,19 +33,32 @@ export function LaunchIntro() {
       delete document.documentElement.dataset.intro;
       setState((s) => (s === "done" ? s : "leaving"));
     };
-    import("./intro3d.js")
-      .then(({ playIntro }) => {
-        if (cancelled || !host.current) return;
+    Promise.all([import("./intro3d.js"), import("./strike")])
+      .then(([{ playIntro }, { playStrike, preloadStrike }]) => {
+        const el = host.current;
+        if (cancelled || !el) return;
+        preloadStrike();
         const css = getComputedStyle(document.documentElement);
-        stop.current = playIntro(
-          host.current,
+        let endStrike: (() => void) | null = null;
+        const endFilm = playIntro(
+          el,
           {
             bg: css.getPropertyValue("--bg").trim() || "#0b0c14",
             metal: css.getPropertyValue("--metal").trim() || "#c9cbd6",
             accent: INTRO_ACCENT,
           },
-          { fast: true, onEnd: () => setTimeout(finish, 700) },
+          {
+            fast: true,
+            // Lightning hits the lettering and leaves the logo standing.
+            onSettled: () => {
+              endStrike = playStrike(el, el.querySelector("canvas"), finish);
+            },
+          },
         );
+        stop.current = () => {
+          endStrike?.();
+          endFilm();
+        };
       })
       .catch(finish);
     return () => {

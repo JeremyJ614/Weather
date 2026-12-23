@@ -154,7 +154,7 @@ export function StormCard({
       </div>
       <div className={c.backFace} aria-hidden>
         {/* eslint-disable-next-line @next/next/no-img-element -- brand logo */}
-        <img src="/brand/logo-primary-264.webp" alt="" />
+        <img src="/brand/sswx-logo-720.webp" alt="" />
         <b>Storm of the Day</b>
         <span className={c.foil} />
       </div>

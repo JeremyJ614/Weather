@@ -40,7 +40,7 @@
   color: var(--a);
 }
 .brand img {
-  height: calc(var(--u) * 24);
+  height: calc(var(--u) * 46);
   width: auto;
   max-width: calc(var(--u) * 70);
   object-fit: contain;

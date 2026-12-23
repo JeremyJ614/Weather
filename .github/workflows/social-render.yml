@@ -38,23 +38,29 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             scripts/social/
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Anything waiting?
+      # The runner's own Node is used: every second counts between the tap and the first frame. This
+      # step takes the job, so the Social Corner shows it moving before any tool is installed.
+      - name: Take the job
         id: q
         run: node scripts/social/render.mjs check
       - name: Tools
         if: steps.q.outputs.n != '0'
         working-directory: scripts/social
-        # Both at once: the browser package and ffmpeg (most of the setup time) install side by side.
+        # Only the browser package is needed to start drawing. ffmpeg is needed at the very end, so it
+        # installs while the page is drawn (render.mjs `ffmpegReady` waits for it).
         run: |
-          npm install --no-save --no-package-lock --silent playwright-core@1.49.1 & np=$!
-          command -v ffmpeg > /dev/null || sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null \
-            || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null; }
-          wait $np
+          if ! command -v ffmpeg > /dev/null; then
+            nohup sh -c 'sudo apt-get install -y -qq --no-install-recommends ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }' > /tmp/ffmpeg.log 2>&1 &
+          fi
+          npm install --no-save --no-package-lock --silent playwright-core@1.49.1
       - name: Make
         if: steps.q.outputs.n != '0'
         env:
           SOCIAL_SHARDS: ${{ inputs.shards }}
+          SOCIAL_JOB: ${{ steps.q.outputs.job }}
         run: node scripts/social/render.mjs run
+      - name: Hand it back
+        if: failure() && steps.q.outputs.job != ''
+        env:
+          SOCIAL_JOB: ${{ steps.q.outputs.job }}
+        run: node scripts/social/render.mjs release "$SOCIAL_JOB"

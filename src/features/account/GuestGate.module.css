@@ -50,8 +50,10 @@
 .logo {
   position: relative;
   justify-self: center;
-  height: 34px;
+  height: 136px;
   width: auto;
+  margin-block: -6px 2px;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.55));
 }
 .title {
   position: relative;

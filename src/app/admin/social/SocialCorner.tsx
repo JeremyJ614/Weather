@@ -101,12 +101,60 @@ const setOnServer = (on: boolean) => {
 };
 
 const STATUS: Record<RenderJob["status"], string> = {
-  queued: "Waiting",
+  queued: "Starting",
   working: "Making it",
   done: "Ready",
   failed: "Didn't finish",
   expired: "Expired",
 };
+
+/** Past this a start has been lost: the list asks again by itself and offers to make it here. */
+const SLOW_START_MS = 30_000;
+
+/** A job the server hasn't picked up yet: a bar that moves and a clock, so it never looks stuck. */
+function Starting({ at, onHere }: { at: string; onHere: () => void }) {
+  // Unknown until this device's own clock has ticked: the server's reading would never match it.
+  const [ms, setMs] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setMs(Math.max(0, Date.now() - Date.parse(at)));
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [at]);
+  const slow = (ms ?? 0) > SLOW_START_MS;
+  return (
+    <>
+      <div className={`${s.bar} ${s.starting}`} role="status">
+        <i />
+        <span>
+          {slow
+            ? "The server is slow to answer. Asking again"
+            : "Starting the server"}
+          {ms === null ? "" : ` · ${Math.round(ms / 1000)} s`}
+        </span>
+      </div>
+      {slow && (
+        <div className={s.pills}>
+          <button type="button" onClick={onHere}>
+            Make it on this device now
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Why the server didn't start at once, in GitHub's own words when it gave any. */
+function whyNot(w?: Awaited<ReturnType<typeof queueRender>>["why"]) {
+  if (!w || w.status === "error")
+    return "GitHub didn't answer, so the server couldn't start.";
+  if (w.status === "no-token")
+    return "The server can't start: Vercel has no GITHUB_DISPATCH_TOKEN.";
+  return `GitHub wouldn't start the server (${w.status}${w.said ? `: ${w.said}` : ""}).${w.needs ? ` The token needs ${w.needs.replace(/=/g, ": ")}.` : ""}`;
+}
 
 type Made = {
   url: string;
@@ -375,14 +423,16 @@ export function SocialCorner({
         label: `${def?.name ?? "Page"} · ${shape.label}`,
       });
       if (r.error) return setNote(r.error);
+      if (!r.now) {
+        // Weather goes stale in line: a server that won't start hands the clip to this device.
+        if (r.id) await removeRender(r.id);
+        void refresh();
+        return void make(
+          `${whyNot(r.why)} It's being made on this device instead, so keep this page open.`,
+        );
+      }
       setNote(
-        r.now
-          ? "Sent. The server is making it now, and you can close this page."
-          : r.why === 401 || r.why === 403 || r.why === 404
-            ? `Sent, but GitHub turned down the instant start (${r.why}): the GITHUB_DISPATCH_TOKEN in Vercel has expired or lost access. Make a new one and it starts the moment you click; until then it waits for the hourly run.`
-            : r.why === "no-token"
-              ? "Sent. Vercel has no GITHUB_DISPATCH_TOKEN, so it waits for the hourly run. Add one and it starts the moment you click."
-              : "Sent. GitHub didn't answer the instant start, so it starts within the hour. You can close this page.",
+        "Sent. The server is starting on it now, and you can close this page.",
       );
       await refresh();
     } catch {
@@ -422,12 +472,12 @@ export function SocialCorner({
     await refresh();
   };
 
-  const go = async () => {
-    if (kind !== "image" && onServer) return queue();
+  /** Makes the file on this device; `why` stays on screen while it does. */
+  const make = async (why = "") => {
     const h = handle();
     if (!h) return setNote("The page is still loading. Try again in a moment.");
     cancel.current = false;
-    setNote("");
+    setNote(why);
     setMade(null);
     setBusy({ p: 0, note: "Starting" });
     try {
@@ -446,6 +496,20 @@ export function SocialCorner({
     } finally {
       setBusy(null);
     }
+  };
+
+  const go = () => (kind !== "image" && onServer ? queue() : make());
+
+  /** A clip the server never picked up: off its list, and made here from the page on screen. */
+  const here = async (j: RenderJob) => {
+    await drop(j);
+    setOnServer(false);
+    if (j.scene === id && j.kind === kind) return make();
+    setKind(j.kind);
+    pick(j.scene);
+    setNote(
+      "Taken off the server. Once the page shows below, tap Make and it is made on this device.",
+    );
   };
 
   const name = made ? `sswx-${id}-${fit}-${made.w}x${made.h}.${made.ext}` : "";
@@ -1003,7 +1067,7 @@ export function SocialCorner({
           {kind !== "image" && (
             <p className={s.hint}>
               {onServer
-                ? "The server draws every frame at the exact size and basemap you see here, so it comes out smooth at Highest too. A short clip takes a few minutes; you can leave and come back to the list below."
+                ? "The server draws every frame at the exact size and basemap you see here, so it comes out smooth at Highest too. It starts within seconds, a short clip takes a few minutes, and you can leave and come back to the list below."
                 : "Clips record what the page does while you wait, so they take about as long as they play. Standard is sized so a phone keeps up and the motion stays smooth; Highest is bigger and can look choppier."}
             </p>
           )}
@@ -1069,7 +1133,10 @@ export function SocialCorner({
                       </span>
                       <em className={s.chip}>{STATUS[j.status]}</em>
                     </div>
-                    {(j.status === "queued" || j.status === "working") && (
+                    {j.status === "queued" && (
+                      <Starting at={j.created_at} onHere={() => here(j)} />
+                    )}
+                    {j.status === "working" && (
                       <div
                         className={s.bar}
                         role="progressbar"
@@ -1079,11 +1146,7 @@ export function SocialCorner({
                         aria-valuemax={100}
                       >
                         <i style={{ transform: `scaleX(${j.progress})` }} />
-                        <span>
-                          {j.status === "queued"
-                            ? "Waiting for the server"
-                            : j.note || "Making it"}
-                        </span>
+                        <span>{j.note || "Making it"}</span>
                       </div>
                     )}
                     {j.status === "failed" && (

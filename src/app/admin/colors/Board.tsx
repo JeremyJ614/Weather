@@ -224,10 +224,10 @@ export function Board({
               </p>
               <p className={s.logo}>
                 <Image
-                  src="/brand/logo-primary-176.webp"
+                  src="/brand/sswx-logo-288.webp"
                   alt=""
-                  width={176}
-                  height={176}
+                  width={271}
+                  height={288}
                 />
                 <b>SSWX Weather Center</b>
                 {scene.source && <span>{scene.source}</span>}

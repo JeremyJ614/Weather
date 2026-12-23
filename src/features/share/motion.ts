@@ -1,6 +1,7 @@
 import { grab, sharpen } from "@/features/map/snapshot";
 import type { AnyMap } from "@/features/map/WeatherMap";
 import { Card, S, tokens } from "./card";
+import { drawLogo } from "./logo";
 
 /**
  * Radar and model loops as a styled picture, GIF or video (owner, 2026-11-13). Each frame is
@@ -525,12 +526,13 @@ async function focusFramer(r: Reel, first: HTMLCanvasElement) {
     g.shadowBlur = 0;
     g.font = `600 22px ${t.sans}`;
     g.fillStyle = t.muted;
-    g.fillText(`· ${field}`, 32 + mw + 12, 59, W - mw - 330);
+    g.fillText(`· ${field}`, 32 + mw + 12, 59, W - mw - 410);
+    const lw = drawLogo(g, t.logo, W - 24, 7, TOP - 14, "right");
     g.textAlign = "right";
     g.font = `700 16px ${t.sans}`;
     g.letterSpacing = "3px";
     g.fillStyle = t.accent;
-    g.fillText("WEATHER.SSWX.SPACE", W - 32, 58);
+    g.fillText("WEATHER.SSWX.SPACE", W - 32 - lw, 58);
     g.letterSpacing = "0px";
     g.drawImage(art, 0, TOP, W, mapH);
     g.fillStyle = t.accent;

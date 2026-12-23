@@ -13,10 +13,10 @@ export default function Offline() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8 text-center">
       <img
-        src="/brand/logo-primary.webp"
+        src="/brand/sswx-logo-288.webp"
         alt="StormSync Media"
-        width={220}
-        height={65}
+        width={169}
+        height={180}
         className="mx-auto"
       />
       <h1
