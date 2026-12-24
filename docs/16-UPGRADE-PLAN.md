@@ -48,7 +48,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw5:2 Share one decoder across tabs: Open two model tabs and they share one worker and one memory pool. / Half the memory, no double downloads
   - zzw5:5 Only repaint what changed: Overlays, labels and radar on separate layers. / Smoother panning
   - zzw5:15 Cap pixel density on maps: Draw at 2x at most on 3x and 4x phones. / Up to half the work with no visible change
-- [ ] **5.2** RRFS Ensemble moves off your Vercel server; next three frames load early
+- [x] **5.2** RRFS Ensemble moves off your Vercel server; next three frames load early
   - zzw4:1 RRFS Ensemble is drawn on your Vercel server: It is the only model your server draws, and it uses the CPU time Vercel warned you about. / Move it to the visitor's phone like HRRR and GFS. I proved the files can be read that way. / Big cut in Vercel CPU; maps load faster / Phone does the drawing (about half a second)
   - zzw5:0 Move the RRFS Ensemble to the phone: The phone reads NOAA's files itself; the server does nothing. / Removes the biggest single CPU cost / First map takes about half a second
   - zzw5:3 Fetch the next three frames early: While you look at hour 6, hours 7 to 9 are already coming. / Scrubbing feels instant / A bit more data; off in data saver

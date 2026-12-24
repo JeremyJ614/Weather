@@ -80,23 +80,21 @@ export async function GET(req: Request) {
     !m.hours.includes(fh)
   )
     return new Response("Bad request", { status: 400 });
-  // HRRR and GFS are drawn in the viewer from NOAA's own files; REFS is drawn here, so the
-  // server's free usage stays small (owner, 2026-11-02). The one exception is a viewer whose
-  // device could not read NOAA's files after two tries (`fb=1`, A1 2026-12-08): the server
-  // draws that frame, reading AWS and then NOAA's own servers, within an hourly budget so a
-  // bad hour can't run up usage. Its answer is cached at the edge like any frame.
-  if (m.tpl) {
-    if (q.get("fb") !== "1")
-      return new Response("Drawn in the browser", {
-        status: 410,
-        headers: { "Cache-Control": "public, s-maxage=86400" },
-      });
-    if (!fallbackBudget())
-      return new Response("Busy, try again shortly", {
-        status: 503,
-        headers: { "Retry-After": "60", "Cache-Control": "no-store" },
-      });
-  }
+  // Frames are drawn in the viewer from NOAA's own files, so the server's free usage stays small
+  // (owner, 2026-11-02; REFS too since upgrade 5.2). The one exception is a viewer whose device
+  // could not read NOAA's files after two tries (`fb=1`, A1 2026-12-08): the server draws that
+  // frame, reading AWS and then NOAA's own servers, within an hourly budget so a bad hour can't
+  // run up usage. Its answer is cached at the edge like any frame.
+  if (q.get("fb") !== "1")
+    return new Response("Drawn in the browser", {
+      status: 410,
+      headers: { "Cache-Control": "public, s-maxage=86400" },
+    });
+  if (!fallbackBudget())
+    return new Response("Busy, try again shortly", {
+      status: 503,
+      headers: { "Retry-After": "60", "Cache-Control": "no-store" },
+    });
   try {
     const [f, colors] = await Promise.all([
       fieldFor(model, cycle, fh, p),

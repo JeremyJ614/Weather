@@ -16,6 +16,7 @@ type P = Recipe & {
   levels?: number[];
   coarse?: boolean;
   hours?: number[];
+  file?: string;
 };
 type Run = {
   label: string;
@@ -69,7 +70,7 @@ export default function Models() {
   const [k, setK] = useState(0);
   const box = reg ? (reg.f ?? reg.b) : null;
 
-  // Frames, first hour first: drawn on this device for HRRR and GFS, from the server for REFS.
+  // Frames, first hour first, drawn on this device; by the server where it can't.
   useEffect(() => {
     if (!run || !p || !box || !urls.length) return;
     let live = true;
@@ -87,7 +88,14 @@ export default function Models() {
                 : run.tpl!;
               blob = (
                 await drawFrame({
-                  url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), hours[i]),
+                  url: fill(
+                    tpl,
+                    cycle.slice(0, 8),
+                    cycle.slice(8),
+                    hours[i],
+                    p.file,
+                  ),
+                  fh: hours[i],
                   recipe: p,
                   colors: p.colors,
                   box,
@@ -96,7 +104,7 @@ export default function Models() {
                 })
               ).png;
             } else {
-              const r = await fetch(inColors(u));
+              const r = await fetch(inColors(`${u}&fb=1`));
               if (!r.ok) continue;
               blob = await r.blob();
             }

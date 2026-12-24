@@ -37,8 +37,8 @@ export async function GET(req: Request) {
     {
       label: m.label,
       res: m.res,
-      // HRRR and GFS: the viewer reads NOAA's files and draws the frames itself.
-      tpl: m.tpl ?? null,
+      // The viewer reads NOAA's files and draws the frames itself.
+      tpl: m.tpl,
       /** live: NOAA confirmed these runs; estimated: NOAA didn't answer, so by the clock; saved: the last confirmed list. */
       status,
       asOf: Date.now(),
@@ -58,6 +58,7 @@ export async function GET(req: Request) {
         full: !!p.full,
         clearAbove: !!p.clearAbove,
         // How to read the field from the model file (for frames drawn in the browser).
+        file: p.file,
         match: p.match,
         also: p.also,
         extra: p.extra,

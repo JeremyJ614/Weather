@@ -18,10 +18,10 @@ import { LAG_MIN, candidateCycles, resolveCycles, type Seen } from "./cycles";
 export { cityValues, sampleAt } from "./core";
 
 /**
- * Model runs on the server: which runs exist, and REFS frames (NOAA serves REFS only from
- * NOMADS, which a browser can't read). HRRR and GFS frames are drawn in the viewer's own
- * worker straight from NOAA's open data on AWS (lib/models/core.ts, owner 2026-11-02), so they
- * cost the server nothing. The engines read their fields through `record` here as well.
+ * Model runs on the server: which runs exist. The frames are drawn in the viewer's own worker
+ * straight from NOAA's open data on AWS (lib/models/core.ts, owner 2026-11-02; REFS too since
+ * upgrade 5.2), so they cost the server nothing; it draws one only for a device that couldn't.
+ * The engines read their fields through `record` here as well.
  */
 export type ModelId = "hrrr" | "gfs" | "refs";
 type Def = {
@@ -33,19 +33,13 @@ type Def = {
   /** The file for a forecast hour (`file`: an ensemble's product file, see Param.file). */
   url: (ymd: string, hh: string, fh: number, file?: string) => string;
   /**
-   * The file's address as a template ({d} date, {h} cycle hour, {f2}/{f3} forecast hour), for
-   * models a browser can read itself (NOAA's open data on AWS allows it); those frames are
-   * drawn in the viewer, never on the server.
+   * The file's address as a template ({d} date, {h} cycle hour, {f2}/{f3} forecast hour, {file}
+   * product), in NOAA's open data on AWS, which a browser may read: the viewer draws from it.
    */
-  tpl?: string;
-  /** Where to look when `url` has nothing (REFS: NOAA's parallel feed, before it goes live). */
+  tpl: string;
+  /** NOAA's own servers: the second source when AWS is down (server side only). */
   alt?: (ymd: string, hh: string, fh: number, file?: string) => string;
 };
-const REFS_URL =
-  (env: string) =>
-  (d: string, h: string, f: number, file = "prob") =>
-    `https://nomads.ncep.noaa.gov/pub/data/nccf/com/refs/${env}/refs.${d}/${h}/ensprod/refs.t${h}z.${file}.f${String(f).padStart(2, "0")}.conus.grib2`;
-
 export const MODELS: Record<ModelId, Def> = {
   hrrr: {
     label: "HRRR",
@@ -54,8 +48,7 @@ export const MODELS: Record<ModelId, Def> = {
     cycles: Array.from({ length: 24 }, (_, i) => i),
     hours: Array.from({ length: 19 }, (_, i) => i),
     tpl: "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{d}/conus/hrrr.t{h}z.wrfsfcf{f2}.grib2",
-    url: (d, h, f) => fill(MODELS.hrrr.tpl!, d, h, f),
-    // NOAA's own servers: the second source when AWS is down (server side only).
+    url: (d, h, f) => fill(MODELS.hrrr.tpl, d, h, f),
     alt: (d, h, f) =>
       fill(
         "https://nomads.ncep.noaa.gov/pub/data/nccf/com/hrrr/prod/hrrr.{d}/conus/hrrr.t{h}z.wrfsfcf{f2}.grib2",
@@ -71,7 +64,7 @@ export const MODELS: Record<ModelId, Def> = {
     cycles: [0, 6, 12, 18],
     hours: Array.from({ length: 21 }, (_, i) => i * 6),
     tpl: "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{f3}",
-    url: (d, h, f) => fill(MODELS.gfs.tpl!, d, h, f),
+    url: (d, h, f) => fill(MODELS.gfs.tpl, d, h, f),
     alt: (d, h, f) =>
       fill(
         "https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{h}/atmos/gfs.t{h}z.pgrb2.0p25.f{f3}",
@@ -87,8 +80,16 @@ export const MODELS: Record<ModelId, Def> = {
     params: REFS,
     cycles: [0, 6, 12, 18],
     hours: Array.from({ length: 24 }, (_, i) => i * 2 + 1),
-    url: REFS_URL("prod"),
-    alt: REFS_URL("para"),
+    tpl: "https://noaa-rrfs-ops-pds.s3.amazonaws.com/refs.{d}/{h}/ensprod/refs.t{h}z.{file}.f{f2}.conus.grib2",
+    url: (d, h, f, file) => fill(MODELS.refs.tpl, d, h, f, file),
+    alt: (d, h, f, file) =>
+      fill(
+        "https://nomads.ncep.noaa.gov/pub/data/nccf/com/refs/prod/refs.{d}/{h}/ensprod/refs.t{h}z.{file}.f{f2}.conus.grib2",
+        d,
+        h,
+        f,
+        file,
+      ),
   },
 };
 

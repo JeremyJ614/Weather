@@ -15,6 +15,8 @@ import { gpuIndex } from "./gpu";
 export type FrameJob = {
   id: number;
   url: string;
+  /** The forecast hour, for a field that adds up a window of hours. */
+  fh?: number;
   recipe: Recipe;
   colors: string[];
   box: number[];
@@ -63,10 +65,10 @@ function kept<T>(k: string, load: () => Promise<T>, sizeOf: (t: T) => number) {
   );
   return it.p;
 }
-const field = (url: string, r: Recipe) =>
+const field = (url: string, r: Recipe, fh?: number) =>
   kept(
     `${url}|${r.key}`,
-    () => loadFieldFrom(get, [url], r),
+    () => loadFieldFrom(get, [url], r, fh),
     (f) => f.values.byteLength,
   );
 
@@ -141,7 +143,7 @@ const readAt = (f: Field, points: [number, number][] | undefined) =>
 
 /** Reads the field from NOAA and draws it as a palette PNG (in the worker, or on the page). */
 export async function drawJob(j: Omit<FrameJob, "id">) {
-  const f = await field(j.url, j.recipe);
+  const f = await field(j.url, j.recipe, j.fh);
   return {
     png: await paint(f, j.recipe, j.colors, j.box, j.width),
     cities: j.cities ? cityValues(f, j.recipe) : null,

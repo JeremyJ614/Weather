@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { ImageSource, Map as MaplibreMap } from "maplibre-gl";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -22,13 +22,15 @@ type P = Recipe & {
   unit: string;
   full: boolean;
   colors: string[];
+  /** The ensemble's product file (chances, mean…). */
+  file?: string;
   /** Hours the field exists at, where fewer than the run's. */
   hours?: number[];
 };
 type Run = {
   label: string;
   res: string;
-  /** HRRR and GFS: the model file's address, read and drawn on this device. */
+  /** The model file's address, read and drawn on this device. */
   tpl: string | null;
   cycles: string[];
   hours: number[];
@@ -62,7 +64,6 @@ const MapShare = dynamic(() => import("@/features/share/MapShare"), {
 });
 /** The outline casing: the model frames are slipped in under it, so the lines stay on top. */
 const UNDER = "us-lines-case";
-/** A frame's city values, from its map URL. */
 /** This device's own store of drawn frames; runs over three days old are cleared once a visit. */
 let opened: Promise<Cache | null> | null = null;
 function frameCache() {
@@ -82,10 +83,10 @@ function frameCache() {
   return opened;
 }
 
-const pointsUrl = (u: string) =>
-  u
-    .replace("/api/models/map?", "/api/models/points?")
-    .replace(/&region=[^&]*/, "");
+const valuesId = (u: string) => u.replace(/&region=[^&]*/, "");
+/** The visitor asked their phone to save data. */
+const saving = () =>
+  !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
 const corners = (b: number[]) =>
   [
     [b[0], b[3]],
@@ -137,25 +138,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   const filming = useRef(false);
   /** The zoomed redraw under way (settles once it's on the map), for a share to wait on. */
   const crisp = useRef<Promise<void>>(Promise.resolve());
-  // City values per frame: they come with the frame; /api/models/points is asked only for a
-  // frame that came without them, and a failed ask is tried once more.
+  // City values per frame: they come with the frame, and are the same in every region.
   const values = useRef(new Map<string, (number | null)[]>());
-  const asked = useRef(new Set<string>());
-  const [valuesFor, setValuesFor] = useState("");
-  const want = useCallback(function ask(pu: string, again = true) {
-    if (values.current.has(pu) || asked.current.has(pu)) return;
-    asked.current.add(pu);
-    fetch(pu)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: { v: (number | null)[] }) => {
-        values.current.set(pu, d.v);
-        setValuesFor(pu);
-      })
-      .catch(() => {
-        asked.current.delete(pu);
-        if (again) setTimeout(() => ask(pu, false), 2000);
-      });
-  }, []);
 
   useEffect(() => {
     let live = true;
@@ -214,12 +198,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     [r, p, hours, cycle, region, model],
   );
 
-  // HRRR and GFS frames are drawn on this device from NOAA's own files (frame.worker.ts), so
-  // they cost the server nothing (owner, 2026-11-02, after Vercel paused the project for going
-  // over its free usage). REFS frames come from the server, which alone can read NOAA's REFS
-  // feed: only the hour on screen and the next one, more while the loop plays.
-  // Either way a frame is kept as an in-memory copy (keyed by its URL) with its city values.
-  // The frame on screen is first in line, then onward from the playhead.
+  // Frames are drawn on this device from NOAA's own files (frame.worker.ts), so they cost the
+  // server nothing (owner, 2026-11-02, after Vercel paused the project for going over its free
+  // usage; the RRFS Ensemble too since upgrade 5.2). A frame is kept as an in-memory copy (keyed
+  // by its URL) with its city values. The frame on screen is first in line, then the next three;
+  // the whole run while the loop plays.
   const direct = !!r?.tpl && canDraw();
   const blobs = useRef(new Map<string, string>());
   const at = useRef(0);
@@ -234,9 +217,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     let busy = 0;
     const box = reg.f ?? reg.b;
     const width = reg.id === "conus" ? 2400 : 2000;
-    // The server draws a frame too (and always does for REFS). It is the second way for
-    // HRRR and GFS: if reading NOAA's AWS files from this device fails twice, the server
-    // reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
+    // The server is the second way: if reading NOAA's AWS files from this device fails twice,
+    // it reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
     // network never leaves the map empty.
     type Out = { blob: Blob; cities: (number | null)[] | null };
     const fromServer = async (
@@ -268,7 +250,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       if (!quiet) reportFrameFailure(last);
       throw last;
     };
-    // HRRR and GFS: the device draws the frame; if it hasn't finished in 18 s (a stuck worker, a
+    // The device draws the frame; if it hasn't finished in 20 s (a stuck worker, a
     // slow phone or link, NOAA's files out of reach) the server draws it too and whichever
     // arrives first is used, so no frame waits forever on a device that went quiet. Only when
     // both fail is it an error.
@@ -278,7 +260,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         // Fields built from many records read GFS's half-degree file (phone-sized downloads).
         const tpl = p.coarse ? r.tpl!.replace("0p25", "0p50") : r.tpl!;
         const job = {
-          url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), fh),
+          url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), fh, p.file),
+          fh,
           recipe: p,
           colors: p.colors,
           box,
@@ -338,7 +321,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         });
       });
     // A device that can't draw (no worker, or one that stalled here) has the server draw
-    // HRRR and GFS frames too (`fb=1`), instead of a map that never fills.
+    // the frames (`fb=1`), instead of a map that never fills.
     // Frames already drawn on this device (any earlier visit) come straight from its own
     // cache: a run's frames never change, so the second look at a run is instant.
     let colorKey = 0;
@@ -379,7 +362,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     const fetchFrame = async (u: string) => {
       const hit = await fromCache(u);
       if (hit) return hit;
-      const o = await (direct ? fromDevice(u) : fromServer(u, !!r.tpl));
+      const o = await (direct ? fromDevice(u) : fromServer(u, true));
       keep(u, o);
       return o;
     };
@@ -392,7 +375,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           const local = URL.createObjectURL(blob);
           made.set(u, local);
           store.set(u, local);
-          if (cities) values.current.set(pointsUrl(u), cities);
+          if (cities) values.current.set(valuesId(u), cities);
           setLoaded((m) => ({ ...m, [u]: "ok" }));
         })
         .catch(() => live && setLoaded((m) => ({ ...m, [u]: "err" })))
@@ -405,9 +388,17 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       const n = urls.length;
       const here = Math.min(at.current, n - 1);
       if (!started.has(urls[here])) load(urls[here]);
-      // Server frames, and fields built from several records: just ahead of the playhead.
-      const heavy = (p.extra?.length ?? 0) >= 3;
-      const reach = direct && !heavy ? n : looping.current ? 4 : 2;
+      // Paused: the next three hours are already coming, so scrubbing feels instant (owner's
+      // pick, upgrade 5.2). Playing: the whole run, or just ahead of the playhead for server
+      // frames and fields built from several records. Data saver: only what's on screen.
+      const heavy = !direct || (p.extra?.length ?? 0) >= 3;
+      const reach = saving()
+        ? looping.current
+          ? 2
+          : 1
+        : looping.current && !heavy
+          ? n
+          : Math.min(n, 4);
       for (let k = 1; k < reach && busy < (direct ? 4 : 3); k++) {
         const u = urls[(here + k) % n];
         if (!started.has(u)) load(u);
@@ -445,9 +436,12 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       return;
     const older = olderRun(r.cycles, cycle);
     if (!older) return;
-    setStepped((x) => x ?? cycle);
-    setCycle(older);
-    setI(0);
+    const t = setTimeout(() => {
+      setStepped((x) => x ?? cycle);
+      setCycle(older);
+      setI(0);
+    });
+    return () => clearTimeout(t);
   }, [loaded, urls, r, cycle]);
   const redraw = () => {
     setLoaded((m) =>
@@ -482,10 +476,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     if (!m || !ready || !cur) return;
     const src = m.getSource("model-cities") as
       { setData: (d: unknown) => void } | undefined;
-    const pu = pointsUrl(cur);
-    src?.setData(cityLabels(values.current.get(pu) ?? null));
-    if (loaded[cur] === "ok") want(pu);
-  }, [cur, ready, valuesFor, loaded, want]);
+    src?.setData(cityLabels(values.current.get(valuesId(cur)) ?? null));
+  }, [cur, ready, loaded]);
 
   // Paused and zoomed in (Fix list 2026-10-30 #8): the frame is redrawn just for the view,
   // snapped to half degrees, and laid over the loop's frame, so fields stay crisp up close.
@@ -509,7 +501,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       m.off("moveend", look);
     };
   }, [ready, reg]);
-  // Drawn on the device only (HRRR, GFS): a zoomed REFS redraw would be another server render.
+  // Drawn on the device only: on the server a zoomed redraw would be another render.
   const detail = direct && !playing && view && cur ? cur : null;
   useEffect(() => {
     const m = map.current;
@@ -522,13 +514,10 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     }
     let live = true;
     let local = "";
+    const fh = hours[urls.indexOf(detail)];
     crisp.current = drawFrame({
-      url: fill(
-        r.tpl,
-        cycle.slice(0, 8),
-        cycle.slice(8),
-        hours[urls.indexOf(detail)],
-      ),
+      url: fill(r.tpl, cycle.slice(0, 8), cycle.slice(8), fh, p.file),
+      fh,
       recipe: p,
       colors: p.colors,
       box: view,
@@ -705,11 +694,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       kick.current();
     },
     cities: (k: number) =>
-      cityLabels(values.current.get(pointsUrl(urls[k])) ?? null),
+      cityLabels(values.current.get(valuesId(urls[k])) ?? null),
     coords: corners(reg.f ?? reg.b),
     frame: reg.f ?? reg.b,
     view: reg.b,
-    values: (k: number) => values.current.get(pointsUrl(urls[k])) ?? null,
+    values: (k: number) => values.current.get(valuesId(urls[k])) ?? null,
     label: (k: number): [string, string] => [
       validLabel(cycle, hours[k]),
       `F${String(hours[k]).padStart(3, "0")}`,
