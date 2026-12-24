@@ -308,7 +308,7 @@ export async function surveyTiles(year: number): Promise<Tile[]> {
 export async function buildSeason(on = new Date()): Promise<Season> {
   const year = on.getUTCFullYear();
   const rows = await ledgerSince(`${year}-01-01`);
-  const survey = await surveyTiles(year, on).catch(() => []);
+  const survey = await surveyTiles(year).catch(() => []);
   // Pace is reports against SPC's all-tornado normal: like with like (the damage surveys cover
   // only about 80 to 90 percent of SPC's count, so they would always read low against it).
   const reported = rows.reduce((a, r) => a + r.torn, 0);
