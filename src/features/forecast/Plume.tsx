@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Ensemble } from "@/app/api/ensemble/route";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -232,11 +233,7 @@ export function Plume({
     kind === "temp" ? `${Math.round(v)}°` : `${v.toFixed(2)} in`;
 
   if (data?.k === k && data.v === "error")
-    return (
-      <p className={s.note}>
-        The ensemble forecast isn&apos;t answering right now.
-      </p>
-    );
+    return <Down who="The ensemble forecast" />;
   return (
     <div className={s.wrap}>
       <div className={s.top}>

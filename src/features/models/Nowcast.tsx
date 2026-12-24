@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useUnits } from "@/features/units/store";
@@ -55,10 +56,7 @@ export function Nowcast() {
       </p>
     );
   const m = d?.k === k ? d.m : null;
-  if (m === "error")
-    return (
-      <p className={s.muted}>The nowcast isn&apos;t answering right now.</p>
-    );
+  if (m === "error") return <Down who="The nowcast" />;
   if (!m) return <p className={s.muted}>Building the nowcast…</p>;
   const t = (x: string) =>
     new Date(x).toLocaleTimeString("en-US", {

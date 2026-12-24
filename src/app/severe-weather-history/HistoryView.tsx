@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import {
   Activity,
   useEffect,
@@ -60,7 +61,7 @@ export type Box = { x: number; y: number; w: number; key: string };
 // Loaded when its tab opens, so the page's first load stays light.
 // Loaded when its tab opens (the page's JavaScript budget).
 const Warnings = dynamic(() => import("./Warnings").then((m) => m.Warnings), {
-  loading: () => <div className="h-96 animate-pulse rounded-2xl" aria-hidden />,
+  loading: () => <Wait as="list" h={408} />,
 });
 const TornadoHome = dynamic(
   () => import("./tornado-database/Home").then((m) => m.TornadoHome),

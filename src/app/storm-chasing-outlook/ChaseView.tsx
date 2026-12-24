@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { CardButtons } from "@/features/share/LazyCardButtons";
@@ -37,7 +38,7 @@ import s from "./Chase.module.css";
 
 export type { Ledger };
 
-const loading = () => <p className={s.small}>Loading…</p>;
+const loading = () => <Wait as="list" h={332} />;
 // The share buttons load with the page's other extras, keeping the route inside its budget.
 const ParamsPanel = dynamic(
   () => import("./ChasePanels").then((m) => m.ParamsPanel),

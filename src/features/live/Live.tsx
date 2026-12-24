@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState, type ComponentType } from "react";
 import type { LiveCopy } from "@/lib/pages/copy";
 import s from "./Live.module.css";
@@ -114,15 +116,9 @@ export function withLive<P extends object>(
     const { data, at, state } = useLive(copy);
     if (!data)
       return state === "late" ? (
-        <p className="text-muted">
-          {source} isn&apos;t answering right now. Try again in a few minutes.
-        </p>
+        <Down who={source} path={copy.url.split("?")[0]} />
       ) : (
-        <div
-          role="status"
-          aria-label="Loading"
-          className="h-96 animate-pulse rounded-2xl border border-line bg-surface"
-        />
+        <Wait as="list" h={400} />
       );
     return (
       <>

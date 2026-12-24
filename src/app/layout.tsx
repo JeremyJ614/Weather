@@ -5,6 +5,7 @@ import { LaunchIntro } from "@/features/intro/LaunchIntro";
 import { Late, LateNews } from "@/features/shell/Late";
 import { DesignsProvider } from "@/features/designs/Designs";
 import { AppHeader } from "@/components/AppHeader";
+import { Again } from "@/features/down/Again";
 import { SiteFxProvider } from "@/features/maps/warnfxStore";
 import { getWarnFx } from "@/lib/warnfx-server";
 import { introBootScript } from "@/features/intro/schedule";
@@ -14,6 +15,7 @@ import { tapMorphBootScript } from "@/features/motion/tapmorph";
 import { embedBootScript } from "@/features/embed/boot";
 import { holoBootScript } from "@/features/motion/holo";
 import { effectsBootScript } from "@/lib/device/effects";
+import { textBootScript } from "@/lib/device/text";
 import { themeBootScript, themeCss } from "@/lib/theme/css";
 import { fontClassNames } from "@/lib/theme/fonts";
 import { getScreenPages, screensGroup } from "@/lib/screenPages";
@@ -123,7 +125,11 @@ export default async function RootLayout({
       <head>
         <style id="themes" dangerouslySetInnerHTML={{ __html: css }} />
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-        <script dangerouslySetInnerHTML={{ __html: effectsBootScript }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: effectsBootScript + textBootScript,
+          }}
+        />
         <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: decodeBootScript }} />
         <script dangerouslySetInnerHTML={{ __html: pullBootScript }} />
@@ -145,7 +151,9 @@ export default async function RootLayout({
           />
           <TabNamesProvider tabs={uiLabels.tabs}>
             <DesignsProvider value={defaults.designs}>
-              <SiteFxProvider value={fx}>{children}</SiteFxProvider>
+              <SiteFxProvider value={fx}>
+                <Again>{children}</Again>
+              </SiteFxProvider>
               <LateNews />
             </DesignsProvider>
           </TabNamesProvider>

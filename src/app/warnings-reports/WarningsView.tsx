@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { pollWhileVisible } from "@/lib/client/poll";
 import { alertIdsAt } from "@/lib/nws/here";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -360,18 +362,14 @@ export function WarningsView() {
         )}
         {!list ? (
           failed ? (
-            <p className={s.empty}>
-              The National Weather Service alert feed isn&apos;t answering right
-              now. Trying again every two minutes.
-            </p>
+            <Down
+              who="The National Weather Service alert feed"
+              note="Check weather.gov or a weather radio until it does."
+              path="/api/warnings"
+              poll={120}
+            />
           ) : (
-            [0, 1, 2].map((i) => (
-              <div
-                key={i}
-                aria-hidden
-                className="h-24 animate-pulse rounded-2xl border border-line bg-surface"
-              />
-            ))
+            <Wait as="list" h={332} label="Loading every active alert" />
           )
         ) : shown.length === 0 ? (
           type || state ? (

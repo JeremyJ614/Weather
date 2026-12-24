@@ -1,11 +1,11 @@
-/* A dark plate with one soft light crossing it: a single moving layer, only while it waits. */
+/* Loading shapes: one system for the whole site. Bones are the text's own ink, faint; the light that
+   crosses them is one layer moved with a transform. */
 .wait {
+  --bone: color-mix(in srgb, var(--text) 9%, transparent);
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
   contain: strict;
+  animation: wait-in 260ms ease-out both;
 }
 .wait::after {
   content: "";
@@ -14,18 +14,213 @@
   background: linear-gradient(
     100deg,
     transparent 30%,
-    color-mix(in srgb, var(--accent) 9%, transparent) 50%,
+    color-mix(in srgb, var(--accent) 10%, transparent) 50%,
     transparent 70%
   );
   transform: translateX(-100%);
-  animation: cross 1.5s var(--ease) infinite;
+  animation: wait-cross 1.6s var(--ease) infinite;
 }
-@keyframes cross {
+.plate,
+.map,
+.globe,
+.chart {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  background: var(--surface);
+}
+
+/* A map or a globe: a faint grid and the outline of what is coming, with its key along the bottom. */
+.map,
+.globe {
+  background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 56px 100%,
+    var(--surface);
+}
+.map i,
+.globe i {
+  width: min(82%, 520px);
+  height: 78%;
+  background: color-mix(in srgb, var(--accent) 12%, var(--bone));
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 62'%3E%3Cpath d='M3 8 6 6l24 3 25 1 1-2 2 3 5 2 3 3 4-1 3 4-1 5h3l5-5 5-2 3-5 3-6 3 1 2 6-4 4v3l-4 2-1 5-2 4 1 4-4 4-4 5-1 4 3 7-1 4-3-3-3-7h-5l-4-1-3 3-4-2-6 2-4 5 1 4-4-2-4-7-3 1-4-5-6-1-6 1-6-4-6-1-3-6-3-7-1-9Z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.globe i {
+  background: color-mix(in srgb, var(--accent) 34%, transparent);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-width='1'%3E%3Ccircle cx='50' cy='50' r='40' fill='%230006'/%3E%3Cpath d='M10 50h80M50 10c-22 20-22 60 0 80M50 10c22 20 22 60 0 80M16 30h68M16 70h68'/%3E%3C/g%3E%3C/svg%3E");
+}
+.map::before {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  width: 44%;
+  height: 10px;
+  border-radius: 6px;
+  background: var(--bone);
+}
+
+/* A chart: a base line and a rise. */
+.chart {
+  align-items: end;
+}
+.chart i {
+  width: calc(100% - 28px);
+  height: 62%;
+  margin-bottom: 26px;
+  background: var(--bone);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 100' preserveAspectRatio='none'%3E%3Cpath d='M0 84C26 82 42 60 70 58s38 18 66 10 40-46 70-46 40 34 66 38 34 4 48 2v38H0Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+/* Rows, tiles and lines are one element each; their bones are painted on. */
+.wait i {
+  position: relative;
+  display: block;
+}
+.list {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.list i,
+.tiles i {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.list i {
+  height: 60px;
+}
+.list i::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bone);
+}
+.list i::after {
+  content: "";
+  position: absolute;
+  inset: 15px 16px 15px 60px;
+  background:
+    linear-gradient(var(--bone) 0 0) 0 0 / 62% 11px no-repeat,
+    linear-gradient(var(--bone) 0 0) 0 100% / 38% 8px no-repeat;
+}
+.list i:nth-child(even)::after {
+  background-size:
+    48% 11px,
+    54% 8px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-content: start;
+}
+.tiles i {
+  height: 88px;
+}
+.tiles i::after {
+  content: "";
+  position: absolute;
+  inset: 15px;
+  background:
+    linear-gradient(var(--bone) 0 0) 0 0 / 46% 9px no-repeat,
+    linear-gradient(var(--bone) 0 0) 0 72% / 70% 24px no-repeat;
+}
+.text {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.text i,
+.hero i {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--bone);
+}
+.text i:nth-child(3n) {
+  width: 88%;
+}
+.text i:last-of-type {
+  width: 54%;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.tabs i {
+  border-radius: 10px;
+}
+.tabs i:first-child {
+  background: var(--bone);
+}
+.hero {
+  display: grid;
+  gap: 11px;
+  align-content: start;
+  margin-bottom: 18px;
+  padding: 18px 4px 0 30px;
+}
+.hero i:nth-child(1) {
+  width: 44%;
+  height: 9px;
+}
+.hero i:nth-child(2) {
+  width: 66%;
+  height: 28px;
+  border-radius: 8px;
+}
+.hero i:nth-child(4) {
+  width: 62%;
+}
+.parts {
+  display: grid;
+  gap: 14px;
+}
+.say {
+  position: absolute;
+  inset: auto 14px 14px;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.list .say,
+.text .say {
+  inset: auto 0 0;
+  padding: 26px 14px 8px;
+  background: linear-gradient(transparent, var(--bg) 46%);
+}
+
+@keyframes wait-cross {
   to {
     transform: translateX(100%);
   }
 }
+/* Something that answers at once never flashes a skeleton. */
+@keyframes wait-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-tier="low"] .wait::after {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
+  .wait,
   .wait::after {
     animation: none;
   }

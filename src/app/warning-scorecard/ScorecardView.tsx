@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MaplibreMap, GeoJSONSource } from "maplibre-gl";
 import { Crosshair, Info, Medal, Search } from "lucide-react";
@@ -194,7 +195,7 @@ export function ScorecardView({ colors }: { colors: Colors }) {
   };
 
   if (err) return <p className={s.note}>{err}</p>;
-  if (!d) return <div className={s.skel} aria-busy="true" />;
+  if (!d) return <Wait as="map" h={520} />;
 
   const office = sel ? d.offices[sel] : null;
   const selRow = rows.find((r) => r.wfo === sel);

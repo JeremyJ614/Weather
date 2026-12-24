@@ -1,4 +1,4 @@
-# StormScope 3D volumes (docs/13-FIX-LIST-43-SPEC.md §14, Fix it List #44 item 7). Every 10 minutes:
+# StormScope 3D volumes (docs/archive/13-FIX-LIST-43-SPEC.md §14, Fix it List #44 item 7). Every 10 minutes:
 # the scans queued in Admin → StormScope scans (any radar, newest or any past scan), then a volume
 # for each new Tornado Warning (nearest radar, newest scan). Admin requests start at once when the
 # site has GITHUB_DISPATCH_TOKEN (the site runs this workflow with no radar, which means "check the

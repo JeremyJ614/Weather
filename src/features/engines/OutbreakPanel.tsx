@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import Link from "@/components/IntentLink";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
@@ -153,11 +155,9 @@ export default function OutbreakPanel({
         ))}
       </div>
       {!d ? (
-        <div className={s.skel} />
+        <Wait as="chart" h={260} />
       ) : d === "error" ? (
-        <p className={s.note}>
-          SPC&apos;s outlook didn&apos;t load. Try again in a minute.
-        </p>
+        <Down who="SPC's outlook" />
       ) : !r ? (
         <div className={s.quiet}>
           <b>No tornado area drawn</b>

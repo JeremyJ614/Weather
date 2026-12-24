@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useState } from "react";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -236,9 +237,7 @@ export function RiverOutlook({ colors }: { colors?: Colors }) {
       <div className="grid gap-3">
         {search}
         {where}
-        <p className="text-sm text-muted">
-          The GloFAS river forecast isn&apos;t answering right now.
-        </p>
+        <Down who="The GloFAS river forecast" />
       </div>
     );
   const f = cfs ? 35.3147 : 1;

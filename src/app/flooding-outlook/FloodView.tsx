@@ -1,5 +1,7 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudRain, MapPin, Siren, Waves } from "lucide-react";
@@ -299,12 +301,12 @@ function FloodAlerts() {
         {m && <WarnPolys polys={m.polys} page="flooding" />}
       </UsMap>
       {list === "error" ? (
-        <p className={s.muted}>
-          The National Weather Service alert feed isn&apos;t answering right
-          now.
-        </p>
+        <Down
+          who="The National Weather Service alert feed"
+          note="Check weather.gov or a weather radio until it does."
+        />
       ) : !list ? (
-        <p className={s.muted}>Loading flood alerts…</p>
+        <Wait as="list" h={332} label="Loading flood alerts" />
       ) : !items.length ? (
         <p className={s.muted}>
           No flood watches, warnings or advisories are in effect anywhere in the

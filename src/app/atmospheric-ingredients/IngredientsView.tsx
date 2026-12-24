@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -238,14 +240,8 @@ export function IngredientsView({ tones }: { tones: Record<Pastel, string> }) {
     return (
       <p className={s.empty}>Save a place to see its storm ingredients.</p>
     );
-  if (data === undefined)
-    return <div className={s.skeleton} aria-label="Loading" />;
-  if (!data || !hours.length)
-    return (
-      <p className={s.empty}>
-        The model feed isn&apos;t answering right now. Try again in a minute.
-      </p>
-    );
+  if (data === undefined) return <Wait as="tiles" h={472} label="Loading" />;
+  if (!data || !hours.length) return <Down who="The model feed" />;
 
   const i = Math.min(sel, hours.length - 1);
   const h = hours[i];

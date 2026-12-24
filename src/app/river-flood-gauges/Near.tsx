@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import { usePlaces } from "@/features/location/usePlaces";
 import { awayFrom, compassWord } from "@/lib/lightning/around";
@@ -37,12 +39,19 @@ export function Near({ c }: { c: Paint }) {
     );
   const d = res?.key === key ? res.d : null;
   if (!d)
-    return <p className={s.card}>Finding the rivers near {active.label}…</p>;
+    return (
+      <Wait
+        as="list"
+        h={264}
+        say={`Finding the rivers near ${active.label}…`}
+      />
+    );
   if (d === "error")
     return (
-      <p className={s.card}>
-        The river gauge service isn&apos;t answering right now.
-      </p>
+      <Down
+        who="The river gauge service"
+        note="River levels near you fill in when it does."
+      />
     );
   if (!d.length)
     return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useMemo, useState } from "react";
 import { CloudRain, Droplets, Flame, Sun } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
@@ -180,9 +181,7 @@ export function WpcPanel({ heatDays }: { heatDays: number[] }) {
               />
             </>
           ) : (
-            <p className="text-sm text-muted">
-              The NWS HeatRisk service isn&apos;t answering right now.
-            </p>
+            <Down who="The NWS HeatRisk service" />
           )}
         </Section>
       ),

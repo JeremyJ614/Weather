@@ -1,11 +1,10 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 
 // Outlook tabs load their code the first time they open, keeping the dashboard's startup light.
-const loading = () => (
-  <div className="panel h-72 animate-pulse rounded-2xl" aria-label="Loading" />
-);
+const loading = () => <Wait as="list" h={332} />;
 export const WpcPanel = dynamic(
   () => import("./WpcPanel").then((m) => m.WpcPanel),
   { ssr: false, loading },

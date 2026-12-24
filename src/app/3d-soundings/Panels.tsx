@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import type { Analysis } from "@/lib/soundings/thermo";
@@ -13,7 +14,7 @@ import s from "./Soundings.module.css";
  * The sounding's four views (3D, Skew-T, hodograph, parameters), split from the page so each
  * loads with its tab and the page stays under its JavaScript budget.
  */
-const chart = () => <div className="h-[420px] animate-pulse rounded-2xl" />;
+const chart = () => <Wait as="chart" h={420} />;
 const SkewT = dynamic(
   () => import("@/features/soundings/SkewT").then((m) => m.SkewT),
   { loading: chart },

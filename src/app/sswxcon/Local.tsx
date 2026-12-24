@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import { MapPin } from "lucide-react";
 import { usePlaces } from "@/features/location/usePlaces";
@@ -81,11 +83,9 @@ export function LocalCard() {
         )}
       </header>
       {d === undefined ? (
-        <p className={s.muted}>Reading the model…</p>
+        <Wait as="chart" h={200} say="Reading the model…" />
       ) : d === null ? (
-        <p className={s.muted}>
-          The model feed isn&apos;t answering right now.
-        </p>
+        <Down who="The model feed" />
       ) : (
         <ul>
           {rows.map(([k, v, u, w]) => (

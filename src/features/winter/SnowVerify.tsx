@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import { GeoMap } from "@/features/hazards/GeoMap";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -46,7 +47,7 @@ export function SnowVerify({ colors }: { colors: Colors }) {
     return () => ctl.abort();
   }, [date]);
 
-  if (!rows) return <div className={s.skeleton} aria-label="Loading" />;
+  if (!rows) return <Wait as="list" h={220} />;
   if (!rows.length)
     return (
       <div className={s.empty}>

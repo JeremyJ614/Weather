@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { BarChart3, Map as MapIcon, MoonStar, Telescope } from "lucide-react";
@@ -28,7 +30,7 @@ import s from "./Stars.module.css";
 
 // Hour by Hour (its chart and scrubber) loads when its tab opens.
 const Hours = dynamic(() => import("./Hours").then((m) => m.Hours), {
-  loading: () => <p className={s.muted}>Loading…</p>,
+  loading: () => <Wait as="map" h={420} />,
 });
 
 const SkyMap = dynamic(() => import("./SkyMap").then((m) => m.SkyMap), {
@@ -39,7 +41,7 @@ const DarkSpots = dynamic(
   { ssr: false },
 );
 const Targets = dynamic(() => import("./Targets").then((m) => m.Targets), {
-  loading: () => <p className={s.muted}>Loading…</p>,
+  loading: () => <Wait as="map" h={420} />,
 });
 
 type Grid = SkyGrid;
@@ -348,9 +350,7 @@ function Tonight({
         <div>
           <p className={s.eyebrow}>Tonight · {place.label}</p>
           {state === "error" ? (
-            <p className={s.muted}>
-              The sky forecast isn&apos;t answering right now.
-            </p>
+            <Down who="The sky forecast" />
           ) : !state ? (
             <p className={s.muted}>Reading the sky…</p>
           ) : peak && band ? (

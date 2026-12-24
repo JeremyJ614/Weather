@@ -1,6 +1,6 @@
 # Fix list #43 prototypes (reference code)
 
-Working prototypes behind `docs/13-FIX-LIST-43-SPEC.md`, each tested on real data (2026-11-28/29).
+Working prototypes behind `docs/archive/13-FIX-LIST-43-SPEC.md`, each tested on real data (2026-11-28/29).
 Port them into `src/` and `scripts/`, keeping their parameters; don't import from this folder.
 No keys are stored here: map pages read `window.__TOKEN`, injected by `tools/render3.js` from a
 token file that is never committed. Each Python tool takes a work directory as its first argument.

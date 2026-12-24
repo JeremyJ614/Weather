@@ -32,6 +32,7 @@ import {
   portalUrl,
   stripeOn,
 } from "@/lib/billing/stripe";
+import { publishableKey } from "@/lib/billing/checkout";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { headers } from "next/headers";
@@ -161,6 +162,7 @@ export async function savePlan(
       data: { user },
     } = await sb.auth.getUser();
     try {
+      const pk = inSite ? await publishableKey() : "";
       const url = await checkoutUrl({
         user: viewer.id,
         email: user?.email,
@@ -171,11 +173,11 @@ export async function savePlan(
         first,
         origin: await origin(),
         forever: responder ? RESPONDER_PCT : undefined,
-        embedded: inSite && Boolean(PK),
+        embedded: Boolean(pk),
         back: back && /^\/[a-z0-9-]+$/.test(back) ? back : undefined,
       });
       if (credit && pass) await savePass(viewer.id, { ...pass, used: true });
-      return paid(url);
+      return paid(url, pk);
     } catch {
       return {
         error:
@@ -191,12 +193,10 @@ export async function savePlan(
   };
 }
 
-/** Stripe's publishable key (public by design; read at run time so no rebuild is needed). */
-const PK = process.env.STRIPE_PUBLISHABLE_KEY ?? "";
-
-const paid = (url: string): PlanResult =>
+/** The checkout sheet's answer carries the publishable key; Stripe's own page only its address. */
+const paid = (url: string, pk: string): PlanResult =>
   url.startsWith("secret:")
-    ? { status: "checkout", url: "", secret: url.slice(7), pk: PK }
+    ? { status: "checkout", url: "", secret: url.slice(7), pk }
     : { status: "checkout", url };
 
 async function origin() {
@@ -276,6 +276,7 @@ export async function startTrial(inSite = false): Promise<PlanResult> {
   });
   if (error) return { error: "The trial couldn't start. Try again." };
   try {
+    const pk = inSite ? await publishableKey() : "";
     const url = await checkoutUrl({
       user: viewer.id,
       email: await email(),
@@ -286,9 +287,9 @@ export async function startTrial(inSite = false): Promise<PlanResult> {
       first: [vip.month],
       origin: await origin(),
       trialDays: TRIAL_DAYS,
-      embedded: inSite && Boolean(PK),
+      embedded: Boolean(pk),
     });
-    return paid(url);
+    return paid(url, pk);
   } catch {
     return { error: "Card checkout couldn't start. Try again in a moment." };
   }

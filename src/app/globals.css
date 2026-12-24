@@ -30,6 +30,23 @@
   --t-slow: 520ms;
 }
 
+/* Text sizes (upgrade 8.3): nothing under 11px, and the member's own size from Settings. The build
+   puts both dials on every font size (scripts/css/text-size.mjs); drawings keep their own. */
+:root {
+  --tmin: 11px;
+  --ts: 1;
+}
+[data-text="lg"] {
+  --ts: 1.12;
+}
+[data-text="xl"] {
+  --ts: 1.25;
+}
+svg {
+  --tmin: 0px;
+  --ts: 1;
+}
+
 /* Slow phones keep the motion but shorten it and drop costly effects. */
 [data-tier="low"] {
   --t-fast: 80ms;

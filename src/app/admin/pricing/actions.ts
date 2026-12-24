@@ -2,8 +2,16 @@
 
 import { revalidatePath, updateTag } from "next/cache";
 import { requireAdmin } from "@/lib/auth/admin-guard";
+import {
+  cleanPk,
+  PAY_KEY,
+  paySheet,
+  type PaySheet,
+} from "@/lib/billing/checkout";
 import { cleanBilling } from "@/lib/billing/plans";
 import { BILLING_TAG, SELLABLE_SLUGS } from "@/lib/billing/server";
+import { registerWallets, stripeOn } from "@/lib/billing/stripe";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export type PriceState = { error?: string; ok?: string } | null;
 
@@ -157,4 +165,90 @@ export async function reviewResponder(fd: FormData) {
     p_detail: {},
   });
   revalidatePath("/admin/pricing");
+}
+
+const keep = async (value: PaySheet) => {
+  const { error } = await supabaseAdmin()
+    .from("app_config")
+    .upsert({ key: PAY_KEY, value, updated_at: new Date().toISOString() });
+  revalidatePath("/admin/pricing");
+  return !error;
+};
+
+/** Admin → Pricing → Pay inside the site: saves (or, left empty, removes) the publishable key. */
+export async function savePayKey(raw: string): Promise<PriceState> {
+  const { supabase } = await requireAdmin("billing");
+  const typed = String(raw ?? "").trim();
+  if (/^(sk|rk)_/.test(typed))
+    return {
+      error:
+        "That's a secret key. Never paste it anywhere: this box needs the publishable one, which starts with pk_live_.",
+    };
+  const pk = cleanPk(typed);
+  if (typed && !pk)
+    return { error: "A publishable key starts with pk_live_ or pk_test_." };
+  const secret = process.env.STRIPE_SECRET_KEY ?? "";
+  // Both keys carry their mode and, on newer accounts, the account itself, so a mismatch is caught
+  // here and not by a member at checkout.
+  const [, mode, who] = /^[a-z]+_(live|test)_(\w+)/.exec(pk) ?? [];
+  const [, mode2, who2] = /^[a-z]+_(live|test)_(\w+)/.exec(secret) ?? [];
+  if (pk && mode2 && mode !== mode2)
+    return {
+      error: `The site takes ${mode2} payments, so it needs the key that starts with pk_${mode2}_.`,
+    };
+  if (
+    pk &&
+    who.startsWith("51") &&
+    who2?.startsWith("51") &&
+    who.slice(0, 16) !== who2.slice(0, 16)
+  )
+    return {
+      error: "That key is from a different Stripe account than this site uses.",
+    };
+  if (!(await keep({ ...(await paySheet()), pk: pk || undefined })))
+    return { error: "It couldn't be saved. Try again." };
+  await supabase.rpc("log_admin", {
+    p_action: "set_pay_sheet",
+    p_target: "pricing",
+    p_detail: { on: Boolean(pk) },
+  });
+  return {
+    ok: pk
+      ? "Saved. Members now pay in a sheet on this site."
+      : "Removed. Members pay on Stripe's own page again.",
+  };
+}
+
+const HOME = "weather.sswx.space";
+
+/** Admin → Pricing → Turn on Apple Pay: tells Stripe this address may show it. */
+export async function turnOnWallets(): Promise<
+  PriceState & { wallets?: PaySheet["wallets"] }
+> {
+  await requireAdmin("billing");
+  if (!stripeOn())
+    return {
+      error:
+        "Card payments aren't connected yet, so there's no Apple Pay to turn on.",
+    };
+  try {
+    const d = await registerWallets(HOME);
+    const wallets = {
+      domain: HOME,
+      apple: d.apple_pay?.status ?? "inactive",
+      google: d.google_pay?.status ?? "inactive",
+      at: new Date().toISOString(),
+    };
+    await keep({ ...(await paySheet()), wallets });
+    return wallets.apple === "active"
+      ? { ok: "Apple Pay is on for this site.", wallets }
+      : {
+          error:
+            d.apple_pay?.status_details?.error_message ??
+            "Stripe has the address but hasn't turned Apple Pay on for it yet. Try again in a few minutes.",
+          wallets,
+        };
+  } catch (e) {
+    return { error: `Stripe said: ${(e as Error).message}` };
+  }
 }

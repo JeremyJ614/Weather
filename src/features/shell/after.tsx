@@ -13,6 +13,7 @@ import { SnapshotKeeper } from "@/features/offline/SnapshotKeeper";
 import dynamic from "next/dynamic";
 import { warmOnPress } from "./press";
 import { restOffScreen } from "./rest";
+import { watchAnswers } from "@/lib/client/answers";
 
 export { BadgeNews } from "@/features/badges/news/BadgeNews";
 
@@ -29,6 +30,15 @@ export function After(p: AfterProps) {
   const { lens } = useViewer();
   const router = useRouter();
   useEffect(() => restOffScreen(), []);
+  useEffect(() => {
+    watchAnswers();
+    // The "isn't answering" card has to be on the phone before the signal goes.
+    const t = setTimeout(
+      () => void import("@/features/down/DownCard").catch(() => {}),
+      6000,
+    );
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => warmOnPress((to) => router.prefetch(to)), [router]);
   return (
     <>

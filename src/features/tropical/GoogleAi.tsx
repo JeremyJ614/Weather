@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { Sparkles } from "lucide-react";
@@ -225,11 +226,7 @@ export function GoogleAi({
           <i /> Where it went
         </span>
       </div>
-      {data === "error" && (
-        <p className={s.empty}>
-          NHC&apos;s model data isn&apos;t answering right now. Try again soon.
-        </p>
-      )}
+      {data === "error" && <Down who="NHC's model data" />}
       {!data && <p className={s.empty}>Loading Google DeepMind&apos;s runs…</p>}
       {d && !d.runs.length && (
         <p className={s.empty}>

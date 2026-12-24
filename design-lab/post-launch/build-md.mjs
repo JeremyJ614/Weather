@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Writes docs/10-POST-LAUNCH.md from the lab's data files (the lab is the source of truth). */
+/* Writes docs/archive/10-POST-LAUNCH.md from the lab's data files (the lab is the source of truth). */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,5 +43,5 @@ for (const key of Object.keys(PL)) {
     out.push("");
   }
 }
-writeFileSync(join(here, "../../docs/10-POST-LAUNCH.md"), out.join("\n"));
-console.log("wrote docs/10-POST-LAUNCH.md:", Object.keys(PL).join(", "));
+writeFileSync(join(here, "../../docs/archive/10-POST-LAUNCH.md"), out.join("\n"));
+console.log("wrote docs/archive/10-POST-LAUNCH.md:", Object.keys(PL).join(", "));

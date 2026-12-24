@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useUnits } from "@/features/units/store";
 import { degree, delta, fmtTempU } from "@/lib/units";
 import { pollWhileVisible } from "@/lib/client/poll";
@@ -72,13 +74,14 @@ export function PlacePanel({
   color: (v: number) => string;
 }) {
   const u = useUnits();
-  if (data === null) return <p className={s.small}>Reading the forecast…</p>;
+  if (data === null)
+    return <Wait as="tiles" h={184} say="Reading the forecast…" />;
   if (data === "error")
     return (
-      <p className={s.small}>
-        The forecast isn&apos;t answering for this place right now. Try again in
-        a few minutes.
-      </p>
+      <Down
+        who="The forecast"
+        note="Your place gets its score back when it does."
+      />
     );
   const W = 288;
   const H = 70;

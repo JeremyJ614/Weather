@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { Rows } from "@/components/ui/Rows";
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
@@ -198,9 +199,7 @@ export function ReportsView({
       />
 
       {res === "err" ? (
-        <p className={s.empty}>
-          The storm report feed isn&apos;t answering right now.
-        </p>
+        <Down who="The storm report feed" />
       ) : loading ? null : shown.length === 0 ? (
         <p className={s.empty}>
           No {all ? "" : "severe "}reports {near ? `within ${NEAR} miles ` : ""}

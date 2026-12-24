@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -294,10 +295,10 @@ export function PassesView({ colors }: { colors: Colors }) {
           <LocationSheet open={sheet} onClose={() => setSheet(false)} />
         </div>
         {tles === "error" ? (
-          <p className={s.note}>
-            The orbit feed (CelesTrak) isn&apos;t answering right now, so passes
-            can&apos;t be worked out. Try again in a few minutes.
-          </p>
+          <Down
+            who="The orbit feed (CelesTrak)"
+            note="Passes can't be worked out without it."
+          />
         ) : !station ? (
           <p className={s.note}>Working out the orbits…</p>
         ) : nextIss && nextIss.seen ? (

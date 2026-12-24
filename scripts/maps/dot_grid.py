@@ -1,4 +1,4 @@
-"""Dot Matrix basemap data (docs/13-FIX-LIST-43-SPEC.md §2.4).
+"""Dot Matrix basemap data (docs/archive/13-FIX-LIST-43-SPEC.md §2.4).
 
 An even grid of dots over US land in Web Mercator meters (so the spacing is even on screen),
 each carrying its elevation from the free AWS Terrarium tiles. Five levels keep about 6 px

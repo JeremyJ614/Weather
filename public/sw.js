@@ -112,6 +112,13 @@ function radarTile(e, req) {
   );
 }
 
+/** Calls whose last good copy the person asked for while the source is down, and until when. */
+const lastAsked = new Map();
+self.addEventListener("message", (e) => {
+  if (e.data?.type === "sswx-show-last" && !LIVE.test(e.data.path))
+    lastAsked.set(e.data.path, Date.now() + 10 * 60_000);
+});
+
 /** Tells a page its data came from the last visit because the network was gone. */
 function noteOffline(clientId, savedAt) {
   if (!clientId) return;
@@ -128,6 +135,13 @@ function liveOrLast(e, clientId) {
   const req = e.request;
   return fetch(req)
     .then((res) => {
+      // "Show the last copy" on the card for a source that isn't answering.
+      const path = new URL(req.url).pathname;
+      if (!res.ok && lastAsked.get(path) > Date.now())
+        return caches
+          .open(LAST)
+          .then((c) => c.match(req))
+          .then((hit) => hit || res);
       const type = res.headers.get("content-type") || "";
       if (
         res.ok &&

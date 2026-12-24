@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import {
   useEffect,
   useId,
@@ -735,11 +736,7 @@ export function UsMap({
             (gl && !native && status === "ready" && !pic && !vec)) && (
             <div className={s.loading} aria-label="Loading map" />
           )}
-        {status === "error" && (
-          <p className={s.note}>
-            NOAA&apos;s map service isn&apos;t answering right now.
-          </p>
-        )}
+        {status === "error" && <Down who="NOAA's map service" slim />}
         {status === "empty" && (
           <p className={s.note}>
             {emptyNote || "Nothing in effect on this map."}

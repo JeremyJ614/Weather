@@ -210,6 +210,14 @@ export const DEFAULT_FAQ: Faq = {
           "Close and reopen the app, or reload the page. If it still fails, the source may be down for a moment (NOAA's servers sometimes are); most pages say so and try again on their own. If it keeps happening, [tell us](/contact?tab=support) which page and what you see.",
         ),
         item(
+          "The words are too small to read.",
+          "Open [Account Settings](/settings), find Text size, and pick Large or Largest. Every page changes at once. The choice stays on that device, so your phone and computer can differ.",
+        ),
+        item(
+          'What does the "isn\'t answering" card mean?',
+          "One of the public sources a page reads (the Weather Service, NOAA, a model center) stopped replying. The card says which one, since when, and when it last worked. Tap Try now to ask again. If your phone kept an earlier copy, a second button shows it, with its time at the top of the page. Warnings, lightning and storm reports are never shown from an old copy.",
+        ),
+        item(
           "The maps are slow on my phone.",
           "The app times how fast your phone draws and picks a level of effects to match. To choose yourself, open [Account Settings](/settings), find Effects, and pick Balanced or Light. Your choice stays on that device.\n\nYou can also turn on reduced motion in your phone's accessibility settings, which turns off non-essential animation everywhere in the app.",
         ),

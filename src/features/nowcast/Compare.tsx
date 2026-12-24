@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import { pick } from "@/lib/colors/pick";
 import { useOwnColors } from "@/lib/colors/useOwnColors";
@@ -412,7 +413,7 @@ export function Compare({ lat, lon }: { lat: number; lon: number }) {
             Explain it
           </button>
         ) : o === "loading" ? (
-          <p className={s.muted}>Reading the models…</p>
+          <Wait as="chart" h={240} say="Reading the models…" />
         ) : "error" in o ? (
           <p className={s.muted}>{o.error}</p>
         ) : (

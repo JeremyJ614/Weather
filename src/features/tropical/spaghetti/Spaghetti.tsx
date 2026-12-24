@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -26,8 +27,6 @@ const cycleLabel = (dtg: string) =>
     day: "numeric",
     hour: "numeric",
   }) + " CT";
-const hex = (h: string) =>
-  [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
 function drop(m: MaplibreMap, ...ids: string[]) {
@@ -267,12 +266,7 @@ export function Spaghetti({
       {on && (
         <div className="grid gap-2">
           {busy && <p className={s.note}>Loading every ensemble member…</p>}
-          {err && (
-            <p className={s.note}>
-              NHC&apos;s ensemble file isn&apos;t answering right now. Try again
-              soon.
-            </p>
-          )}
+          {err && <Down who="NHC's ensemble file" slim />}
           {d && !g && (
             <p className={s.note}>
               NHC&apos;s file for this storm has no ensemble members yet. They

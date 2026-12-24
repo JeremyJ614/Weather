@@ -30,6 +30,9 @@ const QuickMenu = dynamic(
 );
 
 // What this device measured is only known on the device.
+const TextSize = dynamic(() => import("./TextSize").then((m) => m.TextSize), {
+  ssr: false,
+});
 const Effects = dynamic(() => import("./Effects").then((m) => m.Effects), {
   ssr: false,
 });
@@ -312,6 +315,7 @@ export function SettingsView({
         <AlertLines />
       </section>
 
+      <TextSize />
       <Effects />
 
       <section className={s.card} aria-labelledby="intro-h">

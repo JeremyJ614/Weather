@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -107,13 +109,14 @@ export function AuroraView({ colors }: { colors: Colors }) {
       stop();
     };
   }, []);
-  if (!d) return <p className={s.muted}>Reading the space weather…</p>;
+  if (!d) return <Wait as="chart" h={360} say="Reading the space weather…" />;
   if (d === "error")
     return (
-      <p className={s.card}>
-        NOAA&apos;s Space Weather Prediction Center isn&apos;t answering right
-        now. Try again in a few minutes.
-      </p>
+      <Down
+        who="NOAA's Space Weather Prediction Center"
+        path="/api/aurora"
+        poll={300}
+      />
     );
   return (
     <div className="grid gap-4">
@@ -398,12 +401,7 @@ export function OvalMap({
         : [],
     });
   }, [ready, active]);
-  if (!o)
-    return (
-      <p className={s.muted}>
-        The OVATION forecast isn&apos;t answering right now.
-      </p>
-    );
+  if (!o) return <Down who="The OVATION forecast" slim />;
   return (
     <div className="grid gap-3">
       <WeatherMap
@@ -528,10 +526,7 @@ export function KpPanel({
   k: Now["kp"];
   kc: (k: string) => string;
 }) {
-  if (!k?.bars.length)
-    return (
-      <p className={s.muted}>The Kp forecast isn&apos;t answering right now.</p>
-    );
+  if (!k?.bars.length) return <Down who="The Kp forecast" slim />;
   const W = 360;
   const H = 130;
   const bw = W / k.bars.length;
@@ -663,12 +658,7 @@ export function KpPanel({
 }
 
 function WindPanel({ w, a }: { w: Wind | null; a: (k: string) => string }) {
-  if (!w?.length)
-    return (
-      <p className={s.muted}>
-        Real-time solar wind isn&apos;t answering right now.
-      </p>
-    );
+  if (!w?.length) return <Down who="The real-time solar wind feed" slim />;
   const last = [...w].reverse();
   const cur = {
     bz: last.find((x) => x.bz != null)?.bz,

@@ -1,5 +1,5 @@
 /**
- * The Supabase project move (owner, 2026-11-26; docs/12-SUPABASE-MOVE.md): reads everything the
+ * The Supabase project move (owner, 2026-11-26; docs/archive/12-SUPABASE-MOVE.md): reads everything the
  * live project holds through the site's jobs relay (the only way in without the lost login) and
  * writes it to ./export for the workflow to seal with the move's public key:
  *

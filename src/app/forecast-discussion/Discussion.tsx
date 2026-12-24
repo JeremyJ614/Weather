@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -182,7 +183,7 @@ export function Discussion() {
     : 0;
   return (
     <div className="grid gap-4">
-      {!cur && <div className={s.skeleton} aria-label="Loading" />}
+      {!cur && <Wait as="text" h={360} />}
       {cur?.error && <Card className="text-sm text-muted">{cur.error}</Card>}
       {d && (
         <>

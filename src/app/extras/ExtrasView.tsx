@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 import Link from "@/components/IntentLink";
 import { Cpu, Shapes } from "lucide-react";
@@ -15,7 +16,7 @@ import {
 } from "@/lib/extras/items";
 import type { Confidence } from "@/lib/engines/confidence";
 
-const loading = () => <p className="text-sm text-muted">Loading…</p>;
+const loading = () => <Wait as="map" h={460} />;
 const EnginesTab = dynamic(
   () => import("@/features/engines/EnginesTab").then((m) => m.EnginesTab),
   { ssr: false, loading },

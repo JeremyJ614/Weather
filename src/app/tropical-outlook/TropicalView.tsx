@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { nextWatch } from "@/lib/ui/nextWatch";
 import { useEffect, useState } from "react";
@@ -35,7 +37,7 @@ import s from "./Tropical.module.css";
 // The satellite loops sit below the fold in their panels (the page's JavaScript budget).
 const SatLoop = dynamic(
   () => import("@/features/tropical/SatLoop").then((m) => m.SatLoop),
-  { loading: () => <div className="aspect-video animate-pulse rounded-2xl" /> },
+  { loading: () => <Wait as="globe" h={420} /> },
 );
 const ModelBattle = dynamic(
   () => import("@/features/tropical/ModelBattle").then((m) => m.ModelBattle),
@@ -591,10 +593,10 @@ function WorldStrip({
         <em>{world ? `${world.length} active` : "–"}</em>
       </header>
       {world === null ? (
-        <p className={s.empty}>
-          The worldwide storm list isn&apos;t answering right now. The Worldwide
-          tab keeps trying.
-        </p>
+        <Down
+          who="The worldwide storm list"
+          note="The Atlantic and Pacific above come from another source and are up to date."
+        />
       ) : world.length === 0 ? (
         <p className={s.empty}>
           No other tropical cyclones are active anywhere in the world right now
@@ -951,7 +953,7 @@ function StormModels({ id, colors }: { id: string; colors: Colors }) {
         <h4>Peak sustained wind by model</h4>
       </header>
       {d === "error" ? (
-        <p className={s.empty}>NHC&apos;s model data isn&apos;t answering.</p>
+        <Down who="NHC's model data" slim />
       ) : !d ? (
         <p className={s.empty}>Loading the guidance…</p>
       ) : (

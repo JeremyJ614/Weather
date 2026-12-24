@@ -1,4 +1,4 @@
-/** The basemaps a map can use (Fix list #43; docs/13-FIX-LIST-43-SPEC.md §2). */
+/** The basemaps a map can use (Fix list #43; docs/archive/13-FIX-LIST-43-SPEC.md §2). */
 export const STYLE_IDS = [
   "vip-gold",
   "golden-slate",

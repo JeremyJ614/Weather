@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -26,7 +27,7 @@ import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useUnits } from "@/features/units/store";
-import { convertText, fmtTemp, fmtWind, temp as tempIn } from "@/lib/units";
+import { convertText, fmtTemp, fmtWind } from "@/lib/units";
 import { useWeather } from "@/features/weather/useWeather";
 import { WeatherIcon } from "@/features/weather/WeatherIcon";
 import { Gauge } from "@/features/dashboard/widgets/Gauge";
@@ -168,7 +169,7 @@ export function BriefView({
       </button>
 
       {cur?.error && <Card className="text-sm text-muted">{cur.error}</Card>}
-      {!cur && <div className={s.skeleton} aria-label="Loading brief" />}
+      {!cur && <Wait as="text" h={300} label="Loading your brief" />}
 
       {b && (
         <>

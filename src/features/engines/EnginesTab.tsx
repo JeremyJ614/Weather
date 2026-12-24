@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { Explainer } from "./Explainer";
 import {
   confidenceOf,
@@ -1891,14 +1893,9 @@ export function EnginesTab({
             <h3>Storms with tornado potential</h3>
             {data && <small>ProbSevere scan {time(data.at)}</small>}
           </header>
-          {failed && !data && (
-            <p className={s.small}>
-              ProbSevere isn&apos;t answering right now. Trying again in two
-              minutes.
-            </p>
-          )}
+          {failed && !data && <Down who="ProbSevere" poll={120} slim />}
           {!data && !failed && (
-            <p className={s.small}>Reading the latest scan…</p>
+            <Wait as="list" h={196} say="Reading the latest scan…" />
           )}
           {data?.stats !== undefined && (
             <HitCard stats={data.stats ?? null} what={HIT_MEANS.tor} />
@@ -1989,14 +1986,13 @@ export function EnginesTab({
             )}
           </header>
           {surge === null && (
-            <p className={s.small}>Reading the last 20 minutes of scans…</p>
+            <Wait
+              as="list"
+              h={196}
+              say="Reading the last 20 minutes of scans…"
+            />
           )}
-          {surge === "error" && (
-            <p className={s.small}>
-              ProbSevere isn&apos;t answering right now. Trying again in two
-              minutes.
-            </p>
-          )}
+          {surge === "error" && <Down who="ProbSevere" poll={120} slim />}
           {surge && surge !== "error" && surge.storms.length === 0 && (
             <p className={s.small}>
               No storm&apos;s lightning is rising or jumping right now.
@@ -2106,12 +2102,7 @@ export function EnginesTab({
             )}
           </header>
           {!field && <p className={s.small}>Running the engine…</p>}
-          {field === "error" && (
-            <p className={s.small}>
-              The model data isn&apos;t answering right now. Try again in a few
-              minutes.
-            </p>
-          )}
+          {field === "error" && <Down who="The model data" slim />}
           {field && field !== "error" && field.note && (
             <p className={s.small}>{field.note}</p>
           )}
@@ -2356,10 +2347,7 @@ export function EnginesTab({
             <p className={s.small}>Reading radar and satellite…</p>
           )}
           {rainbow === "error" && (
-            <p className={s.small}>
-              Radar or satellite isn&apos;t answering right now. Trying again in
-              five minutes.
-            </p>
+            <Down who="Radar or satellite" poll={120} slim />
           )}
           {rainbow && rainbow !== "error" && !rainbow.lowSun[view] && (
             <p className={s.small}>
@@ -2443,13 +2431,10 @@ export function EnginesTab({
               </p>
             )}
             {mapKey && !placeMaps[mapKey] && (
-              <p className={s.small}>Reading the forecast…</p>
+              <Wait as="chart" h={220} say="Reading the forecast…" />
             )}
             {mapKey && placeMaps[mapKey] === "error" && (
-              <p className={s.small}>
-                The forecast isn&apos;t answering right now. Try again in a few
-                minutes.
-              </p>
+              <Down who="The forecast" slim />
             )}
             {mapKey && placeMaps[mapKey] && placeMaps[mapKey] !== "error" && (
               <ul className={s.storms}>
@@ -2530,14 +2515,9 @@ export function EnginesTab({
             )}
           </header>
           {wraps === null && (
-            <p className={s.small}>Reading the latest scan…</p>
+            <Wait as="list" h={196} say="Reading the latest scan…" />
           )}
-          {wraps === "error" && (
-            <p className={s.small}>
-              ProbSevere isn&apos;t answering right now. Trying again in two
-              minutes.
-            </p>
-          )}
+          {wraps === "error" && <Down who="ProbSevere" poll={120} slim />}
           {wraps && wraps !== "error" && wraps.storms.length === 0 && (
             <p className={s.small}>
               No storm is rotating right now, so there is nothing to score.

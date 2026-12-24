@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import { ChevronDown, Flower2, MapPin, Wind } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -65,7 +66,7 @@ export function AirView() {
         <MapPin aria-hidden /> {active.label}
         <ChevronDown aria-hidden />
       </button>
-      {!cur && <div className={s.skeleton} aria-label="Loading" />}
+      {!cur && <Wait as="tiles" h={376} label="Loading the air" />}
       {cur?.error && <Card className="text-sm text-muted">{cur.error}</Card>}
       {cur?.air && (
         <HomeTabs

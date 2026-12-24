@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { Droplets, Gauge, Sparkles, Waves, Wind } from "lucide-react";
@@ -125,13 +127,8 @@ export default function RiPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, st]);
 
-  if (!d) return <div className={s.skel} />;
-  if (d === "error")
-    return (
-      <p className={s.note}>
-        NHC&apos;s guidance didn&apos;t load. Try again in a few minutes.
-      </p>
-    );
+  if (!d) return <Wait as="chart" h={260} />;
+  if (d === "error") return <Down who="NHC's guidance" />;
   if (!st)
     return (
       <div className={s.quiet}>

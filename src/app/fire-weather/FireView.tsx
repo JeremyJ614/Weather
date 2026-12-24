@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useState } from "react";
 import { Flame, List, Map as MapIcon, MapPin, Siren, Wind } from "lucide-react";
 import { withLive } from "@/features/live/Live";
@@ -177,9 +178,7 @@ export function FireView({
             label: "Fire List",
             icon: <List aria-hidden />,
             panel: !fires ? (
-              <p className={s.muted}>
-                The national wildfire feed isn&apos;t answering right now.
-              </p>
+              <Down who="The national wildfire feed" />
             ) : (
               <div className="grid gap-2">
                 <div className="flex gap-1.5" role="group" aria-label="Sort">

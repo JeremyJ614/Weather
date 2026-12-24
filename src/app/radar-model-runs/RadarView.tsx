@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { DrawIn, InfoScrub, gridInV } from "@/components/charts/InfoScrub";
 import { useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -178,10 +179,7 @@ export function Compare({ colors }: { colors: Colors }) {
   const d = res?.key === key ? res.d : null;
   if (!d)
     return <p className={s.muted}>Asking every model about {active.label}…</p>;
-  if (d === "error" || !d.models.length)
-    return (
-      <p className={s.muted}>The model feed isn&apos;t answering right now.</p>
-    );
+  if (d === "error" || !d.models.length) return <Down who="The model feed" />;
   const c = (k: string) =>
     pick(
       colors,

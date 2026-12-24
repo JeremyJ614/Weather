@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -433,12 +435,7 @@ function Odds({
 }
 
 function Alerts({ alerts }: { alerts: WinterAlert[] | null }) {
-  if (!alerts)
-    return (
-      <p className={s.muted}>
-        The Weather Service&apos;s alert feed isn&apos;t answering right now.
-      </p>
-    );
+  if (!alerts) return <Down who="The Weather Service's alert feed" />;
   if (!alerts.length)
     return (
       <p className={s.card}>
@@ -468,7 +465,7 @@ function Timeline() {
         Set your location on the Homepage to see hour by hour.
       </p>
     );
-  if (!d) return <p className={s.muted}>Loading…</p>;
+  if (!d) return <Wait as="chart" h={260} />;
   if (d === "error" || !d.hours.length)
     return (
       <p className={s.muted}>

@@ -208,3 +208,23 @@
     animation: none;
   }
 }
+
+/* Text size: the same words at each size. */
+.sample {
+  display: block;
+  border-radius: 11px;
+  background: linear-gradient(180deg, var(--bg), var(--surface));
+}
+.sample svg {
+  display: block;
+  width: 100%;
+}
+.sample text {
+  fill: var(--text);
+  font-weight: 800;
+  text-anchor: middle;
+}
+.sample text + text {
+  fill: var(--muted);
+  font-weight: 600;
+}

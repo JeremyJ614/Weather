@@ -1,4 +1,4 @@
--- The Supabase project move (owner, 2026-11-26; docs/12-SUPABASE-MOVE.md).
+-- The Supabase project move (owner, 2026-11-26; docs/archive/12-SUPABASE-MOVE.md).
 --
 -- Passwords (PINs are passwords) can't be exported, so members arrive in the new project
 -- without one; their first sign-in is checked by the old project (src/lib/auth/carry.ts). This

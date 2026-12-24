@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 import Link from "@/components/IntentLink";
 import { useCallback, useMemo, useState } from "react";
@@ -15,7 +16,7 @@ import { RouteSketch } from "./RouteSketch";
 import { useChaseSummaries } from "./useChaseSummaries";
 import s from "./ChaseLog.module.css";
 
-const loading = () => <p className={s.small}>Loading…</p>;
+const loading = () => <Wait as="list" h={400} />;
 const ChaseImport = dynamic(
   () => import("./ChaseImport").then((m) => m.ChaseImport),
   { ssr: false, loading },

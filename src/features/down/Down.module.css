@@ -1,0 +1,201 @@
+.down {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      70% 120% at 0% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+  text-align: left;
+  animation: down-in 420ms var(--ease) both;
+}
+.words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.words b {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.words p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.words small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.ways {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ways button,
+.old button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform var(--t-fast) var(--ease);
+}
+.ways button:active,
+.old button:active {
+  transform: scale(0.96);
+}
+.ways button svg {
+  width: 15px;
+}
+.ways .quiet {
+  border-color: var(--line);
+  color: var(--text);
+}
+[data-busy] .ways button:first-child svg {
+  animation: down-turn 900ms linear infinite;
+}
+
+/* The dish: strokes in the theme's ink, waves that go out and get no reply. */
+.dish {
+  width: 64px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bowl {
+  fill: color-mix(in srgb, var(--accent) 12%, var(--surface2));
+}
+.horn {
+  fill: var(--accent);
+  stroke: none;
+}
+.leg {
+  stroke: var(--muted);
+}
+.arcs path {
+  transform-origin: 44px 31px;
+  opacity: 0;
+  animation: down-wave 2.6s var(--ease) infinite;
+}
+.arcs path:nth-child(2) {
+  animation-delay: 0.22s;
+}
+.arcs path:nth-child(3) {
+  animation-delay: 0.44s;
+}
+
+/* One row, for inside a map or a small card. */
+.slim {
+  grid-template-columns: 34px 1fr auto;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+.slim .dish {
+  width: 34px;
+  stroke-width: 3;
+}
+.slim .words b {
+  font-size: 13px;
+}
+.slim .words p {
+  font-size: 12px;
+}
+.slim .ways {
+  grid-column: auto;
+  margin: 0;
+}
+.slim .ways button {
+  min-height: 38px;
+  padding: 0 11px;
+}
+
+/* Over a page that shows its last good copy. */
+.old {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 42rem;
+  margin: 10px auto 0;
+  padding: 8px 8px 8px 14px;
+  border: 1px solid color-mix(in srgb, #ffb547 45%, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.old > svg {
+  flex: none;
+  width: 17px;
+  color: #ffb547;
+}
+.old b {
+  color: var(--text);
+}
+.old button {
+  flex: none;
+  margin-left: auto;
+  min-height: 38px;
+}
+@media (max-width: 700px) {
+  .old {
+    margin-inline: 12px;
+  }
+}
+@keyframes down-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes down-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes down-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  22% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .down,
+  .arcs path,
+  [data-busy] .ways button:first-child svg {
+    animation: none;
+  }
+  .arcs path {
+    opacity: 0.6;
+  }
+}

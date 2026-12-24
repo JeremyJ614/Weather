@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import {
   ChevronDown,
@@ -257,7 +258,7 @@ export function MosquitoView() {
         disease activity.
       </p>
       {error && <Card className="text-sm text-muted">{error}</Card>}
-      {loading && <div className={s.skeleton} aria-label="Loading" />}
+      {loading && <Wait as="chart" h={320} />}
 
       {now && band && (
         <>

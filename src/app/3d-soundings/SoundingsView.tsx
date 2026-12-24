@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
@@ -18,7 +20,7 @@ const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
 });
 // Each view loads when its tab opens (Panels.tsx); the 3D view arrives with the data.
-const panel = () => <div className="h-[420px] animate-pulse rounded-2xl" />;
+const panel = () => <Wait as="chart" h={420} />;
 const View3D = dynamic(() => import("./Panels").then((m) => m.View3D), {
   loading: panel,
 });
@@ -372,9 +374,11 @@ export function SoundingsView({ colors }: { colors: Colors }) {
               : sub}
         </p>
         {src === "RAOB" && balloons === "error" && (
-          <p className={s.muted}>
-            The balloon archive isn&apos;t answering right now.
-          </p>
+          <Down
+            who="The balloon archive"
+            note="Model soundings still work: pick one above."
+            slim
+          />
         )}
         {src !== "RAOB" && (
           <p className={s.muted}>{MODELS.find((m) => m.id === src)?.desc}</p>

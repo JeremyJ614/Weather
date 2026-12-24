@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarRange,
@@ -318,9 +319,7 @@ function HazardMap({
             )}
           </div>
           {list === null ? (
-            <p className={s.muted}>
-              CPC&apos;s hazards outlook isn&apos;t answering right now.
-            </p>
+            <Down who="CPC's hazards outlook" />
           ) : shown.length ? (
             <ul className={s.list}>
               {shown.map((h) => (

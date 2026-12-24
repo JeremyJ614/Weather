@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { CloudHail, MapPin, Moon, Sunset, Tornado, Wind } from "lucide-react";
@@ -113,14 +115,13 @@ export function TimingView({ colors }: { colors: TimingColors }) {
 
   if (!active)
     return <p className={s.empty}>Save a place to see its storm timing.</p>;
-  if (data === undefined)
-    return <div className={s.skeleton} aria-label="Loading" />;
+  if (data === undefined) return <Wait as="chart" h={420} />;
   if (!data)
     return (
-      <p className={s.empty}>
-        The model feed isn&apos;t answering right now, so there&apos;s no timing
-        to show. Try again in a few minutes.
-      </p>
+      <Down
+        who="The model feed"
+        note="There's no storm timing to show without it."
+      />
     );
 
   const win = worstWindow(hours.map((x) => ({ swti: x.threat })));

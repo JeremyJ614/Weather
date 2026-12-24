@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -314,8 +315,7 @@ export function DaylightView() {
       </Card>
     );
   }
-  if (!tz || !today || !now || !year.length)
-    return <div className={s.skeleton} aria-label="Loading" />;
+  if (!tz || !today || !now || !year.length) return <Wait as="chart" h={340} />;
 
   const d = sunDay(active.lat, active.lon, today);
   const y = sunDay(active.lat, active.lon, addDays(today, -1));

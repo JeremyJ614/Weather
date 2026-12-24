@@ -37,6 +37,53 @@ async function stripe<T>(path: string, body: Record<string, unknown>) {
   return j as T;
 }
 
+/** GET or POST to Stripe's payment method domains (Apple Pay and Google Pay on our own pages). */
+type WalletDomain = {
+  id: string;
+  enabled?: boolean;
+  apple_pay?: WalletStatus;
+  google_pay?: WalletStatus;
+};
+type WalletStatus = {
+  status?: string;
+  status_details?: { error_message?: string };
+};
+
+/**
+ * Registers a web address with Stripe so Apple Pay and Google Pay can show in the checkout sheet
+ * there. Safe to run again: an address already on the list is checked once more instead.
+ */
+export async function registerWallets(domain: string): Promise<WalletDomain> {
+  const r = await fetch(
+    `https://api.stripe.com/v1/payment_method_domains?domain_name=${encodeURIComponent(domain)}`,
+    {
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15000),
+    },
+  );
+  const j = (await r.json().catch(() => ({}))) as {
+    data?: WalletDomain[];
+    error?: { message?: string };
+  };
+  if (!r.ok) throw new Error(j.error?.message ?? `Stripe ${r.status}`);
+  let d =
+    j.data?.[0] ??
+    (await stripe<WalletDomain>("payment_method_domains", {
+      domain_name: domain,
+    }));
+  if (d.enabled === false)
+    d = await stripe<WalletDomain>(`payment_method_domains/${d.id}`, {
+      enabled: true,
+    });
+  if (d.apple_pay?.status !== "active")
+    d = await stripe<WalletDomain>(
+      `payment_method_domains/${d.id}/validate`,
+      {},
+    );
+  return d;
+}
+
 /** A webhook's Stripe-Signature header: HMAC-SHA256 of "t.payload", within 5 minutes. */
 export function verifySignature(
   payload: string,

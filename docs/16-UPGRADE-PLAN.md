@@ -136,7 +136,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw5:12 Preload the page you are about to tap: On press, the next page starts loading before your finger lifts. / Pages feel instant
   - zzw5:16 Virtual lists: Long lists draw only the rows you see. / Leaderboards and tables scroll like butter
   - zzw5:19 Phone tier check at start: Measure speed once and pick High, Balanced or Light effects. / Slow phones stay smooth; fast phones get everything
-- [ ] **8.3** Matching skeletons, one error card, text sizes with a larger-text switch
+- [x] **8.3** Matching skeletons, one error card, text sizes with a larger-text switch
   - zzw4:9 Error and empty states differ by page: Some maps say "try again", some stay blank when a feed is down. / One friendly card everywhere: what is down, since when, last good map, retry. / Feels professional even on bad days
   - zzw4:10 Loading looks differ by page: Several spinner styles and some blank gaps. / One skeleton system that matches each page's shape. / Feels faster and more expensive
   - zzw4:11 Text sizes on dense pages: Some data tables drop under 12 px on phones. / A pass over tables, keys and map labels with a minimum size and a "larger text" switch. / Easier for older members / A few tables get taller

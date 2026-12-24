@@ -1,6 +1,6 @@
 # StormSync Weather (Weather.SSWX.Space): Working Agreement
 
-Read `BUILD_STATUS.md` first, then `docs/03-PHASES.md`. The owner's outline is the
+Read `BUILD_STATUS.md` first, then `docs/16-UPGRADE-PLAN.md`. The owner's outline is the
 Final Projects Outline PDF; its steps run: Section A → Section B → questionnaire →
 BuildPlan → build → sweep → packaging.
 

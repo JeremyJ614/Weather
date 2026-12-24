@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useMemo, useState } from "react";
 import {
   Droplets,
@@ -224,10 +225,10 @@ export function ExtremesView({
       />
 
       {!m ? (
-        <p className={s.empty}>
-          The national station feed isn&apos;t answering right now, so there are
-          no live extremes to show. They&apos;ll be back within a few minutes.
-        </p>
+        <Down
+          who="The national station feed"
+          note="No live extremes to show until it does. That's usually a few minutes."
+        />
       ) : (
         <>
           <section className={s.today}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { UsMap } from "@/features/maps/UsMap";
@@ -160,12 +161,7 @@ export function SkyMap({
       <p className={s.muted}>
         Lower 48. Tap anywhere on the map to see that spot&apos;s night above.
       </p>
-      {g === "error" && (
-        <p className={s.muted}>
-          The national sky forecast isn&apos;t answering right now. Try again
-          soon.
-        </p>
-      )}
+      {g === "error" && <Down who="The national sky forecast" />}
     </div>
   );
 }

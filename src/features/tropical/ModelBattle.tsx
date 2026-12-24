@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { Medal, Pause, Play, RotateCcw } from "lucide-react";
@@ -121,11 +122,7 @@ function OutOfSeason({ colors }: { colors: Colors }) {
         {all.length > 0 &&
           " Look back at any named storm from the last three seasons: every model's last forecast, the ensemble spaghetti and the season's leaderboard."}
       </p>
-      {list === "error" && (
-        <p className={s.empty}>
-          NHC&apos;s storm list isn&apos;t answering right now. Try again soon.
-        </p>
-      )}
+      {list === "error" && <Down who="NHC's storm list" />}
       {!list && <p className={s.empty}>Loading past storms…</p>}
       {st && (
         <>
@@ -564,11 +561,7 @@ function Battle({ storms, colors }: { storms: StormPick[]; colors: Colors }) {
           </span>
         )}
       </div>
-      {data === "error" && (
-        <p className={s.empty}>
-          NHC&apos;s model data isn&apos;t answering right now. Try again soon.
-        </p>
-      )}
+      {data === "error" && <Down who="NHC's model data" />}
       {!data && <p className={s.empty}>Loading every model&apos;s forecast…</p>}
       {d && (
         <section className={s.board}>

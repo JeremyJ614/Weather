@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 import {
   useEffect,
@@ -57,7 +58,7 @@ import { aqiBand } from "@/lib/air/scales";
 // The hourly chart arrives with the forecast, so it loads alongside it (keeps the page light).
 const HourlyChart = dynamic(
   () => import("./HourlyChart").then((m) => m.HourlyChart),
-  { loading: () => <div className="h-56 animate-pulse rounded-2xl" /> },
+  { loading: () => <Wait as="chart" h={224} /> },
 );
 // The ensemble chart loads only when its widget is on the dashboard.
 const Plume = dynamic(

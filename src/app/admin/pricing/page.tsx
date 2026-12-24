@@ -7,6 +7,8 @@ import { getSiteDefaults } from "@/lib/settings";
 import { PricingEditor } from "./PricingEditor";
 import { Coupons } from "./Coupons";
 import { PlanLocks } from "./PlanLocks";
+import { PayInside } from "./PayInside";
+import { cleanPk, paySheet } from "@/lib/billing/checkout";
 
 export const metadata: Metadata = {
   title: "Pricing · Admin · StormSync Media",
@@ -22,6 +24,7 @@ export default async function Pricing() {
     { data: plans },
     { data: locks },
     { extras },
+    pay,
   ] = await Promise.all([
     getBilling(),
     getClaims(),
@@ -37,6 +40,7 @@ export default async function Pricing() {
       .eq("key", "plan_locks")
       .maybeSingle(),
     getSiteDefaults(),
+    paySheet(),
   ]);
   const count = (f: (x: { tier: string; status: string }) => boolean) =>
     (plans ?? []).filter(f).length;
@@ -71,6 +75,12 @@ export default async function Pricing() {
       <PlanLocks
         initial={Boolean((locks?.value as { on?: boolean } | null)?.on)}
         payments={Boolean(process.env.STRIPE_SECRET_KEY)}
+      />
+      <PayInside
+        pk={cleanPk(pay.pk)}
+        env={Boolean(cleanPk(process.env.STRIPE_PUBLISHABLE_KEY))}
+        cards={Boolean(process.env.STRIPE_SECRET_KEY)}
+        wallets={pay.wallets}
       />
       <PricingEditor
         initial={billing}

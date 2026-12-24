@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -209,11 +210,7 @@ export default function CoastPanel({
             </small>
           )}
         </header>
-        {data === "error" && (
-          <p className={s.small}>
-            The National Hurricane Center isn&apos;t answering right now.
-          </p>
-        )}
+        {data === "error" && <Down who="The National Hurricane Center" />}
         {!data && (
           <p className={s.small}>Reading NHC&apos;s surge and wind files…</p>
         )}

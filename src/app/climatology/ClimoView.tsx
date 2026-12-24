@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { CloudLightning, Tornado, Wind } from "lucide-react";
@@ -24,7 +25,7 @@ import {
 } from "./climo";
 
 // The Lightning and Hurricanes tabs load when first opened.
-const tabLoading = () => <p className={s.foot}>Loading…</p>;
+const tabLoading = () => <Wait as="chart" h={420} />;
 const Lightning = dynamic(
   () => import("./Lightning").then((m) => m.Lightning),
   { ssr: false, loading: tabLoading },

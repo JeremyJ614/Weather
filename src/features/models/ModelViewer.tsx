@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { ImageSource, Map as MaplibreMap } from "maplibre-gl";
@@ -726,18 +728,15 @@ export function ModelViewer({
 
   if (run === "error")
     return (
-      <div className={s.notice} role="status">
-        <p>
-          The model feed isn&apos;t answering right now. This page keeps trying
-          every few seconds and will fill in on its own.
-        </p>
-        <button type="button" onClick={() => setRetry((n) => n + 1)}>
-          Try now
-        </button>
-      </div>
+      <Down
+        who="The model feed"
+        note="This page keeps asking every few seconds and fills in on its own."
+        path="/api/models"
+        retry={() => setRetry((n) => n + 1)}
+      />
     );
   if (!r || !p || !reg)
-    return <p className={s.muted}>Finding the newest run…</p>;
+    return <Wait as="map" h={620} say="Finding the newest run…" />;
   const fh = hours[Math.min(i, hours.length - 1)];
   const done = urls.filter((u) => loaded[u]).length;
   const name = `sswx-${model}-${p.key}-${cycle}-${hourTag(fh ?? 0)

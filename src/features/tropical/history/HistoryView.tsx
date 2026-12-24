@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -138,10 +139,10 @@ export function HistoryView({ colors }: { colors: Colors }) {
   }, []);
   if (t === "error")
     return (
-      <p className={s.note}>
-        The storm archive didn&apos;t load. Check your connection and open this
-        tab again.
-      </p>
+      <Down
+        who="The storm archive"
+        note="It is about 3 MB, so a weak connection can cut it short."
+      />
     );
   if (!t)
     return (

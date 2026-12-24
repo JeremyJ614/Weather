@@ -1,5 +1,6 @@
 "use client";
 
+import { Wait } from "@/components/ui/Wait";
 import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
@@ -305,7 +306,7 @@ export function FarmView({ colors }: { colors: Colors }) {
         <ChevronDown aria-hidden />
       </button>
       {err && <Card className="text-sm text-muted">{err}</Card>}
-      {loading && <div className={s.skeleton} aria-label="Loading" />}
+      {loading && <Wait as="list" h={400} />}
       {view && farm && (
         <>
           <section className={s.bento} aria-label="Right now">

@@ -1,5 +1,7 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
+import { Wait } from "@/components/ui/Wait";
 import { STATE_NAMES } from "@/lib/geo/stateNames";
 import type { LiveBoard } from "@/lib/lightning/boardLive";
 import { LT_CLASSES, ltBand } from "@/lib/lightning/style";
@@ -25,15 +27,11 @@ export function Nation({
   at: [number, number] | null;
   c: (k: string) => string;
 }) {
-  if (!nat && !board) return <p className={s.muted}>Scanning the country…</p>;
+  if (!nat && !board)
+    return <Wait as="tiles" h={184} say="Scanning the country…" />;
   const b = board && board !== "error" ? board : null;
   const n = nat && nat !== "error" ? nat.national : null;
-  if (!b && !n)
-    return (
-      <p className={s.muted}>
-        The national lightning picture isn&apos;t answering right now.
-      </p>
-    );
+  if (!b && !n) return <Down who="The national lightning picture" />;
   const top = b ? Math.max(1, ...b.series.map((x) => x.strikes)) : 1;
   const last = b?.series.at(-1);
   const hours = b

@@ -1,5 +1,6 @@
 "use client";
 
+import { Down } from "@/features/down/Down";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Leaf, Pause, Play } from "lucide-react";
@@ -93,11 +94,7 @@ export function FallPanel({ report }: { report: FallReport | null }) {
   );
 
   if (!report) {
-    return (
-      <p className="panel rounded-2xl p-4 text-sm text-muted">
-        The phenology network isn&apos;t answering right now.
-      </p>
-    );
+    return <Down who="The phenology network" />;
   }
   const shown = pts.filter((p) => p.t <= asOf);
   const frac = stops.length > 1 ? i / (stops.length - 1) : 1;
