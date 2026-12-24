@@ -5,6 +5,8 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { RARITY } from "@/lib/badges";
 import {
   nearPicture,
+  ownKey,
+  scenePicture,
   sceneFor,
   stockPicture,
   tierOf,
@@ -54,7 +56,9 @@ export function orderFor(
       name: b.name.trim() || "Badge name",
       tierName: b.rarity,
     },
-    own: !!sealed || !usual || !stockPicture(b),
+    own:
+      !!sealed ||
+      !((usual && stockPicture(b)) || ownKey(b, color) === b.auto_key),
   };
 }
 
@@ -156,6 +160,10 @@ export function Globe({
         loading="lazy"
         decoding="async"
         data-off={g.mine ? true : undefined}
+        onError={(e) => {
+          const plain = scenePicture(badge, true);
+          if (!e.currentTarget.src.endsWith(plain)) e.currentTarget.src = plain;
+        }}
       />
       {g.mine && (
         // eslint-disable-next-line @next/next/no-img-element

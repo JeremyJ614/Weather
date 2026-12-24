@@ -176,6 +176,21 @@ function paint(o: GlobeOrder, q: ReturnType<typeof quality>): Promise<Blob> {
   });
 }
 
+/**
+ * The finished pictures of a badge being published, in the two sizes every phone will show; null
+ * on a device that can't paint (each member's own device then does it).
+ */
+export async function finishedPictures(
+  o: GlobeOrder,
+): Promise<[big: Blob, small: Blob] | null> {
+  if (!canPaint()) return null;
+  const q = { steps: 88, over: 1.5, tile: 104 };
+  return [
+    await paint(o, { ...q, size: 640 }),
+    await paint(o, { ...q, size: 320 }),
+  ];
+}
+
 const made = new Map<string, Promise<string>>();
 /**
  * The picture of one globe as a local address: from this device, or painted now. `draft` pictures

@@ -134,6 +134,30 @@ export function stockPicture(b: GlobeBadge, small = false) {
     ? `${BASE}${id}${small ? "-s" : ""}.webp`
     : null;
 }
+
+/**
+ * A badge the owner published has its finished picture in storage, under a name made from how it
+ * looks (Badge workshop, upgrade 4.3). That name is its `auto_key`: `own-` and eleven characters.
+ */
+export function ownKey(b: GlobeBadge, color: string) {
+  const text = [sceneFor(b), tierOf(b.rarity), b.name.trim(), color].join("|");
+  let [h, k] = [0x811c9dc5, 0x9e3779b9];
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h = Math.imul(h ^ c, 0x01000193);
+    k = Math.imul(k ^ c, 0x85ebca6b) ^ (k >>> 13);
+  }
+  const part = (x: number) => (x >>> 0).toString(36).padStart(7, "0").slice(-7);
+  return `own-${part(h)}${part(k)}`;
+}
+const SHELF = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/badges/`;
+const isOwn = (b: GlobeBadge) => !!b.auto_key?.startsWith("own-");
+
+/** The picture of its scene that came with the app; the last one that can always be shown. */
+export const scenePicture = (b: GlobeBadge, small = false) =>
+  `${BASE}${sceneFor(b)}${small ? "-s" : ""}.webp`;
 /** The nearest picture there is, to look at until the badge's own is painted. */
 export const nearPicture = (b: GlobeBadge, small = false) =>
-  `${BASE}${sceneFor(b)}${small ? "-s" : ""}.webp`;
+  isOwn(b)
+    ? `${SHELF}${b.auto_key}${small ? "-s" : ""}.webp`
+    : scenePicture(b, small);

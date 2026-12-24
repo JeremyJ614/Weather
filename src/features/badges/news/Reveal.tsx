@@ -27,9 +27,12 @@ export function Reveal({
   colors,
   onShow,
   onDone,
+  demo,
 }: {
   badges: Ready[];
   colors?: Colors;
+  /** Played for the owner in the badge workshop: nothing leads away from it. */
+  demo?: boolean;
   onShow: (b: Ready) => void;
   onDone: () => void;
 }) {
@@ -63,6 +66,7 @@ export function Reveal({
         b={b}
         colors={colors}
         onShow={onShow}
+        demo={demo}
         at={at + 1}
         of={badges.length}
         onNext={() =>
@@ -78,6 +82,7 @@ export function Reveal({
 function Moment({
   b,
   colors,
+  demo,
   at,
   of,
   onShow,
@@ -86,6 +91,7 @@ function Moment({
 }: {
   b: Ready;
   colors?: Colors;
+  demo?: boolean;
   at: number;
   of: number;
   onShow: (b: Ready) => void;
@@ -290,7 +296,7 @@ function Moment({
           data-main
           onClick={() => {
             onClose();
-            router.push("/profile");
+            if (!demo) router.push("/profile");
           }}
         >
           See it on my shelf

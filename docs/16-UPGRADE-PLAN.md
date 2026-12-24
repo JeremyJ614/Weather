@@ -38,7 +38,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw4:0 Badges that lag the screen: Each badge draws about 10 moving layers with tilt and glow. A page of 20 badges moves 200 layers at once. / Replace with the badge concept you pick: one still picture per badge. / Smooth profile and leaderboard on any phone / You lose the constant motion
 - [x] **4.2** Quiet corner card, the epic and legendary reveal, Honeycomb wall as an admin option
   - zzg:2w Honeycomb grid: Hexagons that refill any width by themselves, with no fixed sizes. / Weather: badge wall and Weather Engines. Studio: services and tools. Spectra: Star Board and element picks. Dashboard: Launchpad. **OWNER: Add it to weather center but don't make it default, add it to element picks for spectra. Once again, on off button in admin panel that goes back to whatever it was before if it's off**
-- [ ] **4.3** Badge workshop in admin
+- [x] **4.3** Badge workshop in admin
   - zzw7b:0 Badge workshop: Design a badge, set its rule and tier, preview it on a member's page, publish. / Unlimited new badges without me / Picks up the concept you choose
 
 ## Phase 5. Map engine
