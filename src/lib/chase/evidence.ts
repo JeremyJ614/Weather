@@ -25,6 +25,8 @@ export type Evidence = {
 
 export type Warning = {
   ph: "TO" | "SV";
+  /** When it was issued, ms. */
+  t?: number;
   /** Outer ring, [lon, lat]. */
   ring: [number, number][];
 };
@@ -38,8 +40,11 @@ export type Cell = {
   meso: number;
   /** Hail size estimate (inches). */
   hail: number;
+  /** When the radar saw it, ms. */
+  t?: number;
 };
-export type Track = { lat: number; lon: number; ef: string }[];
+/** A surveyed path; its first point carries when it began, ms. */
+export type Track = { lat: number; lon: number; ef: string; t?: number }[];
 
 const R = 50;
 
@@ -64,9 +69,9 @@ function ringNear(
 /** Strong enough to count: NEXRAD's mesocyclone strength rank 5 and up (a real circulation). */
 export const MESO_MIN = 5;
 
+/** `at` says where the target stood at a moment (null: nowhere yet), as it may have moved. */
 export function evidenceAt(
-  lat: number,
-  lon: number,
+  at: (ms: number) => { lat: number; lon: number } | null,
   src: {
     warnings?: Warning[] | null;
     cells?: Cell[] | null;
@@ -78,11 +83,13 @@ export function evidenceAt(
   let svrWarn = 0;
   if (src.warnings) {
     sources.push("warnings");
-    for (const w of src.warnings)
-      if (ringNear(w.ring, lat, lon, R)) {
+    for (const w of src.warnings) {
+      const s = at(w.t ?? NaN);
+      if (s && ringNear(w.ring, s.lat, s.lon, R)) {
         if (w.ph === "TO") torWarn++;
         else svrWarn++;
       }
+    }
   }
   const meso = new Set<string>();
   const tvs = new Set<string>();
@@ -90,7 +97,8 @@ export function evidenceAt(
   if (src.cells) {
     sources.push("radar");
     for (const c of src.cells) {
-      if (milesBetween(lat, lon, c.lat, c.lon) > R) continue;
+      const s = at(c.t ?? NaN);
+      if (!s || milesBetween(s.lat, s.lon, c.lat, c.lon) > R) continue;
       // A storm id is reused across radars: key it by radar too.
       const k = `${c.radar}:${c.id}`;
       if (c.tvs) tvs.add(k);
@@ -103,11 +111,13 @@ export function evidenceAt(
   const RANK = ["EFU", "EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
   if (src.tracks) {
     sources.push("surveys");
-    for (const t of src.tracks)
-      if (t.some((p) => milesBetween(lat, lon, p.lat, p.lon) <= R)) {
+    for (const t of src.tracks) {
+      const s = at(t[0]?.t ?? NaN);
+      if (s && t.some((p) => milesBetween(s.lat, s.lon, p.lat, p.lon) <= R)) {
         surveyed++;
         top = Math.max(top, RANK.indexOf(t[0]?.ef ?? "EFU"));
       }
+    }
   }
   return {
     torWarn,

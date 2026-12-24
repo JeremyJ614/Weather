@@ -22,6 +22,7 @@ import {
 import s from "./StoryDesk.module.css";
 
 type Which = "radar" | "view";
+/** What the buttons of a film with recorded switches say. */
 const SHORT: Record<string, string> = {
   auto: "Automatic",
   ref: "Reflectivity",
@@ -38,6 +39,7 @@ const SHORT: Record<string, string> = {
 };
 /** What the radar picked does, under the buttons. */
 const SAYS: Record<string, string> = {
+  on: "The day's own radar, five minutes a picture, gliding the way the storms moved.",
   auto: "Rain, with a circle or a sweep of storm-relative velocity at the tornadoes.",
   ref: "Rain and hail the whole way.",
   vel: "Wind toward and away from the radar with the storm's own motion taken out, the whole way.",
@@ -133,6 +135,10 @@ export default function StoryDesk({
     set(cueOpts(same ? rest : [...rest, { p: at, key }]));
   };
   const seek = (x: number) => film()?.seek(x);
+  /** Only a film that can switch in the middle is asked for how long a change is. */
+  const switches = def.opt?.cues != null;
+  const words = (id: string, long: string) =>
+    (switches && SHORT[id]) || long.split(" (")[0];
 
   const aim = parseAim(value("aim"));
   const text = aimText(aim);
@@ -169,7 +175,7 @@ export default function StoryDesk({
               disabled={!st}
               onClick={() => change(w, id)}
             >
-              {SHORT[id] ?? long}
+              {words(id, long)}
             </button>
           ))}
         </div>
@@ -219,10 +225,10 @@ export default function StoryDesk({
         <p
           className={s.radar}
           role="status"
-          title="It starts once every radar scan and all of its map are in."
+          title="It starts once everything in it is loaded."
         >
           {!st
-            ? "Radar"
+            ? "Loading"
             : st.loading
               ? `Loading ${Math.floor(st.loaded * 100)}%`
               : "All loaded"}
@@ -271,29 +277,37 @@ export default function StoryDesk({
       </div>
 
       {group("radar", "Radar on the map")}
-      <p className={s.note} aria-live="polite">
-        {SAYS[
-          cueAt(cues, CUE.radar as Record<string, string>, value("radar"), p)
-            .now
-        ] ?? ""}
-      </p>
+      {choices("radar").length > 0 && (
+        <p className={s.note} aria-live="polite">
+          {SAYS[
+            cueAt(cues, CUE.radar as Record<string, string>, value("radar"), p)
+              .now
+          ] ?? ""}
+        </p>
+      )}
       {group("view", "Camera")}
 
-      <fieldset className={s.group}>
-        <legend>Changes of radar and camera are for</legend>
-        <div className={`${s.keys} ${s.two}`}>
-          <button
-            type="button"
-            aria-pressed={!now}
-            onClick={() => setNow(false)}
-          >
-            The whole video
-          </button>
-          <button type="button" aria-pressed={now} onClick={() => setNow(true)}>
-            From this moment on
-          </button>
-        </div>
-      </fieldset>
+      {switches && (
+        <fieldset className={s.group}>
+          <legend>Changes of radar and camera are for</legend>
+          <div className={`${s.keys} ${s.two}`}>
+            <button
+              type="button"
+              aria-pressed={!now}
+              onClick={() => setNow(false)}
+            >
+              The whole video
+            </button>
+            <button
+              type="button"
+              aria-pressed={now}
+              onClick={() => setNow(true)}
+            >
+              From this moment on
+            </button>
+          </div>
+        </fieldset>
+      )}
 
       {def.opt?.aim != null && (
         <fieldset className={s.group}>

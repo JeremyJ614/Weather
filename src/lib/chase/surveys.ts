@@ -43,7 +43,7 @@ export async function tracksBetween(start: Date, end: Date) {
       .replace(/^F/, "EF");
     const pts = (f.geometry?.paths ?? [])
       .flat()
-      .map(([lon, lat]) => ({ lat, lon, ef }));
+      .map(([lon, lat]) => ({ lat, lon, ef, t }));
     return pts.length ? [pts] : [];
   });
 }

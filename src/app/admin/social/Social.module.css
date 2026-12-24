@@ -534,6 +534,11 @@
 .week button b {
   font-size: 14px;
 }
+.week button em {
+  font: 700 10px/1 var(--font-body);
+  font-style: normal;
+  color: var(--accent);
+}
 .week button i {
   width: 8px;
   height: 8px;

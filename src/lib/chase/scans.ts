@@ -244,6 +244,64 @@ export function scansOf(
 
 export const retargetsOf = (scans: Scan[]) => scans.filter(isRetarget);
 
+/** One place a target stood, from the look that put it there until the next one. */
+export type Leg = {
+  /** Which look, and which of its picks. */
+  look: number;
+  pick: number;
+  place: string;
+  lat: number;
+  lon: number;
+  peak: string;
+  /** ms; the first leg has always been there and the last one never ends. */
+  from: number;
+  to: number;
+};
+
+/**
+ * Each of the day's final targets followed back through the log. A target answers for the storms
+ * near where it stood when they came: a report from before the outlook moved there is no hit, and
+ * one at the old spot while it was still the target is.
+ */
+export function pathsOf(
+  log: {
+    at: string;
+    picks: { place: string; lat: number; lon: number; peak: string }[];
+    moves: { from: number }[];
+  }[],
+): Leg[][] {
+  const last = log.length - 1;
+  return (log[last]?.picks ?? []).slice(0, 2).map((_, k) => {
+    const out: Leg[] = [];
+    let j = k;
+    for (let i = last; i >= 0; i--) {
+      const p = log[i].picks[j];
+      if (!p) break;
+      out.unshift({
+        look: i,
+        pick: j,
+        place: p.place,
+        lat: p.lat,
+        lon: p.lon,
+        peak: p.peak,
+        from: i ? Date.parse(log[i].at) : -Infinity,
+        to: i < last ? Date.parse(log[i + 1].at) : Infinity,
+      });
+      j = log[i].moves[j]?.from ?? j;
+    }
+    return out;
+  });
+}
+
+/** Where a target stood at a moment (its last place when nobody knows when that was). */
+export const stoodAt = <L extends { from: number; to: number }>(
+  path: L[],
+  ms: number,
+): L | null =>
+  Number.isFinite(ms)
+    ? (path.find((l) => ms >= l.from && ms < l.to) ?? null)
+    : (path[path.length - 1] ?? null);
+
 export const clockCT = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-US", {
     hour: "numeric",

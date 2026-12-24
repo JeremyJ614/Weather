@@ -120,6 +120,8 @@ export type ChaseDay = {
   earlier?: { generated: string; targets: Target[] };
   /** Every look at the day, first to last: what it picked, how far that moved and why (ZW5). */
   scans?: Scan[];
+  /** How many of them sent the chaser somewhere new. */
+  moved?: number;
 };
 /** What a scan found, before it is filed: `seen` is how it scored the last picks' own spots. */
 export type Look = ChaseDay & { seen?: (Air | null)[]; spcAt?: string };
@@ -716,6 +718,7 @@ export function logLook(
     seen,
   );
   d.scans = [...log, scan];
+  d.moved = d.scans.filter(isRetarget).length;
   if (old?.earlier) d.earlier = old.earlier;
   else if (old && isRetarget(scan))
     d.earlier = { generated: old.generated, targets: old.targets };

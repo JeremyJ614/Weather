@@ -286,7 +286,7 @@ export const TV_GROUPS: {
   {
     id: "tv-video-chase",
     label: "TV · Social videos: chase check",
-    note: 'The Storm Chasing Outlook "How close was it?" video: each target and its 50 mile ring, the storm reports by kind, the warnings by kind, the damage survey tracks, and the verdict\'s hit and miss colors.',
+    note: 'The three Storm Chasing Outlook "How close was it?" videos: each target and its 50 mile ring, the storm reports by kind, the warnings by kind, the damage survey tracks, the model\'s looks and retargets, and the hit, close and miss colors.',
     entries: [
       ["tv:cv:t1", "Chase check: first target and its ring", "#f5c86b"],
       ["tv:cv:t2", "Chase check: second target and its ring", "#59e0c2"],
@@ -297,8 +297,22 @@ export const TV_GROUPS: {
       ["tv:cv:wSV", "Chase check: severe thunderstorm warnings", "#ffa500"],
       ["tv:cv:wFF", "Chase check: flash flood warnings", "#00a860"],
       ["tv:cv:survey", "Chase check: surveyed tornado tracks", "#ff4fd8"],
-      ["tv:cv:hit", "Chase check: low bust odds", "#4ade80"],
-      ["tv:cv:miss", "Chase check: high bust odds, still coming in", "#f87171"],
+      [
+        "tv:cv:hit",
+        "Chase check: a hit, a good grade, low bust odds",
+        "#4ade80",
+      ],
+      [
+        "tv:cv:close",
+        "Chase check: a close one, the same either way",
+        "#f5c86b",
+      ],
+      [
+        "tv:cv:miss",
+        "Chase check: a miss, high bust odds, still coming in",
+        "#f87171",
+      ],
+      ["tv:cv:scan", "Chase check: the model's looks and retargets", "#8fe3ff"],
     ],
   },
   {

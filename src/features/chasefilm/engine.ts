@@ -55,6 +55,7 @@ import {
 import { stamp } from "@/features/tv/scenes/video/clip";
 import * as H from "./hud";
 import { event, type Event } from "./hud3d";
+import { growLabels, hideHills } from "./basemap";
 import { Flight } from "./flight";
 import { LineFilm, type Stroke } from "./LineFilm";
 import { loader } from "./loader";
@@ -1146,75 +1147,13 @@ export class FilmEngine {
    * thirteen hundred files a film had to load, and half a gigabyte of a phone's memory.
    */
   protected flat() {
-    const style = this.m.getStyle?.() as
-      | {
-          layers?: {
-            id: string;
-            source?: string;
-            layout?: { visibility?: string };
-          }[];
-          sources?: Record<string, { type: string }>;
-        }
-      | undefined;
-    for (const l of style?.layers ?? [])
-      if (
-        style?.sources?.[l.source ?? ""]?.type === "raster-dem" &&
-        l.layout?.visibility !== "none"
-      ) {
-        this.m.setLayoutProperty(l.id, "visibility", "none");
-        this.hills.push(l.id);
-      }
+    this.hills.push(...hideHills(this.m));
   }
   protected hills: string[] = [];
 
   /** Place names sized for a post on a phone (the page is drawn at the post's full size). */
   protected bigLabels() {
-    const k = 1.55 * (this.lay.u || 1);
-    const grow = (v: unknown): unknown => {
-      if (typeof v === "number") return v * k;
-      if (Array.isArray(v)) {
-        // Only the sizes of a zoom ramp grow, never its zooms.
-        const from = v[0] === "interpolate" ? 4 : v[0] === "step" ? 2 : 0;
-        if (from)
-          return v.map((x, i) =>
-            i >= from && (i - from) % 2 === 0 ? grow(x) : x,
-          );
-        if (v[0] === "case" || v[0] === "match")
-          return v.map((x, i) =>
-            i === v.length - 1 ||
-            (v[0] === "case" ? i > 0 && i % 2 === 0 : i > 2 && i % 2 === 1)
-              ? grow(x)
-              : x,
-          );
-        return ["*", k, v];
-      }
-      if (v && typeof v === "object" && "stops" in v) {
-        const s = v as { stops: [number, unknown][] };
-        return { ...s, stops: s.stops.map(([z, x]) => [z, grow(x)]) };
-      }
-      return v;
-    };
-    const style = this.m.getStyle?.() as
-      | {
-          layers?: {
-            id: string;
-            type: string;
-            layout?: Record<string, unknown>;
-          }[];
-        }
-      | undefined;
-    for (const l of style?.layers ?? []) {
-      if (l.type !== "symbol" || !l.layout?.["text-field"]) continue;
-      try {
-        this.m.setLayoutProperty(
-          l.id,
-          "text-size",
-          grow(l.layout["text-size"] ?? 16),
-        );
-      } catch {
-        /* a size written some other way keeps its own */
-      }
-    }
+    growLabels(this.m, 1.55 * (this.lay.u || 1));
   }
 
   /** The storms' motion now, for the radar's slide between scans and for storm-relative wind. */

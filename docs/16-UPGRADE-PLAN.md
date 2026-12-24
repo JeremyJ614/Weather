@@ -29,7 +29,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 
 ## Phase 3. Your additions: Storm Chasing Outlook, How Close Was It (ZW5)
 - [x] **3.1** Check the December 22 retargets and make sure every retarget is logged
-- [ ] **3.2** The Map version
+- [x] **3.2** The Map version
 - [ ] **3.3** The Data version
 
 ## Phase 4. Storm in Glass badges

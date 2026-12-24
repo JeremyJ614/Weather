@@ -520,7 +520,7 @@ async function chaseCheck(): Promise<Sample> {
     reports: { la: number; lo: number; k: "t" | "w" | "h" }[];
     warnings: { k: "TO" | "SV" | "FF"; ring: [number, number][] }[];
     tracks: { pts: [number, number][] }[];
-  }>("/api/tv/chase?day=2026-05-17");
+  }>("/api/tv/chase?day=2026-05-17&v=2");
   const KEY = { t: "tv:cv:tor", w: "tv:cv:wind", h: "tv:cv:hail" } as const;
   const WK = { TO: "tv:cv:wTO", SV: "tv:cv:wSV", FF: "tv:cv:wFF" } as const;
   const over: Shape[] = [];
@@ -546,6 +546,23 @@ async function chaseCheck(): Promise<Sample> {
       w: 2,
     }),
   );
+  // The model's scan around the first target, and the tape to the storm closest to it.
+  const t1 = d.targets[0];
+  const off = (r: { la: number; lo: number }) =>
+    Math.hypot(r.la - t1.lat, (r.lo - t1.lon) * 0.74);
+  const by = t1 && [...d.reports].sort((a, b) => off(a) - off(b))[0];
+  if (t1)
+    over.push({
+      k: "tv:cv:scan",
+      d: pathOf(circle(t1.lat, t1.lon, 56)),
+      w: 1.5,
+    });
+  if (by)
+    over.push({
+      k: "tv:cv:close",
+      d: pathOf([project(t1.lon, t1.lat), project(by.lo, by.la)], false),
+      w: 2.5,
+    });
   const marks = d.targets.slice(0, 2).map((t, i) => ({
     k: i ? "tv:cv:t2" : "tv:cv:t1",
     label: `Target ${i + 1} · ${t.place.replace(/^near /i, "")}`,

@@ -5,7 +5,14 @@ import { BANDS } from "@/lib/chase/score";
 import { lastFinished } from "@/lib/chase/verify";
 import s from "./Social.module.css";
 
-type Row = [day: string, targets: number, quiet: 0 | 1, score: number];
+type Row = [
+  day: string,
+  targets: number,
+  quiet: 0 | 1,
+  score: number,
+  /** Times the outlook moved its targets that day. */
+  moved?: number,
+];
 type List = { days: Row[]; years: string[] };
 
 const band = (v: number) =>
@@ -15,6 +22,7 @@ const shift = (day: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+const times = (n: number) => `${n} retarget${n === 1 ? "" : "s"}`;
 const nice = (day: string, o: Intl.DateTimeFormatOptions) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
     ...o,
@@ -24,8 +32,8 @@ const nice = (day: string, o: Intl.DateTimeFormatOptions) =>
 /**
  * The chase check's day picker (N1): any day the Storm Chasing Outlook has a record of. A date
  * box with previous and next buttons that step between saved days, the week around the pick
- * with each saved day marked by its score, and "latest finished day" as the default. Picking a
- * day also hands back its number of targets, which sets the clip's length.
+ * with each saved day marked by its score and its retargets, and "latest finished day" as the
+ * default. Picking a day also hands back its number of targets, which sets the clip's length.
  */
 export default function DayPick({
   list,
@@ -140,7 +148,7 @@ export default function DayPick({
               onClick={() => go(d)}
               title={
                 r
-                  ? `${nice(d, { weekday: "long", month: "long", day: "numeric" })}: score ${r[3]}${r[2] ? ", quiet" : ""}`
+                  ? `${nice(d, { weekday: "long", month: "long", day: "numeric" })}: score ${r[3]}${r[2] ? ", quiet" : ""}${r[4] ? `, ${times(r[4])}` : ""}`
                   : "No outlook saved"
               }
             >
@@ -155,6 +163,7 @@ export default function DayPick({
                     : undefined
                 }
               />
+              {!!r?.[4] && <em aria-hidden>↻{r[4]}</em>}
             </button>
           );
         })}
@@ -170,7 +179,7 @@ export default function DayPick({
         </button>
         <p className={s.dayNote}>
           {row
-            ? `${nice(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${row[1]} target${row[1] === 1 ? "" : "s"} · score ${row[3]}${row[2] ? " · quiet" : ` · ${band(row[3]).label}`}`
+            ? `${nice(day, { weekday: "short", month: "short", day: "numeric", year: "numeric" })} · ${row[1]} target${row[1] === 1 ? "" : "s"} · score ${row[3]}${row[2] ? " · quiet" : ` · ${band(row[3]).label}`}${row[4] ? ` · ${times(row[4])}` : ""}`
             : inArchive
               ? "From the archive: loads when you press create."
               : "No outlook saved for this day."}

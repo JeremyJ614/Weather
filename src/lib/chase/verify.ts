@@ -20,15 +20,22 @@ export type VReport = {
   m: number | null;
   p: string;
 };
-/** One warning as first issued: time, kind, impact tier (`warnTier`) and its outline [lon, lat]. */
+/** One warning as first issued: time, end, kind, impact tier (`warnTier`) and its outline [lon, lat]. */
 export type VWarn = {
   t: number;
+  /** When it ran out, if the archive says. */
+  e?: number;
   k: "TO" | "SV" | "FF";
   r: number;
   ring: [number, number][];
 };
 /** One surveyed tornado track: its rating and path [lon, lat]. */
-export type VTrack = { ef: string; pts: [number, number][] };
+export type VTrack = {
+  ef: string;
+  pts: [number, number][];
+  /** When it touched down, ms, if the survey says. */
+  t?: number;
+};
 export type VTarget = {
   place: string;
   lat: number;
@@ -52,6 +59,60 @@ export type Near = {
   /** Miles to the closest report of any kind, null when there was none anywhere. */
   closest: number | null;
   closestKind: VKind | null;
+};
+
+/**
+ * One spot a look at the day sent the chaser to: the numbers it was picked on, and what came
+ * near it while it was the target (ZW5: the two "How Close Was It?" films).
+ */
+export type VSpot = {
+  place: string;
+  lat: number;
+  lon: number;
+  peak: string;
+  score: number;
+  cat: number;
+  torn: number;
+  cape: number;
+  srh: number;
+  shear: number;
+  storms: number;
+  dew: number;
+  stp: number;
+  bust: number;
+  mode: string;
+  near: Near;
+};
+export type VMove = {
+  /** Which of the look before's spots this one took over from. */
+  from: number;
+  mi: number;
+  dir: string;
+  moved: boolean;
+  why: string;
+  /**
+   * For a retarget: what came near the old spot and the new one after the move (until this
+   * target moved again), and whether going there was worth it.
+   */
+  after?: { was: Near; now: Near; paid: "better" | "same" | "worse" };
+};
+/** One place a final target stood, and while it did (null: from the start, or to the end). */
+export type VLeg = {
+  place: string;
+  lat: number;
+  lon: number;
+  from: number | null;
+  to: number | null;
+};
+/** One look at the day (see `scans.ts`): every one of them is on the films, moved or not. */
+export type VLook = { t: number; spots: VSpot[]; moves: VMove[] };
+/** One part of the day's grade. */
+export type VPart = {
+  id: string;
+  label: string;
+  score: number | null;
+  weight: number;
+  note: string;
 };
 
 export type Verdict = {
@@ -82,10 +143,19 @@ export type VerifyDay = {
   /** Sources that did not answer (named on screen rather than shown as empty). */
   missing: ("reports" | "warnings" | "surveys")[];
   verdict: Verdict;
-  /** The morning's targets when a later scan moved them (owner fix list, 2026-12-16). */
-  earlier?: VTarget[];
+  /**
+   * The morning's targets when a later scan moved them (owner fix list, 2026-12-16), each with
+   * the final target it became.
+   */
+  earlier?: (VTarget & { to: number })[];
   /** How the retarget graded (the grade's Retarget part), once graded. */
   retarget?: { score: number | null; note: string } | null;
+  /** Every look the outlook took at the day, first to last. */
+  looks: VLook[];
+  /** Each final target's way there: where it stood, first place to last. */
+  paths: VLeg[][];
+  /** What the grade is made of (empty while there is none). */
+  parts: VPart[];
 };
 
 /** Is the point inside the ring (even-odd rule)? */
@@ -117,12 +187,43 @@ const EF_RANK = (ef: string) => {
   return Number.isFinite(n) ? n : -1;
 };
 
-/** What landed within `mi` miles of one target. */
+type At = { lat: number; lon: number };
+/** Where a target stood at a moment (its last place for something nobody timed). */
+export function legAt(path: VLeg[], ms: number): VLeg | null {
+  if (!Number.isFinite(ms)) return path[path.length - 1] ?? null;
+  return (
+    path.find((l) => ms >= (l.from ?? -Infinity) && ms < (l.to ?? Infinity)) ??
+    null
+  );
+}
+/** The places a target stood, each once: more than one only when it really moved. */
+export const placesOf = (path: VLeg[] = []) =>
+  path.filter(
+    (l, i) =>
+      !i ||
+      milesBetween(l.lat, l.lon, path[i - 1].lat, path[i - 1].lon) >= PLACE_MI,
+  );
+/** Which final target each of the morning's picks became, as the log followed them (-1: none). */
+export const becameOf = (early: At[], paths: VLeg[][]) =>
+  early.map((e) =>
+    paths.findIndex(
+      ([l]) =>
+        l && l.from == null && milesBetween(l.lat, l.lon, e.lat, e.lon) < 1,
+    ),
+  );
+/** A shift smaller than this is the same place measured again. */
+const PLACE_MI = 5;
+
+/**
+ * What landed within `mi` miles of one target. One that moved through the day is a function of
+ * the moment: only what came near where it stood then counts (null: it stood nowhere yet).
+ */
 export function nearTarget(
-  t: { lat: number; lon: number },
+  t: At | ((ms: number) => At | null),
   d: { reports: VReport[]; warnings: VWarn[]; tracks: VTrack[] },
   mi = NEAR_MI,
 ): Near {
+  const at = typeof t === "function" ? t : () => t;
   const out: Near = {
     tor: 0,
     wind: 0,
@@ -134,7 +235,9 @@ export function nearTarget(
   };
   let best = Infinity;
   for (const r of d.reports) {
-    const dist = milesBetween(t.lat, t.lon, r.la, r.lo);
+    const s = at(r.t);
+    if (!s) continue;
+    const dist = milesBetween(s.lat, s.lon, r.la, r.lo);
     if (dist < best) {
       best = dist;
       out.closestKind = r.k;
@@ -145,13 +248,16 @@ export function nearTarget(
     else out.hail++;
   }
   if (Number.isFinite(best)) out.closest = Math.round(best);
-  out.warned = d.warnings.filter((w) =>
-    ringReaches(w.ring, t.lat, t.lon, mi),
-  ).length;
-  for (const tr of d.tracks)
-    if (tr.pts.some(([x, y]) => milesBetween(t.lat, t.lon, y, x) <= mi))
+  out.warned = d.warnings.filter((w) => {
+    const s = at(w.t);
+    return !!s && ringReaches(w.ring, s.lat, s.lon, mi);
+  }).length;
+  for (const tr of d.tracks) {
+    const s = at(tr.t ?? NaN);
+    if (s && tr.pts.some(([x, y]) => milesBetween(s.lat, s.lon, y, x) <= mi))
       if (!out.surveyed || EF_RANK(tr.ef) > EF_RANK(out.surveyed))
         out.surveyed = tr.ef;
+  }
   return out;
 }
 
@@ -165,15 +271,22 @@ const which = (i: number[], n: number) =>
       : `Target ${i[0] + 1}`;
 
 /**
- * The verdict, in one place: how many reports landed within `mi` miles of each target, one
- * headline that says it plainly, and the outlook's own grade passed through (or null).
+ * The verdict, in one place: how many reports landed within `mi` miles of each target while it
+ * stood there, one headline that says it plainly, and the outlook's own grade passed through (or
+ * null).
  */
 export function verdictOf(
-  d: Pick<VerifyDay, "quiet" | "targets" | "reports" | "warnings" | "tracks">,
+  d: Pick<
+    VerifyDay,
+    "quiet" | "targets" | "reports" | "warnings" | "tracks"
+  > & { paths?: VLeg[][] },
   grade: { grade: number; letter: string; tag: string } | null = null,
   mi = NEAR_MI,
 ): Verdict {
-  const near = d.targets.map((t) => nearTarget(t, d, mi));
+  const near = d.targets.map((t, i) => {
+    const path = d.paths?.[i];
+    return nearTarget(path?.length ? (ms) => legAt(path, ms) : t, d, mi);
+  });
   const nation = { tor: 0, wind: 0, hail: 0 };
   for (const r of d.reports)
     if (r.k === "t") nation.tor++;

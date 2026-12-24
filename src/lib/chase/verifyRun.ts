@@ -8,10 +8,13 @@ import type { Report } from "@/lib/warnings/reports";
 import type { ChaseDay } from "./engine";
 import { evidenceAt, type Warning } from "./evidence";
 import { chaseWindow, gradeDay, isFinal, type DayGrade } from "./grading";
+import { looksOf } from "./looks";
 import { tracksBetween } from "./surveys";
 import { parseRpts } from "@/lib/stormcard/core";
 import {
+  becameOf,
   lastFinished,
+  legAt,
   thinLine,
   verdictOf,
   type VReport,
@@ -63,9 +66,15 @@ export async function loadChaseDay(day: string): Promise<ChaseDay | null> {
   return dayFromYear(new Uint8Array(await file.data.arrayBuffer()), day);
 }
 
-/** Every day with a saved outlook (newest first), each with its target count and quiet flag. */
+/** Every day with a saved outlook (newest first): its target count, quiet flag, score and retargets. */
 export async function chaseDayList(): Promise<{
-  days: [day: string, targets: number, quiet: 0 | 1, score: number][];
+  days: [
+    day: string,
+    targets: number,
+    quiet: 0 | 1,
+    score: number,
+    moved: number,
+  ][];
   years: string[];
 }> {
   const db = supabaseAdmin();
@@ -73,7 +82,7 @@ export async function chaseDayList(): Promise<{
     db
       .from("chase_days")
       .select(
-        "day, top_score, quiet:data->quiet, a:data->targets->0->>place, b:data->targets->1->>place, e:data->earlier->targets->0->>place, f:data->earlier->targets->1->>place",
+        "day, top_score, quiet:data->quiet, m:data->moved, a:data->targets->0->>place, b:data->targets->1->>place, e:data->earlier->targets->0->>place, f:data->earlier->targets->1->>place",
       )
       .order("day", { ascending: false })
       .limit(1200),
@@ -84,6 +93,7 @@ export async function chaseDayList(): Promise<{
     day: string;
     top_score: number;
     quiet: boolean | null;
+    m: number | null;
     a: string | null;
     b: string | null;
     e: string | null;
@@ -96,6 +106,8 @@ export async function chaseDayList(): Promise<{
       (r.a ? 1 : 0) + (r.b ? 1 : 0) + (r.e ? 1 : 0) + (r.f ? 1 : 0),
       r.quiet ? 1 : 0,
       r.top_score,
+      // Before the log only the first and the last targets were kept: one move is all it can tell.
+      r.m ?? (r.e || r.f ? 1 : 0),
     ]),
     // Years that live only in the archive (the picker lets any day of them be asked for).
     years: (files.data ?? [])
@@ -149,8 +161,10 @@ async function warningsIssued(start: Date, end: Date, keep: number) {
       continue;
     const id = `${p.wfo}-${p.year}-${k}-${p.eventid}`;
     const had = seen.get(id);
+    const e = Date.parse(String(p.expire ?? p.polygon_end ?? ""));
     if (had) {
       had.r = Math.max(had.r, warnTier(p));
+      if (e > (had.e ?? 0)) had.e = e;
       continue;
     }
     const g = f.geometry;
@@ -162,7 +176,13 @@ async function warningsIssued(start: Date, end: Date, keep: number) {
           : undefined
     ) as [number, number][] | undefined;
     if (!ring || ring.length < 4) continue;
-    seen.set(id, { t, k, r: warnTier(p), ring: thinLine(ring, 24) });
+    seen.set(id, {
+      t,
+      ...(e > t ? { e } : {}),
+      k,
+      r: warnTier(p),
+      ring: thinLine(ring, 24),
+    });
   }
   return [...seen.values()].sort((a, b) => a.t - b.t);
 }
@@ -280,6 +300,7 @@ export async function verifyDay(
   const reports = reportsRaw ? trimReports(reportsRaw) : [];
   const tracks: VTrack[] = (tracksRaw ?? []).map((tr) => ({
     ef: tr[0]?.ef ?? "EFU",
+    ...(tr[0]?.t ? { t: tr[0].t } : {}),
     pts: thinLine(
       tr.map((p) => [p.lon, p.lat] as [number, number]),
       40,
@@ -302,21 +323,25 @@ export async function verifyDay(
     why: t.why.slice(0, 3),
   });
   const targets: VTarget[] = (cd.targets ?? []).map(slim);
-  const earlier = cd.earlier?.targets?.length
-    ? cd.earlier.targets.slice(0, 2).map(slim)
-    : undefined;
+  const seen = { reports, warnings: warnings ?? [], tracks };
+  const { looks, paths } = looksOf(cd, seen, reportsRaw ?? []);
+  const early = (cd.earlier?.targets ?? []).slice(0, 2).map(slim);
+  const became = becameOf(early, paths);
+  const earlier = early
+    .map((t, i) => ({ ...t, to: became[i] }))
+    .sort((a, b) => a.to - b.to);
   // The outlook's own grade: the stored one once it has settled, else graded here the same way
   // (warnings and surveys as evidence; radar cells only come with the stored grade).
-  let grade: { grade: number; letter: string; tag: string } | null = null;
+  let grade: Pick<DayGrade, "grade" | "letter" | "tag" | "parts"> | null = null;
   if (stored && (stored.final || !final)) grade = stored;
   else if (reportsRaw && cd.targets?.length && end.getTime() <= now) {
     const ev: Warning[] = (warnings ?? []).flatMap((w) =>
-      w.k === "FF" ? [] : [{ ph: w.k, ring: w.ring }],
+      w.k === "FF" ? [] : [{ ph: w.k, ring: w.ring, t: w.t }],
     );
     const evidence = Object.fromEntries(
-      cd.targets.slice(0, 2).map((t) => [
+      cd.targets.slice(0, 2).map((t, i) => [
         t.rank,
-        evidenceAt(t.lat, t.lon, {
+        evidenceAt((ms) => (paths[i]?.length ? legAt(paths[i], ms) : t), {
           warnings: warnings ? ev : null,
           cells: null,
           tracks: tracksRaw,
@@ -325,13 +350,7 @@ export async function verifyDay(
     );
     grade = gradeDay(cd, reportsRaw, final, evidence);
   }
-  const body = {
-    quiet: !!cd.quiet,
-    targets,
-    reports,
-    warnings: warnings ?? [],
-    tracks,
-  };
+  const body = { quiet: !!cd.quiet, targets, ...seen, paths };
   return {
     day,
     spcTop: cd.spcTop ?? 0,
@@ -344,15 +363,19 @@ export async function verifyDay(
       ...(tracksRaw ? [] : (["surveys"] as const)),
     ],
     verdict: verdictOf(body, grade),
-    ...(earlier
+    looks,
+    parts: (grade?.parts ?? []).map(({ id, label, score, weight, note }) => ({
+      id,
+      label,
+      score,
+      weight,
+      note,
+    })),
+    ...(earlier.length
       ? {
           earlier,
           retarget: (() => {
-            const p = (
-              grade as {
-                parts?: { id: string; score: number | null; note: string }[];
-              } | null
-            )?.parts?.find((x) => x.id === "adjust");
+            const p = grade?.parts?.find((x) => x.id === "adjust");
             return p ? { score: p.score, note: p.note } : null;
           })(),
         }

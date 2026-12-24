@@ -16,6 +16,7 @@ import {
   type DayGrade,
   type Season,
 } from "./grading";
+import { clockCT, pathsOf, scansOf, shortPlace, stoodAt } from "./scans";
 import { CAT_NAMES } from "./score";
 
 /**
@@ -165,7 +166,7 @@ function dayFacts(g: DayGrade): string {
   const ts = g.targets
     .map(
       (t) =>
-        `Target ${t.rank} ${t.place}: chase score ${t.score}, SPC ${CAT_NAMES[t.spcCat]} risk with ${t.spcTorn}% tornado, predicted ${t.mode} with hail to ${t.hailIn} in, bust chance ${t.bustPct}%. Reports within 25 mi: ${near(t.r25)}. Within 50 mi: ${near(t.r50)}. Within 100 mi: ${near(t.r100)}. Nearest severe report: ${t.nearest ? `${t.nearest.type} at ${t.nearest.where}, ${t.nearest.mi} mi away` : "none in the country"}. ${t.timing == null ? "" : `${Math.round(t.timing * 100)}% of the severe weather fell inside 2 hours before to 4 hours after the peak hour we named.`} Rank among the country's severe clusters: ${t.nationalRank ?? "no severe weather there"}. ${t.toBestMi == null ? "" : `${t.toBestMi} mi from the country's biggest cluster.`} It ${t.bust ? "busted" : "did not bust"}.`,
+        `Target ${t.rank} ${t.place}${t.stood ? ` (${t.stood.map((x) => `${shortPlace(x.place)}${x.to ? ` until ${clockCT(x.to)} CT` : " after that"}, ${x.severe} severe reports within 50 mi in that time`).join("; ")}; every count below follows it from place to place)` : ""}: chase score ${t.score}, SPC ${CAT_NAMES[t.spcCat]} risk with ${t.spcTorn}% tornado, predicted ${t.mode} with hail to ${t.hailIn} in, bust chance ${t.bustPct}%. Reports within 25 mi: ${near(t.r25)}. Within 50 mi: ${near(t.r50)}. Within 100 mi: ${near(t.r100)}. Nearest severe report: ${t.nearest ? `${t.nearest.type} at ${t.nearest.where}, ${t.nearest.mi} mi away` : "none in the country"}. ${t.timing == null ? "" : `${Math.round(t.timing * 100)}% of the severe weather fell inside 2 hours before to 4 hours after the peak hour we named.`} Rank among the country's severe clusters: ${t.nationalRank ?? "no severe weather there"}. ${t.toBestMi == null ? "" : `${t.toBestMi} mi from the country's biggest cluster.`} It ${t.bust ? "busted" : "did not bust"}.`,
     )
     .join("\n");
   return `Date ${g.day}. Grade ${g.grade}/100 (${g.letter}). ${g.tag}.
@@ -368,7 +369,7 @@ async function warningsBetween(start: Date, end: Date, keep: number) {
   if (!r.ok) throw new Error(`warnings ${r.status}`);
   const j = (await r.json()) as {
     features?: {
-      properties: { phenomena?: string };
+      properties: { phenomena?: string; utc_issue?: string };
       geometry: { type: string; coordinates: unknown };
     }[];
   };
@@ -381,7 +382,8 @@ async function warningsBetween(start: Date, end: Date, keep: number) {
         : g?.type === "MultiPolygon"
           ? (g.coordinates as [number, number][][][]).map((p) => p[0])
           : [];
-    return rings.filter(Boolean).map((ring) => ({ ph, ring }));
+    const t = Date.parse(f.properties.utc_issue ?? "");
+    return rings.filter(Boolean).map((ring) => ({ ph, ring, t }));
   });
 }
 
@@ -416,7 +418,8 @@ async function cellsNear(
   const lines = (await r.text()).split(/\r?\n/);
   const head = (lines.shift() ?? "").split(",");
   const col = (k: string) => head.indexOf(k);
-  const [ID, RAD, TVS, MESO, SIZE, LAT, LON] = [
+  const [WHEN, ID, RAD, TVS, MESO, SIZE, LAT, LON] = [
+    "VALID",
     "STORM_ID",
     "NEXRAD",
     "TVS",
@@ -440,10 +443,17 @@ async function cellsNear(
         tvs: /TVS/i.test(v[TVS] ?? ""),
         meso: Number(v[MESO]) || 0,
         hail: Number(v[SIZE]) || 0,
+        t: stampMs(v[WHEN]),
       },
     ];
   });
 }
+
+/** "202612231704" (UTC) as ms. */
+const stampMs = (s = "") =>
+  Date.parse(
+    s.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d).*$/, "$1-$2-$3T$4:$5:00Z"),
+  );
 
 /**
  * Each target's evidence beyond the reports. Every source is optional: one that fails is left
@@ -457,15 +467,22 @@ export async function evidenceFor(
 ): Promise<Record<number, Evidence>> {
   const keep = final ? 86400 : 600;
   const targets = cd.targets.slice(0, 2);
+  const paths = pathsOf(scansOf(cd));
   const [warnings, cells, tracks] = await Promise.all([
     warningsBetween(start, end, keep).catch(() => null),
-    cellsNear(targets, start, end, keep).catch(() => null),
+    cellsNear([...targets, ...paths.flat()], start, end, keep).catch(
+      () => null,
+    ),
     tracksBetween(start, end).catch(() => null),
   ]);
   return Object.fromEntries(
-    targets.map((t) => [
+    targets.map((t, i) => [
       t.rank,
-      evidenceAt(t.lat, t.lon, { warnings, cells, tracks }),
+      evidenceAt((ms) => (paths[i]?.length ? stoodAt(paths[i], ms) : t), {
+        warnings,
+        cells,
+        tracks,
+      }),
     ]),
   );
 }

@@ -20,8 +20,10 @@ const box = (lat: number, lon: number): [number, number][] => [
   [lon - 0.2, lat + 0.2],
 ];
 
+const here = () => ({ lat: 36, lon: -98 });
+
 describe("evidence beyond reports (A14)", () => {
-  const ev = evidenceAt(36, -98, {
+  const ev = evidenceAt(here, {
     warnings: [
       { ph: "TO", ring: box(36.2, -98.1) },
       { ph: "SV", ring: box(39, -90) },
@@ -82,7 +84,7 @@ describe("evidence beyond reports (A14)", () => {
     const busy = { ...counts, tor: 3, severe: 9 };
     expect(withEvidence(busy, ev)).toMatchObject({ tor: 3, severe: 9 });
     expect(withEvidence(counts, null)).toBe(counts);
-    const missing = evidenceAt(36, -98, {
+    const missing = evidenceAt(here, {
       warnings: null,
       cells: null,
       tracks: null,

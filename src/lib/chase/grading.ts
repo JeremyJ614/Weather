@@ -1,7 +1,18 @@
 import { milesBetween, type Report } from "@/lib/warnings/reports";
 import { evidenceNote, withEvidence, type Evidence } from "./evidence";
 import type { ChaseDay, Target } from "./engine";
-import { movesPhrase, retargetsOf, scansOf, type ScanPick } from "./scans";
+import {
+  clockCT,
+  isRetarget,
+  movesPhrase,
+  pathsOf,
+  scansOf,
+  shortPlace,
+  stoodAt,
+  type Leg,
+  type Scan,
+  type ScanPick,
+} from "./scans";
 import { CAT_NAMES } from "./score";
 
 /**
@@ -167,6 +178,8 @@ export type Hotspot = {
   maxHail: number;
   maxWind: number;
   severe: number;
+  /** When it was at its busiest, ms (absent on older grades). */
+  at?: number;
 };
 
 /**
@@ -209,6 +222,7 @@ export function hotspots(
       continue;
     const c = tally(d.m);
     const top = [...d.m].sort((a, b) => b.w - a.w)[0];
+    const when = halfway(d.m);
     out.push({
       lat: round(d.r.lat),
       lon: round(d.r.lon),
@@ -218,9 +232,19 @@ export function hotspots(
       maxHail: c.maxHail,
       maxWind: c.maxWind,
       severe: c.severe,
+      ...(Number.isFinite(when) ? { at: when } : {}),
     });
   }
   return out;
+}
+/** The moment half of a cluster's weight had come down by. */
+function halfway(list: Scored[]) {
+  const by = list
+    .filter((r) => Number.isFinite(r.ms))
+    .sort((a, b) => a.ms - b.ms);
+  const all = by.reduce((a, r) => a + r.w, 0);
+  let sum = 0;
+  return by.find((r) => (sum += r.w) >= all / 2)?.ms ?? NaN;
 }
 const round = (x: number) => Math.round(x * 100) / 100;
 const round1 = (x: number) => Math.round(x * 10) / 10;
@@ -273,6 +297,11 @@ export type TargetResult = {
   evidence?: Evidence;
   /** What the evidence added beyond the reports, in words. */
   seen?: string | null;
+  /**
+   * Where it stood through the day, when it moved: every count above is of what came near each
+   * place while it was there. `to` is null for the last one (ISO otherwise).
+   */
+  stood?: { place: string; to: string | null; severe: number }[];
 };
 
 export const T_BINS = Array.from({ length: 16 }, (_, i) => i - 6);
@@ -282,29 +311,38 @@ function gradeTarget(
   reps: Scored[],
   nation: Nation,
   ev?: Evidence,
+  path?: Leg[],
 ): TargetResult {
+  // Measured from where the target stood when each report came in.
+  const withMi = reps.flatMap((x) => {
+    const s = path?.length ? stoodAt(path, x.ms) : t;
+    return s
+      ? [
+          {
+            x,
+            mi: milesBetween(s.lat, s.lon, x.lat, x.lon),
+            peak: Date.parse(s.peak),
+          },
+        ]
+      : [];
+  });
   const at = (r: number) =>
-    tally(reps.filter((x) => milesBetween(t.lat, t.lon, x.lat, x.lon) <= r));
+    tally(withMi.filter((d) => d.mi <= r).map((d) => d.x));
   const [r25, rep50, r100] = [at(25), at(50), at(100)];
   // Reports plus what warnings, radar and surveys saw (A14), for the outcome and the bust call.
   const r50 = withEvidence(rep50, ev);
-  const withMi = reps.map((x) => ({
-    x,
-    mi: milesBetween(t.lat, t.lon, x.lat, x.lon),
-  }));
   const sev = withMi
     .filter((d) => d.x.w >= SEVERE_W)
     .sort((a, b) => a.mi - b.mi);
   const tor = withMi
     .filter((d) => d.x.kind === "tornado")
     .sort((a, b) => a.mi - b.mi);
-  const peak = Date.parse(t.peak);
   const tHist = T_BINS.map(() => 0);
   let inWin = 0;
   let all = 0;
   for (const d of sev.filter((d) => d.mi <= 50)) {
-    if (!Number.isFinite(d.x.ms) || !Number.isFinite(peak)) continue;
-    const h = (d.x.ms - peak) / 3600_000;
+    if (!Number.isFinite(d.x.ms) || !Number.isFinite(d.peak)) continue;
+    const h = (d.x.ms - d.peak) / 3600_000;
     tHist[Math.min(T_BINS.length - 1, Math.max(0, Math.floor(h) + 6))] += 1;
     all += d.x.w;
     if (h >= -2 && h <= 4) inWin += d.x.w;
@@ -332,6 +370,9 @@ function gradeTarget(
       : null;
   const better = nation.hotspots.filter((h) => h.score > r50.weight).length;
   const best = nation.hotspots[0];
+  const home =
+    (best && path?.length ? stoodAt(path, best.at ?? NaN) : null) ?? t;
+  const moved = path?.some((l) => milesBetween(l.lat, l.lon, t.lat, t.lon) > 5);
   return {
     rank: t.rank,
     place: t.place,
@@ -363,12 +404,22 @@ function gradeTarget(
     timing: all > 0 ? round(inWin / all) : null,
     nationalRank: r50.severe > 0 ? better + 1 : null,
     toBestMi: best
-      ? Math.round(milesBetween(t.lat, t.lon, best.lat, best.lon))
+      ? Math.round(milesBetween(home.lat, home.lon, best.lat, best.lon))
       : null,
     modeHit,
     hailErr,
     bust: r50.severe === 0,
     ...(ev ? { evidence: ev, seen: evidenceNote(ev, rep50.tor) } : {}),
+    ...(moved && path
+      ? {
+          stood: path.map((l) => ({
+            place: l.place,
+            to: Number.isFinite(l.to) ? new Date(l.to).toISOString() : null,
+            severe: sev.filter((d) => d.mi <= 50 && stoodAt(path, d.x.ms) === l)
+              .length,
+          })),
+        }
+      : {}),
   };
 }
 
@@ -485,6 +536,86 @@ const asTarget = (p: ScanPick, i: number) =>
     mode: { mode: p.mode, hailIn: 0 },
   }) as unknown as Target;
 
+export type Paid = "better" | "same" | "worse";
+export type Payoff = {
+  look: number;
+  /** What the targets it left and the ones it chose were worth to a chaser from then on. */
+  was: number;
+  now: number;
+  /** The same for each pick of the look on its own, until that target moved again. */
+  picks: { was: number; now: number; until: number }[];
+};
+
+/**
+ * Every retarget of the day set against staying put: what came near the old spots and the new
+ * ones after the move, until the next one. The storm reports alone, so neither side has more
+ * evidence behind it than the other.
+ */
+export function payoffs(log: Scan[], reports: Report[]): Payoff[] {
+  const reps = scored(reports);
+  const none: Nation = {
+    ...tally([]),
+    reports: 0,
+    quiet: false,
+    hotspots: [],
+    clusters: 0,
+  };
+  const worth = (p: ScanPick | undefined, from: number, to: number) => {
+    if (!p) return 0;
+    const t = gradeTarget(
+      asTarget(p, 0),
+      reps.filter((r) => r.ms >= from && r.ms < to),
+      none,
+    );
+    return reach(t) * 10 + t.r50.weight;
+  };
+  const at = (i: number) => Date.parse(log[i].at);
+  return log.flatMap((x, look): Payoff[] => {
+    if (!look || !isRetarget(x)) return [];
+    const from = at(look);
+    const next = log.findIndex((y, i) => i > look && isRetarget(y));
+    const to = next < 0 ? Infinity : at(next);
+    const prev = log[look - 1];
+    // A set is as good as its better spot: nobody drives to both.
+    const best = (ps: ScanPick[]) =>
+      Math.max(0, ...ps.slice(0, 2).map((p) => worth(p, from, to)));
+    return [
+      {
+        look,
+        was: best(prev.picks),
+        now: best(x.picks),
+        picks: x.picks.map((p, k) => {
+          // This target's own next move, if it had one.
+          let j = k;
+          let until = Infinity;
+          for (let i = look + 1; i < log.length; i++) {
+            const n = log[i].moves.findIndex((m) => m.from === j);
+            if (n < 0) break;
+            if (log[i].moves[n].moved) {
+              until = at(i);
+              break;
+            }
+            j = n;
+          }
+          return {
+            was: worth(prev.picks[x.moves[k]?.from ?? k], from, until),
+            now: worth(p, from, until),
+            until,
+          };
+        }),
+      },
+    ];
+  });
+}
+
+/** Two spots a hair apart in worth did about the same. */
+export const paidOff = (was: number, now: number): Paid =>
+  Math.abs(now - was) <= Math.max(2, 0.04 * Math.max(now, was))
+    ? "same"
+    : now > was
+      ? "better"
+      : "worse";
+
 export function gradeDay(
   cd: ChaseDay & {
     earlier?: { generated: string; targets: ChaseDay["targets"] };
@@ -505,9 +636,12 @@ export function gradeDay(
   };
   // Rank against every cluster, not only the six that are kept.
   const all = { ...nation, hotspots: spots };
+  // The day's whole log: every target answers for the storms near where it stood at the time.
+  const log = scansOf(cd);
+  const paths = pathsOf(log);
   const targets = cd.targets
     .slice(0, 2)
-    .map((t) => gradeTarget(t, reps, all, evidence?.[t.rank]));
+    .map((t, i) => gradeTarget(t, reps, all, evidence?.[t.rank], paths[i]));
   const earlier = cd.earlier?.targets?.length
     ? cd.earlier.targets.slice(0, 2).map((t) => gradeTarget(t, reps, all))
     : undefined;
@@ -579,39 +713,26 @@ export function gradeDay(
   );
   const bustCall =
     bustRaw == null ? null : underperformed ? Math.max(bustRaw, 75) : bustRaw;
-  // 6. The retarget: did moving the targets later in the day put them nearer the action?
-  const bestOf = (ts: TargetResult[]) => Math.max(0, ...ts.map(reach));
-  const bestW = (ts: TargetResult[]) =>
-    Math.max(0, ...ts.map((t) => t.r50.weight));
+  // 6. The retargets: did moving the targets put them nearer what came after? Each is judged on
+  // its own, so a move away and back counts twice, not as if nothing had happened.
   let adjust: number | null = null;
   let adjustNote = "The targets stayed where they were all day.";
-  // The day's whole log counts, so a move away and back is judged too, not only first to last.
-  const log = scansOf(cd);
   const moves = movesPhrase(log);
   if (moves) {
-    // Every set on the storm reports alone, so none has more evidence behind it than another.
-    const worth = log.map((x) => {
-      const ts = x.picks.map((p, i) => gradeTarget(asTarget(p, i), reps, all));
-      return bestOf(ts) * 10 + bestW(ts);
-    });
-    const now = worth[worth.length - 1];
-    const was = Math.max(...worth.slice(0, -1));
-    adjust =
-      now > was
-        ? 100
-        : now === was
-          ? now > 0
-            ? 80
-            : 65
-          : clamp(25 + (60 * now) / Math.max(was, 1));
-    const many = retargetsOf(log).length > 1;
-    adjustNote = `${moves}: ${
-      now > was
-        ? `the move${many ? "s" : ""} paid off.`
-        : now === was
-          ? "about the same result either way."
-          : "an earlier set of targets would have done better."
-    }`;
+    const got = payoffs(log, reports);
+    adjust = avg(
+      got.map(({ was, now }) => {
+        const paid = paidOff(was, now);
+        return paid === "better"
+          ? 100
+          : paid === "same"
+            ? now > 0
+              ? 80
+              : 65
+            : clamp(25 + (60 * now) / Math.max(was, 1));
+      }),
+    );
+    adjustNote = `${moves}: ${paidWords(got.map((x) => paidOff(x.was, x.now)))}`;
   }
 
   const parts: Part[] = [
@@ -705,6 +826,22 @@ export function gradeDay(
     potential,
   };
 }
+/** How the day's retargets went, in words. */
+function paidWords(got: Paid[]) {
+  const n = (p: Paid) => got.filter((x) => x === p).length;
+  if (got.length === 1)
+    return got[0] === "better"
+      ? "the move paid off."
+      : got[0] === "same"
+        ? "about the same result either way."
+        : "staying put would have done better.";
+  const parts = [
+    n("better") && `${n("better")} paid off`,
+    n("same") && `${n("same")} made no difference`,
+    n("worse") && `${n("worse")} would have been better left alone`,
+  ].filter(Boolean);
+  return `${parts.join(", ")}.`;
+}
 const labelOf = (o: Outcome) =>
   OUTCOMES.find((x) => x.id === o)?.label.toLowerCase() ?? "nothing";
 
@@ -715,7 +852,13 @@ function say(
   underperformed = false,
 ) {
   const [a, b] = ts;
-  const where = (t: TargetResult) => t.place.replace(/^near /, "");
+  /** The place its storms came near, and until when it was the target, if it moved. */
+  const where = (t: TargetResult) => {
+    const best = [...(t.stood ?? [])].sort((x, y) => y.severe - x.severe)[0];
+    return best?.severe && best.to
+      ? `${shortPlace(best.place)} (the target until ${clockCT(best.to)} CT)`
+      : shortPlace(t.place);
+  };
   if (n.quiet && Math.max(...ts.map((t) => t.score), 0) < 45)
     return {
       tag: "Quiet day called right",

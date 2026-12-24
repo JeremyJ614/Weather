@@ -17,6 +17,22 @@ import {
 } from "@/lib/tv/beats";
 import { verifyClip } from "@/lib/chase/verify";
 
+/** The ten speeds of a film: how long all of it takes. */
+const SPEEDS: [string, string][] = [
+  ["12", "Lightning (12 seconds)"],
+  ["16", "Very fast (16 seconds)"],
+  ["22", "Fast (22 seconds)"],
+  ["28", "Brisk (28 seconds)"],
+  ["36", "Normal (36 seconds)"],
+  ["45", "Relaxed (45 seconds)"],
+  ["60", "Slow (1 minute)"],
+  ["75", "Slower (1 minute 15)"],
+  ["90", "Very slow (1 minute 30)"],
+  ["110", "Slowest (1 minute 50)"],
+];
+const filmSecs = (o: Record<string, string | number | boolean>) =>
+  Math.min(120, Math.max(8, Number(o.len) || 36));
+
 /** The lower 48 states, by name, for "your state" pickers. */
 const ALLEY_STATES: [string, string][] = Object.entries(STATE_NAME)
   .filter(([k]) => k !== "AK" && k !== "HI" && k !== "DC" && k.length === 2)
@@ -1453,7 +1469,7 @@ const VIDEO_SCENES: SceneDef[] = [
         key: "day",
         label: "Day",
         type: "day",
-        list: "/api/tv/chase?days=1",
+        list: "/api/tv/chase?days=1&v=2",
         def: "auto",
       },
       { key: "n", label: "Targets", type: "hidden", def: 2 },
@@ -1490,6 +1506,93 @@ const VIDEO_SCENES: SceneDef[] = [
       },
     ],
     load: () => import("./ChaseVerify"),
+  },
+  {
+    id: "vid-chase-map",
+    group: "Social videos",
+    name: "How Close Was It? The Map (video)",
+    kick: "Storm Chasing Outlook",
+    title: "How Close|Was It?",
+    sub: "A past day's targets on the map under its own radar: every look the model took, every retarget from place to place, and the miles to the storm that came closest",
+    secs: 36,
+    clip: filmSecs,
+    map: "full",
+    gl: "maplibre",
+    flat: true,
+    own: true,
+    off: true,
+    social: true,
+    live: ["len", "view", "radar", "warn", "info", "aim"],
+    opt: {
+      day: "auto",
+      len: "36",
+      view: "director",
+      radar: "on",
+      warn: "on",
+      info: "full",
+      aim: "",
+    },
+    opts: [
+      {
+        key: "day",
+        label: "Day",
+        type: "day",
+        list: "/api/tv/chase?days=1&v=2",
+        def: "auto",
+      },
+      {
+        key: "len",
+        label: "Speed",
+        type: "select",
+        choices: SPEEDS,
+        def: "36",
+      },
+      {
+        key: "view",
+        label: "Camera",
+        type: "select",
+        choices: [
+          ["director", "Director's cut (follows every retarget)"],
+          ["top", "Straight down (no tilt)"],
+          ["orbit", "Circling (turns around the targets)"],
+          ["whole", "Every target (all of them the whole way)"],
+        ],
+        def: "director",
+      },
+      {
+        key: "radar",
+        label: "Radar on the map",
+        type: "select",
+        choices: [
+          ["on", "The day's real radar"],
+          ["off", "No radar"],
+        ],
+        def: "on",
+      },
+      {
+        key: "warn",
+        label: "Tornado, severe and flood warnings",
+        type: "select",
+        choices: [
+          ["on", "Show"],
+          ["off", "Hide"],
+        ],
+        def: "on",
+      },
+      {
+        key: "info",
+        label: "Writing on the picture",
+        type: "select",
+        choices: [
+          ["full", "Everything"],
+          ["light", "Clock and timeline only"],
+          ["none", "None"],
+        ],
+        def: "full",
+      },
+      { key: "aim", label: "My zoom and angle", type: "hidden", def: "" },
+    ],
+    load: () => import("./TargetMap"),
   },
   {
     id: "vid-lightning-night",
@@ -2418,18 +2521,7 @@ export const SCENES: SceneDef[] = [
         key: "len",
         label: "Speed",
         type: "select",
-        choices: [
-          ["12", "Lightning (12 seconds)"],
-          ["16", "Very fast (16 seconds)"],
-          ["22", "Fast (22 seconds)"],
-          ["28", "Brisk (28 seconds)"],
-          ["36", "Normal (36 seconds)"],
-          ["45", "Relaxed (45 seconds)"],
-          ["60", "Slow (1 minute)"],
-          ["75", "Slower (1 minute 15)"],
-          ["90", "Very slow (1 minute 30)"],
-          ["110", "Slowest (1 minute 50)"],
-        ],
+        choices: SPEEDS,
         def: "36",
       },
       {
@@ -2581,18 +2673,7 @@ export const SCENES: SceneDef[] = [
         key: "len",
         label: "Speed",
         type: "select",
-        choices: [
-          ["12", "Lightning (12 seconds)"],
-          ["16", "Very fast (16 seconds)"],
-          ["22", "Fast (22 seconds)"],
-          ["28", "Brisk (28 seconds)"],
-          ["36", "Normal (36 seconds)"],
-          ["45", "Relaxed (45 seconds)"],
-          ["60", "Slow (1 minute)"],
-          ["75", "Slower (1 minute 15)"],
-          ["90", "Very slow (1 minute 30)"],
-          ["110", "Slowest (1 minute 50)"],
-        ],
+        choices: SPEEDS,
         def: "36",
       },
       {

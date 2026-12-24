@@ -7,6 +7,8 @@ import {
   NEAR_MI,
   asSpeed,
   beats,
+  legAt,
+  placesOf,
   type Beats,
   type VKind,
   type VerifyDay,
@@ -254,7 +256,7 @@ export default function ChaseVerify() {
   const speed = asSpeed(ctx.opt.speed);
   const glide = ctx.opt.cam === "glide";
   const { data: raw, failed } = useFeed<VerifyDay | { error: string }>(
-    `/api/tv/chase?day=${day}`,
+    `/api/tv/chase?day=${day}&v=2`,
     3_600_000,
   );
   const data = raw && "targets" in raw ? raw : null;
@@ -278,7 +280,10 @@ export default function ChaseVerify() {
       let near = -1;
       let best = Infinity;
       data.targets.forEach((t, i) => {
-        const d = milesBetween(t.lat, t.lon, r.la, r.lo);
+        // Where it stood when this came in: a storm from before a move was the old spot's.
+        const path = data.paths?.[i];
+        const s = path?.length ? legAt(path, r.t) : t;
+        const d = s ? milesBetween(s.lat, s.lon, r.la, r.lo) : Infinity;
         if (d <= NEAR_MI && d < best) {
           best = d;
           near = i;
@@ -443,7 +448,7 @@ export default function ChaseVerify() {
     }
     const t = h.sec % (B.total + HOLD);
     const TC = [tvc(colors, "tv:cv:t1"), tvc(colors, "tv:cv:t2")];
-    const tc = (i: number) => TC[i % TC.length];
+    const tc = (i: number) => TC[Math.max(0, i) % TC.length];
     const kc = (k: VKind) => tvc(colors, KIND_KEY[k]);
     const wc = (k: keyof typeof WARN_KEY) => lift(tvc(colors, WARN_KEY[k]));
     const hit = tvc(colors, "tv:cv:hit");
@@ -657,7 +662,7 @@ export default function ChaseVerify() {
         clamp01((t - B.retarget.at - 0.3) / (B.retarget.len * 0.7)),
       );
       early.forEach((eg, i) => {
-        const c = tc(i);
+        const c = tc(eg.to);
         const p = P(eg.lon, eg.lat);
         const age = t - B.morning.at - i * 0.35;
         if (age < 0) return;
@@ -686,7 +691,7 @@ export default function ChaseVerify() {
           g.shadowBlur = 14 * u;
           g.stroke();
           g.restore();
-          text(h, `AM${i + 1}`, p.x, p.y + 5 * u, {
+          text(h, "AM", p.x, p.y + 5 * u, {
             size: 12,
             face: "mono",
             weight: 700,
@@ -694,8 +699,8 @@ export default function ChaseVerify() {
             align: "center",
           });
         }
-        // The move: an arc from the morning pick to the final target of the same rank.
-        const to = ts[i];
+        // The move: an arc from the morning pick to the final target the log says it became.
+        const to = ts[eg.to];
         if (!to || t < B.retarget.at) return;
         const q = P(to.lon, to.lat);
         const mx = (p.x + q.x) / 2;
@@ -1319,12 +1324,12 @@ export default function ChaseVerify() {
         g.arc(x + 14 * u, y - 10 * u, 14 * u, 0, Math.PI * 2);
         g.setLineDash([4 * u, 4 * u]);
         g.lineWidth = 2.4 * u;
-        g.strokeStyle = tc(i);
+        g.strokeStyle = tc(tg.to);
         g.stroke();
         g.setLineDash([]);
-        text(h, String(i + 1), x + 14 * u, y - 3 * u, {
+        text(h, tg.to < 0 ? "·" : String(tg.to + 1), x + 14 * u, y - 3 * u, {
           size: 18,
-          color: tc(i),
+          color: tc(tg.to),
           align: "center",
         });
         text(h, shortPlace(tg.place), x + 40 * u, y, { size: 32, color: ink });
@@ -1358,11 +1363,14 @@ export default function ChaseVerify() {
         track: 3,
       });
       const moves = (early ?? [])
-        .map((e, i) =>
-          ts[i]
-            ? `${shortPlace(e.place)} → ${shortPlace(ts[i].place)} (${Math.round(milesBetween(e.lat, e.lon, ts[i].lat, ts[i].lon))} mi)`
-            : "",
-        )
+        .map((e) => {
+          const to = ts[e.to];
+          if (!to) return "";
+          const mi = milesBetween(e.lat, e.lon, to.lat, to.lon);
+          return mi < 5
+            ? `${shortPlace(to.place)} stays`
+            : `${shortPlace(e.place)} → ${shortPlace(to.place)} (${Math.round(mi)} mi)`;
+        })
         .filter(Boolean);
       g.save();
       g.font = `600 ${19 * u}px ${h.font.body}`;
@@ -1593,12 +1601,20 @@ export default function ChaseVerify() {
           color: panel,
           align: "center",
         });
+        // A target that moved goes by every place it stood: the count is of all of them.
+        const stood = placesOf(data?.paths?.[i]).map((l) =>
+          shortPlace(l.place),
+        );
+        const name =
+          stood.length > 1 ? stood.join(" → ") : shortPlace(ts[i]?.place ?? "");
         g.save();
         g.font = `800 ${24 * u}px ${h.font.display}`;
-        const name =
-          wrap(g, shortPlace(ts[i]?.place ?? ""), rowW - 40 * u, 1)[0] ?? "";
+        const size = Math.min(
+          24,
+          (24 * (rowW - 40 * u)) / Math.max(1, g.measureText(name).width),
+        );
         g.restore();
-        text(h, name, x + 36 * u, ry, { size: 24, color: ink });
+        text(h, name, x + 36 * u, ry, { size, color: ink });
         const got = n.tor + n.wind + n.hail;
         const parts = got
           ? [

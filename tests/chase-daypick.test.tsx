@@ -43,6 +43,33 @@ describe("chase check day picker", () => {
     vi.useRealTimers();
   });
 
+  it("marks a day the outlook retargeted", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-25T13:00:00Z"));
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          days: [
+            ["2026-12-23", 2, 0, 69, 1],
+            ["2026-12-22", 2, 0, 73, 0],
+            ["2026-12-20", 2, 0, 50, 3],
+          ],
+          years: [],
+        }),
+      ),
+    );
+    render(
+      <DayPick list="/api/tv/chase?days=1&v=2" value="" pick={() => {}} />,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("Day")).toHaveValue("2026-12-23"),
+    );
+    expect(screen.getByText(/score 69 .* · 1 retarget$/)).toBeInTheDocument();
+    expect(screen.getByTitle(/score 50, 3 retargets/)).toBeInTheDocument();
+    expect(screen.getByTitle(/score 73$/)).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("says so when the list does not answer", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("", { status: 502 }),

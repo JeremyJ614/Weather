@@ -482,15 +482,17 @@ describe("A4 audit fixes", () => {
       gradeDay(day([t], { scans }), reports, true).parts.find(
         (p) => p.id === "adjust",
       )!;
-    // Away and back to where the tornado was: no worse than having stayed.
+    // Away and back in time for the tornado: the trip out cost nothing, the one back caught it.
     const back = note([rep("tornado", 36.1, -98)], [a, b, c]);
     expect(back.note).toBe(
-      "Retargeted twice (12:10 PM and 3:10 PM CT): about the same result either way.",
+      "Retargeted twice (12:10 PM and 3:10 PM CT): 1 paid off, 1 made no difference.",
     );
-    expect(back.score).toBe(80);
-    // The midday target was the one with the tornado.
+    expect(back.score).toBeGreaterThanOrEqual(80);
+    // The midday target was the one with the tornado: leaving it is what the day pays for.
     const left = note([rep("tornado", 36.1, -95)], [a, b, c]);
-    expect(left.note).toContain("an earlier set of targets would have done");
+    expect(left.note).toBe(
+      "Retargeted twice (12:10 PM and 3:10 PM CT): 1 made no difference, 1 would have been better left alone.",
+    );
     expect(left.score).toBeLessThan(80);
     // One move, to the tornado.
     const paid = gradeDay(
