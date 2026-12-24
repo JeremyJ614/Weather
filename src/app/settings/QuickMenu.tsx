@@ -10,7 +10,7 @@ import { PINNABLE, QUICK_FIXED, QUICK_MAX, cleanQuick } from "@/lib/nav/quick";
 import { flyIcon, sparks } from "@/features/menus/pinFx";
 import s from "./Settings.module.css";
 
-/** Account Settings → Quick Menu: pin up to eight pages next to the storm chasing pages. */
+/** Account Settings → Quick Menu: pin up to eight pages next to the two that are always in it. */
 export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
   const { isAdmin, locked = [] } = useViewer();
   const [pins, setPins] = useState<string[]>([]);
@@ -62,9 +62,9 @@ export function QuickMenu({ onSave }: { onSave: (quick: string[]) => void }) {
         </small>
       </header>
       <p className={s.muted}>
-        Your second menu. The storm chasing pages are always in it; pin any
-        other pages you open often. Quick Capsule and Edge Peek are made for a
-        short list like this.
+        Your second menu. The Storm Chasing Outlook and the Tornado Archive are
+        always in it; pin any other pages you open often, like your Chasing Log.
+        Quick Capsule and Edge Peek are made for a short list like this.
       </p>
       <fieldset className={s.group}>
         <legend>Always included</legend>

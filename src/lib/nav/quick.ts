@@ -1,15 +1,17 @@
-import { ALL_PAGES, SECOND_NAV, type NavGroup, type NavPage } from "./registry";
+import { ALL_PAGES, type NavGroup, type NavPage } from "./registry";
 
 /**
- * The Quick Menu (the second menu): the storm chasing pages first, always, then the pages
- * a member pinned in Account Settings, each as its own shortcut.
+ * The Quick Menu (the second menu): Storm Chasing Outlook and the Tornado Archive first, always,
+ * then the owner's groups and the pages a member pinned in Account Settings, each as its own
+ * shortcut.
  */
 export const QUICK_MAX = 8;
-/** Always in the Quick Menu, for anyone whose plan opens them. */
-export const QUICK_FIXED = [
-  "storm-chasing-outlook",
-  ...SECOND_NAV.flatMap((g) => g.pages.map((p) => p.slug)),
-];
+/**
+ * Always in the Quick Menu, for anyone whose plan opens them. The Chasing Log is not (owner,
+ * 2026-12-23): with it there were six entries and Storm Diamonds shows five without turning. It
+ * stays in the main menu, and a member can pin it.
+ */
+export const QUICK_FIXED = ["storm-chasing-outlook", "tornado-archive"];
 /** Pages that can't be pinned: the fixed ones and sign-in. */
 const NOT_PINNABLE = new Set([...QUICK_FIXED, "login"]);
 export const PINNABLE: NavPage[] = ALL_PAGES.filter(
@@ -33,8 +35,8 @@ const one = (p: NavPage): NavGroup => ({
 });
 
 /**
- * The second menu's groups: the owner's arrangement of the chasing pages, Storm Chasing
- * Outlook if it isn't there yet, then the member's pins. Pages the viewer may not see or
+ * The second menu's groups: the fixed pages the owner's arrangement doesn't hold yet, that
+ * arrangement, then the member's pins. Pages the viewer may not see or
  * whose plan doesn't open them are left out.
  */
 export function quickGroups(

@@ -120,7 +120,7 @@ export function MenuHost({
   try {
     picks = quickRaw ? JSON.parse(quickRaw) : [];
   } catch {}
-  // The Quick Menu: chasing pages always, then the member's pins (Account Settings).
+  // The Quick Menu: its two fixed pages, the owner's groups, then the member's pins (Account Settings).
   const seconds = guest
     ? visibleNav(secondGroups, isAdmin, signedIn, guest)
     : quickGroups(

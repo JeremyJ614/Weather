@@ -302,8 +302,8 @@ function tourSteps(name: string | null): Step[] {
       icon: "Zap",
       kicker: "Quick Menu",
       title: "Your shortcuts",
-      body: "Your second menu is the Quick Menu: the Tornado Archive and your Storm Chasing Log, plus any page you pin in Account Settings.",
-      chips: ["tornado-archive", "chasing-log"],
+      body: "Your second menu is the Quick Menu: the Storm Chasing Outlook and the Tornado Archive, plus any page you pin in Account Settings.",
+      chips: ["storm-chasing-outlook", "tornado-archive"],
     },
     {
       icon: "Lightbulb",
@@ -629,8 +629,9 @@ export function Guide({ mode, name, menus, onDone }: GuideProps) {
               <p className={s.quick}>
                 <Zap aria-hidden />
                 <span>
-                  Your second menu is your <b>Quick Menu</b>: the storm chasing
-                  pages, plus any page you pin in Account Settings.
+                  Your second menu is your <b>Quick Menu</b>: the Storm Chasing
+                  Outlook, the Tornado Archive and any page you pin in Account
+                  Settings.
                 </span>
               </p>
             </>
