@@ -35,6 +35,7 @@ import { RecordList } from "@/app/climate-extremes/ExtremesView";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
 import { chasePreview } from "./actions";
 import { WeatherMap } from "@/features/map/WeatherMap";
+import { StormKey } from "@/features/radar/storms/StormKey";
 import type { StyleId } from "@/features/map/styles/types";
 
 /**
@@ -412,6 +413,7 @@ export const WIDGETS: Record<string, W> = {
     "rain-rare",
     "rain-flash",
   ]),
+  storms: ({ colors }) => <StormKey colors={colors} note={false} />,
   rotation: radarMaps(["spin-low", "spin-mid", "tracks-24", "tracks-mid"]),
   "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
   "map-slate": basemap("golden-slate", [-104.8, 39.2], 4.6),

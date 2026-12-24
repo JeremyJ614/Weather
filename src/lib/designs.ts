@@ -105,6 +105,29 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "storm-tracker",
+    name: "Radar: storm tracker",
+    where: "On the map on Radar & Model Runs → Radar",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "on",
+        name: "On from the start",
+        note: "Every storm has its tag and path when the radar opens. Visitors can turn it off with the Storms button.",
+      },
+      {
+        id: "ask",
+        name: "Waits for a tap",
+        note: "The Storms button is there, and nothing shows until it's tapped.",
+      },
+      {
+        id: "off",
+        name: "Off",
+        note: "The radar as it was before, with no Storms button.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",

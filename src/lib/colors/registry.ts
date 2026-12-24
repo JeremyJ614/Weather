@@ -37,6 +37,7 @@ import { LT_BANDS } from "@/lib/lightning/style";
 import { CLIMO_LIGHT, CLIMO_LINES, CLIMO_RAMP } from "@/lib/climo/style";
 import { COMPARE } from "@/lib/radar/compare";
 import { NOAA_SCALES } from "@/lib/radar/noaa";
+import { STORM_RAMP } from "@/lib/radar/storms";
 import { BANDS as CHASE_BANDS, CHASE_ALT } from "@/lib/chase/score";
 import {
   BLIND_BANDS,
@@ -1032,6 +1033,12 @@ export const GROUPS: Group[] = [
       { key: "rotation:14", label: "0.014 s⁻¹", def: "#ffe08a" },
       { key: "rotation:20", label: "0.020 s⁻¹", def: "#ffffff" },
     ],
+  },
+  {
+    id: "storms",
+    label: "Storm tracker",
+    note: "Radar & Model Runs → Radar → Storms: the ring, tag and path of each storm, by how much it needs watching.",
+    entries: STORM_RAMP.map(({ key, label, def }) => ({ key, label, def })),
   },
   {
     id: "noaa",

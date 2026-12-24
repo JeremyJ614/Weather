@@ -44,6 +44,8 @@ type M = {
   on: (e: "movestart" | "moveend" | "idle", f: () => void) => void;
   off: (e: "movestart" | "moveend" | "idle", f: () => void) => void;
 };
+/** What lies over the radar's pictures, lowest first: a new picture goes in under it. */
+export const OVER_RADAR = ["rotation", "storm-cone"];
 export const layerOf = (f: { valid: string }) => `noaa-${f.valid}`;
 
 /** Draws one of NOAA's files over a box, in the map's own colors. */
@@ -240,7 +242,7 @@ export function useNoaa({
             "raster-opacity-transition": { duration: 350 },
           },
         },
-        ["noaa-detail", "rotation"].find((x) => mp.getLayer(x)),
+        ["noaa-detail", ...OVER_RADAR].find((x) => mp.getLayer(x)),
       );
     }
     const ids = frames.map(layerOf);
@@ -331,7 +333,7 @@ export function useNoaa({
                 "raster-opacity-transition": { duration: 0 },
               },
             },
-            mp.getLayer("rotation") ? "rotation" : undefined,
+            OVER_RADAR.find((x) => mp.getLayer(x)),
           );
         }
         const settled = () => {

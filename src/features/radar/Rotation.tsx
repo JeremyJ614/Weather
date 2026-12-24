@@ -115,13 +115,16 @@ export function Rotation({
           [w, so],
         ],
       });
-      // On top: the radar's frames go in under it (RadarMap).
-      m.addLayer({
-        id: "rotation",
-        type: "raster",
-        source: "rotation",
-        paint: { "raster-fade-duration": 0 },
-      });
+      // The radar's frames go in under it (RadarMap), the storm tracker stays over it.
+      m.addLayer(
+        {
+          id: "rotation",
+          type: "raster",
+          source: "rotation",
+          paint: { "raster-fade-duration": 0 },
+        },
+        m.getLayer("storm-cone") ? "storm-cone" : undefined,
+      );
     } catch {
       /* style changing */
     }

@@ -116,6 +116,10 @@ export const DEFAULT_FAQ: Faq = {
           "Straight from the source: the National Weather Service (warnings, forecasts, discussions), the Storm Prediction Center (outlooks, mesoscale discussions, storm reports), the National Hurricane Center, NOAA's MRMS radar system, NOAA's weather models (HRRR, RRFS, GFS and others), the European model (ECMWF open data), and NASA's satellites. Each page says what it uses.",
         ),
         item(
+          "How does the storm tracker know when a storm gets to my town?",
+          "On Radar & Model Runs → Radar, every storm carries the speed and direction the radars' own computers measured over its last scans. Tap a storm and its path is drawn an hour ahead with the time it reaches each town; tap your town and it answers for that spot. Storms turn, speed up and fade, so treat the times as estimates and go by National Weather Service warnings.",
+        ),
+        item(
           "How often does it update?",
           "As often as the source does. Radar and warnings refresh every few minutes, SPC outlooks when SPC issues them, and model maps when each new model run arrives. Pages show the time their data was issued.",
         ),

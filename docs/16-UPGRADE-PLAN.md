@@ -108,7 +108,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw3d:9 Model disagreement: Where members argue about strong rotation. / Honest: shows how sure the forecast is / Needs an explainer
 
 ## Phase 7. Radar page upgrades
-- [ ] **7.1** Storm-cell tracker with arrival times
+- [x] **7.1** Storm-cell tracker with arrival times
   - zzw2a:0 Storm-cell tracker with arrival times: Every storm gets a tag with its speed, direction, top height, hail size and rotation, and a dotted path with minutes to each town. Tap your town to see "arrives 6:42 pm". / Turns the radar into a forecast; the thing chasers open the page for / Only as good as the storm's last two scans, so brand-new storms wait about 4 minutes
 - [ ] **7.2** Real single-site Level 2 radar
   - zzw2a:2 Real single-site Level 2 radar: Full-detail reflectivity and velocity from the nearest NEXRAD site, every tilt, read straight from NOAA's public bucket by the phone. / Far sharper than any mosaic; sees rotation others smooth away / Files are 5 to 10 MB each, so it loads on demand with a data-saver note

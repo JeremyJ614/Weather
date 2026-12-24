@@ -10,7 +10,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { Pause, Play, RefreshCw } from "lucide-react";
+import { Pause, Play, RefreshCw, Zap } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useDesign } from "@/features/designs/Designs";
@@ -37,7 +37,9 @@ import { noaaColors, noaaMap } from "@/lib/radar/noaa";
 import { MapPicker } from "./MapPicker";
 import { NoaaDeck } from "./NoaaDeck";
 import { RADAR_SHELVES, cardOf } from "./maps";
-import { layerOf, useNoaa } from "./useNoaa";
+import { OVER_RADAR, layerOf, useNoaa } from "./useNoaa";
+import { StormKey } from "./storms/StormKey";
+import { useStormSwitch } from "./storms/switch";
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
@@ -48,6 +50,11 @@ const MapShare = dynamic(() => import("@/features/share/MapShare"), {
 });
 // Rotation Tracks (F11): its controls and drawing load after the radar.
 const Rotation = dynamic(() => import("./Rotation").then((m) => m.Rotation), {
+  ssr: false,
+});
+
+// The storm tracker (7.1) comes with the first look at it.
+const Storms = dynamic(() => import("./storms/Storms").then((m) => m.Storms), {
   ssr: false,
 });
 
@@ -82,6 +89,9 @@ export function RadarMap() {
   const [ready, setReady] = useState(false);
   const sharing = useDesign("map-share");
   const choosing = useDesign("radar-picker");
+  const tracker = useDesign("storm-tracker");
+  const [tracking, setTracking] = useStormSwitch(tracker === "on");
+  const [engine, setEngine] = useState("");
   const own = useOwnColors();
   // While a share films the map, its frames stay as they are.
   const filming = useRef(false);
@@ -186,8 +196,8 @@ export function RadarMap() {
             "raster-opacity-transition": { duration: 350 },
           },
         },
-        // Radar frames stay under the rotation tracks when those are on.
-        m.getLayer("rotation") ? "rotation" : undefined,
+        // Radar frames stay under the rotation tracks and the storm tracker when those are on.
+        OVER_RADAR.find((x) => m.getLayer(x)),
       );
     });
     if (tiles.length) queueMicrotask(() => setAt(null));
@@ -325,8 +335,9 @@ export function RadarMap() {
     } else setPlaying(!playing);
   };
 
-  const onReady = ({ map: any }: ReadyMap) => {
+  const onReady = ({ map: any, provider }: ReadyMap) => {
     map.current = any as unknown as MaplibreMap;
+    setEngine(provider);
     setReady(true);
   };
 
@@ -383,6 +394,27 @@ export function RadarMap() {
         )}
         {(loops || noaa) && frames[frame] !== undefined && (
           <span className={s.stamp}>{ago(age(frames[frame]))}</span>
+        )}
+        {ready && tracker !== "off" && (
+          <>
+            <button
+              type="button"
+              className={s.storms}
+              aria-pressed={tracking}
+              onClick={() => setTracking(!tracking)}
+            >
+              <Zap aria-hidden />
+              Storms
+            </button>
+            {tracking && (
+              <Storms
+                map={map}
+                provider={engine}
+                place={active}
+                filming={filming}
+              />
+            )}
+          </>
         )}
       </div>
       <div className={s.controls}>
@@ -471,6 +503,7 @@ export function RadarMap() {
         />
       )}
       <p className={s.desc}>{prod.desc}</p>
+      {tracking && tracker !== "off" && <StormKey colors={own} />}
       <Rotation map={map} ready={ready} />
       {prod.legend.length > 0 && (
         <div className={s.legend}>
