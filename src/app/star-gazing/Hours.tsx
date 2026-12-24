@@ -8,7 +8,7 @@ import {
   type skyScore,
   type SkyHour,
 } from "@/lib/sky/score";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import type { Night } from "./share";
 import s from "./Stars.module.css";
 

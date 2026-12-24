@@ -1,4 +1,5 @@
 import { stormReports, stormReportsBetween } from "@/lib/warnings/feed";
+import { kept } from "@/lib/http/answer";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 const HOURS = new Set([6, 12, 24, 48]);
@@ -45,14 +46,7 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   try {
-    return Response.json(
-      { hours: h, reports: await stormReports(h) },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
-        },
-      },
-    );
+    return kept({ hours: h, reports: await stormReports(h) }, 300, 600);
   } catch {
     return Response.json(
       { error: "The storm report feed isn't answering right now." },

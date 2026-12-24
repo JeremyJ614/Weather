@@ -25,7 +25,7 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import { EARTH_KINDS, EARTH_LEVELS } from "@/lib/earth/colors";
 import type { Earth, EarthEvent, Kind } from "@/lib/earth/watch";
 import { WIND, windUrls } from "@/lib/earth/wind";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import { ShareStrip } from "@/features/share/ShareStrip";
 import s from "./Earth.module.css";
 

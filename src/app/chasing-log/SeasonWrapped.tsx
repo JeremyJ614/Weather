@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CountUp } from "@/features/dashboard/widgets/CountUp";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import type { ChaseRow } from "./ChaseLogView";
 import {
   NEAR_MI,

@@ -9,7 +9,7 @@ import { getColors } from "@/lib/colors/server";
 import { PROB_STEPS, SPC_PALETTES } from "@/lib/colors/spc";
 import { getSiteDefaults } from "@/lib/settings";
 import { gameDate } from "@/lib/game/score";
-import { MlOutlook } from "@/features/engines/MlOutlook";
+import { MlOutlook } from "@/features/engines/LazyMlOutlook";
 import { stateOf } from "@/lib/extras/items";
 import { OutlookView, ProbabilityView, SpcTabs } from "./SpcViews";
 

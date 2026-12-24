@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { crooked, grow } from "@/features/badges/news/bolt";
 import { isBig, shareWords } from "@/features/badges/news/types";
 import { tiersOf } from "@/features/badges/news/tint";
-import { DESIGNS, designIn } from "@/lib/designs";
+import { DESIGNS } from "@/lib/designs";
+import { designIn } from "@/lib/designStarts";
 
 describe("a new badge", () => {
   it("fills the screen only when it is epic or legendary", () => {

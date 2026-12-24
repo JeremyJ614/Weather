@@ -6,7 +6,7 @@
     "predev": "node scripts/vendor-maplibre.mjs && node scripts/build-id.mjs --dev",
     "dev": "next dev",
     "prebuild": "node scripts/vendor-maplibre.mjs && node scripts/build-id.mjs && node scripts/route-dates.mjs",
-    "build": "next build",
+    "build": "next build && node scripts/perf-budget.mjs --guard",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -15,6 +15,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,css,json}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,css,json}\"",
     "perf:budget": "node scripts/perf-budget.mjs",
+    "perf:save": "node scripts/perf-budget.mjs --save",
     "bundle:budget": "node scripts/bundle-budget.mjs",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run bundle:budget && npm run perf:budget",
     "smoke": "node scripts/smoke.mjs"

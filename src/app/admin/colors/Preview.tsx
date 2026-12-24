@@ -123,6 +123,12 @@ export function Preview({ group, vals, saved }: Props) {
       return [e.key, HEX.test(v) ? v : (saved[e.key] ?? e.def)];
     }),
   );
+  if (!hasPreview(group))
+    return (
+      <p className="text-sm text-muted">
+        The strip above shows every color as you edit it.
+      </p>
+    );
   if (WIDGET_IDS.has(group.id))
     return <WidgetPreview id={group.id} colors={colors} />;
   const maps = mapsOf(group, saved);

@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { DESIGNS, designIn, type Design, type Designs } from "@/lib/designs";
+import { DESIGNS, type Design } from "@/lib/designs";
+import { designIn, type Designs } from "@/lib/designStarts";
 import { setDesign } from "./actions";
 import s from "./Designs.module.css";
 
@@ -37,7 +38,7 @@ export function DesignSwitches({ initial }: { initial: Designs }) {
         </p>
       )}
       {(DESIGNS as readonly Design[]).map((d) => {
-        const on = designIn(picks, d.id as (typeof DESIGNS)[number]["id"]);
+        const on = designIn(picks, d.id);
         return (
           <section key={d.id} className={s.card} aria-busy={busy === d.id}>
             <h2>{d.name}</h2>

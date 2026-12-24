@@ -5,8 +5,15 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { Group } from "@/lib/colors/registry";
 import { saveGroup } from "./actions";
-import { Preview, hasPreview } from "./Preview";
+import { Wait } from "@/components/ui/Wait";
+import dynamic from "next/dynamic";
 import s from "./Colors.module.css";
+
+// The preview maps load when a group is opened, not with the list.
+const Preview = dynamic(() => import("./Preview").then((m) => m.Preview), {
+  ssr: false,
+  loading: () => <Wait h={320} />,
+});
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -51,14 +58,7 @@ export function GroupForm({
       <form action={action} className={s.form}>
         <input type="hidden" name="group" value={group.id} />
         {group.note && <p className={s.note}>{group.note}</p>}
-        {open &&
-          (hasPreview(group) ? (
-            <Preview group={group} vals={vals} saved={current} />
-          ) : (
-            <p className={s.note}>
-              The strip above shows every color as you edit it.
-            </p>
-          ))}
+        {open && <Preview group={group} vals={vals} saved={current} />}
         {group.entries.map((e) => {
           const v = vals[e.key];
           const ok = HEX.test(v);

@@ -11,7 +11,7 @@ import {
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Check, Hand, Minus, Plus, Scan } from "lucide-react";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import { pickCities, type City } from "@/lib/map/cityLabels";
 import type { Warped } from "@/lib/map/albersWarp";
 import { type StyleId } from "@/features/map/styles/types";

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { Pause, Play, X } from "lucide-react";
 import { UsMap } from "@/features/maps/UsMap";
@@ -8,10 +9,16 @@ import { project } from "@/lib/map/usAlbers";
 import type { Flow, Level } from "@/lib/rivers/data";
 import { byRiver, floods, ft, rankOf } from "@/lib/rivers/read";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
-import { Detail } from "./Detail";
+import { Wait } from "@/components/ui/Wait";
 import { Head } from "./Head";
 import type { Paint } from "./words";
 import s from "./Rivers.module.css";
+
+// A gauge's own page (its river scene and graph) comes when one is tapped.
+const Detail = dynamic(() => import("./Detail").then((m) => m.Detail), {
+  ssr: false,
+  loading: () => <Wait h={420} />,
+});
 
 /** Dot sizes on the 975-wide map: they stay this size at any zoom. */
 const SIZE: Record<Level, number> = {

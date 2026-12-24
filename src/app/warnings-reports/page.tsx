@@ -9,7 +9,7 @@ import { getSiteDefaults } from "@/lib/settings";
 import { pick } from "@/lib/colors/pick";
 import { getColors } from "@/lib/colors/server";
 import { KIND, type ReportKind } from "@/lib/warnings/reports";
-import { ReportsView } from "./ReportsView";
+import { ReportsView } from "./LazyReports";
 import { ShareWarn } from "./ShareWarn";
 import { WarningsView } from "./WarningsView";
 

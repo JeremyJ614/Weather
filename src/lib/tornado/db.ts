@@ -1,6 +1,7 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { gunzipSync } from "node:zlib";
 import { allPlaces } from "@/lib/geo/allPlaces";
 import { norm, searchPlaces, STATES } from "@/lib/geo/search";
 import { lookupZip } from "@/lib/weather/nws";
@@ -125,8 +126,8 @@ function stateFile(st: string) {
   if (!/^[A-Z]{2}$/.test(st)) return Promise.reject(new Error("bad state"));
   let f = files.get(st);
   if (!f) {
-    f = readFile(path.join(DIR, "st", `${st}.json`), "utf8").then(
-      (r) => JSON.parse(r) as StateFile,
+    f = readFile(path.join(DIR, "st", `${st}.json.gz`)).then(
+      (r) => JSON.parse(gunzipSync(r).toString("utf8")) as StateFile,
     );
     files.set(st, f);
     // A few states stay warm; the rest are read again when next asked.

@@ -4,6 +4,7 @@ import { pick } from "@/lib/colors/pick";
 import { SPC_PALETTES } from "@/lib/colors/spc";
 import { ON_LAND, PATIENT, zones } from "@/lib/warnings/layer";
 import { colorOf, isMarine, rankOf } from "@/lib/warnings/style";
+import { kept } from "@/lib/http/answer";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 /**
@@ -83,14 +84,9 @@ export async function GET(req: Request) {
           geometry: round(f.geometry!),
         }));
     }
-    return Response.json(
-      { type: "FeatureCollection", features },
-      {
-        headers: {
-          "Cache-Control": `public, s-maxage=${day ? 900 : 120}, stale-while-revalidate=600, stale-if-error=1800`,
-        },
-      },
-    );
+    return kept({ type: "FeatureCollection", features }, day ? 900 : 120, 600, {
+      error: 1800,
+    });
   } catch {
     return Response.json(
       { error: "The overlay is unavailable right now." },

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { designIn, type DesignId, type Designs } from "@/lib/designs";
+import { designIn, type DesignId, type Designs } from "@/lib/designStarts";
 
 const Picks = createContext<Designs>({});
 

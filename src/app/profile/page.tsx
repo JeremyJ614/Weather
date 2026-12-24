@@ -88,7 +88,13 @@ export default async function Profile() {
     billing,
     colors,
   ] = await Promise.all([
-    db.from("profiles").select("*").eq("id", id).maybeSingle(),
+    db
+      .from("profiles")
+      .select(
+        "first_name, last_name, nickname, use_nickname, phone, city, state, referral_code, show_on_wall, created_at",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     db
       .from("game_points")
       .select("source, points, earned_on")

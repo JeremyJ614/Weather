@@ -339,6 +339,7 @@
   cursor: grab;
 }
 .dragging {
+  transform: translate(var(--dx, 0), var(--dy, 0)) scale(1.03);
   position: relative;
   z-index: 5;
   box-shadow:

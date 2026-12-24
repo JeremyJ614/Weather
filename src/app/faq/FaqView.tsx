@@ -1,6 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import {
+  memo,
+  useDeferredValue,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useUrlParam } from "@/lib/client/useUrlParam";
 import Link from "@/components/IntentLink";
 import {
@@ -84,7 +90,7 @@ function Product({ it, n }: { it: FaqItem; n: number }) {
   );
 }
 
-function Item({ it, n }: { it: FaqItem; n?: number }) {
+const Item = memo(function Item({ it, n }: { it: FaqItem; n?: number }) {
   return (
     <details className={s.item}>
       <summary>
@@ -99,7 +105,7 @@ function Item({ it, n }: { it: FaqItem; n?: number }) {
       </div>
     </details>
   );
-}
+});
 
 /** Words that mean someone is looking for the install guides. */
 const INSTALL_WORDS =
@@ -130,7 +136,8 @@ export function FaqView({ faq, guide }: { faq: Faq; guide?: ReactNode }) {
     if (hit) setTab(hit.id);
   }
   const [q, setQ] = useState("");
-  const needle = q.trim().toLowerCase();
+  // Typing stays instant: the answers below catch up a moment later.
+  const needle = useDeferredValue(q).trim().toLowerCase();
   const hits = useMemo(
     () =>
       needle

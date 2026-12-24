@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import { flushSync } from "react-dom";
 import {
   CalendarRange,
@@ -38,10 +39,6 @@ export type { Ledger };
 
 const loading = () => <p className={s.small}>Loading…</p>;
 // The share buttons load with the page's other extras, keeping the route inside its budget.
-const CardButtons = dynamic(
-  () => import("@/features/share/CardButtons").then((m) => m.CardButtons),
-  { ssr: false },
-);
 const ParamsPanel = dynamic(
   () => import("./ChasePanels").then((m) => m.ParamsPanel),
   { ssr: false, loading },

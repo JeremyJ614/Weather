@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
+import { kept } from "@/lib/http/answer";
 import { dispatch } from "@/lib/jobs/dispatch";
 import {
   adaptOdin,
@@ -50,11 +51,6 @@ function askAgain(built: string | undefined) {
   asked = Date.now();
   after(() => dispatch("outages"));
 }
-
-const HEAD = {
-  "Cache-Control":
-    "public, s-maxage=600, stale-while-revalidate=1200, stale-if-error=86400",
-};
 
 async function read<T>(url: string, ms: number): Promise<T> {
   const r = await fetch(url, {
@@ -124,7 +120,7 @@ export async function GET() {
       areas: { type: "FeatureCollection", features: res.features },
     };
     last = body;
-    return Response.json(body, { headers: HEAD });
+    return kept(body, 600, 1200, { error: 86400 });
   } catch {
     if (last)
       return Response.json(

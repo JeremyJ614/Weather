@@ -12,7 +12,7 @@ export default async function Releases() {
   const { supabase } = await requireAdmin("news");
   const { data: rows } = await supabase
     .from("app_releases")
-    .select("*")
+    .select("id, version, title, published_at")
     .order("published_at", { ascending: false })
     .limit(50);
   return (

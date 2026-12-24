@@ -1,17 +1,18 @@
 /**
  * The owner's design switches (upgrade list, 2026-12-23): when a new look replaces an old one, the
- * old one stays here, one tap away in Admin → Designs. A design's first choice is what the app
- * shows until the owner picks another, unless `start` names a different one.
+ * old one stays here, one tap away in Admin → Designs. What the app shows until the owner picks
+ * another is in designStarts.ts.
  */
+import { STARTS, type DesignId, type Designs } from "./designStarts";
+
 export type DesignChoice = { id: string; name: string; note: string };
 export type Design = {
-  id: string;
+  id: DesignId;
   /** What it changes, and where it is in the app. */
   name: string;
   where: string;
   href?: string;
   choices: DesignChoice[];
-  start?: string;
 };
 
 export const DESIGNS = [
@@ -186,7 +187,6 @@ export const DESIGNS = [
     name: "Radar: tool dial",
     where: "On the map on Radar & Model Runs → Radar",
     href: "/radar-model-runs",
-    start: "off",
     choices: [
       {
         id: "on",
@@ -238,13 +238,11 @@ export const DESIGNS = [
   },
 ] as const satisfies readonly Design[];
 
-export type DesignId = (typeof DESIGNS)[number]["id"];
-/** The owner's picks that differ from the start; anything missing is the start. */
-export type Designs = Record<string, string>;
+export type { DesignId, Designs };
 
 const LIST: readonly Design[] = DESIGNS;
 export const designById = (id: string) => LIST.find((d) => d.id === id);
-export const startOf = (d: Design) => d.start ?? d.choices[0].id;
+export const startOf = (d: Design): string => STARTS[d.id];
 
 /** Keeps only designs and choices that exist. */
 export function cleanDesigns(raw: unknown): Designs {
@@ -253,9 +251,4 @@ export function cleanDesigns(raw: unknown): Designs {
   for (const d of LIST)
     if (d.choices.some((c) => c.id === v[d.id])) out[d.id] = String(v[d.id]);
   return out;
-}
-
-/** The choice in use. */
-export function designIn(picks: Designs, id: DesignId): string {
-  return picks[id] ?? startOf(designById(id)!);
 }

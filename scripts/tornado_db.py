@@ -14,10 +14,10 @@ Run once a year, after SPC publishes the next finished year:
 
 Writes:
   index.json   every county: fips, name, state, count, strongest, latest, centre, neighbours
-  st/XX.json   per state: county outlines (simplified) and every track touching the state,
+  st/XX.json.gz per state: county outlines (simplified) and every track touching the state,
                with the miles of each track inside each county
 """
-import csv, json, math, os, re, struct, sys
+import gzip, csv, json, math, os, re, struct, sys
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -243,5 +243,8 @@ for st in sorted(set(c["st"] for c in counties.values())):
         # Tiny islands add bytes but nothing a reader would see.
         shapes[f] = dict(n=c["name"], b=[round(v, 3) for v in c["box"]], o=[r for r in rings if len(r) >= 8] or rings[:1])
     tracks = sorted(by_state.get(st, []), key=lambda t: t[0], reverse=True)
-    json.dump({"st": st, "counties": shapes, "tracks": tracks}, open(os.path.join(OUT, "st", f"{st}.json"), "w"), separators=(",", ":"))
+    # Packed: they ship inside the server functions, and 11.8 MB of them became 2.9 (upgrade 8.1).
+    raw = json.dumps({"st": st, "counties": shapes, "tracks": tracks}, separators=(",", ":")).encode()
+    with open(os.path.join(OUT, "st", f"{st}.json.gz"), "wb") as f:
+        f.write(gzip.compress(raw, 9, mtime=0))
 print("tracks", seen, "counties", len(counties), "through", max(last.values()))

@@ -1,0 +1,32 @@
+/* A dark plate with one soft light crossing it: a single moving layer, only while it waits. */
+.wait {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  contain: strict;
+}
+.wait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent) 9%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: cross 1.5s var(--ease) infinite;
+}
+@keyframes cross {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait::after {
+    animation: none;
+  }
+}

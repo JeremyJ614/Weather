@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { CardButtons } from "./CardButtons";
+import { CardButtons } from "./LazyCardButtons";
 import type { Only } from "./only";
 import s from "./ShareStrip.module.css";
 

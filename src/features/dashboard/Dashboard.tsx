@@ -194,12 +194,8 @@ export function Dashboard() {
   };
   const writeLayout = (l: Layout) => saveBoards({ ...boards, [board]: l });
   const setMode = (m: Mode) => saveBoards({ ...boards, mode: m });
-  const [drag, setDrag] = useState<{
-    id: WidgetId;
-    to: number;
-    dx: number;
-    dy: number;
-  } | null>(null);
+  // The finger moves the tile itself; the page only redraws when it passes over a new spot.
+  const [drag, setDrag] = useState<{ id: WidgetId; to: number } | null>(null);
   const wall = useRef<HTMLUListElement>(null);
   const [editing, setEditing] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -492,7 +488,10 @@ export function Dashboard() {
     const rects = [...ul.children].map((li) => li.getBoundingClientRect());
     const from = shown.indexOf(id);
     let to = from;
+    const tile = handle.closest("li")!;
     const onMove = (ev: PointerEvent) => {
+      tile.style.setProperty("--dx", `${ev.clientX - x0}px`);
+      tile.style.setProperty("--dy", `${ev.clientY - y0}px`);
       const cx = rects[from]!.left + rects[from]!.width / 2 + ev.clientX - x0;
       const cy = rects[from]!.top + rects[from]!.height / 2 + ev.clientY - y0;
       let best = from;
@@ -507,8 +506,9 @@ export function Dashboard() {
           best = k;
         }
       });
+      if (best === to) return;
       to = best;
-      setDrag({ id, to, dx: ev.clientX - x0, dy: ev.clientY - y0 });
+      setDrag({ id, to });
     };
     const onUp = () => {
       handle.removeEventListener("pointermove", onMove);
@@ -520,7 +520,9 @@ export function Dashboard() {
     handle.addEventListener("pointermove", onMove);
     handle.addEventListener("pointerup", onUp);
     handle.addEventListener("pointercancel", onUp);
-    setDrag({ id, to, dx: 0, dy: 0 });
+    tile.style.setProperty("--dx", "0px");
+    tile.style.setProperty("--dy", "0px");
+    setDrag({ id, to });
   };
 
   return (
@@ -597,11 +599,6 @@ export function Dashboard() {
               style={{
                 ["--tint" as string]: tint,
                 ["--d" as string]: i,
-                ...(drag?.id === id
-                  ? {
-                      transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.03)`,
-                    }
-                  : null),
               }}
             >
               <div className={s.head}>

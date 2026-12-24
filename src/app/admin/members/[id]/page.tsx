@@ -35,7 +35,13 @@ export default async function Member({
     { data: pts },
     { data: canView },
   ] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select(
+        "first_name, last_name, nickname, use_nickname, birthday, phone, city, state, found_us, referral_code, referred_by, pin_set, created_at",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", id),
     supabase
       .from("profiles")

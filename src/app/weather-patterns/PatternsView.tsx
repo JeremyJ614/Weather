@@ -19,7 +19,7 @@ import type { OutlookDay, Period } from "@/lib/patterns/data";
 import type { Season } from "@/lib/patterns/season";
 import { INDEX_LABELS, PAT_COLORS, indexBand } from "@/lib/patterns/style";
 import { withLive } from "@/features/live/Live";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import s from "./Patterns.module.css";
 import { InfoScrub } from "@/components/charts/InfoScrub";
 

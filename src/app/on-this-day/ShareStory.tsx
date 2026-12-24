@@ -1,7 +1,7 @@
 "use client";
 
 import type { Swatch } from "@/features/maps/UsMap";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 
 type Story = {
   title: string;

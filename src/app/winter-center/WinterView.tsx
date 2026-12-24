@@ -14,7 +14,7 @@ import {
   Snowflake,
 } from "lucide-react";
 import { withLive } from "@/features/live/Live";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { SnowPile } from "@/components/fx/SnowPile";
 import { GeoMap } from "@/features/hazards/GeoMap";

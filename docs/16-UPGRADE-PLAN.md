@@ -121,7 +121,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzg:4 Radial menu: One button opens into a ring of choices around your thumb. / Weather: radar tools. Studio: quick actions in admin. Spectra: battle commands. Dashboard: the add button. **OWNER: Add it as an optional thing that's not on by default to the radar tools in WC with a on off button in the admin panel. But this thing needs fixed and it's visually not impressive. So it needs a visual upgrade and it needs fixed. Sometimes when I click a button the entire inner ring goes to the left**
 
 ## Phase 8. Speed and fixes
-- [ ] **8.1** Heavy pages under the limit, admin split from the public site, budget guard, smaller fonts, trimmed requests
+- [x] **8.1** Heavy pages under the limit, admin split from the public site, budget guard, smaller fonts, trimmed requests
   - zzw4:2 22 pages are heavier than the limit we set: The build check is red. The worst are Map Colors (admin) and SPC Probability at 115%. / Load tabs and preview maps only when opened. / Faster first load on phones; green check / None you would see
   - zzw5:8 Split the admin from the public site: Visitors never download any admin code. / Smaller site for everyone
   - zzw5:11 Smaller fonts: Ship only the letters used and load two weights, not six. / About 150 KB saved on first visit

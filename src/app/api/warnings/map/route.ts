@@ -1,3 +1,4 @@
+import { kept } from "@/lib/http/answer";
 import { warningMap } from "@/lib/warnings/feed";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
@@ -8,12 +9,7 @@ export async function GET(req: Request) {
   const only =
     new URL(req.url).searchParams.get("only") === "flood" ? "flood" : undefined;
   try {
-    return Response.json(await warningMap(only), {
-      headers: {
-        "Cache-Control":
-          "public, s-maxage=120, stale-while-revalidate=300, stale-if-error=2700",
-      },
-    });
+    return kept(await warningMap(only), 120, 300, { error: 2700 });
   } catch {
     return Response.json(
       { error: "NOAA's warning map service isn't answering right now." },

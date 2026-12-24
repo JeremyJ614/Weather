@@ -8,13 +8,26 @@ import { pick, type Colors } from "@/lib/colors/pick";
 import type { Flow, Gauge, Level } from "@/lib/rivers/data";
 import { byState, ft, verdict } from "@/lib/rivers/read";
 import { GAUGE_LEVELS } from "@/lib/rivers/style";
-import { Ahead } from "./Ahead";
-import { Near } from "./Near";
 import { RiverMap, mapStory } from "./RiverMap";
 import { Tank } from "./Tank";
-import { Worst } from "./Worst";
 import { levelName, stateName } from "./words";
 import s from "./Rivers.module.css";
+import { Wait } from "@/components/ui/Wait";
+import dynamic from "next/dynamic";
+
+// The other three tabs (each with the river drawing and the level chart) load when they open.
+const Worst = dynamic(() => import("./Worst").then((m) => m.Worst), {
+  ssr: false,
+  loading: () => <Wait h={460} />,
+});
+const Ahead = dynamic(() => import("./Ahead").then((m) => m.Ahead), {
+  ssr: false,
+  loading: () => <Wait h={460} />,
+});
+const Near = dynamic(() => import("./Near").then((m) => m.Near), {
+  ssr: false,
+  loading: () => <Wait h={460} />,
+});
 
 const WELLS = [
   ["major", "Major"],

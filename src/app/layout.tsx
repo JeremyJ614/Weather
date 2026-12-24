@@ -2,14 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { DeviceSetup } from "@/components/DeviceSetup";
 import { LaunchIntro } from "@/features/intro/LaunchIntro";
-import { GuestGate } from "@/features/account/GuestGate";
-import { PrefsSync } from "@/features/account/PrefsSync";
-import { GuideHost } from "@/features/guide/GuideHost";
-import { Notices } from "@/features/notify/Notices";
-import { FollowPing } from "@/features/notify/FollowPing";
-import { Suspense } from "react";
-import { MenuHost } from "@/features/menus/MenuHost";
-import { BadgeNews } from "@/features/badges/news/BadgeNews";
+import { Late, LateNews } from "@/features/shell/Late";
 import { DesignsProvider } from "@/features/designs/Designs";
 import { AppHeader } from "@/components/AppHeader";
 import { SiteFxProvider } from "@/features/maps/warnfxStore";
@@ -29,7 +22,6 @@ import { MAIN_NAV, SECOND_NAV } from "@/lib/nav/registry";
 import { extrasGroup } from "@/lib/nav/extras";
 import { ErrorReporter } from "@/components/ops/ErrorReporter";
 import { SiteBanner } from "@/components/ops/SiteBanner";
-import { ViewAsBar } from "@/components/ops/ViewAsBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteGraph } from "@/lib/seo/schema";
 import { SITE } from "@/lib/seo/site";
@@ -142,7 +134,6 @@ export default async function RootLayout({
         <JsonLd data={siteGraph} />
         <DeviceSetup />
         <ErrorReporter />
-        <FollowPing />
         <LaunchIntro />
         <AppHeader />
         <div id="app-content" className="pt-16">
@@ -153,7 +144,7 @@ export default async function RootLayout({
           <TabNamesProvider tabs={uiLabels.tabs}>
             <DesignsProvider value={defaults.designs}>
               <SiteFxProvider value={fx}>{children}</SiteFxProvider>
-              <BadgeNews />
+              <LateNews />
             </DesignsProvider>
           </TabNamesProvider>
           <script
@@ -164,14 +155,7 @@ export default async function RootLayout({
             }}
           />
         </div>
-        <ViewAsBar />
-        <Suspense>
-          <GuestGate />
-          <GuideHost menus={defaults.menus} />
-        </Suspense>
-        <Notices />
-        <PrefsSync />
-        <MenuHost
+        <Late
           defaults={defaults.menus}
           main={applyLayout(mains, SECOND_NAV, defaults.layout, "main")}
           second={applyLayout(SECOND_NAV, mains, defaults.layout, "second")}

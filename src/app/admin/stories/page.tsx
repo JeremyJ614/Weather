@@ -39,7 +39,9 @@ function Op({
 export default async function Stories() {
   const { supabase } = await requireAdmin("news");
   const [{ data: items }, { data: cur }] = await Promise.all([
-    supabase.from("weather_news_items").select("*"),
+    supabase
+      .from("weather_news_items")
+      .select("url, title, source, snippet, severity, published_at"),
     supabase.from("news_curation").select("url, action, position"),
   ]);
   const state = new Map((cur ?? []).map((c) => [c.url, c]));

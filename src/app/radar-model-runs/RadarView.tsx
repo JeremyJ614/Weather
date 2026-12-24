@@ -5,12 +5,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { BarChart3, Clapperboard, Radar, Wind } from "lucide-react";
 import { HomeTabs } from "@/features/news/HomeTabs";
-import { RadarMap } from "@/features/radar/RadarMap";
 
-import { Nowcast } from "@/features/models/Nowcast";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
 import { COMPARE } from "@/lib/radar/compare";
+import { Wait } from "@/components/ui/Wait";
 import s from "./RadarView.module.css";
 
 /** Radar & Model Runs: the Jet Stream Globe, live radar, model map loops and the model comparison. */
@@ -74,12 +73,20 @@ export function RadarView({
   );
 }
 
-// The model viewer loads with its tab, not with the page (Radar opens first).
+// Each tab's code loads with the tab, not with the page (the globe opens first).
+const RadarMap = dynamic(
+  () => import("@/features/radar/RadarMap").then((m) => m.RadarMap),
+  { ssr: false, loading: () => <Wait h={620} label="Loading the radar" /> },
+);
+const Nowcast = dynamic(
+  () => import("@/features/models/Nowcast").then((m) => m.Nowcast),
+  { ssr: false, loading: () => <Wait h={460} /> },
+);
 const ModelViewer = dynamic(
   () => import("@/features/models/ModelViewer").then((m) => m.ModelViewer),
   {
     ssr: false,
-    loading: () => <p className={s.muted}>Loading the model viewer…</p>,
+    loading: () => <Wait h={620} label="Loading the model viewer" />,
   },
 );
 

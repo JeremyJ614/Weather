@@ -6,7 +6,7 @@ import type { Map as MapboxMap } from "mapbox-gl";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import type { Colors } from "@/lib/colors/pick";
 import type { MapView } from "@/lib/map/settings";
-import { CardButtons } from "@/features/share/CardButtons";
+import { CardButtons } from "@/features/share/LazyCardButtons";
 import type { MapKey } from "@/features/share/card";
 import type { Pin } from "./snapshot";
 import { claimMapbox, mapboxToken, type MapProvider } from "./provider";

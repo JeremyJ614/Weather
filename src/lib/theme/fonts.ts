@@ -1,6 +1,7 @@
 /* Every family a font set can use, bundled with the app (latin subset) so builds never
  fetch from Google. Only the default set (VIP Classic + mono) preloads. A variable font is a
- single file with a weight range, so the browser fetches it once rather than once per weight. */
+ single file with a weight range, so the browser fetches it once rather than once per weight.
+ scripts/slim-fonts.py cuts new files down to what the site uses (weights, no code ligatures). */
 import localFont from "next/font/local";
 
 const f_playfair_display = localFont({
@@ -56,19 +57,19 @@ const f_barlow_condensed = localFont({
   variable: "--ff-barlowc",
 });
 const f_figtree = localFont({
-  src: [{ path: "./fonts/figtree.woff2", weight: "300 900", style: "normal" }],
+  src: [{ path: "./fonts/figtree.woff2", weight: "400 900", style: "normal" }],
   display: "swap",
   preload: false,
   variable: "--ff-figtree",
 });
 const f_raleway = localFont({
-  src: [{ path: "./fonts/raleway.woff2", weight: "100 900", style: "normal" }],
+  src: [{ path: "./fonts/raleway.woff2", weight: "600 900", style: "normal" }],
   display: "swap",
   preload: true,
   variable: "--ff-raleway",
 });
 const f_dm_sans = localFont({
-  src: [{ path: "./fonts/dm_sans.woff2", weight: "100 1000", style: "normal" }],
+  src: [{ path: "./fonts/dm_sans.woff2", weight: "400 900", style: "normal" }],
   display: "swap",
   preload: true,
   variable: "--ff-dmsans",
@@ -89,7 +90,7 @@ const f_rajdhani = localFont({
   variable: "--ff-rajdhani",
 });
 const f_exo_2 = localFont({
-  src: [{ path: "./fonts/exo_2.woff2", weight: "100 900", style: "normal" }],
+  src: [{ path: "./fonts/exo_2.woff2", weight: "400 900", style: "normal" }],
   display: "swap",
   preload: false,
   variable: "--ff-exo2",
@@ -123,7 +124,7 @@ const f_chakra_petch = localFont({
 });
 const f_ibm_plex_sans = localFont({
   src: [
-    { path: "./fonts/ibm_plex_sans.woff2", weight: "100 700", style: "normal" },
+    { path: "./fonts/ibm_plex_sans.woff2", weight: "400 700", style: "normal" },
   ],
   display: "swap",
   preload: false,
@@ -146,7 +147,7 @@ const f_oswald = localFont({
 });
 const f_source_sans_3 = localFont({
   src: [
-    { path: "./fonts/source_sans_3.woff2", weight: "200 900", style: "normal" },
+    { path: "./fonts/source_sans_3.woff2", weight: "400 900", style: "normal" },
   ],
   display: "swap",
   preload: false,
@@ -206,7 +207,7 @@ const f_alfa_slab_one = localFont({
   variable: "--ff-alfaslab",
 });
 const f_lexend = localFont({
-  src: [{ path: "./fonts/lexend.woff2", weight: "100 900", style: "normal" }],
+  src: [{ path: "./fonts/lexend.woff2", weight: "400 900", style: "normal" }],
   display: "swap",
   preload: false,
   variable: "--ff-lexend",

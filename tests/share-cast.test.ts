@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  cleanDesigns,
-  designById,
-  designIn,
-  DESIGNS,
-  startOf,
-} from "@/lib/designs";
+import { cleanDesigns, designById, DESIGNS, startOf } from "@/lib/designs";
+import { designIn } from "@/lib/designStarts";
 import { dbzColor, dbzOf, dbzRamp } from "@/lib/radar/n0q";
 import { levelAt } from "@/features/share/cast/casts";
 import { areaName, nameSpot } from "@/features/share/cast/read";
