@@ -2,7 +2,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/Button";
-import { BadgePlate, useBadgeIcons } from "@/components/BadgeIcon";
+import { useBadgeIcons } from "@/components/BadgeIcon";
+import { BadgeView } from "@/features/badges/BadgeView";
 import { metricName, RARITIES, type Badge } from "@/lib/badges";
 import type { Colors } from "@/lib/colors/pick";
 import { deleteBadge, saveBadge } from "./actions";
@@ -35,7 +36,12 @@ export function BadgeEditor({
       {badge && <input type="hidden" name="id" value={badge.id} />}
       <input type="hidden" name="icon" value={icon} />
       <div className="grid gap-3">
-        <BadgePlate badge={{ icon, rarity, name }} colors={colors} />
+        <BadgeView
+          badge={{ ...badge, icon, rarity, name }}
+          colors={colors}
+          size={104}
+          draft
+        />
         <input
           name="name"
           required

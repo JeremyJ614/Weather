@@ -33,7 +33,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 - [x] **3.3** The Data version
 
 ## Phase 4. Storm in Glass badges
-- [ ] **4.1** The globe maker, all 30 badges in 4 tiers with real-weather storms, every earned badge changed over
+- [x] **4.1** The globe maker, all 30 badges in 4 tiers with real-weather storms, every earned badge changed over
   - zzw1:3 Concept 4: Storm in Glass: My own idea. Every badge is a real storm sealed inside a glass globe. The stand tells the tier, from a plain capped jar to a gold, jeweled armillary with a crown. / The storm inside is made from the real weather at the place and minute you earned it, then kept forever as one picture. Your Storm Chaser badge will never look like anyone else's. / Nobody has ever done this; every badge is a memory, not a sticker / Each new globe takes a few seconds to make the first time
   - zzw4:0 Badges that lag the screen: Each badge draws about 10 moving layers with tilt and glow. A page of 20 badges moves 200 layers at once. / Replace with the badge concept you pick: one still picture per badge. / Smooth profile and leaderboard on any phone / You lose the constant motion
 - [ ] **4.2** Quiet corner card, the epic and legendary reveal, Honeycomb wall as an admin option

@@ -89,6 +89,16 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The badge globes' pictures and engraving letters. A new look gets a new folder (v2).
+        source: "/badges/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
         // The hurricane history archive (scripts/build-tracks.py): rebuilt a few times a year,
         // so a week in the browser and the CDN, then checked again.
         source: "/extras/tracks/:path*",

@@ -5,8 +5,10 @@ import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { NavIcon } from "@/components/NavIcon";
 // The badge plates load on their own after the page (keeps this admin page in its budget).
-const BadgePlate = lazy(() =>
-  import("@/components/BadgeIcon").then((m) => ({ default: m.BadgePlate })),
+const BadgeView = lazy(() =>
+  import("@/features/badges/BadgeView").then((m) => ({
+    default: m.BadgeView,
+  })),
 );
 import type { Badge } from "@/lib/badges";
 import type { Colors } from "@/lib/colors/pick";
@@ -237,7 +239,7 @@ export function Access({
                   <Suspense
                     fallback={<span className="block h-[38px] w-[180px]" />}
                   >
-                    <BadgePlate badge={b} colors={colors} />
+                    <BadgeView badge={b} colors={colors} />
                   </Suspense>
                 </button>
               );

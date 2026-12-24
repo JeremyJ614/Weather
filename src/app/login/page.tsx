@@ -10,7 +10,9 @@ import { getViewer } from "@/lib/auth/viewer";
 import { ShieldCheck } from "lucide-react";
 import { LoginForm } from "./LoginForm";
 import { ChangePin } from "./ChangePin";
-import { BadgePlate } from "@/components/BadgeIcon";
+import { BadgeView } from "@/features/badges/BadgeView";
+import type { GlobeBadge } from "@/features/badges/globe/pick";
+import { tidy } from "@/features/badges/globe/sealed";
 import { getColors } from "@/lib/colors/server";
 import { LiquidGlass } from "@/components/auth/LiquidGlass";
 
@@ -42,14 +44,14 @@ export default async function Login({
     ? await Promise.all([
         supabase
           .from("member_badges")
-          .select("badges(name, icon, rarity)")
+          .select("storm, badges(name, icon, rarity, auto_key, scene)")
           .eq("user_id", user.id),
         getColors(),
       ])
     : [{ data: null }, {}];
   const badges = (earned ?? []).flatMap((e) =>
     e.badges
-      ? [e.badges as unknown as { name: string; icon: string; rarity: string }]
+      ? [{ ...(e.badges as unknown as GlobeBadge), sealed: tidy(e.storm) }]
       : [],
   );
 
@@ -109,7 +111,7 @@ export default async function Login({
                 <ul className="flex flex-wrap gap-2">
                   {badges.map((b) => (
                     <li key={b.name}>
-                      <BadgePlate badge={b} colors={colors} />
+                      <BadgeView badge={b} sealed={b.sealed} colors={colors} />
                     </li>
                   ))}
                 </ul>

@@ -96,11 +96,14 @@ export default async function Profile() {
     db.from("trivia_answers").select("correct").eq("user_id", id),
     db.from("game_guesses").select("guess_date").eq("user_id", id),
     db.from("poll_votes").select("poll_id").eq("user_id", id),
-    db.from("member_badges").select("badge_id, awarded_at").eq("user_id", id),
+    db
+      .from("member_badges")
+      .select("badge_id, awarded_at, storm")
+      .eq("user_id", id),
     db
       .from("badges")
       .select(
-        "id, name, description, icon, rarity, grp, rule_metric, rule_goal",
+        "id, name, description, icon, rarity, grp, rule_metric, rule_goal, auto_key, scene",
       ),
     lens
       ? db.rpc("badge_metrics", { p_user: id })
@@ -132,7 +135,10 @@ export default async function Profile() {
   const days = pts.map((x) => x.earned_on as string);
   const thisMonth = new Date().toISOString().slice(0, 7);
   const owned = new Map(
-    (mine ?? []).map((m) => [m.badge_id, m.awarded_at as string]),
+    (mine ?? []).map((m) => [
+      m.badge_id,
+      { at: m.awarded_at as string, storm: m.storm as unknown },
+    ]),
   );
   const tierId = (sub?.tier as string) ?? "free";
   const data: ProfileData = {
@@ -177,9 +183,10 @@ export default async function Profile() {
     bestStreak: best(days),
     badges: ((badges ?? []) as Badge[])
       .filter((b) => owned.has(b.id))
-      .map((b) => ({ ...b, at: owned.get(b.id)! }))
+      .map((b) => ({ ...b, ...owned.get(b.id)! }))
       .sort((a, b) => b.at.localeCompare(a.at)),
     badgeTotal: badges?.length ?? 0,
+    own: !lens,
     fresh: ((fresh ?? []) as (string | { badge_id: string })[])
       .map((x) => (typeof x === "string" ? x : x?.badge_id))
       .filter((x): x is string => typeof x === "string"),

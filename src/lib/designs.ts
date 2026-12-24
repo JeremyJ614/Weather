@@ -16,6 +16,24 @@ export type Design = {
 
 export const DESIGNS = [
   {
+    id: "badges",
+    name: "Badges",
+    where: "My Profile, sign in and every badge list",
+    href: "/profile",
+    choices: [
+      {
+        id: "globes",
+        name: "Storm in Glass",
+        note: "Every badge is a snow globe with its own little storm, under the real weather it was earned in. Tap one to see it move.",
+      },
+      {
+        id: "plates",
+        name: "Award plates",
+        note: "The gunmetal plates with a medallion from before.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",

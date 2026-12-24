@@ -17,7 +17,10 @@ import {
   LogOut,
   Settings,
 } from "lucide-react";
-import { BadgeEmblem, BadgePlate } from "@/components/BadgeIcon";
+import { BadgePlate } from "@/components/BadgeIcon";
+import { BadgeMark } from "@/features/badges/BadgeView";
+import { Shelf } from "@/features/badges/Shelf";
+import { useDesign } from "@/features/designs/Designs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { setActive, write } from "@/features/location/store";
 import type { Colors } from "@/lib/colors/pick";
@@ -51,10 +54,12 @@ export type ProfileData = {
   votes: number;
   streak: number;
   bestStreak: number;
-  badges: (Badge & { at: string })[];
+  badges: (Badge & { at: string; storm?: unknown })[];
   badgeTotal: number;
   /** Badges given on this visit. */
   fresh: string[];
+  /** Their own profile, not one an admin is looking at. */
+  own: boolean;
   /** Automatic badges not earned yet, closest to done first. */
   toEarn: (Badge & { value: number; goal: number })[];
   titles: {
@@ -87,6 +92,7 @@ export function ProfileView({
   const [copied, setCopied] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const { places, active } = usePlaces();
+  const look = useDesign("badges");
   const initials = d.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -180,7 +186,15 @@ export function ProfileView({
             {d.badges.length} of {d.badgeTotal}
           </small>
         </header>
-        {d.badges.length ? (
+        {d.badges.length && look === "globes" ? (
+          <Shelf
+            badges={d.badges}
+            fresh={d.fresh}
+            colors={colors}
+            home={d.city ? [d.city, d.state].filter(Boolean).join(", ") : null}
+            own={d.own}
+          />
+        ) : d.badges.length ? (
           <ul className={s.badges}>
             {d.badges.map((b) => (
               <li key={b.id} data-new={d.fresh.includes(b.id) || undefined}>
@@ -204,7 +218,7 @@ export function ProfileView({
                 const txt = progressText(b.rule_metric!, b.value, b.goal);
                 return (
                   <li key={b.id}>
-                    <BadgeEmblem badge={b} colors={colors} size={40} dim />
+                    <BadgeMark badge={b} colors={colors} size={40} dim />
                     <span>
                       <b>{b.name}</b>
                       <small>{b.description}</small>

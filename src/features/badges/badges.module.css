@@ -1,0 +1,434 @@
+/* Storm in Glass: a badge is a picture of a globe. Nothing here moves on its own; the only live
+   thing is the one storm opened on the stage. */
+.globe {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.globe img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.9s var(--ease);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.globe img[data-off] {
+  opacity: 0;
+}
+.globe img[data-mine] {
+  animation: settle 0.9s var(--ease) both;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+  }
+}
+/* Not earned yet: the same globe, unlit. */
+.globe[data-dim] img {
+  filter: grayscale(1) brightness(0.62) contrast(0.9);
+  opacity: 0.8;
+}
+
+/* ---- One badge in a line ---- */
+.view {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 168px;
+  padding: 4px 14px 4px 6px;
+  text-align: left;
+}
+.view > .globe::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--tier) 34%, transparent),
+    transparent
+  );
+}
+.view > span:last-child {
+  display: grid;
+  line-height: 1.2;
+}
+.view b {
+  font-size: 14px;
+  font-weight: 800;
+}
+.view small {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-transform: capitalize;
+}
+
+/* ---- The shelf on My Profile ---- */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  row-gap: 14px;
+  overflow-x: clip;
+}
+.shelf li {
+  position: relative;
+}
+.spot {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  text-align: center;
+  isolation: isolate;
+}
+/* A lamp in the tier's color behind each globe. */
+.spot::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    46% 46% at 50% 52%,
+    color-mix(in srgb, var(--tier) 34%, transparent),
+    transparent
+  );
+}
+.spot .globe {
+  width: min(100%, 132px);
+  transition: transform var(--t-base) var(--spring);
+}
+.spot:active .globe {
+  transform: translateY(-3px) scale(1.04);
+}
+@media (hover: hover) {
+  .spot:hover .globe {
+    transform: translateY(-4px) scale(1.03);
+  }
+}
+/* The glass it stands on: a lit front edge, and the globe faintly in its top. Neighbors join
+   into one long shelf. */
+.edge {
+  display: block;
+  width: 100%;
+  height: 15px;
+  margin-top: -5px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 34%, transparent);
+  background:
+    radial-gradient(
+      44% 100% at 50% 0,
+      color-mix(in srgb, var(--tier) 46%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      color-mix(in srgb, var(--accent) 13%, transparent) 0 5px,
+      color-mix(in srgb, var(--text) 16%, transparent) 5px 6px,
+      transparent 6px
+    );
+}
+/* The last shelf runs on to the wall. */
+.shelf li:last-child .edge {
+  position: relative;
+}
+.shelf li:last-child .edge::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 100%;
+  width: 640px;
+  height: 100%;
+  border-top: 1px solid color-mix(in srgb, var(--text) 34%, transparent);
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent) 13%, transparent) 0 5px,
+    color-mix(in srgb, var(--text) 16%, transparent) 5px 6px,
+    transparent 6px
+  );
+}
+.spot b {
+  padding-inline: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.spot small {
+  margin-top: 2px;
+  padding-inline: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.shelf li[data-new] .globe {
+  animation: placed 0.8s var(--spring) both;
+}
+@keyframes placed {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) scale(0.9);
+  }
+}
+.tag {
+  position: absolute;
+  z-index: 1;
+  top: 2px;
+  right: 6px;
+  padding: 1px 8px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 0 12px -2px var(--accent);
+}
+
+/* ---- The stage: one globe, big, its storm running ---- */
+.stage {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 0;
+  color: var(--text);
+  background:
+    radial-gradient(
+      120% 62% at 50% 4%,
+      color-mix(in srgb, var(--tier) 22%, transparent),
+      transparent 72%
+    ),
+    color-mix(in srgb, var(--bg) 88%, #000);
+  opacity: 0;
+  transition:
+    opacity var(--t-base),
+    overlay var(--t-base) allow-discrete,
+    display var(--t-base) allow-discrete;
+}
+.stage[open] {
+  opacity: 1;
+}
+@starting-style {
+  .stage[open] {
+    opacity: 0;
+  }
+}
+.stage::backdrop {
+  background: #000;
+}
+.inner {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  width: min(100%, 620px);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: max(10px, env(safe-area-inset-top)) 18px
+    max(22px, env(safe-area-inset-bottom));
+}
+.bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+}
+.bar button:disabled {
+  opacity: 0.3;
+}
+.bar svg {
+  width: 19px;
+  height: 19px;
+}
+.bar > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scene {
+  position: relative;
+  width: min(100%, 58dvh, 500px);
+  aspect-ratio: 1;
+  margin-top: 2px;
+  cursor: grab;
+  touch-action: pan-y;
+  isolation: isolate;
+  outline: none;
+}
+.scene:active {
+  cursor: grabbing;
+}
+.scene:focus-visible {
+  border-radius: 24px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+/* Only the inside of the glass runs live; the picture under it keeps its stand razor sharp. */
+.live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+}
+.live canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.scene[data-live] .live {
+  opacity: 1;
+}
+/* The room answers its lightning. */
+.flash {
+  position: absolute;
+  z-index: -1;
+  inset: -40% -60%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, #dfe9ff 70%, var(--tier)),
+    transparent
+  );
+}
+/* What it stands on. */
+.floor {
+  position: relative;
+  z-index: -1;
+  width: min(118%, 640px);
+  height: 104px;
+  margin: -56px 0 -34px;
+  background:
+    radial-gradient(26% 20px at 50% 50px, rgb(0 0 0 / 0.75), transparent),
+    radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--tier) 42%, transparent),
+      color-mix(in srgb, var(--tier) 12%, transparent) 55%,
+      transparent
+    );
+}
+.hint {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.hint[data-on] {
+  opacity: 1;
+}
+.words {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  text-align: center;
+}
+.words h2 {
+  font-family: var(--font-display);
+  font-size: clamp(27px, 8vw, 38px);
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.words p {
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.tier {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.tier i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  rotate: 45deg;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--tier) 60%, #fff),
+    var(--tier)
+  );
+  box-shadow: 0 0 12px var(--tier);
+}
+.sky {
+  width: 100%;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+}
+.sky h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+.sky > p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sky dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 14px;
+}
+.sky dt {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.sky dd {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@media (min-width: 560px) {
+  .sky dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe img,
+  .spot .globe,
+  .shelf li[data-new] .globe,
+  .globe img[data-mine],
+  .stage {
+    transition: none;
+    animation: none;
+  }
+}

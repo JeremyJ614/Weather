@@ -13,7 +13,7 @@ export default async function Badges() {
     supabase
       .from("badges")
       .select(
-        "id, name, description, icon, rarity, grp, rule_metric, rule_goal",
+        "id, name, description, icon, rarity, grp, rule_metric, rule_goal, auto_key, scene",
       )
       .order("grp")
       .order("name"),

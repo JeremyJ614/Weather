@@ -82,7 +82,7 @@ export default async function Member({
       .maybeSingle(),
     supabase
       .from("badges")
-      .select("id, name, description, icon, rarity, grp")
+      .select("id, name, description, icon, rarity, grp, auto_key, scene")
       .order("grp")
       .order("name"),
     supabase.from("member_badges").select("badge_id").eq("user_id", id),

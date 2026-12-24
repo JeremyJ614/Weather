@@ -12,7 +12,7 @@ import { Ladder } from "@/app/sswxcon/Trend";
 import { Compare } from "@/app/radar-model-runs/RadarView";
 import { HodoPanel, SkewPanel } from "@/app/3d-soundings/Panels";
 import { KpPanel, OvalMap, type Now } from "@/app/aurora-center/AuroraView";
-import { BadgePlate } from "@/components/BadgeIcon";
+import { BadgeView } from "@/features/badges/BadgeView";
 import { SevenDayMap } from "@/features/sevenday/SevenDayMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { PASTEL, type Pastel } from "@/lib/ingredients/calc";
@@ -193,17 +193,26 @@ const Aurora: W = ({ colors }) => {
   );
 };
 
-const ICONS = ["Award", "Zap", "Tornado", "Crown"];
+/** One real badge of each tier; a changed color repaints its glass and stones. */
+const ONE_EACH = [
+  ["First Look", "Eye", "first-look"],
+  ["Cartographer", "MapPinned", "cartographer"],
+  ["Storm Chaser", "Car", "storm-chaser"],
+  ["Champion", "Crown", "champion"],
+];
 const Badges: W = ({ colors }) => (
   <div className="grid grid-cols-2 gap-3">
     {RARITIES.map((r, i) => (
-      <BadgePlate
+      <BadgeView
         key={r}
         colors={colors}
+        size={88}
+        draft
         badge={{
-          icon: ICONS[i],
+          name: ONE_EACH[i][0],
+          icon: ONE_EACH[i][1],
+          auto_key: ONE_EACH[i][2],
           rarity: r,
-          name: `${r[0].toUpperCase()}${r.slice(1)} badge`,
         }}
       />
     ))}

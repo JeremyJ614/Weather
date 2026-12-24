@@ -17,6 +17,8 @@ export type Badge = {
   rule_metric?: string | null;
   rule_goal?: number | null;
   auto_key?: string | null;
+  /** Which globe the owner put it in; its own or its icon's when empty. */
+  scene?: string | null;
 };
 
 /** What each automatic rule counts, as the progress bar says it. */
