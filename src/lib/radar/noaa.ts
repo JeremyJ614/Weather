@@ -67,7 +67,7 @@ const chance = step([
   [60, "Likely"],
   [85, "Very likely"],
 ]);
-const echo = step([
+export const echoSays = step([
   [0, "Drizzle or drifting"],
   [20, "Light"],
   [35, "Moderate"],
@@ -75,7 +75,7 @@ const echo = step([
   [55, "Very heavy, hail possible"],
   [65, "Large hail likely"],
 ]);
-const rain = step([
+export const rainSays = step([
   [0, "A trace"],
   [0.1, "A shower"],
   [0.5, "A good soaking"],
@@ -396,7 +396,7 @@ export const NOAA_MAPS: NoaaMap[] = [
     want: { none: -30, fill: -30 },
     back: 3,
     lead: "Strongest echo",
-    says: echo,
+    says: echoSays,
   },
   {
     id: "echo-low",
@@ -413,7 +413,7 @@ export const NOAA_MAPS: NoaaMap[] = [
     back: 1,
     every: 6,
     lead: "Strongest echo",
-    says: echo,
+    says: echoSays,
   },
   {
     id: "rain-24",
@@ -430,7 +430,7 @@ export const NOAA_MAPS: NoaaMap[] = [
     want,
     back: 6,
     lead: "Most rain",
-    says: rain,
+    says: rainSays,
   },
   {
     id: "rain-72",
@@ -447,7 +447,7 @@ export const NOAA_MAPS: NoaaMap[] = [
     want,
     back: 8,
     lead: "Most rain",
-    says: rain,
+    says: rainSays,
   },
   {
     id: "rain-rare",

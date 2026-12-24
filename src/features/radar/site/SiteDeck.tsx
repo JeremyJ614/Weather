@@ -82,6 +82,7 @@ export function SiteDeck({
   smooth,
   onSmooth,
   onGo,
+  onPins,
 }: {
   m: SiteMap;
   view: SiteView;
@@ -92,6 +93,8 @@ export function SiteDeck({
   smooth: boolean;
   onSmooth: (on: boolean) => void;
   onGo: (lat: number, lon: number) => void;
+  /** The live key (7.4) stands under the map and takes these pins; none: this deck draws the old one. */
+  onPins?: (pins: KeyPin[]) => void;
 }) {
   const { state, tilt } = view;
   const site = state?.site ?? null;
@@ -150,7 +153,6 @@ export function SiteDeck({
       on = false;
     };
   }, [spot]);
-  if (!site || !state) return null;
   const here = read?.here ?? null;
   const pins: KeyPin[] = [
     ...(best
@@ -172,6 +174,11 @@ export function SiteDeck({
         ]
       : []),
   ];
+  const told = JSON.stringify(pins);
+  useEffect(() => {
+    onPins?.(JSON.parse(told) as KeyPin[]);
+  }, [onPins, told]);
+  if (!site || !state) return null;
   const { antenna, next } = state;
   const quiet = state.silent[0];
   return (
@@ -288,22 +295,24 @@ export function SiteDeck({
           )}
         </div>
       )}
-      <ColorKey
-        label={`${m.label} color key`}
-        colors={steps}
-        unit={
-          m.moment === "VEL"
-            ? "mph: green toward the radar, red away"
-            : m.moment === "RHO"
-              ? "1 is all alike"
-              : m.unit
-        }
-        ticks={m.ticks.map((t) => ({
-          at: siteKeyAt(m, t / m.by),
-          text: String(Math.abs(t)).replace(/^0\./, "."),
-        }))}
-        pins={pins}
-      />
+      {!onPins && (
+        <ColorKey
+          label={`${m.label} color key`}
+          colors={steps}
+          unit={
+            m.moment === "VEL"
+              ? "mph: green toward the radar, red away"
+              : m.moment === "RHO"
+                ? "1 is all alike"
+                : m.unit
+          }
+          ticks={m.ticks.map((t) => ({
+            at: siteKeyAt(m, t / m.by),
+            text: String(Math.abs(t)).replace(/^0\./, "."),
+          }))}
+          pins={pins}
+        />
+      )}
       <div className={s.foot}>
         <div className={s.look} role="group" aria-label="How it's drawn">
           {[true, false].map((on) => (

@@ -84,6 +84,39 @@ export const degrees = (c: Cover) => [
   latOf(c.box[1]),
 ];
 
+/** The live key counts a picture in squares this many each way, in this many steps (7.4). */
+const SQUARES = 16;
+const STEPS = 128;
+/**
+ * How much of each measurement (1 to 255, two to a step) a picture has, square by square, so the
+ * part of it on screen can be told by itself.
+ */
+export function tally(v: ArrayLike<number>, w: number, h: number, most = 255) {
+  const out = new Uint16Array(SQUARES * SQUARES * STEPS);
+  const col = Array.from({ length: w }, (_, x) =>
+    Math.floor((x * SQUARES) / w),
+  );
+  for (let y = 0; y < h; y++) {
+    const row = Math.floor((y * SQUARES) / h) * SQUARES;
+    for (let x = 0, i = y * w; x < w; x++, i++)
+      if (v[i] && v[i] <= most) out[(row + col[x]) * STEPS + (v[i] >> 1)]++;
+  }
+  return out;
+}
+/** What of it is in view: how much there is of each step. Both are edges on the web map. */
+export function inView(t: Uint16Array, box: number[], view: number[]) {
+  const out = new Float64Array(STEPS);
+  const [w, h] = [(box[2] - box[0]) / SQUARES, (box[3] - box[1]) / SQUARES];
+  for (let r = 0; r < SQUARES; r++)
+    for (let c = 0; c < SQUARES; c++) {
+      const [x, y] = [box[0] + (c + 0.5) * w, box[1] + (r + 0.5) * h];
+      if (x < view[0] || x > view[2] || y < view[1] || y > view[3]) continue;
+      const at = (r * SQUARES + c) * STEPS;
+      for (let i = 0; i < STEPS; i++) out[i] += t[at + i];
+    }
+  return out;
+}
+
 /** The last picture at or before a moment (0 when it's before them all). */
 export function slotOf(times: number[], t: number) {
   let lo = 0;

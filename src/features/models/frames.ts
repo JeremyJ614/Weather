@@ -1,4 +1,5 @@
 import type {
+  AskJob,
   DiffJob,
   FrameJob,
   FrameOut,
@@ -175,7 +176,8 @@ function inWorker<T>(
     | Omit<DiffJob, "id">
     | Omit<MaxJob, "id">
     | Omit<RadarJob, "id">
-    | Omit<RawJob, "id">,
+    | Omit<RawJob, "id">
+    | Omit<AskJob, "id">,
   /** What picks the worker: a field and its redraws share one. */
   key: string,
   limit: number,
@@ -241,6 +243,21 @@ export async function readRaw(job: Omit<RawJob, "id" | "raw">) {
   } catch {
     const { rawRadar } = await import("./draw");
     return await within(rawRadar(j), PAGE_MS, "reading the radar map");
+  }
+}
+
+/** What a map says at some places (see `askField`): the field is already with the worker. */
+export async function askMap(
+  job: Parameters<typeof import("./draw").askField>[0],
+) {
+  type Out = Awaited<ReturnType<typeof import("./draw").askField>>;
+  const key = "mrms" in job ? job.mrms : job.url + job.recipe.key;
+  try {
+    return (await inWorker<Out>(job as Omit<AskJob, "id">, key, WORKER_MS))
+      .read;
+  } catch {
+    const { askField } = await import("./draw");
+    return (await within(askField(job), PAGE_MS, "reading the map")).read;
   }
 }
 

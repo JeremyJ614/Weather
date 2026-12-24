@@ -1,0 +1,196 @@
+/* The live color key (upgrade 7.4): a slim lit tube, a skyline on it, and a glass bead. */
+.key {
+  --c: #fff;
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+.key figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.key figcaption b {
+  font-size: 14px;
+}
+.key figcaption small {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.stage {
+  position: relative;
+  padding-bottom: 13px;
+}
+.sky {
+  display: block;
+  width: 100%;
+  height: 46px;
+}
+.none {
+  position: absolute;
+  top: 15px;
+  left: 0;
+  right: 0;
+  font-size: 12.5px;
+  font-style: normal;
+  color: var(--muted);
+  text-align: center;
+}
+.tube {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 13px;
+}
+.bar,
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--ramp);
+}
+.bar {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    inset 0 2px 1px -0.5px rgb(255 255 255 / 0.66),
+    inset 0 -4px 5px rgb(2 4 10 / 0.42);
+}
+.glow {
+  inset: 5px 5px -8px;
+  opacity: 0.62;
+  filter: blur(10px);
+}
+/* The strongest value: a needle through the tube. Your place: a ring on it. */
+.top,
+.isTop {
+  width: 3px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px rgb(4 6 12 / 0.8),
+    0 0 12px #fff;
+}
+.top {
+  position: absolute;
+  bottom: -4px;
+  height: 22px;
+  margin-left: -1.5px;
+}
+.here,
+.isHere {
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5px rgb(4 6 12 / 0.8),
+    inset 0 0 0 1.5px rgb(4 6 12 / 0.8);
+}
+.here {
+  position: absolute;
+  bottom: -2px;
+  width: 17px;
+  height: 17px;
+  margin-left: -8.5px;
+}
+.isTop {
+  display: inline-block;
+  height: 11px;
+  margin: 0 5px 0 2px;
+  vertical-align: -1px;
+}
+.isHere {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 4px;
+  border-width: 2px;
+  vertical-align: -1px;
+}
+.bead {
+  position: absolute;
+  bottom: 6.5px;
+  left: 0;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  transition:
+    transform 130ms var(--ease),
+    opacity var(--t-base);
+}
+.key[data-touched="on"] .bead {
+  opacity: 1;
+}
+/* A hairline up through the skyline to the flag. */
+.bead::before {
+  content: "";
+  position: absolute;
+  bottom: 12px;
+  left: -0.75px;
+  width: 1.5px;
+  height: 32px;
+  background: linear-gradient(0deg, #fff, rgb(255 255 255 / 0.2));
+}
+.bead i {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 25%, #fff 0 8%, transparent 26%),
+    radial-gradient(
+      circle at 66% 80%,
+      rgb(255 255 255 / 0.62),
+      transparent 38%
+    ),
+    radial-gradient(circle at 50% 42%, transparent 42%, rgb(2 4 10 / 0.6)),
+    var(--c);
+  box-shadow:
+    0 0 0 1.5px rgb(4 6 12 / 0.72),
+    0 7px 14px -3px rgb(0 0 0 / 0.8),
+    0 0 26px var(--c);
+}
+.bead b {
+  position: absolute;
+  bottom: 45px;
+  left: 0;
+  padding: 4px 12px 5px;
+  border: 1.5px solid var(--c);
+  border-radius: 12px;
+  background: #080a12;
+  box-shadow: 0 0 20px -4px var(--c);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.15;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ticks {
+  position: relative;
+  height: 18px;
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ticks span {
+  position: absolute;
+}
+.how {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 13px;
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bead {
+    transition: none;
+  }
+}

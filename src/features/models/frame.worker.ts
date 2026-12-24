@@ -1,11 +1,13 @@
 /// <reference lib="webworker" />
 import {
+  askField,
   drawDiffs,
   drawJob,
   drawMaxima,
   drawRadar,
   drawSeries,
   rawRadar,
+  type AskJob,
   type DiffJob,
   type FrameJob,
   type MaxJob,
@@ -19,7 +21,7 @@ import {
  * the project for going over its free usage): the GRIB record comes straight from NOAA's open
  * data on AWS (which allows it) and is drawn with exactly the code the server used.
  */
-export type { DiffJob, FrameJob, MaxJob, RadarJob, RawJob, SeriesJob };
+export type { AskJob, DiffJob, FrameJob, MaxJob, RadarJob, RawJob, SeriesJob };
 export type FrameOut =
   | {
       id: number;
@@ -55,9 +57,10 @@ export type FrameOut =
       }[];
     }
   | ({ id: number } & Awaited<ReturnType<typeof rawRadar>>)
+  | { id: number; read: (number | null)[] }
   | { id: number; error: string };
 
-type Job = FrameJob | SeriesJob | DiffJob | MaxJob | RadarJob | RawJob;
+type Job = AskJob | FrameJob | SeriesJob | DiffJob | MaxJob | RadarJob | RawJob;
 type Port = Pick<MessagePort, "postMessage"> & {
   onmessage: ((e: MessageEvent<Job>) => void) | null;
 };
@@ -67,7 +70,8 @@ function answer(port: Port) {
   port.onmessage = async (e) => {
     const { id, ...job } = e.data;
     try {
-      if ("raw" in job) say({ id, ...(await rawRadar(job)) });
+      if ("ask" in job) say({ id, ...(await askField(job)) });
+      else if ("raw" in job) say({ id, ...(await rawRadar(job)) });
       else if ("mrms" in job) say({ id, ...(await drawRadar(job)) });
       else if ("days" in job) say({ id, maxima: await drawMaxima(job) });
       else if ("bases" in job) say({ id, diffs: await drawDiffs(job) });

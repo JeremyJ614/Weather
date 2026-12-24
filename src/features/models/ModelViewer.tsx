@@ -23,6 +23,10 @@ import { FieldPicker } from "./FieldPicker";
 import s from "./Models.module.css";
 import { inColors } from "@/lib/colors/cv";
 import { useDesign } from "@/features/designs/Designs";
+import { Lens } from "@/features/lens/Lens";
+import { MapKey } from "@/features/lens/MapKey";
+import { Touch } from "@/features/lens/probe";
+import { useModelProbe } from "./useModelProbe";
 
 type P = Recipe & {
   label: string;
@@ -238,6 +242,32 @@ export function ModelViewer({
   // the whole run while the loop plays.
   const direct = !!r?.tpl && canDraw();
   const blobs = useRef(new Map<string, string>());
+  // The inspector lens and the live key (7.4).
+  const lensed = useDesign("radar-lens") !== "off";
+  const keyed = useDesign("map-key") !== "classic";
+  const [touch] = useState(() => new Touch());
+  const times = useMemo(
+    () => hours.map((h) => (cycle ? validAt(cycle, h).getTime() : 0)),
+    [hours, cycle],
+  );
+  const { look, probe } = useModelProbe({
+    map,
+    ready: ready && (lensed || keyed),
+    p,
+    box: reg?.f ?? reg?.b,
+    times,
+    urls,
+    at: Math.min(i, Math.max(0, urls.length - 1)),
+    playing,
+    drawn: urls.filter((u) => loaded[u] === "ok").length,
+    here: loaded[urls[Math.min(i, Math.max(0, urls.length - 1))]] === "ok",
+    blobs,
+    file: (k) => ({
+      ...fileFor(r!, cycle, p!, hours[k]),
+      fh: hours[k],
+      recipe: p!,
+    }),
+  });
   const at = useRef(0);
   const looping = useRef(false);
   const kick = useRef(() => {});
@@ -828,7 +858,21 @@ export function ModelViewer({
             )}
           </span>
         )}
+        {ready && lensed && (
+          <Lens map={map} ready={ready} probe={probe} touch={touch} />
+        )}
       </div>
+      {keyed && look && (
+        <MapKey
+          key={look.id}
+          look={look}
+          probe={probe}
+          touch={touch}
+          map={map}
+          ready={ready}
+          reads={lensed}
+        />
+      )}
       <div className={s.player}>
         <div className={s.buttons}>
           <button
@@ -939,29 +983,33 @@ export function ModelViewer({
             onFilming={(on) => (filming.current = on)}
           />
         ))}
-      <div className={s.legend}>
-        <small>
-          {p.label}
-          {p.unit ? ` (${p.unit})` : ""}
-        </small>
-        {(ramps.length ? ramps : [{ name: "", colors: p.colors }]).map((x) => (
-          <div key={x.name} className={x.name ? s.kind : undefined}>
-            {x.name && <span>{x.name}</span>}
-            <div
-              className={s.bar}
-              style={{
-                background: `linear-gradient(to right, ${x.colors.join(", ")})`,
-              }}
-            />
+      {!(keyed && look) && (
+        <div className={s.legend}>
+          <small>
+            {p.label}
+            {p.unit ? ` (${p.unit})` : ""}
+          </small>
+          {(ramps.length ? ramps : [{ name: "", colors: p.colors }]).map(
+            (x) => (
+              <div key={x.name} className={x.name ? s.kind : undefined}>
+                {x.name && <span>{x.name}</span>}
+                <div
+                  className={s.bar}
+                  style={{
+                    background: `linear-gradient(to right, ${x.colors.join(", ")})`,
+                  }}
+                />
+              </div>
+            ),
+          )}
+          <div className={s.ticks}>
+            {p.levels.map((v, k) => (
+              <span key={k}>{v}</span>
+            ))}
           </div>
-        ))}
-        <div className={s.ticks}>
-          {p.levels.map((v, k) => (
-            <span key={k}>{v}</span>
-          ))}
         </div>
-        {r.credit && <p className={s.credit}>{r.credit}</p>}
-      </div>
+      )}
+      {r.credit && <p className={s.credit}>{r.credit}</p>}
     </div>
   );
 }

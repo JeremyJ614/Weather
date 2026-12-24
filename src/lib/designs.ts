@@ -146,6 +146,61 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "radar-lens",
+    name: "Maps: inspector lens",
+    where: "Radar & Model Runs: press and hold any map",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "Press and hold the map: a glass magnifier shows the exact value under the finger, what it means in plain words, where it is, and how it went through the last hour.",
+      },
+      {
+        id: "off",
+        name: "Off",
+        note: "Pressing and holding does nothing, as before.",
+      },
+    ],
+  },
+  {
+    id: "map-key",
+    name: "Maps: color keys",
+    where: "Under the maps on Radar & Model Runs",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "live",
+        name: "Live key",
+        note: "A slim tube of lit color with a skyline on it: the taller a bar, the more of that value is on the screen right now. Under the lens, a glass bead runs to the exact value.",
+      },
+      {
+        id: "classic",
+        name: "Color bars and chips",
+        note: "The keys from before.",
+      },
+    ],
+  },
+  {
+    id: "radar-tools",
+    name: "Radar: tool dial",
+    where: "On the map on Radar & Model Runs → Radar",
+    href: "/radar-model-runs",
+    start: "off",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "One round button on the map opens into a dial of tools around the thumb: maps, play, how the loop moves, storms, lens, your place, time machine and share. Tap, or press, slide and let go.",
+      },
+      {
+        id: "off",
+        name: "Off",
+        note: "The tools stay where they are around the map.",
+      },
+    ],
+  },
+  {
     id: "time-machine",
     name: "Radar: time machine",
     where: "Under the map on Radar & Model Runs → Radar",

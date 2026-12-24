@@ -57,12 +57,21 @@ export default function MapShare({
   cast,
   file,
   onFilming,
+  ask,
 }: {
   cast: () => Promise<Cast>;
   file: string;
   onFilming?: (on: boolean) => void;
+  /** Opens it from elsewhere on the page: a new `n` each time. */
+  ask?: { n: number; as: "share" | "save" };
 }) {
   const [open, setOpen] = useState<false | "share" | "save">(false);
+  const [n, as] = [ask?.n ?? 0, ask?.as ?? "share"];
+  useEffect(() => {
+    if (!n) return;
+    const t = setTimeout(() => setOpen(as), 0);
+    return () => clearTimeout(t);
+  }, [n, as]);
   return (
     <>
       <div className={s.console}>

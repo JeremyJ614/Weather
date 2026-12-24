@@ -17,12 +17,20 @@ export function MapPicker({
   id,
   colors,
   onPick,
+  ask = 0,
 }: {
   id: string;
   colors?: Colors;
   onPick: (id: string) => void;
+  /** Goes up by one each time the tool dial asks for the maps. */
+  ask?: number;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!ask) return;
+    const t = setTimeout(() => setOpen(true), 0);
+    return () => clearTimeout(t);
+  }, [ask]);
   const card = cardOf(id);
   const shelf = shelfOf(id);
   return (

@@ -49,6 +49,15 @@
 .over > button {
   pointer-events: auto;
 }
+/* The tool dial's button, clear of the map's own corner and of the tilt steps. */
+.dial {
+  right: 12px;
+  bottom: 64px;
+}
+.dialHigh {
+  right: 12px;
+  bottom: 162px;
+}
 .storms {
   position: absolute;
   top: 8px;

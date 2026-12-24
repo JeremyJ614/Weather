@@ -262,6 +262,24 @@ export class Glider<S extends { cells: Cells }> {
     while (j < times.length && g.sheets.get(times[j]) === null) j++;
     return [times[i], times[j] ?? 0];
   }
+  /**
+   * The pictures on the map this moment, how far between them it is, and the square they cover:
+   * what the inspector lens and the live key go by (7.4).
+   */
+  look() {
+    const { gen, reel } = this;
+    if (!gen || !reel?.times.length) return null;
+    const [i, j] = this.pair(gen, this.t);
+    const b = (j && gen.sheets.get(j)) || null;
+    return {
+      a: gen.sheets.get(i) ?? null,
+      b,
+      f: b ? Math.max(0, Math.min(1, (this.t - i) / (j - i))) : 0,
+      cover: gen.cover,
+      /** The scans that are in memory. */
+      have: [...gen.sheets].flatMap(([t, x]) => (x ? [t] : [])),
+    };
+  }
   /** Every picture of a loop is here, and the way between each two of them. */
   private all(g: Gen<S>) {
     const { times } = this.reel!;

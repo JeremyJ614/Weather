@@ -27,6 +27,8 @@ export type Raster = {
   /** Its edges on the web map: west, north, east, south, 0 to 1. */
   box: number[];
   cells: Cells;
+  /** How much of each measurement it has (see `tally`), for the live key (7.4). */
+  tally?: Uint16Array;
 };
 /** What shows a moment: two pictures, how far from the first to the second, and the storms' way. */
 export interface Painter<S> {

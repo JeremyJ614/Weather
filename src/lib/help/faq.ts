@@ -128,6 +128,10 @@ export const DEFAULT_FAQ: Faq = {
           "Radar takes a new picture every few minutes, so loops usually jump. On Radar & Model Runs → Radar your phone works out which way every storm moved between two pictures and slides it along, sixty times a second, so you can follow one across the map. Every dot under the bar is a real scan, and the loop always stops on one. Tap Real scans to see only those. Pictures and videos you share use the real scans too.",
         ),
         item(
+          "How do I read an exact value on the radar or a model map?",
+          "Press and hold the map. A glass lens rises over your finger and shows the exact value there, what it means in plain words, where it is and how it goes through the hour (or through the forecast on a model map). Slide to move it, let go and it stays, tap the map to put it away. The color key under the map follows along: its bead runs to the same value, and its bars show how much of each value is on the screen.",
+        ),
+        item(
           "Can I watch a storm from the past?",
           "Yes, any day since 2011. Open Radar & Model Runs → Radar and tap Time machine: pick one of 32 famous storms, or any day on the calendar, where brighter squares had more tornado reports. Drag the strip under the map to move through the day. The warnings and storm reports appear as they came in, and Link to this moment sends someone straight to what you're looking at. NOAA's own maps (hail, rotation and more) go back to October 2020; before that you see base reflectivity.",
         ),

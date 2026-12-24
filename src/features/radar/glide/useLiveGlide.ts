@@ -8,7 +8,7 @@ import { pictureTime, tileUrl, type Product } from "@/lib/radar/products";
 import type { Turn } from "../site/feed";
 import type { SweepLayer } from "../site/SweepLayer";
 import { OVER_RADAR } from "../useNoaa";
-import type { GlideLayer } from "./GlideLayer";
+import type { GlideLayer, Raster } from "./GlideLayer";
 import type { Glider, Told } from "./Glider";
 import { Clock } from "./clock";
 
@@ -268,6 +268,8 @@ export function useLiveGlide({
     /** The real scan on the map while it rests. */
     still: mine && !playing ? still : 0,
     clock,
+    /** What is on the map this moment (see `Glider.look`). */
+    eye: () => (g.current as Glider<Raster> | null)?.look() ?? null,
     /** To the real scan nearest a moment. */
     seek: (t: number) => {
       const at = list.times[nearest(list.times, t)] ?? t;

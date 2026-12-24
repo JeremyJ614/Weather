@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { decodeOld, decodeTile } from "@/features/replay/radar/decode";
+import { tally } from "@/lib/radar/glide";
 import { cells, flowOf, type Cells, type Flow } from "@/lib/targetfilm/flow";
 
 /**
@@ -21,6 +22,8 @@ export type SheetOut = {
   h: number;
   px: Uint8Array;
   cells: Cells;
+  /** How much of each measurement it has, for the live key (7.4). */
+  tally?: Uint16Array;
 };
 export type FlowOut = { id: number; flow: Flow };
 export type Out = SheetOut | FlowOut | { id: number; error: string };
@@ -99,7 +102,11 @@ async function sheet(j: SheetJob): Promise<[SheetOut, Transferable[]]> {
         px[i * 2 + 1] = 255;
       }
     const c = cells(v, w, h);
-    return [{ id: j.id, w, h, px, cells: c }, [px.buffer, c.d.buffer]];
+    const t = tally(v, w, h);
+    return [
+      { id: j.id, w, h, px, cells: c, tally: t },
+      [px.buffer, c.d.buffer, t.buffer],
+    ];
   }
   const gray = new Uint8Array(w * h);
   const px = new Uint8Array(rgba.length);

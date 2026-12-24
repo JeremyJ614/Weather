@@ -17,12 +17,15 @@ export function NoaaDeck({
   now,
   place,
   onGo,
+  onPins,
 }: {
   m: NoaaMap;
   colors: string[];
   now: NoaaFrame | null;
   place: { label: string } | null;
   onGo: (lat: number, lon: number) => void;
+  /** The live key (7.4) stands under the map and takes these pins; none: this deck draws the old one. */
+  onPins?: (pins: KeyPin[]) => void;
 }) {
   const floor = m.levels[0];
   const top = now?.top ?? null;
@@ -66,6 +69,10 @@ export function NoaaDeck({
         ]
       : []),
   ];
+  const told = JSON.stringify(pins);
+  useEffect(() => {
+    onPins?.(JSON.parse(told) as KeyPin[]);
+  }, [onPins, told]);
   return (
     <div className={s.deck}>
       {now && (
@@ -103,19 +110,21 @@ export function NoaaDeck({
           )}
         </div>
       )}
-      <ColorKey
-        label={`${m.label} color key`}
-        colors={colors}
-        unit={m.unit === "/s" ? "per second" : m.unit}
-        ticks={m.ticks.map((t) => ({
-          at: keyAt(m.levels, t),
-          text:
-            m.unit === "/s"
-              ? `.${String(t).padStart(3, "0")}`
-              : String(t).replace(/^0\./, "."),
-        }))}
-        pins={pins}
-      />
+      {!onPins && (
+        <ColorKey
+          label={`${m.label} color key`}
+          colors={colors}
+          unit={m.unit === "/s" ? "per second" : m.unit}
+          ticks={m.ticks.map((t) => ({
+            at: keyAt(m.levels, t),
+            text:
+              m.unit === "/s"
+                ? `.${String(t).padStart(3, "0")}`
+                : String(t).replace(/^0\./, "."),
+          }))}
+          pins={pins}
+        />
+      )}
     </div>
   );
 }

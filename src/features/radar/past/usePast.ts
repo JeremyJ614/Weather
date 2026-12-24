@@ -8,7 +8,7 @@ import { inkOf, nearest } from "@/lib/radar/glide";
 import { foldedColor, inkRow, siteStops } from "@/lib/radar/site";
 import { DAY, HOUR, momentsOf, type PastMap } from "@/lib/radar/past";
 import type { Site } from "@/features/replay/radar/level2/sites";
-import type { GlideLayer } from "../glide/GlideLayer";
+import type { GlideLayer, Raster } from "../glide/GlideLayer";
 import type { Glider, Told } from "../glide/Glider";
 import { Clock } from "../glide/clock";
 import type { SweepLayer } from "../site/SweepLayer";
@@ -329,6 +329,8 @@ export function usePast({
     /** One radar's scans that are here, oldest first. */
     turns: () => [...turns.current.values()].sort((a, b) => a.at - b.at),
     hold: (t: Turn | null) => sweep.current?.hold(t),
+    /** What is on the map this moment (see `Glider.look`). */
+    eye: () => (player.current as Glider<Raster> | null)?.look() ?? null,
     /** Under a finger: whatever is nearest. */
     drag: (t: number) => {
       clock.set(t);

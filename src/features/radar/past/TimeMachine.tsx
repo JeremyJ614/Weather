@@ -50,6 +50,9 @@ import {
 } from "@/lib/radar/past";
 import { KIND } from "@/lib/warnings/reports";
 import MapShare from "@/features/share/MapShare";
+import { MapKey } from "@/features/lens/MapKey";
+import type { Look, Probe, Touch } from "@/features/lens/probe";
+import { useProbe } from "../useProbe";
 import { ColorKey } from "../ColorKey";
 import { Pair, Speed, clockTime } from "../glide/GlideBar";
 import { Clock } from "../glide/clock";
@@ -181,6 +184,10 @@ export function TimeMachine({
   start,
   onStill,
   onClose,
+  touch,
+  keyed,
+  reads,
+  onReads,
 }: {
   map: RefObject<unknown>;
   /** The box over the map its stamp and ticker go in. */
@@ -193,6 +200,12 @@ export function TimeMachine({
   /** The real scan it rests on (0 while it plays): the storm tracker reads that moment. */
   onStill: (t: number) => void;
   onClose: () => void;
+  /** What the lens is on, the live key instead of the old ones, and whether the lens is on. */
+  touch: Touch;
+  keyed: boolean;
+  reads: boolean;
+  /** How to read the replayed map, for the lens. */
+  onReads: (r: { look: Look; probe: Probe | null } | null) => void;
 }) {
   const [now] = useState(nowMs);
   const [first] = useState(() => inside(start?.t ?? now - DAY, now));
@@ -250,6 +263,32 @@ export function TimeMachine({
   });
   useEffect(() => onStill(past.still), [onStill, past.still]);
   useEffect(() => () => onStill(0), [onStill]);
+  const { look, probe } = useProbe({
+    map,
+    ready: ready && past.open,
+    mosaic: what.kind === "mosaic",
+    noaa: what.noaa,
+    one: what.site,
+    own,
+    paint,
+    live: false,
+    now: {
+      eye: past.eye,
+      up: past.open,
+      clock,
+      times: past.times,
+      files: past.files,
+      shown: 0,
+      turns: past.turns,
+      radar: past.site,
+      motion: past.motion,
+    },
+    stamp: `${day}|${past.still}`,
+  });
+  useEffect(() => {
+    onReads(look && { look, probe });
+  }, [onReads, look, probe]);
+  useEffect(() => () => onReads(null), [onReads]);
 
   // The day's reports and warnings: one read of each.
   const [data, setData] = useState<Day | null>(null);
@@ -606,7 +645,17 @@ export function TimeMachine({
           onFilming={setLent}
         />
       )}
-      {what.noaa ? (
+      {keyed && look ? (
+        <MapKey
+          key={look.id}
+          look={look}
+          probe={probe}
+          touch={touch}
+          map={map}
+          ready={ready}
+          reads={reads}
+        />
+      ) : what.noaa ? (
         <ColorKey
           label={`${what.noaa.label} color key`}
           colors={paint}

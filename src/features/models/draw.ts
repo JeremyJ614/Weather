@@ -1,3 +1,4 @@
+import { tally } from "@/lib/radar/glide";
 import {
   cityValues,
   loadFieldFrom,
@@ -251,7 +252,27 @@ export async function rawRadar(j: Omit<RawJob, "id">) {
     px[i * 2 + 1] = a;
     if (low <= 0) gray[i] = 24 + Math.round(u * 0.9);
   }
-  return { w, h, px, cells: cells(gray, w, h, 18) };
+  // How much of each step of the scale it has, for the live key.
+  const t = tally(idx, w, h, SHADES);
+  return { w, h, px, cells: cells(gray, w, h, 18), tally: t };
+}
+
+/** Only reads: what a map says at some places, for the inspector lens and the live key (7.4). */
+export type AskJob = { id: number; ask: [number, number][] } & (
+  | Pick<RadarJob, "mrms" | "want" | "times" | "box" | "width">
+  | Pick<FrameJob, "url" | "recipe" | "fh" | "url2">
+);
+export async function askField(
+  j: { ask: AskJob["ask"] } & (
+    | Pick<RadarJob, "mrms" | "want" | "times" | "box" | "width">
+    | Pick<FrameJob, "url" | "recipe" | "fh" | "url2">
+  ),
+) {
+  const f =
+    "mrms" in j
+      ? await radarField(j)
+      : await field(j.url, j.recipe, j.fh, j.url2);
+  return { read: j.ask.map(([lat, lon]) => sampleAt(f, lat, lon)) };
 }
 
 export async function drawRadar(j: Omit<RadarJob, "id">) {

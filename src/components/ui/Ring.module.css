@@ -1,0 +1,245 @@
+/* The tool dial (upgrade 7.4). Transform and opacity only; the accent is light, never a fill. */
+.start {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 1px solid var(--lit-line);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 36% 24%, rgb(255 255 255 / 0.2), transparent 44%),
+    radial-gradient(circle at 50% 40%, #1b1f2e, #090b13 72%);
+  box-shadow:
+    0 0 0 4px rgb(8 9 16 / 0.6),
+    0 0 24px -5px var(--glow),
+    0 10px 20px -8px #000;
+  color: var(--accent);
+  touch-action: none;
+  transition: transform var(--t-base) var(--spring);
+}
+.start:active {
+  transform: scale(0.93);
+}
+.start svg {
+  width: 32px;
+  height: 32px;
+  fill: currentcolor;
+  transition: transform var(--t-slow) var(--spring);
+}
+.start[data-open] {
+  opacity: 0;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgb(4 5 10 / 0.56);
+  touch-action: none;
+  animation: veil 200ms;
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+.place {
+  position: absolute;
+  width: 352px;
+  height: 352px;
+  margin: -176px 0 0 -176px;
+}
+/* The whole dial flies out of the thumb's button. */
+.dial {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: fly 360ms cubic-bezier(0.2, 1.1, 0.35, 1);
+}
+@keyframes fly {
+  from {
+    transform: translate(var(--fx), var(--fy)) scale(0.22);
+  }
+}
+/* A beam goes once round and leaves the tools behind it. */
+.sweep {
+  position: absolute;
+  inset: 46px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from -90deg,
+    transparent 62%,
+    color-mix(in srgb, var(--accent) 75%, transparent) 99%,
+    transparent
+  );
+  opacity: 0;
+  animation: beam 780ms 90ms linear;
+}
+@keyframes beam {
+  0% {
+    transform: rotate(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(405deg);
+    opacity: 0;
+  }
+}
+.art {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.ticks line {
+  stroke: color-mix(in srgb, var(--accent) 70%, transparent);
+  stroke-width: 1;
+}
+.slot {
+  animation: show 300ms calc(var(--late) + 90ms) var(--ease) backwards;
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+.tool,
+.kid {
+  cursor: pointer;
+  outline: none;
+  transition:
+    transform 180ms var(--spring),
+    opacity 180ms;
+}
+.tool[data-hot],
+.tool:focus-visible {
+  transform: translate(var(--dx), var(--dy));
+}
+.tool[data-dim] {
+  opacity: 0.42;
+}
+.glass {
+  fill: url("#ring-glass");
+  stroke: rgb(255 255 255 / 0.3);
+  stroke-width: 1.1;
+}
+.sheen {
+  fill: url("#ring-sheen");
+}
+/* A thin lit edge around the whole dial. */
+.rim {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  stroke-opacity: 0.6;
+}
+.lit {
+  fill: url("#ring-lit");
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.tool[data-on] .lit,
+.kid[data-on] .lit {
+  opacity: 0.62;
+}
+.tool[data-hot] .lit,
+.kid[data-hot] .lit,
+.tool:focus-visible .lit,
+.kid:focus-visible .lit {
+  opacity: 1;
+}
+.icon {
+  color: rgb(255 255 255 / 0.9);
+}
+.icon svg {
+  width: 21px;
+  height: 21px;
+}
+.tool[data-on] .icon,
+.tool[data-hot] .icon {
+  color: var(--accent);
+}
+.art text {
+  fill: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.more {
+  fill: var(--accent);
+}
+.kid {
+  animation: out 240ms var(--late) var(--spring) backwards;
+}
+@keyframes out {
+  from {
+    transform: scale(0.74);
+    opacity: 0;
+  }
+}
+.hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 1px solid var(--lit-line);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse 58% 28% at 38% 14%,
+      rgb(255 255 255 / 0.3),
+      transparent 74%
+    ),
+    radial-gradient(circle at 50% 40%, #191d2b, #080a12 74%);
+  box-shadow:
+    0 0 0 4px rgb(8 9 16 / 0.7),
+    0 0 34px -4px var(--glow),
+    inset 0 0 16px rgb(0 0 0 / 0.7);
+  color: #fff;
+  text-align: center;
+}
+.hub svg {
+  width: 23px;
+  height: 23px;
+  color: rgb(255 255 255 / 0.78);
+}
+.hub span {
+  display: grid;
+  gap: 1px;
+  padding: 0 8px;
+  animation: show 140ms;
+}
+.hub b {
+  font-size: 14.5px;
+  line-height: 1.15;
+}
+.hub small {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .veil,
+  .dial,
+  .slot,
+  .kid,
+  .hub span {
+    animation: none;
+  }
+  .sweep {
+    display: none;
+  }
+}

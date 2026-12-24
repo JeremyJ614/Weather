@@ -13,9 +13,14 @@ import type { Map as MaplibreMap } from "maplibre-gl";
 import {
   ChevronRight,
   History,
+  Home,
+  Layers,
   Pause,
   Play,
   RefreshCw,
+  Search,
+  Share2,
+  Waves,
   Zap,
 } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
@@ -52,6 +57,12 @@ import { StormKey } from "./storms/StormKey";
 import { useStormSwitch } from "./storms/switch";
 import { GlideBar, GlideStamp } from "./glide/GlideBar";
 import { useLiveGlide } from "./glide/useLiveGlide";
+import { Lens } from "@/features/lens/Lens";
+import { MapKey } from "@/features/lens/MapKey";
+import { Touch, type Look, type Probe } from "@/features/lens/probe";
+import { Ring, type RingItem } from "@/components/ui/Ring";
+import { useProbe } from "./useProbe";
+import type { KeyPin } from "./ColorKey";
 import s from "./Radar.module.css";
 import p from "./past/past.module.css";
 
@@ -101,6 +112,7 @@ const ageOf = (p: Product, f: string) =>
       ? Number(f.slice(2, 4))
       : 0;
 const NONE: string[] = [];
+const NOTIMES: number[] = [];
 const ago = (min: number) =>
   min < 1
     ? "Now"
@@ -135,6 +147,17 @@ export function RadarMap() {
   const [over, setOver] = useState<HTMLDivElement | null>(null);
   const flat = useRef<(() => void) | null>(null);
   const away = !!past;
+  // The inspector lens, the live key and the tool dial (7.4).
+  const lensed = useDesign("radar-lens") !== "off";
+  const keyed = useDesign("map-key") !== "classic";
+  const dialed = useDesign("radar-tools") === "on";
+  const [touch] = useState(() => new Touch());
+  const [reading, setReading] = useState(false);
+  const [then, setThen] = useState<{ look: Look; probe: Probe | null } | null>(
+    null,
+  );
+  /** What the dial asked for: each goes up by one a time. */
+  const [asks, setAsks] = useState({ maps: 0, lens: 0, share: 0, save: 0 });
   // The smooth loop (7.3): how far back, how it moves, how fast.
   const looping = useDesign("radar-loop");
   const [span, setSpan] = useState(60);
@@ -269,6 +292,42 @@ export function RadarMap() {
       : one
         ? Math.max(0, Math.round((now() - Number(f)) / 60_000))
         : ageOf(prod, f);
+
+  const shownAt = noaa
+    ? Date.parse(frames[frame] ?? "") || 0
+    : one
+      ? (site.frames[frame]?.at ?? site.frames.at(-1)?.at ?? 0)
+      : 0;
+  const reads = useProbe({
+    map,
+    ready: ready && !away && (lensed || keyed),
+    mosaic: !away && prod.source === "iem",
+    noaa,
+    one,
+    own,
+    paint,
+    live: true,
+    now: {
+      eye: glide.eye,
+      up: glide.up,
+      clock: glide.clock,
+      times: glide.up
+        ? glide.times
+        : noaa
+          ? drawn.frames.map((f) => Date.parse(f.valid))
+          : NOTIMES,
+      files: glide.up ? glide.files : drawn.frames,
+      shown: shownAt,
+      behind: prod.source === "iem" ? age(frames[frame] ?? "") : 0,
+      turns: () => site.frames,
+      radar: tuned?.site ?? null,
+      motion: site.motion,
+    },
+    stamp: `${prod.id}|${bust}|${glide.still}|${glide.up ? "" : shownAt}|${one ? site.frames.length : ""}`,
+  });
+  const probe = away ? (then?.probe ?? null) : reads.probe;
+  const [pins, setPins] = useState<KeyPin[]>([]);
+  const isKeyed = keyed && !!reads.look && !away;
 
   const spareNow = useRef(spare);
   useEffect(() => {
@@ -541,6 +600,140 @@ export function RadarMap() {
     setReady(true);
   };
 
+  const home = () =>
+    map.current?.flyTo(
+      active
+        ? { center: [active.lon, active.lat], zoom: 7, duration: 1400 }
+        : { center: [-96, 38], zoom: 3.4, duration: 1400 },
+    );
+  const icon = "size-[21px]";
+  const quick = [
+    ["n0q", "Rain"],
+    ["mrmsmesh", "Hail"],
+    ["mrmsrot", "Rotation"],
+    ["site-ref", "One\nradar"],
+  ] as const;
+  const tools: RingItem[] = [
+    {
+      id: "maps",
+      label: "Maps",
+      icon: <Layers className={icon} />,
+      note: cardOf(chosen.id).label,
+      kids: [
+        ...quick.map(([id, label]) => ({
+          id,
+          label,
+          on: cardOf(chosen.id).id === cardOf(id).id,
+          act: () => choose(id),
+        })),
+        {
+          id: "all",
+          label: "All\nmaps",
+          act: () => setAsks((a) => ({ ...a, maps: a.maps + 1 })),
+        },
+      ],
+    },
+    {
+      id: "play",
+      label: playing ? "Pause" : "Play",
+      icon: playing ? <Pause className={icon} /> : <Play className={icon} />,
+      note: one ? "Last 40 minutes" : span > 60 ? "Last 2 hours" : "Last hour",
+      act: play,
+    },
+    {
+      id: "loop",
+      label: "Loop",
+      icon: <Waves className={icon} />,
+      note: `${gliding ? "Smooth" : "Real scans"}, ${span > 60 ? "2 hours" : "1 hour"}`,
+      kids: [
+        {
+          id: "smooth",
+          label: "Smooth",
+          on: gliding,
+          act: () => setGliding(true),
+        },
+        {
+          id: "scans",
+          label: "Real\nscans",
+          on: !gliding,
+          act: () => setGliding(false),
+        },
+        { id: "1h", label: "1 hour", on: span <= 60, act: () => setSpan(60) },
+        { id: "2h", label: "2 hours", on: span > 60, act: () => setSpan(120) },
+        {
+          id: "fast",
+          label: speed > 1 ? "Slower" : "Faster",
+          act: () => setSpeed(speed > 1 ? 1 : 2),
+        },
+      ],
+    },
+    ...(tracker !== "off"
+      ? [
+          {
+            id: "storms",
+            label: "Storms",
+            icon: <Zap className={icon} />,
+            on: tracking,
+            stay: true,
+            note: tracking ? "Tracking" : "Off",
+            act: () => setTracking(!tracking),
+          },
+        ]
+      : []),
+    ...(lensed
+      ? [
+          {
+            id: "lens",
+            label: "Lens",
+            icon: <Search className={icon} />,
+            note: "Read any spot",
+            act: () => setAsks((a) => ({ ...a, lens: a.lens + 1 })),
+          },
+        ]
+      : []),
+    {
+      id: "home",
+      label: active ? "My place" : "All US",
+      icon: <Home className={icon} />,
+      note: active?.label.split(",")[0] ?? "Whole country",
+      act: home,
+    },
+    ...(machine !== "off"
+      ? [
+          {
+            id: "past",
+            label: "Past",
+            icon: <History className={icon} />,
+            note: "Time machine",
+            act: () => {
+              setPlaying(false);
+              setPast({ start: null });
+            },
+          },
+        ]
+      : []),
+    {
+      id: "share",
+      label: "Share",
+      icon: <Share2 className={icon} />,
+      note: "Picture or video",
+      kids: [
+        {
+          id: "send",
+          label: "Share",
+          act: () =>
+            setAsks((a) => ({ ...a, share: Math.max(a.share, a.save) + 1 })),
+        },
+        {
+          id: "keep",
+          label: "Download",
+          act: () =>
+            setAsks((a) => ({ ...a, save: Math.max(a.share, a.save) + 1 })),
+        },
+      ],
+    },
+  ];
+
   const sky = site.state;
   const status = one
     ? !sky || sky.phase === "finding"
@@ -580,7 +773,12 @@ export function RadarMap() {
           </div>
         ))
       ) : (
-        <MapPicker id={chosen.id} colors={own} onPick={choose} />
+        <MapPicker
+          id={chosen.id}
+          colors={own}
+          onPick={choose}
+          ask={asks.maps}
+        />
       )}
       <div className="relative">
         <WeatherMap
@@ -642,13 +840,43 @@ export function RadarMap() {
                 place={active}
                 filming={filming}
                 close={one || (away && prod.source === "site") ? 8.8 : 7}
-                faded={earlier}
+                faded={earlier || reading}
                 when={away ? pastStill : 0}
               />
             )}
           </>
         )}
+        {ready && dialed && !away && !reading && (
+          <Ring
+            items={tools}
+            label="Radar tools"
+            className={one ? s.dialHigh : s.dial}
+          />
+        )}
+        {ready && lensed && (
+          <Lens
+            map={map}
+            ready={ready}
+            probe={probe}
+            touch={touch}
+            onOpen={setReading}
+            low={tracking && tracker !== "off"}
+            ask={asks.lens}
+          />
+        )}
       </div>
+      {isKeyed && (
+        <MapKey
+          key={reads.look!.id}
+          look={reads.look!}
+          probe={reads.probe}
+          touch={touch}
+          map={map}
+          ready={ready}
+          pins={noaa || one ? pins : undefined}
+          reads={lensed}
+        />
+      )}
       {past ? (
         <TimeMachine
           map={map}
@@ -659,6 +887,10 @@ export function RadarMap() {
           start={past.start}
           onStill={setPastStill}
           onClose={leave}
+          touch={touch}
+          keyed={keyed}
+          reads={lensed}
+          onReads={setThen}
         />
       ) : spare || (one && glide.can && sharing !== "classic") ? (
         <GlideBar
@@ -770,6 +1002,11 @@ export function RadarMap() {
           />
         ) : (
           <MapShare
+            ask={
+              asks.save > asks.share
+                ? { n: asks.save, as: "save" }
+                : { n: asks.share, as: "share" }
+            }
             file={`sswx-${prod.id}`}
             cast={async () => {
               const cast = await import("@/features/share/cast/casts");
@@ -818,6 +1055,7 @@ export function RadarMap() {
           onGo={(lat, lon) =>
             map.current?.flyTo({ center: [lon, lat], zoom: 7, duration: 1400 })
           }
+          onPins={isKeyed ? setPins : undefined}
         />
       )}
       {one && (
@@ -842,12 +1080,13 @@ export function RadarMap() {
           onGo={(lat, lon) =>
             map.current?.flyTo({ center: [lon, lat], zoom: 9, duration: 1400 })
           }
+          onPins={isKeyed ? setPins : undefined}
         />
       )}
       {!away && <p className={s.desc}>{prod.desc}</p>}
       {tracking && tracker !== "off" && <StormKey colors={own} />}
       {!away && <Rotation map={map} ready={ready} />}
-      {!away && prod.legend.length > 0 && (
+      {!away && !isKeyed && prod.legend.length > 0 && (
         <div className={s.legend}>
           {prod.legend.map((l) => (
             <span key={l.label}>
