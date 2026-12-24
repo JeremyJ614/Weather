@@ -7,7 +7,11 @@ import {
   sees,
   spot,
   spanOf,
+  unproject,
 } from "@/features/newsroom/map/camera";
+import { kept, tidy, timed } from "@/features/newsroom/kit/marks";
+import { autoLayout } from "@/features/newsroom/studio/layouts";
+import { rawAt } from "@/features/newsroom/studio/take";
 import { alertKind, kindOf } from "@/lib/newsroom/story";
 import { inchesSaid } from "@/lib/newsroom/words";
 import {
@@ -121,5 +125,66 @@ describe("Newsroom", () => {
     );
     expect(kept?.items).toHaveLength(1);
     expect(kept?.who).toBe("Jay");
+  });
+
+  it("keeps what is drawn on a map on its spot, from any angle", () => {
+    for (const cam of [
+      { x: 0.27, y: 0.4, span: 0.03, tilt: 0 },
+      { x: 0.27, y: 0.4, span: 0.03, tilt: 34 },
+    ]) {
+      const full = { turn: 0, ...cam } as Parameters<typeof unproject>[0];
+      for (const [X, Y] of [
+        [960, 540],
+        [300, 800],
+        [1500, 420],
+      ]) {
+        const at = unproject(full, X, Y, 1920, 1080);
+        const [x, y] = project(full, at[0], at[1], 1920, 1080);
+        expect(Math.abs(x - X)).toBeLessThan(0.5);
+        expect(Math.abs(y - Y)).toBeLessThan(0.5);
+      }
+    }
+    expect(kept([[960, 270]], undefined, 1920, 1080)).toEqual([[0.5, 0.25]]);
+  });
+
+  it("smooths a shaky line without moving its ends", () => {
+    const line = Array.from({ length: 900 }, (_, i): [number, number] => [
+      i * 2,
+      300 + (i % 2 ? 3 : -3),
+    ]);
+    const out = tidy(line, 16);
+    expect(out.length).toBeLessThan(80);
+    expect(out[0]).toEqual(line[0]);
+    expect(out[out.length - 1]).toEqual(line[899]);
+  });
+
+  it("gives marks with no time of their own one, in turn", () => {
+    const m = { kind: "ring", map: false, ink: 0, pts: [] } as const;
+    const at = timed([
+      { ...m, pts: [], at: null },
+      { ...m, pts: [], at: null },
+    ]).map((x) => x.at);
+    expect(at[0]).toBeGreaterThan(0);
+    expect(at[1]!).toBeGreaterThan(at[0]!);
+  });
+
+  it("only stands the presenter in front of a map when the room is gone", () => {
+    expect(autoLayout("temps", "green")).toBe("front");
+    expect(autoLayout("temps", "room")).toBe("window");
+    expect(autoLayout("week", "green")).toBe("two");
+    expect(autoLayout("talk", "person")).toBe("full");
+    expect(autoLayout("close", "green")).toBe("off");
+  });
+
+  it("finds the camera picture for any moment after boards were redone", () => {
+    const c = { board: "temps", opt: {}, words: "" };
+    const clips = [
+      { ...c, key: "a", a: 1, b: 4 },
+      { ...c, key: "b", a: 9, b: 12 },
+    ];
+    expect(rawAt({ clips }, 0)).toBe(1);
+    expect(rawAt({ clips }, 2.5)).toBe(3.5);
+    expect(rawAt({ clips }, 3.5)).toBe(9.5);
+    expect(rawAt({ clips }, 99)).toBeGreaterThan(12);
   });
 });

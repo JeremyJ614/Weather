@@ -696,6 +696,7 @@ textarea.input {
 .wall h2,
 .setup h2,
 .record h2,
+.draw h2,
 .making h2,
 .start h2 {
   margin: 0;
@@ -1051,7 +1052,7 @@ textarea.input {
 .ways {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 .ways button {
   padding: 13px 10px;
@@ -1231,6 +1232,199 @@ textarea.input {
 .files svg {
   width: 17px;
 }
+/* ---------- on camera */
+.camdesk {
+  display: grid;
+  gap: 14px;
+}
+.camdesk h3 {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.camview {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: black;
+}
+.camview[data-pick] {
+  cursor: crosshair;
+  border-color: var(--accent);
+}
+.room[data-shape="tall"] .camview,
+.room[data-shape="feed"] .camview {
+  width: auto;
+  max-width: 100%;
+  height: 52vh;
+  margin-inline: auto;
+}
+.slide {
+  display: grid;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.slide b {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.slide span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.slide input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--accent);
+}
+.places {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.places li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.places li[data-on] {
+  border-color: var(--lit-line);
+}
+.places button {
+  min-height: 42px;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.places select {
+  min-width: 0;
+  font-size: 13px;
+}
+.prompter[data-cam][open] {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+.prompter[data-cam] .pview {
+  /* The words sit right under the lens, so the eyes stay on the audience. */
+  order: -1;
+  mask-image: linear-gradient(black, black 78%, transparent);
+}
+
+/* ---------- drawing */
+.draw {
+  width: min(100vw, 1100px);
+  max-width: none;
+  max-height: 100dvh;
+  margin: auto;
+  padding: 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 22px;
+  color: var(--text);
+  background: var(--bg);
+  overflow-y: auto;
+}
+.draw[open] {
+  display: grid;
+  gap: 13px;
+}
+.draw::backdrop {
+  background: rgb(0 0 0 / 0.8);
+}
+.draw header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.draw header button {
+  width: auto;
+}
+.draw canvas {
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: black;
+  touch-action: none;
+  cursor: crosshair;
+}
+.room[data-shape="tall"] .draw canvas,
+.room[data-shape="feed"] .draw canvas {
+  width: auto;
+  max-width: 100%;
+  height: 56dvh;
+  margin-inline: auto;
+}
+.inks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.inks button[aria-pressed] {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.inks button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2.5px var(--text);
+}
+.inks .small {
+  width: auto;
+}
+.marks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marks li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13.5px;
+}
+.marks li > svg {
+  width: 17px;
+  color: var(--accent);
+}
+.marks li span {
+  flex: 1;
+}
+.marks li b {
+  min-width: 46px;
+  text-align: center;
+  font: 600 13px/1 var(--font-mono);
+}
+.marks li button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.marks li button svg {
+  width: 16px;
+}
 .rec {
   width: 72px;
   height: 72px;
@@ -1257,6 +1451,12 @@ textarea.input {
   grid-template-columns: 1fr 1.25fr;
   gap: 8px;
   width: min(100%, 560px);
+}
+.livekeys[data-three] {
+  grid-template-columns: 1fr 1fr;
+}
+.livekeys[data-three] [data-main] {
+  grid-column: 1 / -1;
 }
 .livekeys button {
   display: flex;

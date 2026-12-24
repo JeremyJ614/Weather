@@ -37,6 +37,25 @@ export function lens(c: Cam) {
   return [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)] as const;
 }
 
+/** The place under a spot in the picture: `project` the other way around. */
+export function unproject(
+  c: Cam,
+  X: number,
+  Y: number,
+  w: number,
+  h: number,
+): [number, number] {
+  const [ca, sa, cb, sb] = lens(c);
+  const a = X / w - 0.5 - (c.ox ?? 0);
+  const b = (c.oy ?? 0) - (Y - h / 2) / w;
+  const ry = (b * EYE) / Math.max(0.05, cb * EYE - b * sb);
+  const rx = (a * (EYE + ry * sb)) / EYE;
+  return [
+    c.x + (rx * ca + ry * sa) * c.span,
+    c.y - (ry * ca - rx * sa) * c.span,
+  ];
+}
+
 /**
  * A place's spot in the picture: pixels across and down, and how near it is (1 where the picture
  * looks). The same sums the map is drawn with, so words sit exactly on their towns.

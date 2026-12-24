@@ -31,6 +31,8 @@ export type Frame = HudCtx & {
   dots: number;
   /** Leave the words out (a clean picture for a station's own titles). */
   bare: boolean;
+  /** Where this board's map was looked at from, once it has drawn one. */
+  cam?: Cam;
 };
 
 /** Title-safe edges: nothing that must be read goes outside them. */
@@ -103,6 +105,7 @@ export class Frost {
 /** The studio's map, drawn under everything at this moment. */
 export function ground(f: Frame, s: Scene) {
   const { g, relief, dots, w, h } = f;
+  f.cam = s.cam;
   relief.onto(g, s, w, h, dots);
   f.frost.fresh();
 }

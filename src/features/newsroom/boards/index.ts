@@ -6,6 +6,7 @@ const by = new Map<string, Board>([...PANELS, ...MAPS].map((b) => [b.id, b]));
 /** The wall, in the order a forecast usually runs. */
 export const BOARDS: Board[] = [
   "open",
+  "talk",
   "headline",
   "now",
   "radar",
@@ -27,6 +28,9 @@ export const BOARDS: Board[] = [
   "close",
 ].map((id) => by.get(id)!);
 export const boardOf = (id: string) => by.get(id);
+const maps = new Set(MAPS.map((b) => b.id));
+/** A board that is mostly a map: there is room to stand in front of it, and things to point at. */
+export const isMap = (id: string) => maps.has(id);
 export const GROUPS = [
   { id: "now", name: "Right now" },
   { id: "next", name: "What's next" },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Wants } from "@/lib/newsroom/show";
+import type { CamLook, Wants } from "@/lib/newsroom/show";
 import type { Engine } from "../engine";
 import s from "../Newsroom.module.css";
 import { finish, Trouble, type Done } from "./film";
@@ -13,12 +13,14 @@ export function Making({
   engine,
   take,
   wants,
+  cam,
   stem,
   onDone,
 }: {
   engine: Engine;
   take: Take;
   wants: Wants;
+  cam: CamLook;
   stem: string;
   onDone: (files: Done[] | null) => void;
 }) {
@@ -36,6 +38,7 @@ export function Making({
         shape: engine.shape,
         take,
         wants,
+        cam,
         canvas: canvas.current!,
         stem,
         signal,

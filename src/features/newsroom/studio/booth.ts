@@ -1,6 +1,8 @@
 import { Engine, type Scene } from "../engine";
 import type { Tape } from "../tape";
+import type { Camera } from "./cam";
 import type { Mic } from "./mic";
+import type { Presenter, Who } from "./presenter";
 import type { Clip, Take } from "./take";
 
 type Said = Scene & { words: string };
@@ -21,10 +23,16 @@ export class Booth {
   private timer = 0;
   private ears = new Set<() => void>();
   private undo: () => void;
+  /** When each waiting mark was called for: in the recording, and on the tape. */
+  private cued: { real: number; tape: number }[] = [];
+  private frames = 0;
+  private seen: Who | null = null;
 
   constructor(
     private tape: Tape,
     readonly mic: Mic | null,
+    readonly cam: Camera | null = null,
+    private presenter: Presenter | null = null,
   ) {
     this.undo = tape.listen(() => this.follow());
   }
@@ -52,7 +60,54 @@ export class Booth {
     return t + 0.001;
   }
   private open(i: number) {
-    [this.cur, this.from] = [i, this.at];
+    [this.cur, this.from, this.cued] = [i, this.at, []];
+  }
+  /** The marks on this board that wait for the presenter, in order. */
+  private get asked() {
+    return (this.list[this.cur]?.marks ?? []).filter((m) => m.at === null);
+  }
+  /** How many of them are still to come. */
+  get waiting() {
+    return this.state === "live" ? this.asked.length - this.cued.length : 0;
+  }
+  /** Draws the next waiting mark, now. */
+  cue() {
+    if (this.waiting < 1) return;
+    this.cued.push({
+      real: this.at - this.from,
+      tape: this.tape.T - this.startOf(this.cur),
+    });
+    this.tell();
+  }
+  private marksOf(x: Said, clock: "real" | "tape") {
+    let n = 0;
+    return x.marks
+      ?.map((m) =>
+        m.at === null ? { ...m, at: this.cued[n++]?.[clock] ?? Infinity } : m,
+      )
+      .filter((m) => m.at !== Infinity);
+  }
+  /** The show as it is right now, with only the marks that were called for. */
+  view(list: Scene[]) {
+    if (this.state === "idle") return list;
+    return list.map((x, i) =>
+      i === this.cur && this.asked.length
+        ? { ...x, marks: this.marksOf(this.list[i], "tape") }
+        : x,
+    );
+  }
+  /** The presenter in the newest camera picture, for a monitor `tall` dots high. */
+  who(tall: number): Who | null {
+    const v = this.cam?.video;
+    if (!v?.videoWidth || !this.presenter) return null;
+    // The monitor is small: every other picture is plenty, and the phone has a film to keep.
+    if (this.frames++ % 2 && this.seen) return this.seen;
+    return (this.seen = this.presenter.of(
+      v,
+      v.videoWidth,
+      v.videoHeight,
+      tall,
+    ));
   }
   private shut() {
     const x = this.list[this.cur];
@@ -65,6 +120,8 @@ export class Booth {
         words: x.words,
         a: this.from,
         b: this.at,
+        marks: this.marksOf(x, "real"),
+        cam: x.cam,
       });
     this.cur = -1;
   }
@@ -91,6 +148,7 @@ export class Booth {
     this.tape.pause();
     this.tape.seek(0);
     this.mic?.begin();
+    this.cam?.begin();
     this.t0 = performance.now();
     this.count(3, () => this.go(0));
   }
@@ -120,7 +178,7 @@ export class Booth {
     this.count(3, () => this.go(i));
   }
   /** Ends the recording and hands back the take. */
-  end(place: string): Take | null {
+  async end(place: string): Promise<Take | null> {
     clearTimeout(this.timer);
     if (this.state === "live") this.shut();
     this.state = "idle";
@@ -129,11 +187,13 @@ export class Booth {
     const clips = this.clips;
     this.clips = [];
     this.tell();
+    const film = (await this.cam?.end(this.t0)) ?? null;
     if (!clips.length) return null;
     return {
       made: Date.now(),
       place,
       clips,
+      film,
       voice:
         got && got.pcm.size && Number.isFinite(got.zero)
           ? { pcm: got.pcm, lead: (this.t0 - got.zero) / 1000 }
@@ -146,6 +206,8 @@ export class Booth {
     this.tape.pause();
     this.tape.held = false;
     this.mic?.close();
+    this.cam?.close();
+    this.presenter?.close();
     this.ears.clear();
   }
 }

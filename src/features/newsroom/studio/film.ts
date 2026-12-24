@@ -1,11 +1,20 @@
-import { SHAPES, type Shape, type Wants } from "@/lib/newsroom/show";
+import {
+  SHAPES,
+  type CamLook,
+  type Shape,
+  type Wants,
+} from "@/lib/newsroom/show";
 import { cuesOf, srt, voiced } from "@/lib/media/captions";
 import { HZ, master, polish } from "@/lib/media/loud";
 import { Movie, type Sound } from "@/lib/media/movie";
 import { samples16, wav } from "@/lib/media/pack";
 import { boardOf } from "../boards";
 import type { Engine, Scene } from "../engine";
-import { longOf, scenesOf, voiceOf, type Take } from "./take";
+import { Footage } from "./cam";
+import { Presenter } from "./presenter";
+import { layoutOf } from "./layouts";
+import { compose } from "./stage";
+import { longOf, rawAt, scenesOf, voiceOf, type Take } from "./take";
 import { Television } from "./yuv";
 
 /**
@@ -188,6 +197,8 @@ export async function finish(o: {
   shape: Shape;
   take: Take;
   wants: Wants;
+  /** How the presenter looks, when there is a camera. */
+  cam: CamLook;
   /** The picture being made, on screen. */
   canvas: HTMLCanvasElement;
   stem: string;
@@ -261,6 +272,26 @@ export async function finish(o: {
   const passes = wants.clean ? [false, true] : [false];
   [canvas.width, canvas.height] = [w, h];
   const tv = new Television(w, h);
+  const film = take.film ? new Footage(take.film) : null;
+  const presenter = film ? new Presenter(o.cam) : null;
+  await presenter?.ready((k) =>
+    onPart(0, `Getting the cut-out helper, ${Math.round(k * 100)}%`),
+  );
+  /** One moment of the show, presenter and all. */
+  const draw = async (c: HTMLCanvasElement, T: number, steady?: number) => {
+    const pic = await film?.at(rawAt(take, T));
+    const who =
+      pic && presenter
+        ? presenter.of(
+            pic,
+            pic.displayWidth,
+            pic.displayHeight,
+            h * 1.2,
+            steady,
+          )
+        : null;
+    compose(engine, c, scenes, T, who, engine.crew);
+  };
   const began = performance.now();
   engine.setBusy(true);
   try {
@@ -299,7 +330,7 @@ export async function finish(o: {
         for (let i = 0; i < total; i++) {
           stop();
           if (bad) throw bad;
-          engine.show(canvas, scenes, Math.min(long - 0.001, i / fps));
+          await draw(canvas, Math.min(long - 0.001, i / fps));
           const f = tv.frame(
             canvas,
             Math.round((i / fps) * 1e6),
@@ -375,6 +406,28 @@ export async function finish(o: {
         name: "Voice alone",
         note: `48 kHz, ${wants.lkfs} LKFS`,
       });
+    if (film) {
+      const still = document.createElement("canvas");
+      [still.width, still.height] = [size.w, size.h];
+      let from = 0;
+      for (const [i, s] of scenes.entries()) {
+        stop();
+        await draw(still, from + Math.min(s.secs - 0.1, 3), 0);
+        const pic = await new Promise<Blob | null>((ok) =>
+          still.toBlob(ok, "image/jpeg", 0.94),
+        );
+        const nn = String(i + 1).padStart(2, "0");
+        if (pic && layoutOf(s, o.cam.cut) !== "off")
+          out.push({
+            file: new File([pic], `${stem}-you-${nn}.jpg`, {
+              type: "image/jpeg",
+            }),
+            name: `You, ${(boardOf(s.board)?.name ?? "").toLowerCase()}`,
+            note: `A picture for the station's page or a thumbnail, at ${clockOf(from)}`,
+          });
+        from += s.secs;
+      }
+    }
     let when = 0;
     for (const [i, s] of scenes.entries()) {
       stop();
@@ -395,6 +448,8 @@ export async function finish(o: {
     return out;
   } finally {
     tv.close();
+    film?.close();
+    presenter?.close();
     engine.setBusy(false);
   }
 }

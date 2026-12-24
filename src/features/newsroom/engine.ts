@@ -2,7 +2,12 @@ import type { Colors } from "@/lib/colors/pick";
 import { brandLogo } from "@/features/share/logo";
 import { onScreen } from "@/lib/motion/screen";
 import { lookOf, type Look } from "@/lib/newsroom/looks";
-import { SHAPES, type Shape } from "@/lib/newsroom/show";
+import {
+  SHAPES,
+  type Layout,
+  type Mark,
+  type Shape,
+} from "@/lib/newsroom/show";
 import { boardOf, type Ctx, type Opts } from "./boards";
 import { pop, ramp, when } from "./boards/kit";
 import { refresh, type Spot } from "./data/feeds";
@@ -20,8 +25,10 @@ import {
   wide,
   type Frame,
 } from "./kit/pen";
+import { drawMarks } from "./kit/marks";
 import { sweep, taken, WIPE } from "./kit/wipe";
 import { dismiss } from "./map/hire";
+import type { Cam } from "./map/camera";
 import { NATION, Relief } from "./map/relief";
 
 /**
@@ -43,6 +50,9 @@ export type Scene = {
   board: string;
   opt: Opts;
   secs: number;
+  /** Drawn on it, and where the presenter is (9.2b). */
+  marks?: Mark[];
+  cam?: Layout;
 };
 const IDLE: Made = { state: "idle", words: "" };
 export type Want = { board: string; opt: Opts };
@@ -94,7 +104,7 @@ export class Engine {
     public shape: Shape,
     look: string,
     private colors: Colors | undefined,
-    public crew: { who: string; show: string; site: string },
+    public crew: { who: string; role: string; show: string; site: string },
     detail = 2048,
   ) {
     this.look = lookOf(look, colors);
@@ -161,7 +171,7 @@ export class Engine {
   setCrew(crew: Engine["crew"]) {
     this.crew = crew;
     for (const k of [...this.made.keys()])
-      if (/^(open|close|headline)\|/.test(k)) this.made.delete(k);
+      if (/^(open|close|headline|talk)\|/.test(k)) this.made.delete(k);
     this.facts++;
     this.tell();
     this.pump();
@@ -332,8 +342,13 @@ export class Engine {
 
   /* ---------- pictures */
 
+  get size() {
+    return SHAPES[this.shape];
+  }
+  /** To draw more over a finished picture. */
+  pen = (c: HTMLCanvasElement) => this.frame(c);
   private frame(c: HTMLCanvasElement | OffscreenCanvas): Frame {
-    const { w, h } = SHAPES[this.shape];
+    const { w, h } = this.size;
     const g = c.getContext("2d") as CanvasRenderingContext2D;
     const dots = c.width / w;
     g.setTransform(dots, 0, 0, dots, 0, 0);
@@ -363,14 +378,18 @@ export class Engine {
     f.fresh();
     return f;
   }
-  private scene(f: Frame, id: string, opt: Opts, t: number, secs: number) {
-    const m = this.get(id, opt);
-    const b = boardOf(id);
+  private scene(f: Frame, s: Omit<Scene, "key">, t: number, secs = s.secs) {
+    const m = this.get(s.board, s.opt);
+    const b = boardOf(s.board);
     f.sec = t;
+    f.cam = undefined;
     f.g.save();
-    if (m.state === "ready" && b) b.draw(f, m.data, t, secs, opt);
-    else this.slate(f, b?.name ?? "", m, t);
+    if (m.state === "ready" && b) {
+      b.draw(f, m.data, t, secs, s.opt);
+      if (s.marks?.length) drawMarks(f, s.marks, t);
+    } else this.slate(f, b?.name ?? "", m, t);
     f.g.restore();
+    return f.cam as Cam | undefined;
   }
   /** What a monitor shows until its board is made. */
   private slate(f: Frame, name: string, m: Made, t: number) {
@@ -424,10 +443,18 @@ export class Engine {
     }
   }
   /** One board, as if it had been on for `t` seconds. */
-  board(c: HTMLCanvasElement, id: string, opt: Opts, t: number, secs: number) {
+  board(
+    c: HTMLCanvasElement,
+    id: string,
+    opt: Opts,
+    t: number,
+    secs: number,
+    marks?: Mark[],
+  ) {
     const f = this.frame(c);
-    this.scene(f, id, opt, t, secs);
+    const cam = this.scene(f, { board: id, opt, secs, marks }, t);
     this.bug(f, id, 9);
+    return cam;
   }
   /** Which scene is on at a moment of the show, and how far into it. */
   static at(list: Scene[], T: number) {
@@ -448,15 +475,15 @@ export class Engine {
     const b = list[i - 1];
     if (b && t < WIPE) {
       const k = t / WIPE;
-      this.scene(f, b.board, b.opt, b.secs + t, b.secs + WIPE);
+      this.scene(f, b, b.secs + t, b.secs + WIPE);
       f.g.save();
       taken(f, k);
       f.g.clip();
       f.frost.fresh();
-      this.scene(f, s.board, s.opt, t, s.secs);
+      this.scene(f, s, t);
       f.g.restore();
       sweep(f, k, this.warming());
-    } else this.scene(f, s.board, s.opt, t, s.secs);
+    } else this.scene(f, s, t);
     this.bug(
       f,
       s.board,

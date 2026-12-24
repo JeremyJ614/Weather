@@ -39,7 +39,7 @@ export function LookPreview({
         "wide",
         look,
         undefined,
-        { who: "", show: "", site: "weather.sswx.space" },
+        { who: "", role: "", show: "", site: "weather.sswx.space" },
         1024,
       );
       await e.ready(box.current);

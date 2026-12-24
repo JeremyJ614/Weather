@@ -152,7 +152,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 - [x] **9.1** The studio: data desk, map wall, graphics, teleprompter and script (2026-12-24; Admin → Designs → New page: Newsroom opens it to members)
   - zzw6:30 Newsroom Mode: A full teleprompter, script and map set-up to record your own forecast video on a phone. / Turns members into forecasters / Camera work on many phones **OWNER: This needs to be the highest of qualities, and world class. I'm going to be using it to actually send forecasts to the news rooms I work with**
 - [x] **9.2a** Recording your voice over the show, and finished files a newsroom can air (2026-12-24)
-- [ ] **9.2b** On camera (four layouts, green screen or none), and drawing on the map
+- [x] **9.2b** On camera (in front of the map, in a window, side by side, full screen; green screen, no green screen, or their own room), and drawing on the boards by time or on cue
   - zzw6:30 Newsroom Mode: A full teleprompter, script and map set-up to record your own forecast video on a phone. / Turns members into forecasters / Camera work on many phones **OWNER: This needs to be the highest of qualities, and world class. I'm going to be using it to actually send forecasts to the news rooms I work with**
 
 ## Phase 10. New looks

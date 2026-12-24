@@ -371,4 +371,5 @@ export type Ctx = {
   who: string;
   show: string;
   site: string;
+  role: string;
 };

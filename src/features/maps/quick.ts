@@ -1,5 +1,5 @@
 import { readMapConfig } from "@/features/map/config";
-import { mapColor } from "@/features/map/styles/palette";
+import { firstColor } from "@/features/map/styles/first";
 import type { StyleId } from "@/features/map/styles/types";
 import type { Colors } from "@/lib/colors/pick";
 import { lobeAt, MAP_H, MAP_W, unprojectIn } from "@/lib/map/usAlbers";
@@ -284,7 +284,7 @@ const PAPER: Record<StyleId, [string, string, string, string]> = {
 export function paperOf(style: StyleId, own?: Colors) {
   const colors = own ?? readMapConfig().colors;
   const [sea, land, state, coast] = PAPER[style].map((k) =>
-    mapColor(colors, `map:${k}`),
+    firstColor(colors, `map:${k}`),
   );
   return { sea, land, state, coast };
 }

@@ -94,6 +94,9 @@ export function hello(o: {
   const lead = o.fact ? ` ${leadOf(o.fact)}` : "";
   return `${greet(o.hour)}${me}${o.show ? ` with ${o.show}` : ""}.${lead} Here's your ${o.place} forecast.`;
 }
+/** The presenter alone on screen, before the first map. */
+export const talk = (o: { fact?: Fact }) =>
+  `Thanks for being here. ${o.fact ? leadOf(o.fact) : "Let's get you ready for the days ahead."}`;
 function leadOf(f: Fact) {
   if (f.id.startsWith("alert"))
     return `We start with a ${f.big} ${f.label}. It's ${f.line.charAt(0).toLowerCase()}${f.line.slice(1)}`;

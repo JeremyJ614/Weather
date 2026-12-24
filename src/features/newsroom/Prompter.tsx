@@ -16,6 +16,7 @@ import {
   Gauge,
   Mic as MicIcon,
   Pause,
+  PenLine,
   Play,
   Undo2,
   X,
@@ -25,6 +26,7 @@ import { mmss, SHAPES } from "@/lib/newsroom/show";
 import type { Booth } from "./studio/booth";
 import { Meter } from "./studio/Meter";
 import { Mic } from "./studio/mic";
+import { compose } from "./studio/stage";
 import { useAwake } from "./studio/useAwake";
 import { boardOf } from "./boards";
 import { Engine, type Scene } from "./engine";
@@ -40,11 +42,12 @@ const never = () => () => {};
 function useBooth(b?: Booth) {
   const now = useSyncExternalStore(
     b?.listen ?? never,
-    () => (b ? `${b.state}|${b.left}|${b.last}` : "idle|0|false"),
-    () => "idle|0|false",
+    () =>
+      b ? `${b.state}|${b.left}|${b.last}|${b.waiting}` : "idle|0|false|0",
+    () => "idle|0|false|0",
   );
-  const [state, left, last] = now.split("|");
-  return [state as Booth["state"], +left, last === "true"] as const;
+  const [state, left, last, waiting] = now.split("|");
+  return [state as Booth["state"], +left, last === "true", +waiting] as const;
 }
 
 /**
@@ -79,11 +82,17 @@ export function Prompter({
   const [flip, setFlip] = useState(false);
   const [voice, setVoice] = useState<"off" | "on" | "no">("off");
   const playing = usePlaying(tape);
-  const [state, left, last] = useBooth(booth);
+  const [state, left, last, waiting] = useBooth(booth);
+  const [saving, setSaving] = useState(false);
+  const keep = () => {
+    setSaving(true);
+    onTake?.();
+  };
   const { w, h } = SHAPES[engine.shape];
 
   /** Where the mark is, from the top of the view. */
-  const mark = () => (view.current?.clientHeight ?? 0) * 0.3;
+  const mark = () =>
+    (view.current?.clientHeight ?? 0) * (booth?.cam ? 0.2 : 0.3);
   const put = useEffectEvent(() => {
     const el = roll.current;
     if (!el || !scenes.length) return;
@@ -122,7 +131,14 @@ export function Prompter({
   useEffect(() => tape.listen(() => put()), [tape]);
 
   const paint = useEffectEvent((c: HTMLCanvasElement) =>
-    engine.show(c, scenes, tape.T),
+    compose(
+      engine,
+      c,
+      booth ? booth.view(scenes) : scenes,
+      tape.T,
+      booth?.who(c.height * 1.2) ?? null,
+      engine.crew,
+    ),
   );
   useEffect(() => {
     const c = screen.current;
@@ -134,11 +150,11 @@ export function Prompter({
       since += ms;
       if (since < 48) return;
       const key = `${tape.T.toFixed(2)}|${engine.version}`;
-      if (key === seen) return;
+      if (key === seen && !booth?.cam) return;
       [since, seen] = [0, key];
       paint(c);
     });
-  }, [engine, tape, w, h]);
+  }, [engine, tape, w, h, booth]);
 
   useAwake();
 
@@ -173,6 +189,7 @@ export function Prompter({
     if ([" ", "ArrowRight", "ArrowDown", "PageDown"].includes(e.key))
       booth.next();
     else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) booth.redo();
+    else if (e.key === "d") booth.cue();
     else return;
     e.preventDefault();
   });
@@ -204,6 +221,7 @@ export function Prompter({
       onClose={onClose}
       aria-label={booth ? "Recording studio" : "Teleprompter"}
       data-live={state === "live" || undefined}
+      data-cam={!!booth?.cam || undefined}
       onCancel={(e) => state !== "idle" && e.preventDefault()}
     >
       <div className={s.ptop}>
@@ -275,13 +293,20 @@ export function Prompter({
           >
             {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
           </button>
+        ) : saving ? (
+          <p role="status">Keeping your take…</p>
         ) : state === "live" ? (
-          <div className={s.livekeys}>
+          <div className={s.livekeys} data-three={waiting > 0 || undefined}>
             <button type="button" onClick={() => booth.redo()}>
-              <Undo2 aria-hidden /> Do this board again
+              <Undo2 aria-hidden /> Redo this board
             </button>
+            {waiting > 0 && (
+              <button type="button" onClick={() => booth.cue()}>
+                <PenLine aria-hidden /> Draw it
+              </button>
+            )}
             {last ? (
-              <button type="button" data-main onClick={onTake}>
+              <button type="button" data-main onClick={keep}>
                 <Check aria-hidden /> Finish
               </button>
             ) : (
@@ -301,12 +326,12 @@ export function Prompter({
             <i aria-hidden />
           </button>
         )}
-        {booth && state === "live" && !last && (
-          <button type="button" className={s.link} onClick={onTake}>
+        {booth && state === "live" && !last && !saving && (
+          <button type="button" className={s.link} onClick={keep}>
             Stop here and keep it
           </button>
         )}
-        <div className={s.ptools} hidden={state !== "idle"}>
+        <div className={s.ptools} hidden={state !== "idle" || saving}>
           <button
             type="button"
             aria-label="Slower"

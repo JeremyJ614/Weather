@@ -1,5 +1,7 @@
+import type { Layout, Mark } from "@/lib/newsroom/show";
 import type { Opts } from "../boards";
 import type { Scene } from "../engine";
+import type { Film } from "./cam";
 
 /**
  * A performance (Newsroom 9.2). The raw sound and pictures are kept whole; `clips` says which
@@ -13,6 +15,8 @@ export type Clip = {
   /** Seconds into the raw recording. */
   a: number;
   b: number;
+  marks?: Mark[];
+  cam?: Layout;
 };
 export type Voice = {
   /** 16-bit mono samples, 48,000 a second. */
@@ -26,6 +30,7 @@ export type Take = {
   place: string;
   clips: Clip[];
   voice: Voice | null;
+  film?: Film | null;
 };
 export const longOf = (t: Pick<Take, "clips">) =>
   t.clips.reduce((n, c) => n + c.b - c.a, 0);
@@ -35,6 +40,8 @@ export const scenesOf = (t: Pick<Take, "clips">, hold = 0): Scene[] =>
     key: `${c.key}-${i}`,
     board: c.board,
     opt: c.opt,
+    marks: c.marks,
+    cam: c.cam,
     secs: c.b - c.a + (i === t.clips.length - 1 ? hold : 0),
   }));
 /** A take nobody spoke: the show exactly as it is timed. */
@@ -47,15 +54,26 @@ export function silent(
     made: Date.now(),
     place,
     voice: null,
-    clips: list.map(({ key, board, opt, words, secs }) => ({
+    clips: list.map(({ key, board, opt, words, secs, marks }) => ({
       key,
       board,
       opt,
       words,
+      marks,
       a: at,
       b: (at += secs),
     })),
   };
+}
+/** The moment of the raw recording a moment of the show comes from. */
+export function rawAt(t: Pick<Take, "clips">, T: number) {
+  let from = 0;
+  for (const [i, c] of t.clips.entries()) {
+    const long = c.b - c.a;
+    if (T < from + long || i === t.clips.length - 1) return c.a + T - from;
+    from += long;
+  }
+  return 0;
 }
 /** The show's sound in one piece: every kept stretch joined, with a breath's fade at each seam. */
 export async function voiceOf(t: Take, hold = 0, shift = 0, hz = 48000) {
@@ -107,7 +125,19 @@ async function run<T>(
     db.close();
   }
 }
-export const keepTake = (t: Take) => run("readwrite", (s) => s.put(t, "last"));
-export const lastTake = () =>
-  run<Take | undefined>("readonly", (s) => s.get("last"));
-export const dropTake = () => run("readwrite", (s) => s.delete("last"));
+export async function keepTake(t: Take) {
+  await run("readwrite", (s) => s.put(t, "last"));
+  await keepClips(t);
+}
+/** Only what was changed since: the sound and pictures are big and stay as they are. */
+export const keepClips = (t: Take) =>
+  run("readwrite", (s) => s.put({ made: t.made, clips: t.clips }, "clips"));
+export async function lastTake() {
+  const t = await run<Take | undefined>("readonly", (s) => s.get("last"));
+  const c = await run<Pick<Take, "made" | "clips"> | undefined>(
+    "readonly",
+    (s) => s.get("clips"),
+  );
+  return t && c?.made === t.made ? { ...t, clips: c.clips } : t;
+}
+export const dropTake = () => run("readwrite", (s) => s.clear());

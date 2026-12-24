@@ -43,6 +43,7 @@ import {
   wrap,
 } from "../kit/pen";
 import { drawSymbol, moon, symbolOf } from "../kit/sky";
+import { strap } from "../kit/strap";
 import { between, project, spot, type Cam } from "../map/camera";
 import { inkAt, tempInk } from "../map/inks";
 import { NATION } from "../map/relief";
@@ -1511,8 +1512,46 @@ const closing = board<Bye>({
   fact: () => "Logo, name and site",
 });
 
+/* ---------- the presenter */
+
+type Talk = { s: Stage; name: string; role: string; lead?: Fact };
+const talk = board<Talk>({
+  id: "talk",
+  name: "Just you",
+  about:
+    "You, full screen, with your name. Without a camera, your name over the map",
+  group: "show",
+  secs: 7,
+  async load(c) {
+    const [s, wx, alerts] = await Promise.all([
+      stage(c, "region", { tilt: 34 }),
+      forecast(c.place).catch(() => null),
+      alertsAt(c.place).catch(() => []),
+    ]);
+    return {
+      s,
+      name: c.who || c.show || "StormSync Weather",
+      role: c.who ? c.role : place(c),
+      lead: wx ? factsOf({ wx, alerts })[0] : undefined,
+    };
+  },
+  draw(f, d, t, secs) {
+    ground(f, {
+      cam: fly(d.s, t, secs, 1.5),
+      night: nightAt(Date.now(), d.s.place.lat, d.s.place.lon),
+      dim: 0.12,
+    });
+    if (f.bare) return;
+    const end = secs - 0.6;
+    strap(f, d.name, d.role, ramp(0.7, 1.4, t) * (1 - ramp(end, end + 0.4, t)));
+  },
+  words: (d) => say.talk({ fact: d.lead }),
+  fact: (d) => d.name,
+});
+
 export const PANELS = [
   opening,
+  talk,
   headline,
   hours,
   week,

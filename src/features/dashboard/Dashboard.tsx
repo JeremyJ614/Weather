@@ -60,6 +60,11 @@ const HourlyChart = dynamic(
   () => import("./HourlyChart").then((m) => m.HourlyChart),
   { loading: () => <Wait as="chart" h={224} /> },
 );
+// So does the week, which waits for the same forecast.
+const WeekRanges = dynamic(
+  () => import("./widgets/WeekRanges").then((m) => m.WeekRanges),
+  { loading: () => <Wait as="list" h={250} /> },
+);
 // The ensemble chart loads only when its widget is on the dashboard.
 const Plume = dynamic(
   () => import("@/features/forecast/Plume").then((m) => m.Plume),
@@ -72,14 +77,7 @@ import { CountUp } from "./widgets/CountUp";
 import { SpcOrGauge } from "@/components/fx/SpcOrGauge";
 import { Gauge } from "./widgets/Gauge";
 import { Scene } from "./widgets/Scene";
-import {
-  Comfort,
-  Compass,
-  MoonDisc,
-  SunArc,
-  Thermo,
-  WeekRanges,
-} from "./widgets/Visuals";
+import { Comfort, Compass, MoonDisc, SunArc, Thermo } from "./widgets/Visuals";
 import s from "./Dashboard.module.css";
 import {
   DEFAULT_BOARDS,

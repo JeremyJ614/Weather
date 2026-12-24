@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Film, Mic as MicIcon, MonitorPlay, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -8,15 +8,20 @@ import { mmss, type Show, type Wants } from "@/lib/newsroom/show";
 import type { Engine, Scene } from "../engine";
 import { change } from "../store";
 import s from "../Newsroom.module.css";
+import { Bench, type Gear } from "./Bench";
 import { RATES, type Done } from "./film";
 import { Files } from "./Files";
 import { Making } from "./Making";
-import { Meter } from "./Meter";
-import { Mic, microphones } from "./mic";
 import { Review } from "./Review";
-import { longOf, silent, type Take } from "./take";
+import { longOf, silent, type Clip, type Take } from "./take";
 
 const WAYS = [
+  {
+    id: "camera",
+    name: "On camera",
+    note: "You and the graphics together, with a green screen or without one.",
+    Icon: Video,
+  },
   {
     id: "voice",
     name: "My voice",
@@ -40,6 +45,7 @@ export function Record({
   place,
   take,
   onStudio,
+  onEdit,
   onDrop,
 }: {
   engine: Engine;
@@ -49,14 +55,16 @@ export function Record({
   ready: boolean;
   place: string;
   take: Take | null;
-  onStudio: (mic: Mic) => void;
+  onStudio: (g: Gear) => void;
+  onEdit: (clips: Clip[]) => void;
   onDrop: () => void;
 }) {
   const [job, setJob] = useState<{ take: Take; stem: string } | null>(null);
   const [made, setMade] = useState<{ files: Done[]; stem: string } | null>(
     null,
   );
-  const voice = show.way === "voice";
+  /** Somebody is recorded: their voice, or all of them. */
+  const voice = show.way !== "silent";
   const wants = show.wants;
   const set = (patch: Partial<Wants>) =>
     change({ wants: { ...wants, ...patch } });
@@ -89,8 +97,11 @@ export function Record({
         ))}
       </div>
       {voice && (
-        <MicBench
+        <Bench
+          key={show.way}
+          engine={engine}
           show={show}
+          scenes={scenes}
           ready={ready}
           retake={!!take}
           onStudio={onStudio}
@@ -99,7 +110,13 @@ export function Record({
       {voice && take && (
         <section>
           <h2>Your last take</h2>
-          <Review key={take.made} engine={engine} take={take} />
+          <Review
+            key={take.made}
+            engine={engine}
+            take={take}
+            show={show}
+            onEdit={onEdit}
+          />
           <p className={s.note}>
             {mmss(longOf(take))}, {take.clips.length} boards, {take.place},{" "}
             {new Date(take.made).toLocaleString("en-US", {
@@ -213,6 +230,7 @@ export function Record({
           engine={engine}
           take={job.take}
           wants={wants}
+          cam={show.cam}
           stem={job.stem}
           onDone={(files) => {
             if (files) setMade({ files, stem: job.stem });
@@ -256,112 +274,5 @@ function Pick({
         ))}
       </div>
     </div>
-  );
-}
-
-/** Choosing and trying a microphone before the red light goes on. */
-function MicBench({
-  show,
-  ready,
-  retake,
-  onStudio,
-}: {
-  show: Show;
-  ready: boolean;
-  retake: boolean;
-  onStudio: (mic: Mic) => void;
-}) {
-  const [mic, setMic] = useState<Mic | null>(null);
-  const [list, setList] = useState<MediaDeviceInfo[]>([]);
-  const [err, setErr] = useState("");
-  const held = useRef<Mic | null>(null);
-  const open = async (o: { device?: string; clean?: boolean } = {}) => {
-    setErr("");
-    held.current?.close();
-    held.current = null;
-    setMic(null);
-    const want = { device: o.device ?? show.mic, clean: o.clean ?? show.hush };
-    try {
-      // A microphone that has been unplugged since falls back to the phone's own.
-      const m = await Mic.open(want).catch(() =>
-        Mic.open({ clean: want.clean }),
-      );
-      held.current = m;
-      setMic(m);
-      setList(await microphones());
-      return m;
-    } catch (e) {
-      setErr(
-        (e as Error).name === "NotAllowedError"
-          ? "The microphone is off for this site. Allow it in your browser's site settings, then try again."
-          : "No microphone was found on this device.",
-      );
-      return null;
-    }
-  };
-  useEffect(() => () => held.current?.close(), []);
-  const studio = async () => {
-    const m = held.current ?? (await open());
-    if (!m) return;
-    // The studio looks after it from here.
-    held.current = null;
-    setMic(null);
-    onStudio(m);
-  };
-  return (
-    <section>
-      <h2>Microphone</h2>
-      {mic ? (
-        <Meter mic={mic} say />
-      ) : (
-        <button type="button" className={s.small} onClick={() => void open()}>
-          <MicIcon aria-hidden /> Try the microphone
-        </button>
-      )}
-      {mic && list.length > 1 && (
-        <select
-          className={s.input}
-          aria-label="Microphone"
-          value={show.mic || mic.device}
-          onChange={(e) => {
-            change({ mic: e.target.value });
-            void open({ device: e.target.value });
-          }}
-        >
-          {list.map((d, i) => (
-            <option key={d.deviceId} value={d.deviceId}>
-              {d.label || `Microphone ${i + 1}`}
-            </option>
-          ))}
-        </select>
-      )}
-      <div className={s.chips}>
-        <Chip
-          type="button"
-          pressed={show.hush}
-          onClick={() => {
-            change({ hush: !show.hush });
-            if (mic) void open({ clean: !show.hush });
-          }}
-        >
-          Hush the room behind me
-        </Chip>
-      </div>
-      {err && (
-        <p className={s.err} role="alert">
-          {err}
-        </p>
-      )}
-      <Button
-        variant="primary"
-        live
-        className="w-full"
-        disabled={!ready}
-        onClick={() => void studio()}
-      >
-        <Video className="size-4" aria-hidden />{" "}
-        {retake ? "Record it again" : "Open the recording studio"}
-      </Button>
-    </section>
   );
 }

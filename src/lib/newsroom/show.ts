@@ -10,6 +10,10 @@ export type Item = {
   secs: number | null;
   /** The owner's own words; null uses the ones written from the data. */
   script: string | null;
+  /** Drawn on the board. */
+  marks?: Mark[];
+  /** Where the presenter is; left out, it goes by the kind of board. */
+  cam?: Layout;
 };
 export type Shape = "wide" | "feed" | "tall";
 export const SHAPES: Record<
@@ -19,6 +23,47 @@ export const SHAPES: Record<
   wide: { name: "TV", note: "16:9, what newsrooms air", w: 1920, h: 1080 },
   feed: { name: "Feed", note: "4:5, Facebook and Instagram", w: 1080, h: 1350 },
   tall: { name: "Phone", note: "9:16, reels and stories", w: 1080, h: 1920 },
+};
+/** Something drawn on a board (9.2): it draws itself on, the way it was drawn. */
+export type Mark = {
+  kind: "pen" | "arrow" | "ring" | "spot";
+  /** Shares of the web map when `map`, else of the picture. A ring or spotlight is two corners. */
+  pts: [number, number][];
+  map: boolean;
+  /** Seconds into the board; null waits for the presenter's cue. */
+  at: number | null;
+  ink: 0 | 1 | 2;
+};
+/** Where the presenter is while a board is up. */
+export type Layout = "front" | "window" | "two" | "full" | "off";
+export const LAYOUTS: { id: Layout; name: string }[] = [
+  { id: "front", name: "In front of it" },
+  { id: "window", name: "In a window" },
+  { id: "two", name: "Side by side" },
+  { id: "full", name: "Full screen" },
+  { id: "off", name: "Voice only" },
+];
+export type CamLook = {
+  /** What is behind the presenter: their room, a green or blue wall to take out, or cut out by the app. */
+  cut: "room" | "green" | "person";
+  /** Shares of the picture's width from the middle: left is less than 0. */
+  pos: number;
+  size: number;
+  flip: boolean;
+  /** The wall's color, when it was tapped rather than found. */
+  key: [number, number, number] | null;
+  /** How much of the wall's shades to take, 0 to 1. */
+  reach: number;
+  device: string;
+};
+export const CAM: CamLook = {
+  cut: "room",
+  pos: 0.27,
+  size: 0.86,
+  flip: false,
+  key: null,
+  reach: 0.4,
+  device: "",
 };
 /** How the finished files are made (9.2). */
 export type Wants = {
@@ -59,8 +104,9 @@ export type Show = {
   /** Where the forecast is for; null follows the app's own place. */
   place: { label: string; lat: number; lon: number } | null;
   /** How it is being made: the graphics alone, or with a voice. */
-  way: "silent" | "voice";
+  way: "silent" | "voice" | "camera";
   wants: Wants;
+  cam: CamLook;
   /** The microphone chosen, and whether the browser hushes the room behind it. */
   mic: string;
   hush: boolean;
@@ -78,6 +124,7 @@ export const EMPTY: Show = {
   place: null,
   way: "voice",
   wants: WANTS,
+  cam: CAM,
   mic: "",
   hush: true,
 };
@@ -235,6 +282,7 @@ export function readShow(raw: string | null): Show | null {
       ...EMPTY,
       ...s,
       wants: { ...WANTS, ...s.wants },
+      cam: { ...CAM, ...s.cam },
       shape: s.shape && s.shape in SHAPES ? s.shape : "wide",
       items: s.items
         .filter((i) => i && typeof i.board === "string")

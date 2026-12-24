@@ -72,6 +72,12 @@ export function Setup({
           [
             ["who", "Your name", "Said in the opening, and shown on it", 40],
             [
+              "role",
+              "Under your name",
+              "Meteorologist, storm chaser… Shown when you're on camera",
+              40,
+            ],
+            [
               "name",
               "Name of the show",
               "Shown on the opening. Empty uses the town",

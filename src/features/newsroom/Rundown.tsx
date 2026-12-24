@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowDown,
@@ -8,6 +9,7 @@ import {
   GripVertical,
   ImagePlus,
   Minus,
+  PenLine,
   Plus,
   RotateCcw,
   Trash2,
@@ -21,6 +23,10 @@ import { Still } from "./Still";
 import { change, edit, useMade } from "./store";
 import type { Tape } from "./tape";
 import s from "./Newsroom.module.css";
+
+const Draw = dynamic(() => import("./studio/Draw").then((m) => m.Draw), {
+  ssr: false,
+});
 
 /** The running order. Tap a row to change it, drag the grip (or use the arrows) to move it. */
 export function Rundown({
@@ -203,6 +209,7 @@ function Editor({
   const m = useMade(engine, x.board, x.opt);
   const file = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState("");
+  const [drawing, setDrawing] = useState(false);
   if (!b) return null;
   const set = (id: string, v: string) =>
     edit(x.key, { opt: { ...x.opt, [id]: v } });
@@ -334,6 +341,25 @@ function Editor({
           )}
         </div>
       </div>
+      <button
+        type="button"
+        className={s.small}
+        disabled={m.state !== "ready"}
+        onClick={() => setDrawing(true)}
+      >
+        <PenLine aria-hidden />{" "}
+        {x.marks?.length
+          ? `Drawn on it: ${x.marks.length}. Change it`
+          : "Draw on this board"}
+      </button>
+      {drawing && (
+        <Draw
+          engine={engine}
+          x={x}
+          secs={secs}
+          onClose={() => setDrawing(false)}
+        />
+      )}
       <Words x={x} written={m.words} />
       <div className={s.acts}>
         <button

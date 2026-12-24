@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import {
   Clapperboard,
@@ -38,12 +39,17 @@ import { BOARDS, boardOf } from "./boards";
 import { alertsAt, forecast, spcAt, type Spot } from "./data/feeds";
 import { Engine } from "./engine";
 import { Monitor, type Look } from "./Monitor";
-import { Prompter, type Said } from "./Prompter";
+import type { Said } from "./Prompter";
 import { Rundown, Words } from "./Rundown";
 import { Setup } from "./Setup";
 import { Booth } from "./studio/booth";
-import { Record } from "./studio/Record";
-import { dropTake, keepTake, lastTake, type Take } from "./studio/take";
+import {
+  dropTake,
+  keepClips,
+  keepTake,
+  lastTake,
+  type Take,
+} from "./studio/take";
 import {
   change,
   forget,
@@ -56,6 +62,15 @@ import {
 import { Tape } from "./tape";
 import { Wall } from "./Wall";
 import s from "./Newsroom.module.css";
+
+// The studio is big, and only a recording needs it.
+const Record = dynamic(() => import("./studio/Record").then((m) => m.Record), {
+  ssr: false,
+  loading: () => <Wait as="list" h={320} say="Opening the studio" />,
+});
+const Prompter = dynamic(() => import("./Prompter").then((m) => m.Prompter), {
+  ssr: false,
+});
 
 const TABS = [
   { id: "show", name: "Show", Icon: ListVideo },
@@ -84,6 +99,8 @@ function sceneList(
       board: x.board,
       opt: x.opt,
       words,
+      marks: x.marks,
+      cam: x.cam,
       secs: lengthOf(x, words, boardOf(x.board)?.secs ?? 8, pace),
     };
   });
@@ -152,7 +169,7 @@ export function Newsroom() {
       const tz =
         wx?.place.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (live.current) return live.current.setPlace(spot, tz);
-      const { look: start, shape, who, name, site } = first.current;
+      const { look: start, shape, who, role, name, site } = first.current;
       const tier = document.documentElement.dataset.tier;
       try {
         const e = new Engine(
@@ -161,7 +178,7 @@ export function Newsroom() {
           shape,
           start,
           undefined,
-          { who, show: name, site },
+          { who, role, show: name, site },
           tier === "low" ? 1024 : tier === "mid" ? 1536 : 2048,
         );
         live.current = e;
@@ -196,12 +213,15 @@ export function Newsroom() {
   }, [engine, colors]);
   useEffect(() => engine?.setLook(show.look), [engine, show.look]);
   useEffect(() => engine?.setShape(show.shape), [engine, show.shape]);
-  const { who, name, site } = show;
+  const { who, role, name, site } = show;
   useEffect(() => {
     if (!engine) return;
-    const t = setTimeout(() => engine.setCrew({ who, show: name, site }), 500);
+    const t = setTimeout(
+      () => engine.setCrew({ who, role, show: name, site }),
+      500,
+    );
     return () => clearTimeout(t);
-  }, [engine, who, name, site]);
+  }, [engine, who, role, name, site]);
   useEffect(() => tape.fit(total), [tape, total]);
 
   // The last take is still here after a closed tab.
@@ -219,8 +239,8 @@ export function Newsroom() {
     setBooth(null);
     setPrompt(false);
   };
-  const done = () => {
-    const t = booth?.end(label);
+  const done = async () => {
+    const t = await booth?.end(label);
     leave();
     if (!t) return;
     setTake(t);
@@ -316,10 +336,16 @@ export function Newsroom() {
             ready={ready === list.length}
             place={label}
             take={take}
-            onStudio={(mic) => {
+            onStudio={({ mic, cam, presenter }) => {
               setLook(null);
-              setBooth(new Booth(tape, mic));
+              setBooth(new Booth(tape, mic, cam, presenter));
               setPrompt(true);
+            }}
+            onEdit={(clips) => {
+              if (!take) return;
+              const next = { ...take, clips };
+              setTake(next);
+              void keepClips(next).catch(() => {});
             }}
             onDrop={() => {
               setTake(null);
@@ -344,7 +370,7 @@ export function Newsroom() {
           scenes={list}
           pace={show.pace}
           booth={booth ?? undefined}
-          onTake={done}
+          onTake={() => void done()}
           onClose={leave}
         />
       )}
