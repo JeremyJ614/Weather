@@ -42,6 +42,8 @@ import { siteMap } from "@/lib/radar/site";
 import { useSite } from "./site/useSite";
 import { StormKey } from "./storms/StormKey";
 import { useStormSwitch } from "./storms/switch";
+import { GlideBar, GlideStamp } from "./glide/GlideBar";
+import { useLiveGlide } from "./glide/useLiveGlide";
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
@@ -107,6 +109,12 @@ export function RadarMap() {
   const own = useOwnColors();
   // While a share films the map, its frames stay as they are.
   const filming = useRef(false);
+  const [lent, setLent] = useState(false);
+  // The smooth loop (7.3): how far back, how it moves, how fast.
+  const looping = useDesign("radar-loop");
+  const [span, setSpan] = useState(60);
+  const [gliding, setGliding] = useState(true);
+  const [speed, setSpeed] = useState(1);
   // `chosen` is what the viewer picked; `prod` is what is drawn: the same, unless that feed is
   // down, when a working source stands in and a note says so (lib/radar/health.ts).
   const [chosen, setProd] = useState<Product>(PRODUCTS[0]);
@@ -169,16 +177,53 @@ export function RadarMap() {
         : times?.code === prod.code && times.t.length
           ? times.t
           : [""];
+  const turns = site.frames;
+  const sweep = site.layer;
+  const tuned = site.state;
+  const own40 =
+    one && hour && sweep && tuned?.site && !tuned.left && turns.length > 1;
+  const glide = useLiveGlide({
+    map,
+    ready,
+    on: looping === "smooth",
+    lent,
+    prod,
+    noaa,
+    colors: paint,
+    frames: prod.source === "realearth" && tiles[0] ? tiles : NONE,
+    site: own40
+      ? {
+          key: `${tuned.site!.id}|${site.tilt}|${one.id}`,
+          turns,
+          layer: sweep,
+        }
+      : null,
+    span,
+    smooth: gliding,
+    speed,
+    playing,
+    tick: bust,
+  });
+  // The smooth loop brings its own pictures, so the page only keeps the newest of its own.
+  const spare = glide.able && sharing !== "classic";
+  const covered = glide.up && !lent;
+  // The loop is well before the newest scan: the storm tracker's tags belong to now.
+  const newestAt = glide.times[glide.times.length - 1] ?? 0;
+  const earlier = useSyncExternalStore(
+    glide.clock.listen,
+    () => covered && glide.clock.t < newestAt - 12 * 60_000,
+    () => false,
+  );
   const drawn = useNoaa({
     map,
     ready,
     m: noaa,
     colors: paint,
-    hour,
+    hour: hour && !spare,
     tick: bust,
     place: active,
     opacity: OPACITY,
-    paused: !playing,
+    paused: !playing && !covered,
     shown: at ?? "",
   });
   const frames = noaa
@@ -200,6 +245,10 @@ export function RadarMap() {
         ? Math.max(0, Math.round((now() - Number(f)) / 60_000))
         : ageOf(prod, f);
 
+  const spareNow = useRef(spare);
+  useEffect(() => {
+    spareNow.current = spare;
+  });
   // Rebuild the product's layers whenever it (or the refresh tick) changes.
   useEffect(() => {
     const m = map.current;
@@ -220,6 +269,10 @@ export function RadarMap() {
           id: `radar-${i}`,
           type: "raster",
           source: `radar-${i}`,
+          layout: {
+            visibility:
+              spareNow.current && i < tiles.length - 1 ? "none" : "visible",
+          },
           paint: {
             "raster-opacity": i === tiles.length - 1 ? OPACITY : 0,
             "raster-fade-duration": 0,
@@ -232,6 +285,31 @@ export function RadarMap() {
     });
     if (tiles.length) queueMicrotask(() => setAt(null));
   }, [prod, bust, ready, tiles.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- the tiles' names stand for them
+
+  // Under the smooth loop the page's own frames rest: the older ones don't load at all, and the
+  // newest one hides once the loop is on the map.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    if (one) {
+      if (covered) site.show(null);
+      return;
+    }
+    const top = ids[ids.length - 1];
+    for (const id of ids) {
+      if (!m.getLayer(id)) continue;
+      m.setLayoutProperty(
+        id,
+        "visibility",
+        spare && id !== top ? "none" : "visible",
+      );
+      if (covered) m.setPaintProperty(id, "raster-opacity", 0);
+      else if (spare && id === top && !lent)
+        m.setPaintProperty(id, "raster-opacity", OPACITY);
+    }
+    // `frameKey` stands for the layers' names.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spare, covered, lent, ready, prod, bust, frameKey]);
 
   // Watch the tiles actually arriving: a feed whose tiles keep failing is marked down, so the
   // next render draws a working source; a feed delivering tiles is marked up again.
@@ -273,11 +351,11 @@ export function RadarMap() {
   });
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready || !loops || prod.source === "site") return;
+    if (!m || !ready || !loops || spare || prod.source === "site") return;
     return restWhileMoving(m, ids, () => onScreen.current);
     // `frameKey` stands for the layers' names.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prod, bust, ready, frameKey]);
+  }, [prod, bust, ready, frameKey, spare]);
 
   // Play the loop: one frame visible at a time, the newest held a little longer.
   useEffect(() => {
@@ -287,6 +365,7 @@ export function RadarMap() {
       !ready ||
       !loops ||
       !playing ||
+      spare ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
@@ -307,7 +386,7 @@ export function RadarMap() {
     return () => clearInterval(t);
     // The frame only seeds where playback resumes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, loops, playing, prod, bust, frameKey]);
+  }, [ready, loops, playing, prod, bust, frameKey, spare]);
 
   useEffect(() => {
     // The cache buster only moves while the radar can be seen; coming back refreshes it at once.
@@ -352,18 +431,36 @@ export function RadarMap() {
     setPlaying(false);
   };
 
-  /** The loop as it stands, for a share. */
-  const loop = () => ({
-    map: map.current,
-    prod,
-    frames,
-    ids,
-    at: frame,
-    opacity: OPACITY,
-    age,
-    pause: () => setPlaying(false),
-    restore: show,
-  });
+  /** The loop as it stands, for a share: the smooth one gives its real scans. */
+  const loop = () => {
+    const g = glide.up ? glide.times : null;
+    const rest = g?.indexOf(glide.still) ?? -1;
+    return {
+      map: map.current,
+      prod,
+      ids,
+      opacity: OPACITY,
+      pause: () => setPlaying(false),
+      ...(g
+        ? {
+            frames: prod.source === "realearth" ? frames : g.map(String),
+            at: rest < 0 ? g.length - 1 : rest,
+            age: (f: string) =>
+              prod.source === "realearth"
+                ? age(f)
+                : Math.max(0, Math.round((now() - Number(f)) / 60_000)),
+            // The page's newest frame is put back; the loop covers it again by itself.
+            restore: () => show(frames.length - 1),
+          }
+        : {
+            frames,
+            // A loop that is playing is shared at its newest frame.
+            at: playing ? frames.length - 1 : frame,
+            age,
+            restore: show,
+          }),
+    };
+  };
   const choose = (id: string) => {
     const next = cardOf(id).product;
     setProd(next);
@@ -448,8 +545,13 @@ export function RadarMap() {
             {status}
           </span>
         )}
-        {(loops || noaa || one) && frames[frame] !== undefined && (
-          <span className={s.stamp}>{ago(age(frames[frame]))}</span>
+        {covered ? (
+          <GlideStamp clock={glide.clock} />
+        ) : (
+          (loops || noaa || one) &&
+          frames[frame] !== undefined && (
+            <span className={s.stamp}>{ago(age(frames[frame]))}</span>
+          )
         )}
         {one && sky?.phase === "live" && (
           <TiltStep
@@ -480,61 +582,91 @@ export function RadarMap() {
                 place={active}
                 filming={filming}
                 close={one ? 8.8 : 7}
+                faded={earlier}
               />
             )}
           </>
         )}
       </div>
-      <div className={s.controls}>
-        {(loops || noaa?.every || (one && frames.length > 0)) && (
+      {spare || (one && glide.can && sharing !== "classic") ? (
+        <GlideBar
+          playing={playing}
+          up={glide.up}
+          told={glide.told}
+          clock={glide.clock}
+          times={glide.times}
+          hint={
+            one
+              ? "Play the last 40 minutes, about 5 MB"
+              : noaa
+                ? `Play the last ${span > 60 ? "2 hours" : "hour"}`
+                : "Paused at the newest scan"
+          }
+          span={one || prod.source === "realearth" ? 0 : span}
+          onSpan={setSpan}
+          smooth={gliding}
+          onSmooth={setGliding}
+          speed={speed}
+          onSpeed={setSpeed}
+          onPlay={play}
+          onSeek={(t) => {
+            setPlaying(false);
+            glide.seek(t);
+          }}
+          onRefresh={() => setBust(Math.floor(Date.now() / 1000))}
+        />
+      ) : (
+        <div className={s.controls}>
+          {(loops || noaa?.every || (one && frames.length > 0)) && (
+            <button
+              type="button"
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={play}
+            >
+              {playing ? (
+                <Pause className="size-4" />
+              ) : (
+                <Play className="size-4" />
+              )}
+            </button>
+          )}
+          {loops ? (
+            <>
+              <input
+                type="range"
+                min={0}
+                max={frames.length - 1}
+                value={frame}
+                onChange={(e) => show(+e.target.value)}
+                aria-label="Loop frame"
+              />
+            </>
+          ) : one ? (
+            <span className={s.hint}>
+              {playing
+                ? "Loading the last 40 minutes"
+                : frames.length
+                  ? "Play the last 40 minutes, about 5 MB"
+                  : ""}
+            </span>
+          ) : (
+            noaa && (
+              <span className={s.hint}>
+                {noaa.every
+                  ? "Play the last hour"
+                  : `NOAA's newest: ${drawn.now ? new Date(drawn.now.valid).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "…"}`}
+              </span>
+            )
+          )}
           <button
             type="button"
-            aria-label={playing ? "Pause" : "Play"}
-            onClick={play}
+            aria-label="Refresh"
+            onClick={() => setBust(Math.floor(Date.now() / 1000))}
           >
-            {playing ? (
-              <Pause className="size-4" />
-            ) : (
-              <Play className="size-4" />
-            )}
+            <RefreshCw className="size-4" />
           </button>
-        )}
-        {loops ? (
-          <>
-            <input
-              type="range"
-              min={0}
-              max={frames.length - 1}
-              value={frame}
-              onChange={(e) => show(+e.target.value)}
-              aria-label="Loop frame"
-            />
-          </>
-        ) : one ? (
-          <span className={s.hint}>
-            {playing
-              ? "Loading the last 40 minutes"
-              : frames.length
-                ? "Play the last 40 minutes, about 5 MB"
-                : ""}
-          </span>
-        ) : (
-          noaa && (
-            <span className={s.hint}>
-              {noaa.every
-                ? "Play the last hour"
-                : `NOAA's newest: ${drawn.now ? new Date(drawn.now.valid).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "…"}`}
-            </span>
-          )
-        )}
-        <button
-          type="button"
-          aria-label="Refresh"
-          onClick={() => setBust(Math.floor(Date.now() / 1000))}
-        >
-          <RefreshCw className="size-4" />
-        </button>
-      </div>
+        </div>
+      )}
       {ready &&
         frames.length > 0 &&
         (sharing === "classic" && !one ? (
@@ -550,11 +682,7 @@ export function RadarMap() {
             file={`sswx-${prod.id}`}
             cast={async () => {
               const cast = await import("@/features/share/cast/casts");
-              const d = {
-                ...loop(),
-                // A loop that is playing is shared at its newest frame.
-                at: playing ? frames.length - 1 : frame,
-              };
+              const d = loop();
               if (one && sky?.site)
                 return cast.siteCast({
                   ...d,
@@ -571,11 +699,23 @@ export function RadarMap() {
                     ...d,
                     m: noaa,
                     colors: paint,
-                    files: drawn.frames.map((f) => f.key),
+                    files: (glide.up ? glide.files : drawn.frames).map(
+                      (f) => f.key,
+                    ),
                   })
-                : cast.radarCast({ ...d, bust });
+                : cast.radarCast({
+                    ...d,
+                    bust,
+                    moments:
+                      glide.up && prod.source === "iem"
+                        ? glide.times
+                        : undefined,
+                  });
             }}
-            onFilming={(on) => (filming.current = on)}
+            onFilming={(on) => {
+              filming.current = on;
+              setLent(on);
+            }}
           />
         ))}
       {noaa && (
@@ -599,7 +739,11 @@ export function RadarMap() {
               site.setTilt(t);
             },
           }}
-          turn={site.frames[frame] ?? null}
+          turn={
+            site.frames.find((t) => t.at === glide.still) ??
+            site.frames[frame] ??
+            null
+          }
           place={active}
           colors={own}
           smooth={smooth}

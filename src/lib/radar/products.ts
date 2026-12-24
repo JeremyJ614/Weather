@@ -237,17 +237,18 @@ export function tileUrl(p: Product, bust: number, frame = ""): string {
     : `https://realearth.ssec.wisc.edu/tiles/${p.code}/{z}/{x}/{y}.png?_=${bust}`;
 }
 
-/** Minutes between a RealEarth time ("YYYYMMDD.HHMMSS", UTC) and `now`. */
-export function reAge(t: string, now: number) {
-  const ms = Date.UTC(
+/** A RealEarth time ("YYYYMMDD.HHMMSS", UTC) in milliseconds. */
+export const pictureTime = (t: string) =>
+  Date.UTC(
     +t.slice(0, 4),
     +t.slice(4, 6) - 1,
     +t.slice(6, 8),
     +t.slice(9, 11),
     +t.slice(11, 13),
   );
-  return Math.max(0, Math.round((now - ms) / 60000));
-}
+/** Minutes between a RealEarth time and `now`. */
+export const reAge = (t: string, now: number) =>
+  Math.max(0, Math.round((now - pictureTime(t)) / 60000));
 
 /** How many frames each RealEarth loop holds. */
 export const RE_FRAMES = 10;

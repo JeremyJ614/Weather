@@ -453,6 +453,19 @@ export function focusOn(m: StormMap, id: string | null, close = 7) {
   m.setLayoutProperty("storm-lines", "visibility", id ? "none" : "visible");
 }
 
+/** The tags say where storms are now: they step out while the radar shows an earlier hour. */
+export function fadeStorms(m: StormMap, on: boolean) {
+  if (!m.getLayer("storm-tag")) return;
+  const set = (id: string, k: string, v: number) =>
+    m.setPaintProperty(id, k, on ? 0 : v);
+  set("storm-tag", "icon-opacity", 1);
+  set("storm-tag", "text-opacity", 1);
+  set("storm-lines", "line-opacity", 0.8);
+  set("storm-faint", "circle-opacity", 0.55);
+  set("storm-faint", "circle-stroke-opacity", 1);
+  if (on) m.setPaintProperty("storm-disc", "icon-opacity", 0);
+}
+
 /** The same storm's disc, some minutes down its path. */
 export const showGhost = (m: StormMap, s: Storm | null, min: number) =>
   put(

@@ -42,6 +42,7 @@ import {
   TAPS,
   addStorms,
   boxOf,
+  fadeStorms,
   focusOn,
   pace,
   showGhost,
@@ -67,6 +68,7 @@ export function Storms({
   place,
   filming,
   close = 7,
+  faded = false,
 }: {
   map: RefObject<unknown>;
   provider: string;
@@ -75,6 +77,8 @@ export function Storms({
   filming: RefObject<boolean>;
   /** The zoom plain storms get their tags from. */
   close?: number;
+  /** The radar shows an earlier hour, and these are where the storms are now. */
+  faded?: boolean;
 }) {
   const own = useOwnColors();
   const paint = STORM_RAMP.map((r) => pick(own, r.key, r.def)).join();
@@ -222,9 +226,10 @@ export function Storms({
     showWay(mp, storm, at, until);
     showSpot(mp, spot);
     focusOn(mp, storm?.id ?? null, close);
+    fadeStorms(mp, faded && !open);
     if (!storm) showGhost(mp, null, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- colors rebuild the layers above
-  }, [storm, at, until, spot, colors, provider, close]);
+  }, [storm, at, until, spot, colors, provider, close, faded, open]);
 
   // Bring a newly opened storm and its path into view, above the sheet.
   const opened = storm ? `${storm.id}${spot?.name ?? ""}` : "";

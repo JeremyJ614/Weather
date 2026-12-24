@@ -4,6 +4,7 @@ import type {
   FrameOut,
   MaxJob,
   RadarJob,
+  RawJob,
   SeriesJob,
 } from "./frame.worker";
 
@@ -173,7 +174,8 @@ function inWorker<T>(
     | Omit<SeriesJob, "id">
     | Omit<DiffJob, "id">
     | Omit<MaxJob, "id">
-    | Omit<RadarJob, "id">,
+    | Omit<RadarJob, "id">
+    | Omit<RawJob, "id">,
   /** What picks the worker: a field and its redraws share one. */
   key: string,
   limit: number,
@@ -227,6 +229,18 @@ export async function drawMrms(job: Omit<RadarJob, "id">) {
   } catch {
     const { drawRadar } = await import("./draw");
     return await within(drawRadar(job), PAGE_MS, "drawing the radar map");
+  }
+}
+
+/** An MRMS map's own measurements for the smooth loop (see `rawRadar`), in a worker or on the page. */
+export async function readRaw(job: Omit<RawJob, "id" | "raw">) {
+  type Out = Awaited<ReturnType<typeof import("./draw").rawRadar>>;
+  const j = { ...job, raw: true as const };
+  try {
+    return await inWorker<Out>(j, j.mrms, WORKER_MS);
+  } catch {
+    const { rawRadar } = await import("./draw");
+    return await within(rawRadar(j), PAGE_MS, "reading the radar map");
   }
 }
 

@@ -1,6 +1,7 @@
 import type { AnyMap } from "@/features/map/WeatherMap";
 import type { Product } from "@/lib/radar/products";
 import { tileUrl } from "@/lib/radar/products";
+import { mosaicUrl } from "@/lib/radar/glide";
 import { dbzRamp } from "@/lib/radar/n0q";
 import { keyAt as keyAtNoaa, noaaValue, type NoaaMap } from "@/lib/radar/noaa";
 import { NOAA_BOX, corners, drawNoaa } from "@/features/radar/useNoaa";
@@ -150,15 +151,23 @@ const CONUS = [-125, 24.4, -66.8, 49.6];
 
 /** Live radar, MRMS and satellite. */
 export async function radarCast(
-  d: Parameters<typeof radarReel>[0] & { bust: number },
+  d: Parameters<typeof radarReel>[0] & {
+    bust: number;
+    /** The mosaic's own moments (ms), from the archive, instead of the page's frames. */
+    moments?: number[];
+  },
 ): Promise<Cast> {
   const reel = radarReel(d);
   const p: Product = d.prod;
   const now = Date.now();
+  const url = (k: number) =>
+    d.moments
+      ? mosaicUrl(d.moments[k], "{z}", "{x}", "{y}")
+      : tileUrl(p, d.bust, d.frames[k]);
   const fine = fineFrames(d.map, {
-    url: (k) => tileUrl(p, d.bust, d.frames[k]),
+    url,
     count: d.frames.length,
-    max: p.source === "iem" ? 10 : 8,
+    max: p.source === "iem" && !d.moments ? 10 : 8,
     opacity: d.opacity,
   });
   const box = boxNow(d.map);
@@ -229,7 +238,7 @@ export async function radarCast(
       ? async (k, view) => {
           const e = await readEchoes(
             (z, x, y) =>
-              tileUrl(p, d.bust, d.frames[k])
+              url(k)
                 .replace("{z}", String(z))
                 .replace("{x}", String(x))
                 .replace("{y}", String(y)),

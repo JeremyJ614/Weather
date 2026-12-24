@@ -4,6 +4,7 @@ import {
   matrixOf,
   program,
 } from "@/features/chasefilm/gl";
+import type { Cells, Flow } from "@/lib/targetfilm/flow";
 import type { Sweep } from "@/features/replay/radar/level2/sweep";
 import type { SiteMap } from "@/lib/radar/site";
 import { spotAt } from "@/lib/radar/live2";
@@ -17,6 +18,7 @@ import type { Part, Turn } from "./feed";
  */
 const KM = 1.609344;
 const REACH = 470; // km: as far as a radar listens
+const SPAN = 520; // km across the square the storms' way is worked out in
 const GRID = 40;
 
 const VERT = `#version 300 es
@@ -44,6 +46,8 @@ uniform float u_smooth, u_solid, u_px;
 uniform vec4 u_folded;
 uniform vec3 u_beam;    // where the new turn began, how far it has come (degrees), its light
 uniform vec3 u_light;
+uniform sampler2D u_flow; // the way the storms went, in shares of the square around the radar
+uniform vec4 u_glide;     // between two turns: on, how far, has a way, how solid
 out vec4 o;
 
 float cell(sampler2D t, vec4 g, int i, int row) {
@@ -101,6 +105,10 @@ vec4 turn(sampler2D t, vec4 g, vec3 k, sampler2D m, vec4 mg, vec3 mk, sampler2D 
   vec4 c = texture(ink, vec2(clamp((v - scale.x) / (scale.y - scale.x), 0.001, 0.999), 0.5));
   return vec4(c.rgb, c.a * s.y);
 }
+vec2 polar(vec2 p) {
+  float az = degrees(atan(p.x, p.y));
+  return vec2(length(p), az < 0.0 ? az + 360.0 : az);
+}
 void main() {
   float ground = length(v_km);
   if (ground > ${REACH.toFixed(1)}) discard;
@@ -108,7 +116,24 @@ void main() {
   if (az < 0.0) az += 360.0;
   float swung = mod(az - u_beam.x + 360.0, 360.0);
   bool fresh = u_bg.w > 0.5 && swung < u_beam.y;
-  vec4 c = fresh
+  vec4 c;
+  if (u_glide.x > 0.5) {
+    vec2 f = vec2(0.0);
+    if (u_glide.z > 0.5) {
+      f = textureLod(u_flow, vec2(v_km.x, -v_km.y) / ${SPAN.toFixed(1)} + 0.5, 0.0).rg * ${SPAN.toFixed(1)};
+      f.y = -f.y;
+    }
+    vec2 p = polar(v_km - f * u_glide.y);
+    c = turn(u_a, u_ag, u_ac, u_am, u_amg, u_amc, u_ai, u_as, u_motion.xy, p.x, p.y);
+    c.rgb *= c.a;
+    if (u_bg.w > 0.5) {
+      p = polar(v_km + f * (1.0 - u_glide.y));
+      vec4 d = turn(u_b, u_bg, u_bc, u_bm, u_bmg, u_bmc, u_bi, u_bs, u_motion.zw, p.x, p.y);
+      c = mix(c, vec4(d.rgb * d.a, d.a), u_glide.y);
+    }
+    c.rgb /= max(c.a, 0.001);
+    c.a *= u_glide.w;
+  } else c = fresh
     ? turn(u_b, u_bg, u_bc, u_bm, u_bmg, u_bmc, u_bi, u_bs, u_motion.zw, ground, az)
     : turn(u_a, u_ag, u_ac, u_am, u_amg, u_amc, u_ai, u_as, u_motion.xy, ground, az);
   float a = c.a * u_solid;
@@ -163,6 +188,8 @@ const NAMES = [
   "u_folded",
   "u_beam",
   "u_light",
+  "u_flow",
+  "u_glide",
 ];
 
 export type Wear = {
@@ -195,6 +222,40 @@ export const SWEEP = "site-sweep";
 /** Degrees a second when the beam only fans a picture open. */
 const QUICK = 420;
 /** A turn as one of the maps shows it. */
+/** A turn with where its storms are, for the loop (see `turnSheet`). */
+export type TurnSheet = { turn: Turn; cells: Cells };
+/** Cells across the square around the radar when looking for the storms' way. */
+const ACROSS = 200;
+export const DOT_KM = SPAN / (ACROSS * 4);
+
+export function turnSheet(turn: Turn): TurnSheet {
+  const d = new Float32Array(ACROSS * ACROSS);
+  const q = turn.sweeps.REF;
+  if (q) {
+    const size = SPAN / ACROSS;
+    const slant = 1000 / Math.cos((turn.angle * Math.PI) / 180);
+    for (let j = 0; j < ACROSS; j++)
+      for (let i = 0; i < ACROSS; i++) {
+        let s = 0;
+        for (let n = 0; n < 4; n++) {
+          const x = (i + 0.25 + (n & 1) * 0.5) * size - SPAN / 2;
+          const y = SPAN / 2 - (j + 0.25 + (n >> 1) * 0.5) * size;
+          const gate = Math.round(
+            (Math.hypot(x, y) * slant - q.first) / q.spacing,
+          );
+          if (gate < 0 || gate >= q.gates) continue;
+          const az = Math.atan2(x, y) / (2 * Math.PI);
+          const row = Math.floor((az < 0 ? az + 1 : az) * q.rows) % q.rows;
+          const c = q.data[row * q.gates + gate];
+          // From 13 dBZ up, in half steps, as the mosaic counts them.
+          const v = c < 2 ? 0 : ((c - q.offset) / q.scale + 32) * 2 - 90;
+          if (v > 0) s += v;
+        }
+        d[j * ACROSS + i] = s / 400;
+      }
+  }
+  return { turn, cells: { w: ACROSS, h: ACROSS, d } };
+}
 type Side = { key: string; turn: Turn; m: SiteMap; ink: Uint8Array };
 
 export class SweepLayer {
@@ -233,6 +294,14 @@ export class SweepLayer {
   private due: ReturnType<typeof setTimeout> | null = null;
   /** An older frame of the loop, standing in for the live picture. */
   private held: Turn | null = null;
+  private glide: {
+    a: Turn;
+    b: Turn | null;
+    k: number;
+    flow: Flow | null;
+    alpha: number;
+  } | null = null;
+  private ways = new Map<Flow, WebGLTexture>();
 
   constructor(
     wear: Wear,
@@ -253,7 +322,7 @@ export class SweepLayer {
   setRadar(at: At) {
     if (this.radar?.lat === at.lat && this.radar.lon === at.lon) return;
     this.radar = at;
-    this.newest = this.part = this.a = this.b = this.held = null;
+    this.newest = this.part = this.a = this.b = this.held = this.glide = null;
     this.head = this.goal = this.lit = 0;
     this.map?.triggerRepaint();
   }
@@ -262,6 +331,19 @@ export class SweepLayer {
     this.part = part;
     this.sync();
   }
+  /** A moment of the smooth loop, between two turns (upgrade 7.3); none: the live picture. */
+  show(
+    a: TurnSheet | null,
+    b: TurnSheet | null,
+    k: number,
+    flow: Flow | null,
+    alpha: number,
+  ) {
+    this.glide = a && { a: a.turn, b: b?.turn ?? null, k, flow, alpha };
+    this.map?.triggerRepaint();
+  }
+  /** A turn's own pictures are let go by themselves (see `draw`). */
+  drop() {}
   /** One frame of the loop, or the live picture. */
   hold(t: Turn | null) {
     this.held = t;
@@ -321,6 +403,7 @@ export class SweepLayer {
     // This runs again when the phone hands the page a new graphics context: start clean.
     this.tex.clear();
     this.inks.clear();
+    this.ways.clear();
     this.laid = null;
     this.prog = program(gl, this.id, VERT, FRAG);
     if (!this.prog) return;
@@ -350,7 +433,11 @@ export class SweepLayer {
   }
   onRemove(_: unknown, gl: WebGL2RenderingContext) {
     if (this.due) clearTimeout(this.due);
-    for (const t of [...this.tex.values(), ...this.inks.values()])
+    for (const t of [
+      ...this.tex.values(),
+      ...this.inks.values(),
+      ...this.ways.values(),
+    ])
       gl.deleteTexture(t);
     if (this.none) gl.deleteTexture(this.none);
     if (this.vao) gl.deleteVertexArray(this.vao);
@@ -455,9 +542,17 @@ export class SweepLayer {
 
   render(gl: WebGL2RenderingContext, o: unknown) {
     if (this.broken || !this.prog || !this.vao || !this.radar) return;
-    if (!this.held && this.step) this.swing();
-    const a = this.held ? this.side(this.held) : this.a;
-    const b = this.held ? null : this.b;
+    const g = this.glide;
+    const still = g?.a ?? this.held;
+    if (!still && this.step) this.swing();
+    const a = still ? this.side(still) : this.a;
+    const b = g
+      ? g.b && g.k > 0
+        ? this.side(g.b)
+        : null
+      : still
+        ? null
+        : this.b;
     if (!a && !b) return;
     try {
       borrowed(gl, () => this.draw(gl, matrixOf(o), a, b));
@@ -465,6 +560,39 @@ export class SweepLayer {
       this.broken = true;
       console.error(`${this.id}: switched off after a drawing error`, e);
     }
+  }
+
+  /** The way between two turns, as a small picture. */
+  private way(gl: WebGL2RenderingContext, f: Flow | null) {
+    if (!f) return this.none;
+    let t = this.ways.get(f);
+    if (t) return t;
+    for (const [k, old] of this.ways) {
+      if (this.ways.size < 14) break;
+      gl.deleteTexture(old);
+      this.ways.delete(k);
+    }
+    t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RG16F,
+      f.w,
+      f.h,
+      0,
+      gl.RG,
+      gl.FLOAT,
+      f.d,
+    );
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+      gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+    this.ways.set(f, t);
+    return t;
   }
 
   private inkOf(gl: WebGL2RenderingContext, ink: Uint8Array | undefined) {
@@ -561,7 +689,24 @@ export class SweepLayer {
     );
     const f = rgb(w.folded);
     gl.uniform4f(u.u_folded, f[0], f[1], f[2], 0.55);
-    gl.uniform3f(u.u_beam, this.begun, this.head, this.held ? 0 : this.lit);
+    const g = this.glide;
+    gl.uniform3f(
+      u.u_beam,
+      this.begun,
+      this.head,
+      g || this.held ? 0 : this.lit,
+    );
+    gl.uniform4f(
+      u.u_glide,
+      g ? 1 : 0,
+      g?.k ?? 0,
+      g?.flow ? 1 : 0,
+      g?.alpha ?? 1,
+    );
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D, this.way(gl, g?.flow ?? null));
+    gl.uniform1i(u.u_flow, 6);
+    gl.activeTexture(gl.TEXTURE0);
     const l = rgb(w.light);
     gl.uniform3f(u.u_light, l[0], l[1], l[2]);
     gl.blendFuncSeparate(

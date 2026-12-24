@@ -19,8 +19,11 @@ const HALF = 8;
 /** Palette indices below this are drizzle and clutter (dBZ = -32 + index / 2). */
 const FLOOR = 90;
 
-/** The picture in cells: how much stronger than drizzle the echo is, 0 to 1. */
-export function cells(a: Uint8Array, W: number, H: number) {
+/**
+ * The picture in cells: how much stronger than drizzle the echo is, 0 to 1. `floor` is the least
+ * worth following, in the picture's own steps.
+ */
+export function cells(a: Uint8Array, W: number, H: number, floor = FLOOR) {
   const w = Math.floor(W / CELL);
   const h = Math.floor(H / CELL);
   const out = new Float32Array(w * h);
@@ -30,13 +33,13 @@ export function cells(a: Uint8Array, W: number, H: number) {
       for (let j = 0; j < CELL; j += 2)
         for (let i = 0; i < CELL; i += 2) {
           const v = a[(y * CELL + j) * W + x * CELL + i];
-          if (v > FLOOR) s += v - FLOOR;
+          if (v > floor) s += v - floor;
         }
       out[y * w + x] = s / 400;
     }
   return { w, h, d: out };
 }
-type Cells = ReturnType<typeof cells>;
+export type Cells = ReturnType<typeof cells>;
 
 /** `most`: the furthest a storm can have gone, in picture pixels. */
 export function flowOf(a: Cells, b: Cells, most: number): Flow {

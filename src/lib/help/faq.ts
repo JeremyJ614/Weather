@@ -124,6 +124,10 @@ export const DEFAULT_FAQ: Faq = {
           "One NEXRAD station's own scan, the same data forecasters read, in steps of about 270 yards. Open Radar & Model Runs → Radar, tap the picture at the top and choose One radar, live: rain, wind, spin or debris. It starts with the closest station to your place that is on the air, and the beam of light on the map turns with the real antenna. The panel under the map lists every tilt and how high the beam passes over your town, because a storm can look very different two miles up than it does near the ground.",
         ),
         item(
+          "Why do the storms glide on the radar? Is that real?",
+          "Radar takes a new picture every few minutes, so loops usually jump. On Radar & Model Runs → Radar your phone works out which way every storm moved between two pictures and slides it along, sixty times a second, so you can follow one across the map. Every dot under the bar is a real scan, and the loop always stops on one. Tap Real scans to see only those. Pictures and videos you share use the real scans too.",
+        ),
+        item(
           "How often does it update?",
           "As often as the source does. Radar and warnings refresh every few minutes, SPC outlooks when SPC issues them, and model maps when each new model run arrives. Pages show the time their data was issued.",
         ),

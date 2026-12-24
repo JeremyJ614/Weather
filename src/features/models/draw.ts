@@ -6,9 +6,12 @@ import {
   pngFile,
   pngRows,
   type Recipe,
+  FADES,
+  SHADES,
 } from "@/lib/models/core";
 import type { Field } from "@/lib/models/grib2";
 import { MRMS, readMrms, type Want } from "@/lib/radar/mrms";
+import { cells } from "@/lib/targetfilm/flow";
 import { gpuIndex } from "./gpu";
 
 /** One frame to draw: the model file (its index sits next to it), the field and the box. */
@@ -181,7 +184,10 @@ function placeOf(f: Field, cell: number): [number, number] | null {
   ];
 }
 
-export async function drawRadar(j: Omit<RadarJob, "id">) {
+/** The part of one of NOAA's MRMS files a map needs, kept for the next ask. */
+async function radarField(
+  j: Pick<RadarJob, "mrms" | "want" | "times" | "box" | "width">,
+) {
   const gz = await kept(
     j.mrms,
     async () => {
@@ -193,7 +199,7 @@ export async function drawRadar(j: Omit<RadarJob, "id">) {
     },
     (b) => b.length,
   );
-  const f = await kept(
+  return kept(
     `${j.mrms}|${j.box}|${j.width}|${JSON.stringify(j.want)}|${j.times}`,
     async () => {
       const g = await readMrms(gz, { ...j.want, box: j.box, cols: j.width });
@@ -203,6 +209,53 @@ export async function drawRadar(j: Omit<RadarJob, "id">) {
     },
     (g) => g.values.byteLength,
   );
+}
+
+export type RawJob = Pick<
+  RadarJob,
+  "id" | "mrms" | "want" | "times" | "scale" | "box" | "width"
+> & { raw: true };
+/**
+ * The same map as measurements instead of a picture, for the smooth loop (upgrade 7.3): how far
+ * along the scale each dot is and whether there is anything there, two bytes a dot.
+ */
+export async function rawRadar(j: Omit<RawJob, "id">) {
+  const f = await radarField(j);
+  const { idx, w, h } = paintIndex(
+    f,
+    j.scale,
+    j.scale.levels.map(() => "#ffffff"),
+    j.box,
+    j.width,
+    undefined,
+    gpuIndex,
+  );
+  const px = new Uint8Array(idx.length * 2);
+  const gray = new Uint8Array(idx.length);
+  for (let i = 0; i < idx.length; i++) {
+    const v = idx[i];
+    if (!v) continue;
+    const low = v - SHADES;
+    // Inside the scale, fading in below it, or fading out above it.
+    const a =
+      low <= 0
+        ? 255
+        : Math.round((255 * (low <= FADES ? low : low - FADES)) / (FADES + 1));
+    const u =
+      low <= 0
+        ? Math.round(((v - 1) / (SHADES - 1)) * 255)
+        : low <= FADES
+          ? 0
+          : 255;
+    px[i * 2] = Math.round((u * a) / 255);
+    px[i * 2 + 1] = a;
+    if (low <= 0) gray[i] = 24 + Math.round(u * 0.9);
+  }
+  return { w, h, px, cells: cells(gray, w, h, 18) };
+}
+
+export async function drawRadar(j: Omit<RadarJob, "id">) {
+  const f = await radarField(j);
   // The strongest value in the box, so a page can say "nothing right now" instead of a bare map.
   let top = -Infinity;
   let cell = 0;

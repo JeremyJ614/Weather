@@ -128,6 +128,24 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "radar-loop",
+    name: "Radar: how the loop moves",
+    where: "On the map on Radar & Model Runs → Radar",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "smooth",
+        name: "Smooth, sixty frames a second",
+        note: "Storms glide between the radar's real scans, one or two hours back. Weak phones step from scan to scan by themselves, and visitors can pick Real scans. Shared pictures always use the real scans.",
+      },
+      {
+        id: "steps",
+        name: "Step by step",
+        note: "The loop as it was before: one scan after another, with a slider.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",
