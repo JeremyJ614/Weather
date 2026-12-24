@@ -1,10 +1,11 @@
 /**
  * A small GRIB2 reader for the records the model viewer draws: one message (one field),
- * on a regular lat/lon grid (template 3.0, GFS) or Lambert conformal (3.30, HRRR and
- * REFS), packed simply (5.0) or with complex packing and spatial differencing (5.2/5.3,
- * which is what NCEP uses). Values come back as a Float32Array in the file's own scan
- * order; NaN where the field is missing.
+ * on a regular lat/lon grid (template 3.0, GFS and the Euro) or Lambert conformal (3.30, HRRR,
+ * RRFS and REFS), packed simply (5.0), with complex packing and spatial differencing (5.2/5.3,
+ * which is what NCEP uses) or as CCSDS (5.42, which is what ECMWF uses). Values come back as a
+ * Float32Array in the file's own scan order; NaN where the field is missing.
  */
+import { aecDecode } from "./aec";
 
 export type LatLonGrid = {
   kind: "latlon";
@@ -32,7 +33,16 @@ export type LambertGrid = {
   radius: number;
 };
 export type Grid = LatLonGrid | LambertGrid;
-export type Field = { grid: Grid; values: Float32Array };
+export type Field = {
+  grid: Grid;
+  values: Float32Array;
+  /**
+   * For a map of kinds (rain, snow or ice): which kind each cell is, counted from 0, and `NONE`
+   * where nothing falls. `values` is then how hard it falls.
+   */
+  kinds?: Uint8Array;
+};
+export const NONE = 255;
 
 /** Sign-magnitude integers, as GRIB2 stores every signed number. */
 function sm(b: Uint8Array, o: number, n: number) {
@@ -130,6 +140,12 @@ function unpack(
     if (!nbits) return out.fill(R / 10 ** D);
     const bits = new Bits(s7, 5);
     for (let i = 0; i < n; i++) out[i] = scale(bits.read(nbits));
+    return out;
+  }
+  if (tpl === 42) {
+    if (!nbits) return out.fill(R / 10 ** D);
+    const v = aecDecode(s7, 5, n, nbits, s5[22], u(s5, 23, 2), !!(s5[21] & 8));
+    for (let i = 0; i < n; i++) out[i] = scale(v[i]);
     return out;
   }
   if (tpl !== 2 && tpl !== 3)

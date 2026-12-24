@@ -29,7 +29,26 @@ export type Param = {
     | "wchill"
     | "thetae850"
     | "snow6"
-    | "ship";
+    | "ship"
+    | "scp"
+    | "scp500"
+    | "transport"
+    | "kindex"
+    | "feels"
+    | "less"
+    | "lfc"
+    | "depth";
+  /** The unit change: times, then plus. Without it, the field's own by key (`converter`). */
+  to?: [number, number];
+  /**
+   * A map of kinds (rain, snow, sleet, freezing rain): their names, each with a ramp of its own
+   * (`cmaps`), and how the file says which is which.
+   */
+  kinds?: string[];
+  cmaps?: string[];
+  from?: "flags" | "codes";
+  /** Also published every 15 minutes (the RRFS's first 18 hours). */
+  fine?: boolean;
   /** GFS: read the half-degree file (fields built from many records stay phone-sized). */
   coarse?: boolean;
   /** Accumulated fields: the window in hours, matched exactly ("14-15 hour acc" at F015). */
@@ -43,8 +62,8 @@ export type Param = {
   full?: boolean;
   /** Clear above the last level instead (CIN near zero, visibility in clear air). */
   clearAbove?: boolean;
-  /** Which of an ensemble's product files holds it (REFS: prob, mean, pmmn, lpmm). */
-  file?: "prob" | "mean" | "pmmn" | "lpmm" | "ffri";
+  /** Which of an ensemble's product files holds it (REFS: prob, mean, pmmn, lpmm, spread). */
+  file?: "prob" | "mean" | "pmmn" | "lpmm" | "ffri" | "sprd";
 };
 
 export { SCALES } from "./scales";
@@ -1610,6 +1629,289 @@ REFS.push(
 
 // Accumulated REFS fields: their exact window, and the hours that carry it (the 3-, 6- and
 // 12-hour totals are published every third hour; REFS frames are the odd hours).
+/* The maps added with upgrade 6.3 (owner's picks, 2026-12-23). */
+export const SCP_LEVELS = [0.5, 1, 2, 4, 6, 8, 10, 15, 20, 30];
+export const HAIL_IN = [0.1, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+export const FEELS_LEVELS = Array.from({ length: 17 }, (_, i) => i * 10 - 40);
+export const KINDS = ["Rain", "Snow", "Sleet", "Freezing rain"];
+export const KIND_MAPS = ["type-rain", "type-snow", "type-sleet", "type-ice"];
+const M2IN = 39.3701;
+const MS2KT = 1.943844;
+const winds = (level: string) => ({
+  match: `:UGRD:${level}:`,
+  extra: [`:VGRD:${level}:`],
+  combine: "mag" as const,
+  unit: "kt",
+  cmap: "wind",
+});
+/** What each new map shows, whichever NOAA model draws it. */
+export const HAIL_GROUND: Param = {
+  key: "hail",
+  label: "Hail Size at the Ground",
+  group: "",
+  match: ":HAIL:surface:",
+  to: [M2IN, 0],
+  unit: "in",
+  cmap: "hail",
+  levels: HAIL_IN,
+};
+export const FUTURE_SAT: Param = {
+  key: "irsat",
+  label: "Future Satellite",
+  group: "",
+  match: ":SBT124:top of atmosphere:",
+  to: [1, -273.15],
+  unit: "°C",
+  cmap: "clouds",
+  levels: [-90, -80, -70, -60, -50, -40, -32, -30, -20, -10, 0, 10, 20, 30],
+  full: true,
+};
+export const PRECIP_KIND: Param = {
+  key: "ptype",
+  label: "Rain, Snow or Ice",
+  group: "",
+  match: ":REFC:entire atmosphere",
+  extra: [
+    ":CRAIN:surface:",
+    ":CSNOW:surface:",
+    ":CICEP:surface:",
+    ":CFRZR:surface:",
+  ],
+  from: "flags",
+  kinds: KINDS,
+  cmaps: KIND_MAPS,
+  unit: "dBZ",
+  cmap: "type-rain",
+  levels: [5, 10, 15, 20, 25, 30, 35, 40, 50, 60],
+};
+HRRR.push(
+  PRECIP_KIND,
+  FUTURE_SAT,
+  HAIL_GROUND,
+  {
+    key: "scp",
+    label: "Supercell Composite",
+    group: "",
+    match: ":CAPE:255-0 mb above ground:",
+    extra: [":HLCY:3000-0 m above ground:", ...SHEAR06],
+    combine: "scp",
+    unit: "",
+    cmap: "uphl",
+    levels: SCP_LEVELS,
+  },
+  {
+    key: "lapse75",
+    label: "700-500 mb Lapse Rate",
+    group: "",
+    match: ":TMP:700 mb:",
+    extra: [":TMP:500 mb:", ":HGT:700 mb:", ":HGT:500 mb:"],
+    combine: "lapse",
+    unit: "°C/km",
+    cmap: "temp",
+    levels: [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9],
+  },
+  {
+    key: "downdraft",
+    label: "Strongest Downdraft",
+    group: "",
+    match: ":MAXDVV:100-1000 mb above ground:",
+    to: [-1, 0],
+    unit: "m/s",
+    cmap: "uphl",
+    levels: [1, 2, 4, 6, 8, 10, 12, 15, 20],
+  },
+  {
+    key: "lfc",
+    label: "Level of Free Convection",
+    group: "",
+    match: ":HGT:level of free convection:",
+    // The model gives it above the sea; what matters is how far up it is from the ground.
+    extra: [":HGT:surface:", ":CAPE:255-0 mb above ground:"],
+    combine: "lfc",
+    to: [1 / 304.8, 0],
+    unit: "kft above ground",
+    cmap: "lcl",
+    levels: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12],
+    clearAbove: true,
+  },
+  {
+    key: "vil",
+    label: "Vertically Integrated Liquid (VIL)",
+    group: "",
+    match: ":VIL:entire atmosphere",
+    to: [1, 0],
+    unit: "kg/m²",
+    cmap: "echotop",
+    levels: [1, 5, 10, 15, 20, 30, 40, 50, 60, 70],
+  },
+  {
+    key: "wind850",
+    label: "Low-Level Jet (850 mb Wind)",
+    group: "",
+    ...winds("850 mb"),
+    levels: [10, 15, 20, 25, 30, 35, 40, 50, 60, 70],
+  },
+  {
+    key: "vort01",
+    label: "Low-Level Spin (0-1 km)",
+    group: "",
+    match: ":RELV:1000-0 m above ground:",
+    to: [1000, 0],
+    unit: "1e-3/s",
+    cmap: "vort",
+    levels: [1, 2, 3, 4, 6, 8, 10, 15],
+  },
+);
+GFS.push(
+  {
+    key: "scp",
+    label: "Supercell Composite",
+    group: "",
+    match: ":CAPE:255-0 mb above ground:",
+    extra: [
+      ":HLCY:3000-0 m above ground:",
+      ":UGRD:10 m above ground:",
+      ":VGRD:10 m above ground:",
+      ":UGRD:500 mb:",
+      ":VGRD:500 mb:",
+    ],
+    combine: "scp500",
+    coarse: true,
+    unit: "",
+    cmap: "uphl",
+    levels: SCP_LEVELS,
+  },
+  {
+    key: "transport",
+    label: "Moisture Transport (850 mb)",
+    group: "",
+    match: ":UGRD:850 mb:",
+    extra: [":VGRD:850 mb:", ":SPFH:850 mb:"],
+    combine: "transport",
+    unit: "g/kg · m/s",
+    cmap: "pwat",
+    levels: [40, 60, 80, 100, 125, 150, 200, 250, 300],
+  },
+  {
+    key: "kindex",
+    label: "K-Index",
+    group: "",
+    match: ":TMP:850 mb:",
+    extra: [":RH:850 mb:", ":TMP:700 mb:", ":RH:700 mb:", ":TMP:500 mb:"],
+    combine: "kindex",
+    coarse: true,
+    unit: "°C",
+    cmap: "cape",
+    levels: [15, 20, 24, 26, 28, 30, 32, 34, 36, 38, 40, 45],
+  },
+  {
+    key: "feels",
+    label: "Feels Like (Heat Index & Wind Chill)",
+    group: "",
+    match: ":APTMP:2 m above ground:",
+    to: [1.8, -459.67],
+    unit: "°F",
+    cmap: "temp",
+    levels: FEELS_LEVELS,
+    full: true,
+  },
+  {
+    key: "convp",
+    label: "Thunderstorm Rain",
+    group: "",
+    match: ":ACPCP:surface:0-",
+    to: [1 / 25.4, 0],
+    unit: "in",
+    cmap: "qpf",
+    levels: RAIN_IN,
+  },
+  {
+    key: "wind700",
+    label: "700 mb Wind (Storm Steering)",
+    group: "",
+    ...winds("700 mb"),
+    to: [MS2KT, 0],
+    levels: [10, 15, 20, 25, 30, 40, 50, 60, 80, 100],
+  },
+);
+REFS.push(
+  {
+    key: "m_mucape",
+    label: "Average CAPE (Most Unstable)",
+    group: "",
+    match: ":CAPE:180-0 mb above ground:",
+    unit: "J/kg",
+    cmap: "cape",
+    levels: [100, 250, 500, 750, 1000, 1500, 2000, 2500, 3000, 4000, 5000],
+    file: "mean",
+  },
+  {
+    key: "m_shear06",
+    label: "Average 0-6 km Wind Shear",
+    group: "",
+    match: ":VWSH:0-6000 m above ground:",
+    unit: "kt",
+    cmap: "shear",
+    levels: [20, 25, 30, 35, 40, 45, 50, 60, 70, 85, 100],
+    file: "mean",
+  },
+  {
+    key: "pm_refd1km",
+    label: "Best-Guess Radar (1 km)",
+    group: "",
+    match: ":REFD:1000 m above ground:",
+    unit: "dBZ",
+    cmap: "refl",
+    levels: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75],
+    file: "pmmn",
+  },
+  chance("p_mlcape1500", "ML CAPE > 1500", "", MLCAPE, "prob >1500:"),
+  chance(
+    "p_retop35",
+    "Storms Taller Than 35,000 ft",
+    "",
+    RETOP,
+    "prob >10668:",
+  ),
+  chance(
+    "p_qpf3h3",
+    "Flash Flood Rain: 3-hour > 3 in",
+    "",
+    ":APCP:surface:",
+    "prob >76.2:",
+  ),
+  chance(
+    "p_qpf5h12",
+    "Major Flood Rain: 12-hour > 5 in",
+    "",
+    ":APCP:surface:",
+    "prob >127:",
+  ),
+  chance(
+    "p_snow12h12",
+    "Heavy Snow: 12-hour > 12 in",
+    "",
+    ":ASNOW:surface:",
+    "prob >0.304:",
+  ),
+  chance(
+    "p_fire",
+    "Fire Weather (Low Humidity and Wind)",
+    "",
+    ":JFWPRB:10 m above ground:",
+    "prob",
+  ),
+  {
+    key: "s_uh",
+    label: "Where the Members Disagree (Rotation)",
+    group: "",
+    match: UH,
+    unit: "m²/s² spread",
+    cmap: "vort",
+    levels: [2, 5, 10, 20, 30, 45, 60, 80],
+    file: "sprd",
+  },
+);
 const EVERY3 = [3, 9, 15, 21, 27, 33, 39, 45];
 const WINDOWS: Record<string, [number, number[]?]> = {
   lp_qpf: [1],
@@ -1629,6 +1931,9 @@ const WINDOWS: Record<string, [number, number[]?]> = {
   p_ari50: [6, EVERY3.slice(1)],
   p_ari100: [6, EVERY3.slice(1)],
   p_qpf12h8: [12, EVERY3.slice(2)],
+  p_qpf3h3: [3, EVERY3],
+  p_qpf5h12: [12, EVERY3.slice(2)],
+  p_snow12h12: [12, EVERY3.slice(2)],
 };
 for (const p of REFS) {
   const w = WINDOWS[p.key];
@@ -1642,6 +1947,7 @@ for (const p of REFS) {
 export { CATEGORIES };
 const [RADAR, INSTAB, WIND, INDEX, TEMP, RAIN, WINTER, ALOFT, SKY] = CATEGORIES;
 const CAT: Record<string, (typeof CATEGORIES)[number]> = {
+  // The newest model maps (upgrade 6.3) sit at the end.
   refc: RADAR,
   refd1km: RADAR,
   refd4km: RADAR,
@@ -1727,11 +2033,33 @@ const CAT: Record<string, (typeof CATEGORIES)[number]> = {
   vis: SKY,
   smoke: SKY,
   haines: SKY,
+  ptype: RADAR,
+  irsat: RADAR,
+  hail: RADAR,
+  downdraft: RADAR,
+  vort01: RADAR,
+  vil: RADAR,
+  s_uh: RADAR,
+  scp: INDEX,
+  kindex: INDEX,
+  lfc: INSTAB,
+  dcape: INSTAB,
+  transport: TEMP,
+  feels: TEMP,
+  convp: RAIN,
+  wind700: ALOFT,
+  wind10: WIND,
+  sleet: WINTER,
+  thick: ALOFT,
+  vort500: ALOFT,
+  mcdc: SKY,
+  hcdc: SKY,
+  fire: SKY,
 };
 /** A field's category: listed by key, then by family (REFS thresholds), else by its old group. */
-function categoryOf(p: Param): (typeof CATEGORIES)[number] {
+export function categoryOf(p: Param): (typeof CATEGORIES)[number] {
   const base = p.key.replace(/^(p|m|pm|lp)_/, "");
-  if (CAT[base]) return CAT[base];
+  if (CAT[p.key] ?? CAT[base]) return CAT[p.key] ?? CAT[base];
   if (/^(uh|refc|refd|maxref|retop)/.test(base)) return RADAR;
   if (/^(mlcape|sbcape|mlcin|cape|cin)/.test(base)) return INSTAB;
   if (/^(srh|shear|wind)/.test(base)) return WIND;

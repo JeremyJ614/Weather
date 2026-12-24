@@ -1,3 +1,4 @@
+import { fill } from "@/lib/models/tpl";
 import { inColors } from "@/lib/colors/cv";
 /**
  * Loads a model's run list for the viewer, and never dead-ends (A1, 2026-12-08): three tries
@@ -8,7 +9,7 @@ import { inColors } from "@/lib/colors/cv";
 export type RunFrom = "live" | "estimated" | "saved";
 
 type Loadable = { cycles: string[]; params: unknown[]; status?: string };
-const KEY = (model: string) => `sswx.run.v2.${model}`;
+const KEY = (model: string) => `sswx.run.v3.${model}`;
 const KEEP = 7 * 86400_000;
 const TRIES = [9000, 12000, 15000];
 
@@ -86,3 +87,69 @@ async function load<T extends Loadable>(
   if (old) return { run: old.run, from: "saved", at: old.at };
   throw new Error("no run list");
 }
+
+/** What a run's answer says about its files and hours (/api/models/run). */
+export type RunFiles = {
+  /** The model file's address, read and drawn on this device, and a second place to read it. */
+  tpl: string | null;
+  tpl2?: string;
+  hours: number[];
+  /** Runs that stop sooner (the RRFS and the Euro between main runs). */
+  short?: { cycles: number[]; hours: number[] };
+  /** Steps every 15 minutes, for the fields that have them. */
+  fine?: { hours: number[]; tpl: string };
+};
+type Shown = {
+  hours?: number[];
+  coarse?: boolean;
+  file?: string;
+  fine?: boolean;
+};
+
+/** The hours to step through: the field's own where it has fewer, every 15 minutes when asked. */
+export function hoursFor(
+  r: RunFiles,
+  cycle: string,
+  p: Shown,
+  quarter = false,
+) {
+  if (quarter && p.fine && r.fine) return r.fine.hours;
+  return (
+    p.hours ??
+    (r.short?.cycles.includes(+cycle.slice(8)) ? r.short.hours : r.hours)
+  );
+}
+
+/** Where an hour's file is, and the second place it can be read from where there is one. */
+export function fileFor(r: RunFiles, cycle: string, p: Shown, fh: number) {
+  const at = (tpl: string) =>
+    fill(
+      // Fields built from many records read GFS's half-degree file (phone-sized downloads).
+      p.coarse ? tpl.replace("0p25", "0p50") : tpl,
+      cycle.slice(0, 8),
+      cycle.slice(8),
+      fh,
+      p.file,
+    );
+  return {
+    url: at(fh % 1 && r.fine ? r.fine.tpl : r.tpl!),
+    url2: r.tpl2 ? at(r.tpl2) : undefined,
+  };
+}
+
+/** "F003", or "F003:15" between hours. */
+export const hourTag = (h: number) =>
+  `F${String(Math.floor(h)).padStart(3, "0")}${h % 1 ? `:${(h % 1) * 60}` : ""}`;
+
+/** The key of a map of kinds: each kind's name with its own share of the field's colors. */
+export const kindRamps = (p: {
+  kinds?: string[];
+  colors: string[];
+  levels?: number[];
+}) => {
+  const n = p.levels?.length ?? 0;
+  return (p.kinds ?? []).map((name, i) => ({
+    name,
+    colors: p.colors.slice(i * n, (i + 1) * n),
+  }));
+};

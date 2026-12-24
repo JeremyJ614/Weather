@@ -15,9 +15,16 @@ export type RunStatus = "live" | "estimated" | "saved";
 /**
  * Minutes after a cycle starts before its last forecast hour is normally published (HRRR's F18
  * lands about 55 minutes in, GFS's F120 about four and a half hours in, REFS about four and a
- * half), with slack for the usual lateness.
+ * half, the RRFS's F84 about three hours in, the Euro's day 15 about seven and a half), with slack
+ * for the usual lateness.
  */
-export const LAG_MIN = { hrrr: 80, gfs: 330, refs: 300 } as const;
+export const LAG_MIN = {
+  hrrr: 80,
+  gfs: 330,
+  refs: 300,
+  rrfs: 210,
+  ecmwf: 480,
+} as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymdh = (d: Date) =>

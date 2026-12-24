@@ -1145,7 +1145,7 @@ export const GROUPS: Group[] = [
   {
     id: "model-maps",
     label: "Model maps",
-    note: "Color scales on the HRRR, GFS and REFS maps in Radar & Model Runs. Each scale's stops spread across that field's levels, and the map shades smoothly between them.",
+    note: "Color scales on the HRRR, RRFS, GFS, Euro and RRFS Ensemble maps in Radar & Model Runs. Each scale's stops spread across that field's levels, and the map shades smoothly between them. Rain, Snow or Ice uses the four type scales; Future Satellite uses clouds.",
     entries: Object.entries(SCALES).flatMap(([scale, stops]) =>
       stops.map((c, i) => ({
         key: `model:${scale}:${i}`,

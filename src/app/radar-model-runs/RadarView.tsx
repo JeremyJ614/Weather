@@ -56,9 +56,10 @@ export function RadarView({
       <p className={s.foot}>
         Sources: NEXRAD mosaic tiles (Iowa Environmental Mesonet), MRMS maps
         drawn from NOAA&apos;s own files (AWS Open Data) or from SSEC RealEarth,
-        GOES (SSEC RealEarth), model maps rendered from NOAA&apos;s HRRR, GFS
-        and RRFS ensemble (REFS) files (AWS Open Data and NOMADS), and model
-        forecasts from Open-Meteo.
+        GOES (SSEC RealEarth), model maps drawn from NOAA&apos;s HRRR, RRFS, GFS
+        and RRFS Ensemble (REFS) files (AWS Open Data and NOMADS) and from
+        ECMWF&apos;s open data (the Euro, © ECMWF, CC BY 4.0, modified), and
+        model forecasts from Open-Meteo.
       </p>
     </div>
   );
@@ -73,19 +74,42 @@ const ModelViewer = dynamic(
   },
 );
 
+/** Every model there is a viewer for, with what it's best at. */
+const RUNS = [
+  [
+    "hrrr",
+    "HRRR · 3 km",
+    "The storm-scale model forecasters lean on for today: a new run every hour. Drawn from NOAA's own files, smooth between grid points, never beyond a value the model produced.",
+  ],
+  [
+    "rrfs",
+    "RRFS · 3 km",
+    "NOAA's newest storm-scale model, built to take over from the HRRR: every hour out to 84 on the main runs, and every 15 minutes for the first 18 hours.",
+  ],
+  [
+    "gfs",
+    "GFS · 25 km",
+    "NOAA's global model: four runs a day, five days ahead here. Drawn from NOAA's own files, smooth between grid points, never beyond a value the model produced.",
+  ],
+  [
+    "ecmwf",
+    "Euro · 25 km",
+    "The European model (ECMWF), the most accurate global model over the years: out to 15 days on the 00Z and 12Z runs, 6 days on the two between.",
+  ],
+  [
+    "refs",
+    "RRFS Ensemble",
+    "RRFS Ensemble (REFS, the RRFS Ensemble Forecast System): NOAA's 14-member, 3 km ensemble, the successor to HREF. Chance maps show how likely, out of 100, the threshold is met near a point; mean and PMM maps show the ensemble's best single picture.",
+  ],
+  ["now", "Nowcast · 15 min", ""],
+] as const;
+
 function ModelRuns() {
-  const [tab, setTab] = useState<"hrrr" | "gfs" | "refs" | "now">("hrrr");
+  const [tab, setTab] = useState<(typeof RUNS)[number][0]>("hrrr");
   return (
     <div className="grid gap-3">
       <div className={s.modelTabs} role="group" aria-label="Model">
-        {(
-          [
-            ["hrrr", "HRRR · 3 km"],
-            ["gfs", "GFS · 25 km"],
-            ["refs", "RRFS Ensemble"],
-            ["now", "Nowcast · 15 min"],
-          ] as const
-        ).map(([k, l]) => (
+        {RUNS.map(([k, l]) => (
           <button
             key={k}
             type="button"
@@ -97,13 +121,7 @@ function ModelRuns() {
         ))}
       </div>
       {tab === "now" ? <Nowcast /> : <ModelViewer key={tab} model={tab} />}
-      <p className={s.muted}>
-        {tab === "refs"
-          ? "RRFS Ensemble (REFS, the RRFS Ensemble Forecast System): NOAA's 14-member, 3 km ensemble, the successor to HREF. Chance maps show how likely, out of 100, the threshold is met near a point; mean and PMM maps show the ensemble's best single picture."
-          : tab === "now"
-            ? ""
-            : "Rendered from NOAA's own model files, field by field, the moment you ask: smooth between grid points, never beyond a value the model produced."}
-      </p>
+      <p className={s.muted}>{RUNS.find(([k]) => k === tab)?.[2]}</p>
     </div>
   );
 }

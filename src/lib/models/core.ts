@@ -1,10 +1,12 @@
 import {
+  NONE,
   decodeGrib2,
   gridSize,
   locator,
   rowLocator,
   type Field,
 } from "./grib2";
+import { indexUrl } from "./tpl";
 import type { Param } from "./params";
 import { MODEL_CITIES } from "./cities";
 
@@ -27,7 +29,37 @@ export { fill } from "./tpl";
 /** How a reader fetches: the server adds its user agent and caching, a browser fetches plainly. */
 export type Get = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** One GRIB record, found by its .idx line and fetched by byte range. */
+/**
+ * A file's list of records, as text to match against and the bytes each takes. NOAA lists one per
+ * line with where it starts; ECMWF one JSON line each, which reads here as ":2t:sfc:" for a field
+ * at the surface and ":t:850:" for one at a pressure level (mb).
+ */
+export function readIndex(url: string, text: string) {
+  const lines = text.split("\n").filter(Boolean);
+  if (!indexUrl(url).endsWith(".index"))
+    return lines.map((l, i) => ({
+      l,
+      a: Number(l.split(":")[1]),
+      b: lines[i + 1] ? Number(lines[i + 1].split(":")[1]) - 1 : ("" as const),
+    }));
+  return lines.map((l) => {
+    const r = JSON.parse(l) as {
+      param: string;
+      levtype: string;
+      levelist?: string;
+      _offset: number;
+      _length: number;
+    };
+    const level = r.levtype === "pl" ? r.levelist : r.levtype;
+    return {
+      l: `:${r.param}:${level}:`,
+      a: r._offset,
+      b: r._offset + r._length - 1,
+    };
+  });
+}
+
+/** One GRIB record, found by its line in the file's index and fetched by byte range. */
 export async function readRecord(
   get: Get,
   url: string,
@@ -35,18 +67,15 @@ export async function readRecord(
   also?: string | (string | undefined)[],
 ) {
   const need = [also ?? []].flat().filter(Boolean) as string[];
-  const r = await get(`${url}.idx`, { signal: AbortSignal.timeout(15000) });
+  const r = await get(indexUrl(url), { signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error(`idx ${r.status}`);
-  const lines = (await r.text()).split("\n").filter(Boolean);
-  const hits = lines
-    .map((l, i) => ({ l, i }))
-    .filter(({ l }) => l.includes(match) && need.every((x) => l.includes(x)));
+  const hits = readIndex(url, await r.text()).filter(
+    ({ l }) => l.includes(match) && need.every((x) => l.includes(x)),
+  );
   if (!hits.length) throw new Error(`no record ${match}`);
   // Where a field is published instantaneous and time-averaged, take the instantaneous.
-  const hit = hits.find(({ l }) => /:(\d+ hour fcst|anl):/.test(l)) ?? hits[0];
-  const a = Number(hit.l.split(":")[1]);
-  const next = lines[hit.i + 1];
-  const b = next ? Number(next.split(":")[1]) - 1 : "";
+  const { a, b } =
+    hits.find(({ l }) => /:(\d+ (hour|min) fcst|anl):/.test(l)) ?? hits[0];
   const d = await get(url, {
     headers: { Range: `bytes=${a}-${b}` },
     cache: "no-store",
@@ -213,6 +242,41 @@ function ship(r: Float32Array[], i: number) {
   if (lr < 5.8) v *= lr / 5.8;
   return Math.max(0, v);
 }
+/**
+ * SPC's Supercell Composite Parameter: storm fuel, low-level turning and the shear that keeps a
+ * storm spinning (nothing under 10 m/s, all of it from 20). `shear` is the 0-6 km bulk wind
+ * difference in m/s.
+ */
+const scp = (cape: number, srh: number, shear: number) =>
+  Math.max(
+    0,
+    (cape / 1000) * (srh / 50) * (shear < 10 ? 0 : shear > 20 ? 1 : shear / 20),
+  );
+/** The NWS heat index (°F) from 2 m temperature and dew point (K), and wind chill in the cold: one
+ * "feels like" number, the temperature itself where neither applies. */
+function feelsLike(t: number, td: number, u: number, v: number) {
+  const f = K2F(t);
+  if (f <= 50) return windChill(t, u, v);
+  if (f < 80) return f;
+  const tc = C(t);
+  const dc = C(td);
+  const rh = Math.min(
+    100,
+    100 *
+      Math.exp((17.625 * dc) / (243.04 + dc) - (17.625 * tc) / (243.04 + tc)),
+  );
+  const hi =
+    -42.379 +
+    2.04901523 * f +
+    10.14333127 * rh -
+    0.22475541 * f * rh -
+    6.83783e-3 * f * f -
+    5.481717e-2 * rh * rh +
+    1.22874e-3 * f * f * rh +
+    8.5282e-4 * f * rh * rh -
+    1.99e-6 * f * f * rh * rh;
+  return Math.max(f, hi);
+}
 /** How each combined field is built from its records, point by point. */
 export const COMBINE: Record<string, (r: Float32Array[], i: number) => number> =
   {
@@ -244,7 +308,62 @@ export const COMBINE: Record<string, (r: Float32Array[], i: number) => number> =
     thetae850: (r, i) => thetaE(r[0][i], dewFromRh(r[0][i], r[1][i]), 85_000),
     snow6: (r, i) => (r[0][i] / 25.4) * 10 * Math.min(1, Math.max(0, r[1][i])),
     ship,
+    scp: (r, i) => scp(r[0][i], r[1][i], Math.hypot(r[2][i], r[3][i])),
+    // From the 10 m to the 500 mb wind, where the model has no 0-6 km shear of its own.
+    scp500: (r, i) =>
+      scp(r[0][i], r[1][i], Math.hypot(r[4][i] - r[2][i], r[5][i] - r[3][i])),
+    // Wind speed times the grams of water in each kilogram of air.
+    transport: (r, i) => Math.hypot(r[0][i], r[1][i]) * r[2][i] * 1000,
+    // K-Index: (T850 - T500) + Td850 - (T700 - Td700), in °C.
+    kindex: (r, i) =>
+      r[0][i] -
+      r[4][i] +
+      C(dewFromRh(r[0][i], r[1][i])) -
+      (r[2][i] - dewFromRh(r[2][i], r[3][i])),
+    feels: (r, i) => feelsLike(r[0][i], r[1][i], r[2][i], r[3][i]),
+    less: (r, i) => r[0][i] - r[1][i],
+    // How far up the level of free convection is; nothing where the air has no fuel to rise on.
+    lfc: (r, i) => (r[2][i] >= 50 ? r[0][i] - r[1][i] : NaN),
+    // Snow on the ground from its water and its density.
+    depth: (r, i) => (r[1][i] > 0 ? r[0][i] / r[1][i] : 0),
   };
+
+/**
+ * Rain, snow, sleet or freezing rain at each cell. NOAA flags each kind on its own (more than one
+ * may be set where they mix, and the worst one to drive on wins); ECMWF gives one code (table 4.201).
+ */
+function kindsOf(from: "flags" | "codes", r: Float32Array[]) {
+  const n = r[0].length;
+  const out = new Uint8Array(n).fill(NONE);
+  if (from === "flags") {
+    const [, rain, snow, sleet, ice] = r;
+    for (let i = 0; i < n; i++)
+      out[i] =
+        ice[i] > 0.5
+          ? 3
+          : sleet[i] > 0.5
+            ? 2
+            : snow[i] > 0.5
+              ? 1
+              : rain[i] > 0.5
+                ? 0
+                : NONE;
+    return out;
+  }
+  const kind: Record<number, number> = {
+    1: 0,
+    11: 0,
+    3: 3,
+    12: 3,
+    5: 1,
+    6: 1,
+    7: 1,
+    8: 2,
+    9: 2,
+  };
+  for (let i = 0; i < n; i++) out[i] = kind[Math.round(r[1][i])] ?? NONE;
+  return out;
+}
 
 /** What reading and drawing a parameter needs (sent to the browser with the run list). */
 export type Recipe = Pick<
@@ -259,6 +378,9 @@ export type Recipe = Pick<
   | "clearAbove"
   | "coarse"
   | "win"
+  | "to"
+  | "kinds"
+  | "from"
 >;
 
 /**
@@ -273,10 +395,12 @@ export async function loadFieldFrom(
   fh?: number,
 ): Promise<Field> {
   const win = p.win && fh != null ? `:${fh - p.win}-${fh} hour acc` : undefined;
+  // A step between hours: its file holds three, each named by its minutes ("75 min").
+  const min = fh != null && fh % 1 ? `${fh * 60} min ` : undefined;
   const read = (url: string) =>
     Promise.all([
-      readRecord(get, url, p.match, [p.also, win]),
-      ...(p.extra ?? []).map((x) => readRecord(get, url, x)),
+      readRecord(get, url, p.match, [p.also, win, min]),
+      ...(p.extra ?? []).map((x) => readRecord(get, url, x, min)),
     ]);
   let recs: Awaited<ReturnType<typeof read>> | null = null;
   let err: unknown = null;
@@ -297,9 +421,16 @@ export async function loadFieldFrom(
   for (let i = 0; i < n; i++) out[i] = f ? f(vals, i) : vals[0][i];
   let max = -Infinity;
   for (const v of out) if (v > max) max = v;
-  const to = converter(p.key, max);
-  if (to) for (let i = 0; i < n; i++) out[i] = to(out[i]);
-  return { grid: a.grid, values: out };
+  const to = p.to ? null : converter(p.key, max);
+  if (p.to) {
+    const [by, plus] = p.to;
+    for (let i = 0; i < n; i++) out[i] = out[i] * by + plus;
+  } else if (to) for (let i = 0; i < n; i++) out[i] = to(out[i]);
+  return {
+    grid: a.grid,
+    values: out,
+    ...(p.from ? { kinds: kindsOf(p.from, vals) } : {}),
+  };
 }
 
 export const hex = (c: string) => {
@@ -464,6 +595,7 @@ export function paintIndex(
     v[Math.min(gh - 1, Math.max(0, j)) * gw + Math.min(gw - 1, Math.max(0, i))];
   const lv = p.levels;
   const last = lv.length - 1;
+  if (f.kinds) return paintKinds(f, f.kinds, lv, colors, b, W, H, top, bot);
   const rgb = colors.map(hex);
   // The palette: 0 clear; 1..SHADES along the ramp; then the first color fading in, then
   // the last color fading out.
@@ -585,6 +717,99 @@ export function paintIndex(
 }
 
 /**
+ * A map of kinds (rain, snow, sleet, freezing rain): each kind has a ramp of its own in `colors`,
+ * one after the other. How hard it falls glides like any field; the kind is the one with the most
+ * say among the four cells around a dot, so borders between kinds come out rounded, not in steps.
+ */
+function paintKinds(
+  f: Field,
+  kinds: Uint8Array,
+  lv: number[],
+  colors: string[],
+  b: number[],
+  W: number,
+  H: number,
+  top: number,
+  bot: number,
+) {
+  const [w, , e] = b;
+  const [gw, gh] = gridSize(f.grid);
+  const v = f.values;
+  const steps = lv.length;
+  const n = Math.max(1, Math.round(colors.length / steps));
+  const each = Math.floor((SHADES + 2 * FADES) / n);
+  const FADE = 6;
+  const pal: number[][] = [[0, 0, 0, 0]];
+  for (let k = 0; k < n; k++) {
+    const rgb = colors.slice(k * steps, (k + 1) * steps).map(hex);
+    for (let i = 0; i < each; i++) {
+      const x = (i / (each - 1)) * (steps - 1);
+      const q = Math.min(steps - 2, Math.floor(x));
+      const t = x - q;
+      pal.push([
+        ...rgb[q].map((ch, j) => Math.round(ch + (rgb[q + 1][j] - ch) * t)),
+        i < FADE ? Math.round((255 * (i + 1)) / (FADE + 1)) : 255,
+      ]);
+    }
+  }
+  const shadeOf = (val: number) => {
+    if (!(val >= lv[0])) return -1;
+    let k = 0;
+    while (k < steps - 2 && val >= lv[k + 1]) k++;
+    const u = Math.min(1, (val - lv[k]) / (lv[k + 1] - lv[k]));
+    return Math.round(((k + u) / (steps - 1)) * (each - 1));
+  };
+  const lons = new Float64Array(W);
+  for (let x = 0; x < W; x++) lons[x] = w + ((x + 0.5) / W) * (e - w);
+  const idx = new Uint8Array(W * H);
+  const locRow = rowLocator(f.grid, lons);
+  const fi = new Float64Array(W);
+  const fj = new Float64Array(W);
+  const say = new Float64Array(n);
+  for (let y = 0; y < H; y++) {
+    locRow(unMercY(top - ((y + 0.5) / H) * (top - bot)), fi, fj);
+    for (let x = 0; x < W; x++) {
+      if (!(fi[x] >= 0 && fj[x] >= 0 && fi[x] <= gw - 1 && fj[x] <= gh - 1))
+        continue;
+      const i = Math.min(gw - 2, Math.floor(fi[x]));
+      const j = Math.min(gh - 2, Math.floor(fj[x]));
+      const a = j * gw + i;
+      const c = a + gw;
+      const k0 = kinds[a];
+      const k1 = kinds[a + 1];
+      const k2 = kinds[c];
+      const k3 = kinds[c + 1];
+      if (k0 === NONE && k1 === NONE && k2 === NONE && k3 === NONE) continue;
+      const ti = fi[x] - i;
+      const tj = fj[x] - j;
+      const w0 = (1 - ti) * (1 - tj);
+      const w1 = ti * (1 - tj);
+      const w2 = (1 - ti) * tj;
+      const w3 = ti * tj;
+      let kind = k0;
+      if (k0 !== k1 || k0 !== k2 || k0 !== k3) {
+        say.fill(0);
+        let none = 0;
+        if (k0 === NONE) none += w0;
+        else say[k0] += w0;
+        if (k1 === NONE) none += w1;
+        else say[k1] += w1;
+        if (k2 === NONE) none += w2;
+        else say[k2] += w2;
+        if (k3 === NONE) none += w3;
+        else say[k3] += w3;
+        kind = 0;
+        for (let q = 1; q < n; q++) if (say[q] > say[kind]) kind = q;
+        if (none > 0.5) continue;
+      }
+      const s = shadeOf(v[a] * w0 + v[a + 1] * w1 + v[c] * w2 + v[c + 1] * w3);
+      if (s >= 0) idx[y * W + x] = 1 + kind * each + s;
+    }
+  }
+  return { idx, pal, w: W, h: H };
+}
+
+/**
  * The field's value at each city in MODEL_CITIES (same order), printed on the map like Max
  * Velocity's (owner, 2026-11-02). A value is left out where the map draws nothing (radar under
  * its first level, CIN near zero), so a city never shows a number the map doesn't.
@@ -598,6 +823,8 @@ export function cityValues(
   const hi = lv[lv.length - 1];
   // Small ranges (inches of water, thousands of feet) read to a tenth; the rest whole.
   const tenth = hi - lo <= 10;
+  // A map of kinds has no one number to print.
+  if (f.kinds) return MODEL_CITIES.map(() => null);
   return MODEL_CITIES.map(([, lat, lon]) => {
     const x = sampleAt(f, lat, lon);
     if (x === null) return null;

@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fill } from "@/lib/models/tpl";
+import {
+  fileFor,
+  hourTag,
+  hoursFor,
+  kindRamps,
+  type RunFiles,
+} from "@/features/models/runs";
 import type { Recipe } from "@/lib/models/core";
 import { useFeed, useMapScene, useScene } from "../core";
 import { LegendCard } from "./kit";
@@ -18,11 +24,10 @@ type P = Recipe & {
   hours?: number[];
   file?: string;
 };
-type Run = {
+type Run = RunFiles & {
   label: string;
-  tpl: string | null;
+  by: string;
   cycles: string[];
-  hours: number[];
   regions: { id: string; b: number[]; f?: number[] }[];
   params: P[];
 };
@@ -35,7 +40,7 @@ const cycleDate = (c: string) =>
     Date.UTC(+c.slice(0, 4), +c.slice(4, 6) - 1, +c.slice(6, 8), +c.slice(8)),
   );
 
-/** HRRR, GFS or RRFS (REFS) model run, played on the fast setting over the 3D map. */
+/** Any model's run (HRRR, RRFS, GFS, the Euro, the RRFS Ensemble), played on fast over the 3D map. */
 export default function Models() {
   const ctx = useScene();
   const model = String(ctx.opt.model ?? "hrrr");
@@ -49,13 +54,13 @@ export default function Models() {
   const pin = String(ctx.opt.cycle ?? "");
   const cycle = /^\d{10}$/.test(pin) ? pin : (run?.cycles[0] ?? "");
   const hours = useMemo(() => {
-    const h = p?.hours ?? run?.hours ?? [];
+    const h = p && run && cycle ? hoursFor(run, cycle, p) : [];
     if (h.length <= FRAMES) return h;
     return Array.from(
       { length: FRAMES },
       (_, i) => h[Math.round((i * (h.length - 1)) / (FRAMES - 1))],
     );
-  }, [p, run]);
+  }, [p, run, cycle]);
   const urls = useMemo(
     () =>
       p && cycle
@@ -83,18 +88,9 @@ export default function Models() {
           try {
             let blob: Blob;
             if (direct) {
-              const tpl = p.coarse
-                ? run.tpl!.replace("0p25", "0p50")
-                : run.tpl!;
               blob = (
                 await drawFrame({
-                  url: fill(
-                    tpl,
-                    cycle.slice(0, 8),
-                    cycle.slice(8),
-                    hours[i],
-                    p.file,
-                  ),
+                  ...fileFor(run, cycle, p, hours[i]),
                   fh: hours[i],
                   recipe: p,
                   colors: p.colors,
@@ -192,7 +188,7 @@ export default function Models() {
   useEffect(() => {
     if (p && run)
       ctx.title({
-        title: `${model === "refs" ? "RRFS" : model.toUpperCase()}: ${p.label}`,
+        title: `${run.label}: ${p.label}`,
       });
     if (failed) ctx.done();
     // ctx.title is stable for this screen
@@ -216,13 +212,20 @@ export default function Models() {
   return (
     <LegendCard
       title={`${p.label} · ${p.unit}`}
-      items={items.map((c, i) => {
-        const at = levels[p.colors.indexOf(c)] ?? i;
-        return { label: `${at}`, color: c };
-      })}
+      items={
+        p.kinds
+          ? kindRamps(p).map((k) => ({
+              label: k.name,
+              color: k.colors[Math.floor(k.colors.length * 0.6)],
+            }))
+          : items.map((c, i) => {
+              const at = levels[p.colors.indexOf(c)] ?? i;
+              return { label: `${at}`, color: c };
+            })
+      }
       foot={
         valid
-          ? `${cycle.slice(8)}Z run · hour ${fh} · ${valid.toLocaleString([], { weekday: "short", hour: "numeric" })} · ${n}/${urls.length} frames`
+          ? `${cycle.slice(8)}Z run · ${hourTag(fh ?? 0)} · ${valid.toLocaleString([], { weekday: "short", hour: "numeric" })} · ${run?.by === "ECMWF" ? "© ECMWF, CC BY 4.0" : `${n}/${urls.length} frames`}`
           : `Loading frames…`
       }
     />

@@ -57,7 +57,7 @@ export const ADS: Ad[] = [
     title: "Every Storm. One App.",
     sub: "Live radar, outlooks, warnings and more than 40 weather tools, built for your phone.",
     points: [
-      "Live radar and HRRR, GFS and RRFS model runs",
+      "Live radar and HRRR, RRFS, GFS and Euro model runs",
       "Earth Watch: the whole planet on a 3D globe",
       "SPC outlooks, the SSWXCon score and live warnings",
       "Alerts for the places you save",

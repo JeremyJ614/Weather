@@ -7,10 +7,18 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { MODEL_CITIES } from "@/lib/models/cities";
 import type { Recipe } from "@/lib/models/core";
-import { fill } from "@/lib/models/tpl";
 import { canDraw, drawFrame, reportFrameFailure } from "./frames";
-import { fetchRun, type RunFrom } from "./runs";
+import {
+  fetchRun,
+  fileFor,
+  hourTag,
+  hoursFor,
+  kindRamps,
+  type RunFiles,
+  type RunFrom,
+} from "./runs";
 import { olderRun } from "@/lib/models/cycles";
+import { frameWidth } from "@/lib/models/tpl";
 import { FieldPicker } from "./FieldPicker";
 import s from "./Models.module.css";
 import { inColors } from "@/lib/colors/cv";
@@ -26,14 +34,16 @@ type P = Recipe & {
   file?: string;
   /** Hours the field exists at, where fewer than the run's. */
   hours?: number[];
+  /** Also there every 15 minutes. */
+  fine?: boolean;
 };
-type Run = {
+type Run = RunFiles & {
   label: string;
   res: string;
-  /** The model file's address, read and drawn on this device. */
-  tpl: string | null;
+  /** Whose model it is, and the credit its license asks for. */
+  by: string;
+  credit?: string;
   cycles: string[];
-  hours: number[];
   /** b: the view; f: the box frames are painted over (wider for the global GFS). */
   regions: { id: string; label: string; b: number[]; f?: number[] }[];
   params: P[];
@@ -114,7 +124,11 @@ const cityLabels = (v: (number | null)[] | null) => ({
  * are rendered from NOAA's GRIB2 on demand (/api/models/map) and play as a loop. Frames
  * preload from the playhead onward, and playback waits for a frame rather than skipping it.
  */
-export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
+export function ModelViewer({
+  model,
+}: {
+  model: "hrrr" | "rrfs" | "gfs" | "ecmwf" | "refs";
+}) {
   const [run, setRun] = useState<Run | "error" | null>(null);
   // How sure the run list is (live, guessed by the clock, or a saved copy), when to ask again,
   // when to redraw frames that failed, and the run we stepped back from if the newest had none.
@@ -128,6 +142,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   const [key, setKey] = useState("");
   const [region, setRegion] = useState("conus");
   const [i, setI] = useState(0);
+  const [quarter, setQuarter] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<keyof typeof SPEED>("Normal");
   const [loaded, setLoaded] = useState<Record<string, "ok" | "err">>({});
@@ -185,8 +200,26 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
   const r = run && run !== "error" ? run : null;
   const p = r?.params.find((x) => x.key === key) ?? r?.params[0];
   const reg = r?.regions.find((x) => x.id === region) ?? r?.regions[0];
-  // The field's own hours where it has fewer (multi-hour REFS totals), else the run's.
-  const hours = useMemo(() => p?.hours ?? r?.hours ?? [], [p, r]);
+  // The field's own hours where it has fewer (multi-hour REFS totals), else the run's; or every
+  // 15 minutes of the first 18 hours, where the model publishes them and the viewer asks.
+  const steps = !!(r?.fine && p?.fine);
+  const hours = useMemo(
+    () => (r && p && cycle ? hoursFor(r, cycle, p, quarter) : []),
+    [p, r, cycle, quarter],
+  );
+  /** Changes the steps and stays at the same time (or the nearest one there is). */
+  const stepBy = (q: boolean) => {
+    if (!r || !p) return;
+    const now = hours[Math.min(i, hours.length - 1)] ?? 0;
+    const next = hoursFor(r, cycle, p, q);
+    let k = 0;
+    next.forEach((h, n) => {
+      if (Math.abs(h - now) < Math.abs(next[k] - now)) k = n;
+    });
+    setPlaying(false);
+    setQuarter(q);
+    setI(k);
+  };
   const urls = useMemo(
     () =>
       r && p && cycle
@@ -216,7 +249,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     const made = new Map<string, string>();
     let busy = 0;
     const box = reg.f ?? reg.b;
-    const width = reg.id === "conus" ? 2400 : 2000;
+    const width = frameWidth(model, reg.id === "conus");
     // The server is the second way: if reading NOAA's AWS files from this device fails twice,
     // it reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
     // network never leaves the map empty.
@@ -257,10 +290,8 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     const fromDevice = (u: string) =>
       new Promise<Out>((ok, no) => {
         const fh = hours[urls.indexOf(u)];
-        // Fields built from many records read GFS's half-degree file (phone-sized downloads).
-        const tpl = p.coarse ? r.tpl!.replace("0p25", "0p50") : r.tpl!;
         const job = {
-          url: fill(tpl, cycle.slice(0, 8), cycle.slice(8), fh, p.file),
+          ...fileFor(r, cycle, p, fh),
           fh,
           recipe: p,
           colors: p.colors,
@@ -392,12 +423,13 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
       // pick, upgrade 5.2). Playing: the whole run, or just ahead of the playhead for server
       // frames and fields built from several records. Data saver: only what's on screen.
       const heavy = !direct || (p.extra?.length ?? 0) >= 3;
+      // A long run (the RRFS and the Euro have 85 steps) is fetched as the playhead gets there.
       const reach = saving()
         ? looping.current
           ? 2
           : 1
         : looping.current && !heavy
-          ? n
+          ? Math.min(n, n > 30 ? 14 : n)
           : Math.min(n, 4);
       for (let k = 1; k < reach && busy < (direct ? 4 : 3); k++) {
         const u = urls[(here + k) % n];
@@ -516,7 +548,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     let local = "";
     const fh = hours[urls.indexOf(detail)];
     crisp.current = drawFrame({
-      url: fill(r.tpl, cycle.slice(0, 8), cycle.slice(8), fh, p.file),
+      ...fileFor(r, cycle, { ...p, coarse: false }, fh),
       fh,
       recipe: p,
       colors: p.colors,
@@ -678,11 +710,16 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     return <p className={s.muted}>Finding the newest run…</p>;
   const fh = hours[Math.min(i, hours.length - 1)];
   const done = urls.filter((u) => loaded[u]).length;
-  const name = `sswx-${model}-${p.key}-${cycle}-f${String(fh ?? 0).padStart(3, "0")}`;
+  const name = `sswx-${model}-${p.key}-${cycle}-${hourTag(fh ?? 0)
+    .toLowerCase()
+    .replace(":", "-")}`;
+  const ramps = kindRamps(p);
   /** The loop as it stands, for a share. */
   const loop = () => ({
     map: map.current,
     model: r.label,
+    by: r.by,
+    credit: r.credit,
     param: p,
     region: reg.label,
     run: cycleLabel(cycle),
@@ -701,7 +738,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
     values: (k: number) => values.current.get(valuesId(urls[k])) ?? null,
     label: (k: number): [string, string] => [
       validLabel(cycle, hours[k]),
-      `F${String(hours[k]).padStart(3, "0")}`,
+      hourTag(hours[k]),
     ],
     pause: () => setPlaying(false),
   });
@@ -737,8 +774,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
         <div>
           <small>Range</small>
           <b>
-            F{String(hours[0]).padStart(3, "0")}–F
-            {String(hours[hours.length - 1]).padStart(3, "0")}
+            {hourTag(hours[0])}–{hourTag(hours[hours.length - 1])}
           </b>
         </div>
         <div>
@@ -752,7 +788,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
             ? `The ${cycleLabel(stepped)} run isn't fully available yet, so this is the ${cycleLabel(cycle)} run. The newest takes over by itself.`
             : from === "saved"
               ? "Showing the run list saved on this device. The data service isn't answering; this page keeps trying."
-              : "NOAA's file index was slow to answer, so these runs are listed by the clock. Each frame is checked as it loads."}
+              : `${r.by}'s file index was slow to answer, so these runs are listed by the clock. Each frame is checked as it loads.`}
         </p>
       )}
       <FieldPicker params={r.params} value={p.key} onPick={setKey} />
@@ -784,7 +820,7 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           <span className={s.wait}>
             {loaded[cur] === "err"
               ? "This hour couldn't be drawn yet. "
-              : "Rendering from NOAA's data…"}
+              : `Drawing from ${r.by}'s data…`}
             {loaded[cur] === "err" && (
               <button type="button" onClick={redraw}>
                 Try again
@@ -825,7 +861,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
             <ChevronRight className="size-4" />
           </button>
           <span className={s.hour}>
-            <b>{fh ? `Forecast hour ${fh}` : "Analysis (F000)"}</b>
+            <b>
+              {fh
+                ? `Forecast hour ${Math.floor(fh)}${fh % 1 ? `:${(fh % 1) * 60}` : ""}`
+                : "Analysis (F000)"}
+            </b>
             <small>Valid {validLabel(cycle, fh)}</small>
           </span>
         </div>
@@ -841,6 +881,20 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
             </button>
           ))}
         </div>
+        {steps && (
+          <div className={s.speed} role="group" aria-label="Steps">
+            {([false, true] as const).map((q) => (
+              <button
+                key={String(q)}
+                type="button"
+                aria-pressed={q === quarter}
+                onClick={() => stepBy(q)}
+              >
+                {q ? "Every 15 minutes, first 18 hours" : "Every hour"}
+              </button>
+            ))}
+          </div>
+        )}
         <input
           type="range"
           min={0}
@@ -850,11 +904,11 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           aria-label="Forecast hour"
         />
         <div className={s.ends}>
-          <span>F{String(hours[0]).padStart(3, "0")}</span>
+          <span>{hourTag(hours[0])}</span>
           <span>
             {done < urls.length ? `${done}/${urls.length} frames ready` : ""}
           </span>
-          <span>F{String(hours[hours.length - 1]).padStart(3, "0")}</span>
+          <span>{hourTag(hours[hours.length - 1])}</span>
         </div>
       </div>
       {ready &&
@@ -890,17 +944,23 @@ export function ModelViewer({ model }: { model: "hrrr" | "gfs" | "refs" }) {
           {p.label}
           {p.unit ? ` (${p.unit})` : ""}
         </small>
-        <div
-          className={s.bar}
-          style={{
-            background: `linear-gradient(to right, ${p.colors.join(", ")})`,
-          }}
-        />
+        {(ramps.length ? ramps : [{ name: "", colors: p.colors }]).map((x) => (
+          <div key={x.name} className={x.name ? s.kind : undefined}>
+            {x.name && <span>{x.name}</span>}
+            <div
+              className={s.bar}
+              style={{
+                background: `linear-gradient(to right, ${x.colors.join(", ")})`,
+              }}
+            />
+          </div>
+        ))}
         <div className={s.ticks}>
           {p.levels.map((v, k) => (
             <span key={k}>{v}</span>
           ))}
         </div>
+        {r.credit && <p className={s.credit}>{r.credit}</p>}
       </div>
     </div>
   );

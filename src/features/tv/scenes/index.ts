@@ -3923,7 +3923,9 @@ export const SCENES: SceneDef[] = [
   ...(
     [
       ["hrrr", "HRRR", "refc"],
+      ["rrfs", "RRFS (Single Run)", "refc"],
       ["gfs", "GFS", "mslp"],
+      ["ecmwf", "Euro (ECMWF)", "ptype"],
       ["refs", "RRFS", "pm_refc"],
     ] as const
   ).map(([model, name, p]): SceneDef => ({

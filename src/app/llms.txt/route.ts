@@ -52,7 +52,7 @@ export async function GET() {
 
 > ${SITE.description} Published by ${SITE.publisher} at ${SITE.url}. A mobile-first web app (installable on phones) for storm watchers, chasers and anyone who wants to know what the sky is about to do.
 
-Data comes from public U.S. government sources: the NOAA Storm Prediction Center (outlooks, mesoscale discussions, watches, storm reports), the National Weather Service (warnings, forecasts, forecast discussions), NOAA radar (NEXRAD, MRMS), GOES satellite, the National Hurricane Center, USGS river gauges, and NOAA forecast models (HRRR, GFS). Times are shown in the viewer's zone or Central time (CT).
+Data comes from public U.S. government sources: the NOAA Storm Prediction Center (outlooks, mesoscale discussions, watches, storm reports), the National Weather Service (warnings, forecasts, forecast discussions), NOAA radar (NEXRAD, MRMS), GOES satellite, the National Hurricane Center, USGS river gauges, and NOAA forecast models (HRRR, RRFS, GFS), plus the European model (ECMWF open data, CC BY 4.0). Times are shown in the viewer's zone or Central time (CT).
 
 ## Public pages (no account needed)
 

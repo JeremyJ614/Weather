@@ -76,10 +76,10 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw2b:24 Rain, last 72 hours (gauge corrected): Three-day totals fixed with real rain gauges. / The most trusted total NOAA has / About 90 minutes behind
   - zzw2b:25 Rain rarity: How rare this rain is: a 10, 50 or 200-year event. / Headline-ready: "a once in 200 years rain" / Empty most days
   - zzw2b:26 Rain versus flash flood guidance: How far the rain is past what the ground can take. / Flash floods seen before the warning / Every 10 minutes
-- [ ] **6.2** RRFS single run and the Euro
+- [x] **6.2** RRFS single run and the Euro
   - zzw3a:0 RRFS (single run), 3 km: NOAA's newest high-resolution model, the one replacing the HRRR. Every hour, out to 60 hours, with 15-minute steps early on. / The future of US storm forecasting; reads with the code you already have / Can run hot on storm strength
   - zzw3a:2 ECMWF IFS (the "Euro"), 25 km: The most accurate global model in the world, now open and free. Out to 15 days. / People ask for the Euro by name; best for days 3 to 10 / Needs a special unpacker; I wrote one and it matches ECMWF's own to the digit
-- [ ] **6.3** 10 new HRRR maps, 6 new GFS maps, 10 new RRFS Ensemble maps
+- [x] **6.3** 10 new HRRR maps, 6 new GFS maps, 10 new RRFS Ensemble maps
   - zzw3b:0 Hail size at the ground: The size of hail that actually lands, after melting. / More honest than hail in the cloud / Empty on quiet days
   - zzw3b:1 Future satellite: What the infrared satellite will look like. / Gorgeous; makes amazing videos
   - zzw3b:2 Supercell composite: One number for "will storms be supercells". / The first map chasers check

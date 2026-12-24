@@ -91,6 +91,9 @@ export function radarReel(d: {
 export function modelReel(d: {
   map: unknown;
   model: string;
+  /** Whose model it is. */
+  by?: string;
+  credit?: string;
   param: {
     label: string;
     unit: string;

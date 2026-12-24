@@ -34,12 +34,18 @@ async function timed(
 }
 
 /** Longest a model's newest run may be, from its start, before it counts as late. */
-const MAX_AGE_H: Record<ModelId, number> = { hrrr: 5, gfs: 14, refs: 14 };
+const MAX_AGE_H: Record<ModelId, number> = {
+  hrrr: 5,
+  gfs: 14,
+  refs: 14,
+  rrfs: 9,
+  ecmwf: 17,
+};
 
 const model = (id: ModelId) =>
   timed(`model-${id}`, `${MODELS[id].label} runs`, async () => {
     const { cycles, status } = await recentCycles(id, 2);
-    if (!cycles.length) throw new Error("NOAA lists no run");
+    if (!cycles.length) throw new Error(`${MODELS[id].by} lists no run`);
     if (status !== "live")
       throw new Error(`run list is ${status}, not confirmed`);
     const newest = cycles[0];
@@ -81,6 +87,8 @@ export async function runFeedChecks(): Promise<Check[]> {
     model("hrrr"),
     model("gfs"),
     model("refs"),
+    model("rrfs"),
+    model("ecmwf"),
     timed(
       "radar-iem",
       "Radar tiles (IEM)",

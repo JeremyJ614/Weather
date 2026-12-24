@@ -113,7 +113,7 @@ export const DEFAULT_FAQ: Faq = {
       section("Where the data comes from", [
         item(
           "Where does your weather data come from?",
-          "Straight from the source: the National Weather Service (warnings, forecasts, discussions), the Storm Prediction Center (outlooks, mesoscale discussions, storm reports), the National Hurricane Center, NOAA's MRMS radar system, NOAA's weather models (HRRR, GFS and others), and NASA's satellites. Each page says what it uses.",
+          "Straight from the source: the National Weather Service (warnings, forecasts, discussions), the Storm Prediction Center (outlooks, mesoscale discussions, storm reports), the National Hurricane Center, NOAA's MRMS radar system, NOAA's weather models (HRRR, RRFS, GFS and others), the European model (ECMWF open data), and NASA's satellites. Each page says what it uses.",
         ),
         item(
           "How often does it update?",

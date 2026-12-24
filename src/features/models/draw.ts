@@ -11,10 +11,12 @@ import type { Field } from "@/lib/models/grib2";
 import { MRMS, readMrms, type Want } from "@/lib/radar/mrms";
 import { gpuIndex } from "./gpu";
 
-/** One frame to draw: the model file (its .idx sits next to it), the field and the box. */
+/** One frame to draw: the model file (its index sits next to it), the field and the box. */
 export type FrameJob = {
   id: number;
   url: string;
+  /** A second place to read the same file from (the Euro). */
+  url2?: string;
   /** The forecast hour, for a field that adds up a window of hours. */
   fh?: number;
   recipe: Recipe;
@@ -65,11 +67,12 @@ function kept<T>(k: string, load: () => Promise<T>, sizeOf: (t: T) => number) {
   );
   return it.p;
 }
-const field = (url: string, r: Recipe, fh?: number) =>
+const field = (url: string, r: Recipe, fh?: number, url2?: string) =>
   kept(
-    `${url}|${r.key}`,
-    () => loadFieldFrom(get, [url], r, fh),
-    (f) => f.values.byteLength,
+    // The 15-minute files hold three steps each, so the hour is part of the name.
+    `${url}|${r.key}|${fh != null && fh % 1 ? fh : ""}`,
+    () => loadFieldFrom(get, url2 ? [url, url2] : [url], r, fh),
+    (f) => f.values.byteLength + (f.kinds?.byteLength ?? 0),
   );
 
 /** zlib-wrapped deflate, by the browser's own compressor where it has one. */
@@ -143,7 +146,7 @@ const readAt = (f: Field, points: [number, number][] | undefined) =>
 
 /** Reads the field from NOAA and draws it as a palette PNG (in the worker, or on the page). */
 export async function drawJob(j: Omit<FrameJob, "id">) {
-  const f = await field(j.url, j.recipe, j.fh);
+  const f = await field(j.url, j.recipe, j.fh, j.url2);
   return {
     png: await paint(f, j.recipe, j.colors, j.box, j.width),
     cities: j.cities ? cityValues(f, j.recipe) : null,

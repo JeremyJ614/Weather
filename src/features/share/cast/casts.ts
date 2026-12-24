@@ -409,14 +409,14 @@ export function levelAt(levels: (number | string)[], v: number) {
 
 /** Maps where the low end means as much as the high end. */
 const BOTH =
-  /tmp|dpt|hgt|mslp|thetae|rh\d|lapse|blftx|cin|vis|cldbase|lcl|fzlvl|vvel/;
+  /tmp|dpt|hgt|mslp|thetae|rh\d|lapse|blftx|cin|vis|cldbase|lcl|fzlvl|vvel|feels|wchill|thick|irsat|lfc/;
 /** Maps where the low end is the one that matters. */
-const LOW = /blftx|cin|vis|cldbase|lcl/;
+const LOW = /blftx|cin|vis|cldbase|lcl|lfc|irsat/;
 
-/** HRRR, GFS and REFS. */
+/** HRRR, RRFS, GFS, the Euro and the RRFS Ensemble. */
 export function modelCast(
   d: Parameters<typeof modelReel>[0] & {
-    param: { key: string; levels: number[] };
+    param: { key: string; levels: number[]; kinds?: string[] };
     valid: (k: number) => Date;
     /** Resolves when the zoomed redraw of the frame on screen is in, where there is one. */
     crisp?: () => Promise<void>;
@@ -435,13 +435,29 @@ export function modelCast(
     sub: [d.region === "CONUS" ? "United States" : d.region, `${d.run} run`]
       .filter(Boolean)
       .join("  ·  "),
-    about: `${d.model} model guidance from NOAA, drawn by SSWX.`,
-    key: {
-      unit: p.unit || undefined,
-      colors: p.colors,
-      ticks: p.levels,
-    },
-    source: `NOAA ${d.model}. A forecast, not an observation`,
+    about: `${d.model} model guidance from ${d.by ?? "NOAA"}, drawn by SSWX.${d.credit ? ` ${d.credit}` : ""}`,
+    key: p.kinds
+      ? {
+          // A map of kinds: a few steps of each kind's own colors over its name.
+          colors: p.kinds.flatMap((_, n) =>
+            [0.25, 0.5, 0.75].map(
+              (at) =>
+                p.colors[
+                  n * p.levels.length + Math.round(at * (p.levels.length - 1))
+                ],
+            ),
+          ),
+          words: p.kinds,
+        }
+      : {
+          unit: p.unit || undefined,
+          colors: p.colors,
+          ticks: p.levels,
+        },
+    source:
+      d.by === "ECMWF"
+        ? "© ECMWF open data, CC BY 4.0, modified. A forecast, not an observation"
+        : `NOAA ${d.model}. A forecast, not an observation`,
     count: d.count,
     at: d.at,
     dwell: Math.max(300, Math.min(620, 15_000 / d.count)),

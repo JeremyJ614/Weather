@@ -47,7 +47,7 @@ export const ABOUT: Record<string, string> = {
   "severe-weather-history":
     "Every surveyed tornado track and every severe warning since 2008, by year, window or your own dates and states. Tap any track or warning for where and when, Multi Select to compare, and share the map with the details. The tracks show the moment it opens. Plus the Tornado Database: has a tornado ever hit your town? Every path in every county since 1950.",
   "radar-model-runs":
-    "The Jet Stream Globe, live radar, and HRRR, GFS and REFS maps drawn from NOAA's data, with a side by side model comparison. Every run shares as a sharp picture.",
+    "The Jet Stream Globe, live radar, and HRRR, RRFS, GFS, Euro and RRFS Ensemble maps drawn from the models' own files, with a side by side model comparison. Every run shares as a sharp picture.",
   stormscope:
     "Real radar scans in 3D: reflectivity, rotation and storm-relative velocity from NOAA Level II data.",
   "satellite-studio":

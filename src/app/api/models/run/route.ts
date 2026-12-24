@@ -9,7 +9,7 @@ import {
 } from "@/lib/models/render";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-/** GET /api/models/run?model=hrrr|gfs|refs[&n=4..12] → recent cycles, forecast hours and every parameter with its legend. */
+/** GET /api/models/run?model=hrrr|rrfs|gfs|ecmwf|refs[&n=4..12] → recent cycles, forecast hours and every parameter with its legend. */
 export async function GET(req: Request) {
   const slow = limited(req, "models/run", LIMITS.heavy);
   if (slow) return slow;
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   if (!cycles.length)
     return Response.json(
       {
-        error: "NOAA hasn't published a complete run yet. Try again soon.",
+        error: `${m.by} hasn't published a complete run yet. Try again soon.`,
         status: "down",
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
@@ -37,13 +37,18 @@ export async function GET(req: Request) {
     {
       label: m.label,
       res: m.res,
-      // The viewer reads NOAA's files and draws the frames itself.
+      by: m.by,
+      credit: m.credit,
+      // The viewer reads the model's files and draws the frames itself.
       tpl: m.tpl,
+      tpl2: m.tpl2,
       /** live: NOAA confirmed these runs; estimated: NOAA didn't answer, so by the clock; saved: the last confirmed list. */
       status,
       asOf: Date.now(),
       cycles,
       hours: m.hours,
+      short: m.short,
+      fine: m.fine,
       regions: Object.entries(REGIONS).map(([id, r]) => ({
         id,
         ...r,
@@ -64,6 +69,10 @@ export async function GET(req: Request) {
         extra: p.extra,
         combine: p.combine,
         coarse: p.coarse,
+        to: p.to,
+        from: p.from,
+        kinds: p.kinds,
+        fine: p.fine,
         win: p.win,
         hours: p.hours,
         colors: rampColors(p, colors),

@@ -180,6 +180,17 @@
   overflow: hidden;
   border-radius: 6px;
 }
+.kind {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.credit {
+  color: var(--muted);
+  font-size: 11px;
+}
 .ticks {
   display: flex;
   justify-content: space-between;

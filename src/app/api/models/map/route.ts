@@ -4,12 +4,14 @@ import {
   REGIONS,
   cityValues,
   frameOf,
+  hoursOf,
   rampColors,
   fieldFor,
   paint,
   paramOf,
   type ModelId,
 } from "@/lib/models/render";
+import { frameWidth } from "@/lib/models/tpl";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
 export const maxDuration = 30;
@@ -77,7 +79,10 @@ export async function GET(req: Request) {
     !/^\d{10}$/.test(cycle) ||
     !m.cycles.includes(+cycle.slice(8)) ||
     !(age >= 0 && age < 4 * 86400_000) ||
-    !m.hours.includes(fh)
+    !(
+      hoursOf(model, cycle).includes(fh) ||
+      (p.fine && m.fine?.hours.includes(fh))
+    )
   )
     return new Response("Bad request", { status: 400 });
   // Frames are drawn in the viewer from NOAA's own files, so the server's free usage stays small
@@ -105,7 +110,7 @@ export async function GET(req: Request) {
       p,
       rampColors(p, colors),
       detail ?? frameOf(model, region.b),
-      detail ? 1600 : region.label === "CONUS" ? 2400 : 2000,
+      detail ? 1600 : frameWidth(model, region.label === "CONUS"),
     );
     return new Response(new Uint8Array(png), {
       headers: {

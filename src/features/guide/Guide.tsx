@@ -167,7 +167,7 @@ const SHOWCASE: Step[] = [
     icon: "Radar",
     kicker: "Radar & models",
     title: "Rendered live from NOAA",
-    body: "Radar loops and HRRR, GFS and REFS model maps drawn straight from NOAA's data, plus 3D soundings and every river gauge in the country, played five days ahead.",
+    body: "Radar loops and HRRR, RRFS, GFS and Euro model maps drawn straight from the models' own files, plus 3D soundings and every river gauge in the country, played five days ahead.",
     chips: ["radar-model-runs", "3d-soundings", "river-flood-gauges"],
   },
   {
