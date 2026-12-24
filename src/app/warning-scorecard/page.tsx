@@ -13,7 +13,7 @@ export const generateMetadata = (): Promise<Metadata> =>
     "Warning Scorecard",
     "How much warning every Weather Service office gives before a tornado, how often warnings catch one, and how that has changed since 2008.",
   );
-export const revalidate = 21600;
+export const revalidate = 604800;
 
 export default async function WarningScorecard() {
   const [{ disabled }, colors] = await Promise.all([

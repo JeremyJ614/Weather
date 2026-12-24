@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { backfillMonth, refresh } from "@/lib/archive/auto";
 
@@ -21,6 +22,7 @@ export async function GET(request: Request) {
     to.setUTCHours(0, 0, 0, 0);
     const began = Date.now();
     const recent = await refresh(from, to);
+    for (const cell of recent.cells) revalidateTag(cell, "max");
     const back =
       Date.now() - began < 25_000
         ? await backfillMonth().catch((e: Error) => ({ error: e.message }))

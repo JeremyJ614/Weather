@@ -141,7 +141,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw4:10 Loading looks differ by page: Several spinner styles and some blank gaps. / One skeleton system that matches each page's shape. / Feels faster and more expensive
   - zzw4:11 Text sizes on dense pages: Some data tables drop under 12 px on phones. / A pass over tables, keys and map labels with a minimum size and a "larger text" switch. / Easier for older members / A few tables get taller
   - zzw5:13 Skeletons that match the page: Reserve exact space before data arrives. / No layout jumps
-- [ ] **8.4** The five old tests, Apple Pay wiring, packed forecasts, pages refresh by route, old notes archived
+- [x] **8.4** The five old tests, Apple Pay wiring, packed forecasts, pages refresh by route, old notes archived
   - zzw4:7 Five old tests fail: Two search-engine tests, supporter perks, chase check and the "one location" test have failed for weeks. / Fix the tests or the code behind them. / Real problems can't hide behind old red marks / No visible change
   - zzw4:8 Apple Pay and in-site checkout are half on: The code is ready, but one public Stripe key and the Apple Pay domain are missing. / I wire it; you confirm the Stripe account. / One-tap upgrades for iPhone users / Needs one step in Stripe
   - zzw4:13 Old release notes and plans in the repo: Status notes have grown to hundreds of lines and slow every session. / Archive finished work and keep one short status page. / Cheaper, faster sessions for every future build

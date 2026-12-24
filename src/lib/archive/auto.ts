@@ -4,6 +4,7 @@ import { STATES, nearestPlace } from "@/lib/geo/search";
 import { DAT_TORNADOES, isDatTornado } from "@/lib/dat/tornado";
 import { placeholderTime, resolveTime } from "@/lib/dat/timing";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { surveyCells } from "@/lib/tornado/dat";
 import { groupSurveys, type AutoDay, type Survey } from "./group";
 
 /**
@@ -109,6 +110,7 @@ export async function fetchSurveys(from: Date, to: Date): Promise<Survey[]> {
         inj: Math.max(0, Number(a.injuries) || 0),
         lengthMi: Math.max(0, Number(a.length) || 0),
         path,
+        made: Number(a.created_date) || undefined,
       });
     }
     if (page.length < PAGE) break;
@@ -137,12 +139,11 @@ export function groupDays(
 export async function refresh(from: Date, to: Date) {
   // Half a day either side, so a storm after local midnight lands on its own local day.
   const pad = 12 * 3600_000;
-  const days = groupDays(
-    await fetchSurveys(
-      new Date(from.getTime() - pad),
-      new Date(to.getTime() + pad),
-    ),
+  const surveys = await fetchSurveys(
+    new Date(from.getTime() - pad),
+    new Date(to.getTime() + pad),
   );
+  const days = groupDays(surveys);
   const db = supabaseAdmin();
   const lo = from.toISOString().slice(0, 10);
   const hi = to.toISOString().slice(0, 10);
@@ -161,7 +162,23 @@ export async function refresh(from: Date, to: Date) {
       );
     if (ins.error) throw new Error(ins.error.message);
   }
-  return { from: lo, to: hi, days: keep.length };
+  // The areas with a survey published since the last run (every 6 hours, with an hour to spare).
+  const since = Date.now() - 7 * 3600_000;
+  const cells = new Set(
+    surveys
+      .filter((x) => (x.made ?? 0) > since)
+      .flatMap((x) => {
+        const lon = x.path.map((p) => p[0]);
+        const lat = x.path.map((p) => p[1]);
+        return surveyCells([
+          Math.min(...lon),
+          Math.min(...lat),
+          Math.max(...lon),
+          Math.max(...lat),
+        ]);
+      }),
+  );
+  return { from: lo, to: hi, days: keep.length, cells: [...cells] };
 }
 
 /**

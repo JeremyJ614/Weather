@@ -20,6 +20,7 @@ import {
   type LightningBackdrop,
 } from "@/lib/lightning";
 import { cleanDesigns, type Designs } from "@/lib/designs";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export const SITE_DEFAULTS_TAG = "site-defaults";
 
@@ -133,7 +134,7 @@ export async function getSiteDefaults(): Promise<SiteDefaults> {
           // with it (outside the admin panel) shows from its first page.
           "x-release": process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "",
         },
-        next: { revalidate: 86400, tags: [SITE_DEFAULTS_TAG] },
+        next: { revalidate: TAGGED, tags: [SITE_DEFAULTS_TAG] },
       },
     );
     return res.ok ? cleanDefaults(await res.json()) : FALLBACK;

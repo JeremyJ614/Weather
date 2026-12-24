@@ -3,6 +3,7 @@ import { seoMeta } from "@/lib/seo/copy";
 import { anonRpc } from "@/lib/supabase/anon";
 import { stripeOn } from "@/lib/billing/stripe";
 import { DonateView, type Gift } from "@/features/donate/DonateView";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -20,12 +21,12 @@ export default async function Donate() {
     anonRpc<{ total_cents: number; gifts: number; donors: number }[]>(
       "donation_totals",
       {},
-      { revalidate: 86400, tags: ["donations"] },
+      { revalidate: TAGGED, tags: ["donations"] },
     ),
     anonRpc<Gift[]>(
       "donation_wall",
       { p_limit: 24 },
-      { revalidate: 86400, tags: ["donations"] },
+      { revalidate: TAGGED, tags: ["donations"] },
     ),
   ]);
   const t = totals?.[0];

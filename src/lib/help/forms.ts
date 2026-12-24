@@ -1,3 +1,4 @@
+import { TAGGED } from "@/lib/cacheTimes";
 /**
  * The Contact Us forms the owner edits (admin → Contact forms): one tab per form, each with
  * its own fields. Saved as app_config `contact_forms`. Every form needs a name, an email and
@@ -252,7 +253,7 @@ export async function getContactForms(): Promise<ContactForms> {
       `${url}/rest/v1/app_config?select=value&key=eq.contact_forms`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: ["contact-forms"] },
+        next: { revalidate: TAGGED, tags: ["contact-forms"] },
       },
     );
     const rows = res.ok ? ((await res.json()) as { value: unknown }[]) : [];

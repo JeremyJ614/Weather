@@ -25,4 +25,5 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 ## Waiting on the owner
 - In-site checkout and Apple Pay: Admin → Pricing → Pay inside the site (paste Stripe's publishable key, tap Turn on Apple Pay).
 - GitHub token for "Server" clips needs Actions and Contents write on this repository.
+- The scheduler's log grows about 5 MB a month and nothing tidies it. Paste once in Supabase → SQL editor (weather project): `select cron.schedule('cron-history-prune', '23 6 * * *', $$delete from cron.job_run_details where end_time < now() - interval '7 days'$$);`
 - `GOOGLE_POLLEN_KEY` in Vercel turns on real pollen counts and plant photos.

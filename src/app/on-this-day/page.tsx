@@ -23,7 +23,8 @@ export const generateMetadata = (): Promise<Metadata> =>
   );
 // Today's date (Central time). The nightly job rebuilds the page just after midnight
 // (/api/cron/onthisday); this is only the longest it can go without one.
-export const revalidate = 21600;
+/** The morning job rebuilds it when the date turns (api/cron/onthisday). */
+export const revalidate = 86400;
 
 /** The map canvas (Albers USA), and the closest the map opens on a small event (about 8×). */
 const W = 975;

@@ -1,3 +1,4 @@
+import { TAGGED } from "@/lib/cacheTimes";
 /**
  * The signup form the owner edits (admin → Signup form): which questions are asked, in
  * what order, which are required, plus the owner's own questions. Built-in questions map
@@ -218,7 +219,7 @@ export async function getSignupForm(): Promise<SignupForm> {
       `${url}/rest/v1/app_config?select=value&key=eq.signup_form`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: ["signup-form"] },
+        next: { revalidate: TAGGED, tags: ["signup-form"] },
       },
     );
     const rows = res.ok ? ((await res.json()) as { value: unknown }[]) : [];

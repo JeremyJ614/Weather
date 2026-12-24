@@ -1,5 +1,6 @@
 import "server-only";
 import { cleanColors, type Colors } from "./registry";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export const COLORS_TAG = "color-overrides";
 
@@ -13,7 +14,7 @@ export async function getColors(): Promise<Colors> {
       `${url}/rest/v1/app_config?select=value&key=eq.color_overrides`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [COLORS_TAG] },
+        next: { revalidate: TAGGED, tags: [COLORS_TAG] },
       },
     );
     if (!r.ok) return {};

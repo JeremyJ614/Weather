@@ -11,9 +11,9 @@ import { TDB, summary } from "@/lib/tornado/view";
 import { CountyPage } from "../County";
 import { TabLinks } from "../TabLinks";
 
-// One page per county, built the first time someone opens it, then refreshed daily so new
-// NWS damage surveys arrive.
-export const revalidate = 86400;
+// One page per county, built the first time someone opens it and again when the NWS publishes a
+// damage survey near it (the archive job names the area, lib/tornado/dat.ts `surveyCells`).
+export const revalidate = 604800;
 
 type Props = { params: Promise<{ county: string }> };
 

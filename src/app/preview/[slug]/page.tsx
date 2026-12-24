@@ -12,7 +12,7 @@ import { TeaserActions } from "./TeaserActions";
 import s from "./Teaser.module.css";
 
 export const dynamicParams = true;
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 export function generateStaticParams() {
   return EVERY_PAGE.filter((p) => p.slug && !p.adminOnly).map((p) => ({

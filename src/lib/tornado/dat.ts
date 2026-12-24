@@ -96,6 +96,20 @@ function toLine(px: number, py: number, parts: number[][]) {
   return best;
 }
 
+/**
+ * The one-degree squares a box touches, as cache tags. A county's page is stored with the squares
+ * its surveys were read from; when a new survey is published in one of them, the archive job
+ * refreshes that tag, and only the counties around the damage are built again.
+ */
+export function surveyCells([w, s, e, n]: number[]): string[] {
+  const out: string[] = [];
+  for (let y = Math.floor(s); y <= Math.floor(n); y++)
+    for (let x = Math.floor(w); x <= Math.floor(e); x++)
+      out.push(`survey:${x}:${y}`);
+  // Next keeps at most 128 tags on an answer; a county never comes near that.
+  return out.slice(0, 120);
+}
+
 /** Every surveyed tornado track crossing a box (lon/lat), oldest first. */
 async function surveysIn(box: number[]): Promise<Survey[]> {
   const out: Survey[] = [];
@@ -121,7 +135,7 @@ async function surveysIn(box: number[]): Promise<Survey[]> {
     });
     const r = await fetch(`${DAT}?${q}`, {
       headers: UA,
-      next: { revalidate: 86400 },
+      next: { revalidate: 2592000, tags: surveyCells(box) },
       signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) throw new Error(`DAT ${r.status}`);

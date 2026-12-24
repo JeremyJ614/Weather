@@ -1,3 +1,4 @@
+import { TAGGED } from "@/lib/cacheTimes";
 /**
  * The FAQ the owner edits (admin → FAQ): tabs, each with its own sections, each with its
  * own questions. Saved as app_config `faq`; `cleanFaq` rebuilds whatever is saved so a bad
@@ -305,7 +306,7 @@ export async function getFaq(): Promise<Faq> {
       `${url}/rest/v1/app_config?select=value&key=eq.faq`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: ["faq"] },
+        next: { revalidate: TAGGED, tags: ["faq"] },
       },
     );
     const rows = res.ok ? ((await res.json()) as { value: unknown }[]) : [];

@@ -7,7 +7,7 @@ import {
 } from "@/lib/nav/registry";
 import { SITE } from "@/lib/seo/site";
 
-export const revalidate = 86400;
+export const revalidate = 604800;
 
 /** What each public page is, for answer engines to quote. */
 const PUBLIC: Record<string, string> = {

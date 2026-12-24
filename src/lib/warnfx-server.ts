@@ -1,5 +1,6 @@
 import "server-only";
 import { cleanSite, type SiteFx, SITE_DEFAULT } from "./warnfx";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export const WARNFX_TAG = "warn-fx";
 
@@ -13,7 +14,7 @@ export async function getWarnFx(): Promise<SiteFx> {
       `${url}/rest/v1/app_config?select=value&key=eq.warn_fx`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [WARNFX_TAG] },
+        next: { revalidate: TAGGED, tags: [WARNFX_TAG] },
       },
     );
     if (!r.ok) return SITE_DEFAULT;

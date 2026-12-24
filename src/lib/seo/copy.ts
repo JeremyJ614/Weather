@@ -1,12 +1,15 @@
 import "server-only";
 import type { Metadata } from "next";
 import { pageMeta } from "./site";
+import { TAGGED } from "@/lib/cacheTimes";
 
 /**
  * Search titles and descriptions written for each public page (F9, `seo_copy`), read through
  * the shared data cache. A page with none, or a noindex page, keeps its own words.
  */
 export const SEO_TAG = "seo-copy";
+/** One page's own copy, so the nightly writer refreshes that page and no other. */
+export const seoTag = (path: string) => `seo:${path}`;
 
 type Row = { title: string; description: string };
 
@@ -19,7 +22,7 @@ async function copyFor(path: string): Promise<Row | null> {
       `${url}/rest/v1/seo_copy?select=title,description&path=eq.${encodeURIComponent(path)}`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [SEO_TAG] },
+        next: { revalidate: TAGGED, tags: [SEO_TAG, seoTag(path)] },
         signal: AbortSignal.timeout(4000),
       },
     );

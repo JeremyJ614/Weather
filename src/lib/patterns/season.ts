@@ -198,8 +198,9 @@ async function dat(params: Record<string, string>) {
       headers: {
         "User-Agent": "StormSync Weather (https://weather.sswx.space)",
       },
-      // Through the data cache (an hour), so pages built on it can be served from the CDN.
-      next: { revalidate: 3600 },
+      // Through the data cache, so pages built on it can be served from the CDN. Surveys reach the
+      // archive every six hours, so a season's count has nothing new to say sooner.
+      next: { revalidate: 21600 },
       signal: AbortSignal.timeout(20000),
     },
   );
@@ -231,10 +232,7 @@ export function normalByNow(on: Date): number {
 }
 
 /** VIP's survey tiles from NWS damage surveys: strongest tornado, EF3+ days, casualties, pace. */
-export async function surveyTiles(
-  year: number,
-  on = new Date(),
-): Promise<Tile[]> {
+export async function surveyTiles(year: number): Promise<Tile[]> {
   // SPC's dates are Central Standard Time dates (history/cst.ts).
   const where = `stormdate >= timestamp '${year}-01-01 06:00:00' AND ${DAT_TORNADOES}`;
   const [stats, ef3] = await Promise.all([

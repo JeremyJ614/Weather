@@ -17,7 +17,7 @@ async function rpts(day: string) {
   try {
     const r = await fetch(url, {
       headers: UA,
-      next: { revalidate: age > 3 ? 2592000 : 900 },
+      next: { revalidate: age > 3 ? 2592000 : age > 1 ? 21600 : 900 },
       signal: AbortSignal.timeout(12000),
     });
     return r.ok ? parseRpts(day, await r.text()) : [];

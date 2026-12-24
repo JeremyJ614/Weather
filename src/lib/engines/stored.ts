@@ -1,5 +1,6 @@
 import "server-only";
 import { latestCycle } from "@/lib/models/render";
+import { packed, unpacked } from "@/lib/db/packed";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { FIELD_BANDS, type FieldId } from "./colors";
 import { fieldEngine } from "./fields";
@@ -69,7 +70,7 @@ async function read(id: FieldId): Promise<Row | null> {
     .eq("id", id)
     .maybeSingle();
   return data
-    ? { ...(head as Row), data: (data as Pick<Row, "data">).data }
+    ? { ...(head as Row), data: unpacked<FieldMap>(data.data) }
     : null;
 }
 
@@ -94,14 +95,16 @@ export async function refreshField(id: FieldId): Promise<FieldMap> {
   const now = new Date().toISOString();
   // A storage failure costs the next visitor a recompute, never this visitor their map.
   try {
-    const { error } = await supabaseAdmin().from("engine_maps").upsert({
-      id,
-      cycle: map.cycle,
-      data: map,
-      computed_at: now,
-      checked_at: now,
-      refreshing_at: null,
-    });
+    const { error } = await supabaseAdmin()
+      .from("engine_maps")
+      .upsert({
+        id,
+        cycle: map.cycle,
+        data: packed(map),
+        computed_at: now,
+        checked_at: now,
+        refreshing_at: null,
+      });
     if (error) throw new Error(error.message);
   } catch (e) {
     console.error("engine_maps upsert", id, e);

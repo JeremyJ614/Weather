@@ -1,5 +1,6 @@
 import "server-only";
 import { TV_SETTINGS_TAG, cleanTv, type TvSettings } from "./settings";
+import { TAGGED } from "@/lib/cacheTimes";
 
 /** The TV settings, read with the public key through the shared data cache (admin saves refresh it). */
 export async function getTvSettings(): Promise<TvSettings> {
@@ -11,7 +12,7 @@ export async function getTvSettings(): Promise<TvSettings> {
       `${url}/rest/v1/app_config?select=value&key=eq.tv_settings`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [TV_SETTINGS_TAG] },
+        next: { revalidate: TAGGED, tags: [TV_SETTINGS_TAG] },
       },
     );
     if (!r.ok) return cleanTv(null);

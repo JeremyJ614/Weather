@@ -1,3 +1,4 @@
+import { TAGGED } from "@/lib/cacheTimes";
 export type Release = {
   id: string;
   version: string;
@@ -9,7 +10,7 @@ export type NewMember = { initials: string; joined: string };
 
 const opts = (key: string) => ({
   headers: { apikey: key, "Content-Type": "application/json" },
-  next: { revalidate: 86400, tags: ["app-updates"] },
+  next: { revalidate: TAGGED, tags: ["app-updates"] },
 });
 
 /** Release notes and new members for the App Updates tab. */

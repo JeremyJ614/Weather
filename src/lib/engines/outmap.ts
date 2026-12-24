@@ -7,6 +7,7 @@ import { stateAt } from "@/lib/history/states";
 import { project } from "@/lib/map/usAlbers";
 import nation from "@/lib/map/data/usNationAlbers.json";
 import { sunTimes } from "@/lib/sky/astro";
+import { packed, unpacked } from "@/lib/db/packed";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { latticeAreas, soften, type Areas } from "./areas";
 import { OUTMAP } from "./colors";
@@ -579,7 +580,8 @@ export async function refreshOutdoorMaps() {
         maps.map((m) => ({
           id: rowId(m.kind, m.species),
           cycle: m.cycle,
-          data: m,
+          // The first day stays readable by path: the refresh check asks for nothing else.
+          data: packed(m, { days: [{ date: m.days[0]?.date }] }),
           computed_at: now,
           checked_at: now,
           wanted_at: now,
@@ -631,7 +633,9 @@ export async function storedOutdoor(
     .select("cycle, data, checked_at")
     .eq("id", id)
     .maybeSingle();
-  const row = data as Row | null;
+  const row = data
+    ? { ...(data as Row), data: unpacked<OutMap>(data.data) }
+    : null;
   if (!row || !row.data.days.some((d) => d.date >= first)) {
     const maps = await refreshOutdoorMaps();
     return {

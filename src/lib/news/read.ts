@@ -1,4 +1,5 @@
 import { curate, rank, type Story } from "./feed";
+import { TAGGED } from "@/lib/cacheTimes";
 
 /** Today's top stories with the admin's pins and hides applied. Cached; the collector refreshes it. */
 export async function getWeatherNews(top = 15) {
@@ -7,7 +8,7 @@ export async function getWeatherNews(top = 15) {
   if (!url || !key) return { stories: [], fetchedAt: null };
   const opts = {
     headers: { apikey: key },
-    next: { revalidate: 86400, tags: ["weather-news"] },
+    next: { revalidate: TAGGED, tags: ["weather-news"] },
   };
   try {
     const [items, cur] = await Promise.all([

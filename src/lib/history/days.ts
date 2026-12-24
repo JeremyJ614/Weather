@@ -1,4 +1,5 @@
 import "server-only";
+import { packed, unpacked } from "@/lib/db/packed";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { buildDay, type OtdData, type OtdFeature } from "./onthisday";
 import { writeFeature, type OtdStory } from "./story";
@@ -39,7 +40,8 @@ export async function readDay(md: string): Promise<HistoryDay | null> {
     },
   ).catch(() => null);
   if (!r?.ok) return null;
-  return ((await r.json()) as HistoryDay[])[0] ?? null;
+  const row = ((await r.json()) as HistoryDay[])[0];
+  return row ? { ...row, data: unpacked<OtdData>(row.data) } : null;
 }
 
 /**
@@ -123,8 +125,10 @@ async function buildAndStore(md: string, story: boolean) {
   );
   if (fresh && (current || !story)) return { md, built: false };
   let data = fresh
-    ? ((await db.from("history_days").select("data").eq("md", md).single()).data
-        ?.data as OtdData)
+    ? unpacked<OtdData>(
+        (await db.from("history_days").select("data").eq("md", md).single())
+          .data?.data,
+      )
     : await buildDay(md);
   // Dates stored before the redesign have no candidates yet.
   const old = fresh && data && data.candidates === undefined;
@@ -133,7 +137,7 @@ async function buildAndStore(md: string, story: boolean) {
   if (s || !current) data = { ...data, feature };
   const { error } = await db.from("history_days").upsert({
     md,
-    data,
+    data: packed(data),
     story: s ?? (current ? have!.story : null),
     updated_at:
       fresh && !old && have ? have.updated_at : new Date().toISOString(),

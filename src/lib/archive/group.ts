@@ -17,6 +17,8 @@ export type Survey = {
   lengthMi: number;
   /** [lon, lat] points along the surveyed path. */
   path: [number, number][];
+  /** When the NWS published the survey (ms). */
+  made?: number;
   /** SPC database rows only (days before 2023): width, state and whether it earns the day a place. */
   widthYd?: number;
   st?: string;

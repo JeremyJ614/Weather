@@ -18,6 +18,7 @@ import {
 import { activeFires } from "@/lib/fire/data";
 import { hotspots, pftAt, powerNear } from "@/lib/fire/pyrocb";
 import { nextSunEvent, sunPosition } from "@/lib/sky/astro";
+import { unpacked } from "@/lib/db/packed";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { getOutlook } from "@/lib/tropical/nhc";
 import { latticeAreas, soften } from "./areas";
@@ -392,22 +393,20 @@ async function nst(cycle: string): Promise<Computed> {
     Promise.resolve(
       supabaseAdmin()
         .from("engine_maps")
-        .select("points:data->points")
+        .select("data")
         .eq("id", "bound")
         .maybeSingle(),
     )
       .then(
         (r) =>
-          (
-            r.data as {
-              points?: {
-                lat: number;
-                lon: number;
-                at: number;
-                chance: number;
-              }[];
-            } | null
-          )?.points ?? [],
+          unpacked<{
+            points?: {
+              lat: number;
+              lon: number;
+              at: number;
+              chance: number;
+            }[];
+          } | null>(r.data?.data ?? null)?.points ?? [],
       )
       .catch(() => []),
   ]);

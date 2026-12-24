@@ -3,9 +3,10 @@ import { SITE } from "@/lib/seo/site";
 
 /**
  * Google News sitemap (B7): SSWX News stories from the last two days, the window Google News
- * reads. Listed in robots.txt next to the main sitemap.
+ * reads. Rebuilt when a story goes out (its "news" tag), and daily to let old ones drop off.
+ * Listed in robots.txt next to the main sitemap.
  */
-export const revalidate = 1800;
+export const revalidate = 86400;
 
 const esc = (s: string) =>
   s.replace(/[<>&'"]/g, (c) => `&#${c.charCodeAt(0)};`);

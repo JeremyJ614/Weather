@@ -9,6 +9,7 @@ import { getSiteDefaults } from "@/lib/settings";
 import { getColors } from "@/lib/colors/server";
 import { pick } from "@/lib/colors/pick";
 import { SHELTER_COLORS } from "@/lib/disaster/style";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export const generateMetadata = (): Promise<Metadata> =>
   seoMeta(
@@ -27,7 +28,7 @@ export default async function DisasterResponse() {
     anonSelect<Org[]>(
       "disaster_orgs",
       `select=${ORG_COLUMNS.replace(/\s/g, "")}&status=eq.approved&order=sort,name`,
-      { revalidate: 86400, tags: ["disaster-orgs"] },
+      { revalidate: TAGGED, tags: ["disaster-orgs"] },
     ),
     getSiteDefaults(),
     getColors(),

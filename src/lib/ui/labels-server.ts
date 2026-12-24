@@ -1,5 +1,6 @@
 import "server-only";
 import { UI_LABELS_TAG, cleanLabels, type UiLabels } from "./labels";
+import { TAGGED } from "@/lib/cacheTimes";
 
 /** The subtab names, read with the public key through the shared data cache (saves refresh it). */
 export async function getUiLabels(): Promise<UiLabels> {
@@ -11,7 +12,7 @@ export async function getUiLabels(): Promise<UiLabels> {
       `${url}/rest/v1/app_config?select=value&key=eq.ui_labels`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [UI_LABELS_TAG] },
+        next: { revalidate: TAGGED, tags: [UI_LABELS_TAG] },
       },
     );
     if (!r.ok) return { tabs: {} };

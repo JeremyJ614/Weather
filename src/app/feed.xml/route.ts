@@ -1,7 +1,8 @@
 import { excerpt, getPublishedPosts } from "@/lib/news/posts";
 import { SITE } from "@/lib/seo/site";
 
-export const revalidate = 1800;
+/** Rebuilt the moment a story is saved or a scheduled one comes due (its "news" tag). */
+export const revalidate = 604800;
 
 const esc = (s: string) =>
   s

@@ -1,5 +1,6 @@
 import { savedStyle, type StyleId } from "@/features/map/styles/types";
 import { FITS, type FitId } from "@/lib/tv/fits";
+import { TAGGED } from "@/lib/cacheTimes";
 
 /**
  * Screen pages (Admin → Screen pages): the owner turns any Weather Center TV screen or Social
@@ -119,7 +120,7 @@ export async function getScreenPages(): Promise<ScreenPage[]> {
       `${url}/rest/v1/app_config?select=value&key=eq.${SCREEN_PAGES_KEY}`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [SCREEN_PAGES_TAG] },
+        next: { revalidate: TAGGED, tags: [SCREEN_PAGES_TAG] },
       },
     );
     if (!res.ok) return [];

@@ -1,4 +1,6 @@
+import { revalidateTag } from "next/cache";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
+import { seoTag } from "@/lib/seo/copy";
 import { refreshSeoCopy } from "@/lib/seo/copy-job";
 
 export const maxDuration = 60;
@@ -11,7 +13,9 @@ export async function GET(request: Request) {
   if (!(await cronAuthorized(request)))
     return new Response("Unauthorized", { status: 401 });
   try {
-    return Response.json(await refreshSeoCopy(4));
+    const done = await refreshSeoCopy(4);
+    for (const path of done.pages) revalidateTag(seoTag(path), "max");
+    return Response.json(done);
   } catch (e) {
     return Response.json(
       { error: e instanceof Error ? e.message : "failed" },

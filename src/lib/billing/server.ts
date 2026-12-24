@@ -1,6 +1,7 @@
 import "server-only";
 import { cleanBilling, type Billing } from "./plans";
 import { SELLABLE_SLUGS } from "./sellable";
+import { TAGGED } from "@/lib/cacheTimes";
 
 export { SELLABLE, SELLABLE_SLUGS, sellableNow } from "./sellable";
 export const BILLING_TAG = "billing";
@@ -20,7 +21,7 @@ export async function getBilling(): Promise<Billing> {
       `${url}/rest/v1/app_config?select=value&key=eq.billing`,
       {
         headers: { apikey: key },
-        next: { revalidate: 86400, tags: [BILLING_TAG] },
+        next: { revalidate: TAGGED, tags: [BILLING_TAG] },
       },
     );
     const rows = r.ok ? ((await r.json()) as { value: unknown }[]) : [];

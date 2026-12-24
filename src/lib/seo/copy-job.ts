@@ -99,7 +99,7 @@ export async function refreshSeoCopy(max = 30) {
     .filter((p) => (when.get(p) ?? 0) < Date.now() - 30 * 864e5)
     .sort((a, b) => (when.get(a) ?? 0) - (when.get(b) ?? 0))
     .slice(0, max);
-  let written = 0;
-  for (const p of due) if (await writeCopy(p)) written++;
-  return { due: due.length, written };
+  const pages: string[] = [];
+  for (const p of due) if (await writeCopy(p)) pages.push(p);
+  return { due: due.length, written: pages.length, pages };
 }
