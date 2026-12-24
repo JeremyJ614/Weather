@@ -89,6 +89,7 @@ export function MenuHost({
   const bar = [mp, sp].some((p) => p.id === "bottom-bar");
   const topLeft = [mp, sp].some((p) => p.id.startsWith("top-left"));
   const topRight = [mp, sp].some((p) => p.id.startsWith("top-right"));
+  const lowLeft = [mp, sp].some((p) => p.id === "bottom-left");
   useEffect(() => {
     // Pages keep their last lines clear of a full-width bottom bar.
     const root = document.documentElement;
@@ -100,7 +101,10 @@ export function MenuHost({
     // The header's place leaves a top-right menu its corner (HeaderLocation).
     if (topRight) root.dataset.topRight = "";
     else delete root.dataset.topRight;
-  }, [bar, topLeft, topRight]);
+    // New badges come up in the lower left corner, above a menu button that sits there.
+    if (lowLeft) root.dataset.lowLeft = "";
+    else delete root.dataset.lowLeft;
+  }, [bar, topLeft, topRight, lowLeft]);
   // Admin-only pages are listed only for admins; the pages themselves check on the server.
   const { isAdmin, signedIn, adminShortcuts, pending, locked, roles } =
     useViewer();

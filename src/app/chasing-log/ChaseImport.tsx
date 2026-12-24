@@ -1,5 +1,6 @@
 "use client";
 
+import { earned } from "@/features/badges/news/earned";
 import { summarize as summarizeChase } from "./summary";
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
@@ -170,6 +171,7 @@ export function ChaseImport({
       return;
     }
     onSaved(data as ChaseRow);
+    earned();
   };
 
   return (

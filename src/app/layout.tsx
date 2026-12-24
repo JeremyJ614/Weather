@@ -9,6 +9,7 @@ import { Notices } from "@/features/notify/Notices";
 import { FollowPing } from "@/features/notify/FollowPing";
 import { Suspense } from "react";
 import { MenuHost } from "@/features/menus/MenuHost";
+import { BadgeNews } from "@/features/badges/news/BadgeNews";
 import { DesignsProvider } from "@/features/designs/Designs";
 import { AppHeader } from "@/components/AppHeader";
 import { SiteFxProvider } from "@/features/maps/warnfxStore";
@@ -152,6 +153,7 @@ export default async function RootLayout({
           <TabNamesProvider tabs={uiLabels.tabs}>
             <DesignsProvider value={defaults.designs}>
               <SiteFxProvider value={fx}>{children}</SiteFxProvider>
+              <BadgeNews />
             </DesignsProvider>
           </TabNamesProvider>
           <script

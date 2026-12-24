@@ -15,6 +15,7 @@ import { NavIcon } from "@/components/NavIcon";
 import { usePlaces } from "@/features/location/usePlaces";
 import { enablePush, pushState } from "@/features/notify/push";
 import { TOPICS, type TopicId } from "@/lib/notify/topics";
+import { earned } from "@/features/badges/news/earned";
 import { saveAlerts, saveFollow, testPush } from "./actions";
 import s from "./Notify.module.css";
 
@@ -188,7 +189,10 @@ export function NotifyView({ data }: { data: NotifyData }) {
         quiet: q,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       })
-        .then((r) => setStatus(r.error ?? "Saved"))
+        .then((r) => {
+          setStatus(r.error ?? "Saved");
+          if (!r.error) earned();
+        })
         .catch(() => setStatus("Couldn't save. Try again."));
     }, 350);
   };

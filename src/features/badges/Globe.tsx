@@ -38,11 +38,11 @@ export function orderFor(
 ): { order: GlobeOrder; own: boolean } {
   const tier = tierOf(b.rarity);
   const color = tierColor(b.rarity, colors);
-  // The stones and the glass follow the owner's color for the tier once it isn't the usual one.
-  const gem =
-    color.toLowerCase() === (RARITY[b.rarity] ?? RARITY.common).toLowerCase()
-      ? null
-      : (hexRgb(color).map((x) => x * x) as [number, number, number]);
+  // The stones and the glass wear the tier's color. The pictures that came with the app are in
+  // the usual ones; another color is painted here.
+  const usual =
+    color.toLowerCase() === (RARITY[b.rarity] ?? RARITY.common).toLowerCase();
+  const gem = hexRgb(color).map((x) => x * x) as [number, number, number];
   const scene = sceneFor(b);
   return {
     order: {
@@ -54,7 +54,7 @@ export function orderFor(
       name: b.name.trim() || "Badge name",
       tierName: b.rarity,
     },
-    own: !!sealed || !!gem || !stockPicture(b),
+    own: !!sealed || !usual || !stockPicture(b),
   };
 }
 

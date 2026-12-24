@@ -1,6 +1,6 @@
 # BUILD_STATUS
 
-**Now (2026-12-24):** 4.1 done: the Storm in Glass badges (`src/features/badges`, decisions in `docs/04-DECISIONS.md`) on My Profile, sign in and every admin badge list. Next: 4.2 (corner card for a new badge, the epic and legendary reveal, the Honeycomb wall as an admin option), then 4.3 (badge workshop: design, rule, tier, scene, preview, publish; paint the finished picture at publish for phones that can't).
+**Now (2026-12-24):** 4.1 and 4.2 done: the Storm in Glass badges (`src/features/badges`), a new badge announces itself (`badges/news`: corner card, or lightning over the whole screen for epic and legendary; `badge_news()` and `see_badges()` in the database) and the Honeycomb (`components/ui/Honeycomb.tsx`) as an off-by-default choice for the badge wall and Weather Engines in Admin → Designs. Decisions in `docs/04-DECISIONS.md`. Next: 4.3 (badge workshop: design, rule, tier, scene, preview, publish; paint the finished picture at publish for phones that can't). Database changes that drop something make the Supabase tool ask the owner: write migrations that only add or replace.
 
 **Now (2026-12-24):** Phase 3 of the Multi App Upgrade List is done (3.1 the Target log and its timer `chase-scan`, 3.2 and 3.3 the two new "How Close Was It?" videos, bug 542 the Map video's radar). Next: Phase 4, the Storm in Glass badges (`docs/16-UPGRADE-PLAN.md`). A release that shows no Vercel status on `main`'s newest commit after two minutes was never announced to Vercel (it happened to `7322d8d`): the next push to `main` builds it.
 

@@ -29,6 +29,7 @@ import {
   roundScoresAt,
   secondsToReset,
 } from "@/lib/game/score";
+import { earned } from "@/features/badges/news/earned";
 import { savePins, type SaveState } from "./actions";
 import s from "./Game.module.css";
 
@@ -130,7 +131,10 @@ export function GameView({
   const [state, action, pending] = useActionState(
     async (prev: SaveState, fd: FormData) => {
       const r = await savePins(prev, fd);
-      if (r?.ok) setDirty(false);
+      if (r?.ok) {
+        setDirty(false);
+        earned();
+      }
       return r;
     },
     null,

@@ -1,0 +1,98 @@
+.hex {
+  --hex: color-mix(in srgb, var(--surface) 88%, #000);
+  --hex-edge: color-mix(in srgb, var(--text) 16%, transparent);
+  --hex-inner: color-mix(in srgb, var(--text) 5%, transparent);
+  --royal: #7b3fe4;
+  --royal-hi: #b39dff;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1.22fr 1fr;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 15% 0 9%;
+  text-align: center;
+  isolation: isolate;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: transform var(--t-base) var(--spring);
+}
+.hex:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.hex:disabled {
+  opacity: 0.4;
+}
+.hex > svg {
+  z-index: -2;
+}
+.glow {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(
+    56% 46% at 50% 40%,
+    color-mix(in srgb, var(--royal) 88%, transparent),
+    transparent
+  );
+  transition: opacity 0.25s;
+}
+.icon {
+  display: grid;
+  place-items: center;
+}
+.icon svg {
+  width: 27px;
+  height: 27px;
+  color: color-mix(in srgb, var(--text) 66%, transparent);
+  stroke-width: 1.7;
+}
+.hex b {
+  width: 84%;
+  font-size: clamp(11.5px, 3cqw, 13.5px);
+  font-weight: 700;
+  line-height: 1.14;
+  text-wrap: balance;
+}
+.hex[aria-selected="true"] {
+  --hex: color-mix(in srgb, var(--royal) 24%, var(--surface));
+  --hex-edge: var(--royal-hi);
+  --hex-inner: color-mix(in srgb, var(--royal-hi) 45%, transparent);
+}
+.hex[aria-selected="true"] .glow {
+  opacity: 1;
+}
+.hex[aria-selected="true"] .icon svg {
+  color: #fff;
+}
+/* A section's name takes a cell of its own. */
+.title {
+  --hex: transparent;
+  --hex-edge: var(--lit-line);
+  --hex-inner: color-mix(in srgb, var(--accent) 22%, transparent);
+  place-items: center;
+}
+.title span {
+  position: relative;
+  width: 74%;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(13px, 3.8cqw, 17px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+.on {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.on b {
+  color: var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex,
+  .glow {
+    transition: none;
+  }
+}

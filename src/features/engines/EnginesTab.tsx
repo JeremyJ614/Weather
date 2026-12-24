@@ -94,6 +94,8 @@ import {
   type Blind,
 } from "@/lib/engines/blindspot";
 import s from "./Engines.module.css";
+import { useDesign } from "@/features/designs/Designs";
+import { EngineComb } from "./EngineComb";
 import { HIT_MEANS, HitCard, type HitStats } from "./HitCard";
 import { LljNight } from "./LljNight";
 const CoastPanel = dynamic(() => import("./CoastPanel"), { ssr: false });
@@ -1714,6 +1716,12 @@ export function EnginesTab({
     engine === "rwrap" && wraps && wraps !== "error" ? wraps.storms : [],
     wraps && wraps !== "error" ? wraps.at : undefined,
   );
+  const comb = useDesign("engines") === "honeycomb";
+  const choose = (id: Engine) => {
+    setEngine(id);
+    setView(0);
+    setBeam(null);
+  };
   const justSet = useJustSet();
   const bowHere = useRainbowHere(
     rainbow && rainbow !== "error" ? rainbow.spots[0] : [],
@@ -1740,24 +1748,40 @@ export function EnginesTab({
       </p>
     );
 
+  const sections = SECTIONS.map((sec) => ({
+    name: sec.name,
+    list: sec.ids
+      .map((id) => shown.find((e) => e.id === id))
+      .filter((e): e is (typeof shown)[number] => Boolean(e)),
+  })).filter((x) => x.list.length);
+
   return (
     <div className="grid gap-3">
+      {comb && !only && (
+        <EngineComb
+          sections={sections.map((x) => ({
+            name: x.name,
+            list: x.list.map((e) => ({
+              ...e,
+              off: stateOf(items, e.id) === "off",
+            })),
+          }))}
+          engine={engine}
+          onPick={(id) => choose(id as Engine)}
+        />
+      )}
       <div
         className={s.sections}
         role="tablist"
         aria-label="Weather engines"
-        hidden={!!only}
+        hidden={!!only || comb}
       >
-        {SECTIONS.map((sec) => {
-          const list = sec.ids
-            .map((id) => shown.find((e) => e.id === id))
-            .filter((e): e is (typeof shown)[number] => Boolean(e));
-          if (!list.length) return null;
+        {sections.map((sec) => {
           return (
             <div key={sec.name} className="grid gap-1.5">
               <p className="eyebrow">{sec.name}</p>
               <div className={s.picker}>
-                {list.map((e) => {
+                {sec.list.map((e) => {
                   const off = stateOf(items, e.id) === "off";
                   return (
                     <button
@@ -1766,11 +1790,7 @@ export function EnginesTab({
                       role="tab"
                       aria-selected={engine === e.id}
                       disabled={off}
-                      onClick={() => {
-                        setEngine(e.id);
-                        setView(0);
-                        setBeam(null);
-                      }}
+                      onClick={() => choose(e.id)}
                     >
                       <span className={s.power} aria-hidden>
                         {e.icon}

@@ -34,6 +34,59 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "badge-news",
+    name: "New badge moments",
+    where: "Anywhere in the app, when a member earns a badge",
+    choices: [
+      {
+        id: "show",
+        name: "Card and lightning",
+        note: "Common and rare badges come up as a small card in the lower left corner. Epic and legendary ones fill the screen and are struck by lightning.",
+      },
+      {
+        id: "quiet",
+        name: "Off",
+        note: "New badges are only marked New on My Profile.",
+      },
+    ],
+  },
+  {
+    id: "badge-wall",
+    name: "Badge wall",
+    where: "My Profile, under Badges (Storm in Glass look)",
+    href: "/profile",
+    choices: [
+      {
+        id: "shelves",
+        name: "Glass shelves",
+        note: "Earned badges on lit shelves, the next ones to earn in a list under them.",
+      },
+      {
+        id: "honeycomb",
+        name: "Honeycomb",
+        note: "One wall of hexagons that fills any screen: earned badges lit, the rest dim with your progress running around the edge.",
+      },
+    ],
+  },
+  {
+    id: "engines",
+    name: "Weather Engines",
+    where: "The engine buttons in Extras",
+    href: "/extras",
+    choices: [
+      {
+        id: "buttons",
+        name: "Power buttons",
+        note: "The round power buttons, by section.",
+      },
+      {
+        id: "honeycomb",
+        name: "Honeycomb",
+        note: "All engines in one wall of hexagons, with a cell naming each section.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",

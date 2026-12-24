@@ -1,9 +1,13 @@
-/** Badge rarities (with their default colors, editable in Map & data colors) and icons. */
+/**
+ * Badge tiers and their default colors, editable in Map & data colors: the owner's picks of
+ * 2026-12-24. The badge pictures that come with the app are painted in exactly these, so change
+ * them together (docs/04).
+ */
 export const RARITY: Record<string, string> = {
-  common: "#9aa3b8",
-  rare: "#4cc9f0",
-  epic: "#a78bfa",
-  legendary: "#ffb547",
+  common: "#f4f7ff",
+  rare: "#ff6f61",
+  epic: "#638e9a",
+  legendary: "#fdc04e",
 };
 export const RARITIES = Object.keys(RARITY) as (keyof typeof RARITY)[];
 export type Badge = {

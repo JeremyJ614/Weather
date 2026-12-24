@@ -12,7 +12,7 @@ export const tierOf = (rarity: string) =>
   Math.max(0, TIER_NAMES.indexOf(rarity));
 
 /**
- * The pictures that came with the app (`public/badges/v1`, painted by the same shader): the tier
+ * The pictures that came with the app (`public/badges/v2`, painted by the same shader): the tier
  * and the name engraved on each. A badge that was renamed or moved to another tier is painted on
  * the device instead.
  */
@@ -124,7 +124,7 @@ export function sceneFor(b: GlobeBadge): SceneId {
   return BY_ICON[b.icon] ?? "regular";
 }
 
-const BASE = "/badges/v1/";
+const BASE = "/badges/v2/";
 /** The badge's picture that came with the app, when it still fits its name and tier. */
 export function stockPicture(b: GlobeBadge, small = false) {
   const id = sceneFor(b);

@@ -1,0 +1,108 @@
+.wall {
+  margin-top: 4px;
+}
+.hex {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 5% 0 18%;
+  text-align: center;
+  isolation: isolate;
+  /* Its corners belong to the cells beside it. */
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  transition: transform var(--t-base) var(--spring);
+}
+.hex:active {
+  transform: scale(0.95);
+}
+.hex > svg {
+  z-index: -2;
+}
+.lit {
+  --hex: color-mix(in srgb, var(--tier) 9%, var(--surface));
+  --hex-edge: color-mix(in srgb, var(--tier) 78%, transparent);
+  --hex-inner: color-mix(in srgb, var(--tier) 26%, transparent);
+}
+.dark {
+  --hex: color-mix(in srgb, var(--bg) 60%, var(--surface));
+  --hex-edge: color-mix(in srgb, var(--text) 13%, transparent);
+  --hex-run: var(--tier);
+}
+.dark .hex[data-on] {
+  --hex: color-mix(in srgb, var(--tier) 13%, var(--surface));
+  --hex-edge: color-mix(in srgb, var(--text) 40%, transparent);
+}
+/* The lamp behind an earned globe, and the light it throws on the cell's floor. */
+.lamp {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      50% 40% at 50% 40%,
+      color-mix(in srgb, var(--tier) 46%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      46% 16% at 50% 80%,
+      color-mix(in srgb, var(--tier) 26%, transparent),
+      transparent
+    );
+}
+.hex .globe {
+  align-self: end;
+  width: 67%;
+  min-height: 0;
+}
+.hex b {
+  width: 76%;
+  min-height: 2.3em;
+  font-size: clamp(11px, 2.9cqw, 13px);
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.dark b {
+  color: var(--muted);
+}
+.dark .hex[data-on] b {
+  color: var(--text);
+}
+.new {
+  position: absolute;
+  top: 15%;
+  right: 13%;
+  padding: 0 7px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+}
+/* What the dark cell you tapped takes. */
+.ask {
+  display: grid;
+  gap: 1px;
+  margin-top: 6px;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--tier);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ask span {
+  color: var(--muted);
+}
+.ask small {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hex {
+    transition: none;
+  }
+}

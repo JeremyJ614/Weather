@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Check, Crown, Users } from "lucide-react";
+import { earned } from "@/features/badges/news/earned";
 import { vote } from "./actions";
 import s from "./Polls.module.css";
 
@@ -86,6 +87,7 @@ function OpenPoll({ poll: initial }: { poll: Poll }) {
       }
       setPoll(r);
       setFresh(true);
+      earned();
     });
 
   return (

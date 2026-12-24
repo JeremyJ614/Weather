@@ -4,10 +4,11 @@ import { enablePush } from "@/features/notify/push";
 import { Bell, Mail, MessageSquare } from "lucide-react";
 import st from "./BriefSettings.module.css";
 
-import { useActionState, useState } from "react";
+import { useEffect, useActionState, useState } from "react";
 import Link from "@/components/IntentLink";
 import { Button } from "@/components/ui/Button";
 import { usePlaces } from "@/features/location/usePlaces";
+import { earned } from "@/features/badges/news/earned";
 import { saveBrief, stopBrief, type BriefState } from "./actions";
 
 type Sub = {
@@ -41,6 +42,9 @@ export function BriefSettings({
     null,
   );
   const [pushMsg, setPushMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (state?.saved) earned();
+  }, [state]);
 
   if (!signedIn) {
     return (

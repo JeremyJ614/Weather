@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "@/components/IntentLink";
 import {
@@ -20,6 +20,7 @@ import {
 import { BadgePlate } from "@/components/BadgeIcon";
 import { BadgeMark } from "@/features/badges/BadgeView";
 import { Shelf } from "@/features/badges/Shelf";
+import { earned } from "@/features/badges/news/earned";
 import { useDesign } from "@/features/designs/Designs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { setActive, write } from "@/features/location/store";
@@ -29,6 +30,10 @@ import s from "./Profile.module.css";
 
 // The edit form loads when Edit is pressed (review round, speed pick "split-heavy").
 const EditForm = dynamic(() => import("./EditForm").then((m) => m.EditForm));
+// The other badge wall (Admin → Designs).
+const Comb = dynamic(() =>
+  import("@/features/badges/Comb").then((m) => m.Comb),
+);
 
 export type ProfileData = {
   name: string;
@@ -93,6 +98,12 @@ export function ProfileView({
   const [showAll, setShowAll] = useState(false);
   const { places, active } = usePlaces();
   const look = useDesign("badges");
+  const wall = useDesign("badge-wall") === "honeycomb" && look === "globes";
+  // Something was given on this visit: an epic or legendary one strikes here too.
+  const gave = d.own && d.fresh.length > 0;
+  useEffect(() => {
+    if (gave) earned();
+  }, [gave]);
   const initials = d.name
     .split(/\s+/)
     .map((w) => w[0])
@@ -186,7 +197,16 @@ export function ProfileView({
             {d.badges.length} of {d.badgeTotal}
           </small>
         </header>
-        {d.badges.length && look === "globes" ? (
+        {wall ? (
+          <Comb
+            badges={d.badges}
+            toEarn={d.toEarn}
+            fresh={d.fresh}
+            colors={colors}
+            home={d.city ? [d.city, d.state].filter(Boolean).join(", ") : null}
+            own={d.own}
+          />
+        ) : d.badges.length && look === "globes" ? (
           <Shelf
             badges={d.badges}
             fresh={d.fresh}
@@ -209,7 +229,7 @@ export function ProfileView({
             polls to start earning them.
           </p>
         )}
-        {d.toEarn.length > 0 && (
+        {!wall && d.toEarn.length > 0 && (
           <>
             <h3 className={s.subhead}>Up next</h3>
             <ul className={s.toEarn}>

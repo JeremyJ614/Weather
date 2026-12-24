@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { earned } from "@/features/badges/news/earned";
 import { answerTrivia, type Graded } from "./trivia-actions";
 import s from "./Trivia.module.css";
 
@@ -70,6 +71,7 @@ function Card({
       setRes({ ...r, pick: i });
       setFresh(true);
       onGraded(r.earned);
+      if (r.earned) earned();
     });
 
   return (

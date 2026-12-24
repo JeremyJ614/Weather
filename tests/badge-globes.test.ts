@@ -44,8 +44,8 @@ describe("Storm in Glass", () => {
     expect(seeds.length).toBeGreaterThan(20);
     for (const id of Object.keys(SCENES) as SceneId[]) {
       expect(STOCK[id], id).toBeTruthy();
-      expect(existsSync(`public/badges/v1/${id}.webp`), id).toBe(true);
-      expect(existsSync(`public/badges/v1/${id}-s.webp`), id).toBe(true);
+      expect(existsSync(`public/badges/v2/${id}.webp`), id).toBe(true);
+      expect(existsSync(`public/badges/v2/${id}-s.webp`), id).toBe(true);
     }
   });
 
@@ -66,8 +66,8 @@ describe("Storm in Glass", () => {
 
   it("uses the picture that came with the app only while name and tier still fit it", () => {
     const b = { name: "Champion", icon: "Crown", rarity: "legendary" };
-    expect(stockPicture(b)).toBe("/badges/v1/champion.webp");
-    expect(stockPicture(b, true)).toBe("/badges/v1/champion-s.webp");
+    expect(stockPicture(b)).toBe("/badges/v2/champion.webp");
+    expect(stockPicture(b, true)).toBe("/badges/v2/champion-s.webp");
     expect(stockPicture({ ...b, name: "King" })).toBeNull();
     expect(stockPicture({ ...b, rarity: "epic" })).toBeNull();
   });

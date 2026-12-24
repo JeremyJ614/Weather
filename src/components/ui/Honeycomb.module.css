@@ -1,0 +1,98 @@
+.wrap {
+  container-type: inline-size;
+  --gap: 5px;
+}
+/* --n columns; a hexagon covers two, so a row holds (n - 1) / 2 and the next starts one over. */
+.comb {
+  --n: 7;
+  --half: calc((100cqw + var(--gap)) / var(--n) * 0.2887);
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: calc(var(--gap) * 0.866) var(--gap);
+  /* What the rows' overlap takes away at the top and the bottom. */
+  padding-block: var(--half);
+}
+.cell {
+  position: relative;
+  display: grid;
+  grid-column: auto / span 2;
+  aspect-ratio: 100 / 115.47;
+  min-width: 0;
+  /* A quarter of a hexagon's height reaches into the row above and below. */
+  margin-block: -14.434%;
+}
+@container (max-width: 479.98px) {
+  .cell:nth-child(6n + 1) {
+    grid-column-start: 1;
+  }
+  .cell:nth-child(6n + 4) {
+    grid-column-start: 2;
+  }
+}
+@container (min-width: 480px) and (max-width: 619.98px) {
+  .comb {
+    --n: 9;
+  }
+  .cell:nth-child(8n + 1) {
+    grid-column-start: 1;
+  }
+  .cell:nth-child(8n + 5) {
+    grid-column-start: 2;
+  }
+}
+@container (min-width: 620px) and (max-width: 759.98px) {
+  .comb {
+    --n: 11;
+  }
+  .cell:nth-child(10n + 1) {
+    grid-column-start: 1;
+  }
+  .cell:nth-child(10n + 6) {
+    grid-column-start: 2;
+  }
+}
+@container (min-width: 760px) and (max-width: 899.98px) {
+  .comb {
+    --n: 13;
+  }
+  .cell:nth-child(12n + 1) {
+    grid-column-start: 1;
+  }
+  .cell:nth-child(12n + 7) {
+    grid-column-start: 2;
+  }
+}
+@container (min-width: 900px) {
+  .comb {
+    --n: 15;
+  }
+  .cell:nth-child(14n + 1) {
+    grid-column-start: 1;
+  }
+  .cell:nth-child(14n + 8) {
+    grid-column-start: 2;
+  }
+}
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.body {
+  fill: var(--hex, var(--surface));
+  stroke: var(--hex-edge, var(--line));
+  stroke-width: 1.3;
+}
+.inner {
+  fill: none;
+  stroke: var(--hex-inner, transparent);
+  stroke-width: 0.9;
+}
+.run {
+  fill: none;
+  stroke: var(--hex-run, var(--accent));
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
