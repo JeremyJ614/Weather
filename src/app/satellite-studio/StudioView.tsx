@@ -8,6 +8,7 @@ import {
   type AnyMap,
   type ReadyMap,
 } from "@/features/map/WeatherMap";
+import { restWhileMoving } from "@/features/map/rest";
 import { ShareStrip } from "@/features/share/ShareStrip";
 import {
   GIBS_LAYERS,
@@ -27,6 +28,7 @@ import { inColors } from "@/lib/colors/cv";
  * NOAA STAR's band stills below. Frames swap by opacity, never by rebuilding the style.
  */
 type M = {
+  isMoving: () => boolean;
   addSource: (id: string, src: object) => void;
   addLayer: (layer: object, before?: string) => void;
   getLayer: (id: string) => unknown;
@@ -156,7 +158,8 @@ export function StudioView() {
           } catch {
             /* not added yet */
           }
-          if (!live || ok || Date.now() > until) done();
+          // Hidden frames rest while a finger moves the map; the next one waits for that too.
+          if (!live || (ok && !m.isMoving()) || Date.now() > until) done();
           else setTimeout(check, 250);
         };
         setTimeout(check, 250);
@@ -180,6 +183,21 @@ export function StudioView() {
     };
     // The readable look is applied by its own effect; rebuilding frames for it would reload tiles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, frames, layer]);
+
+  // While a finger moves the map only the frame on screen loads and draws.
+  const onScreen = useRef("");
+  useEffect(() => {
+    onScreen.current = `sat-${shown}`;
+  }, [shown]);
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !m || !frames.length) return;
+    return restWhileMoving(
+      m,
+      frames.map((_, i) => `sat-${i}`),
+      () => onScreen.current,
+    );
   }, [ready, frames, layer]);
 
   // The shown frame.
@@ -215,7 +233,10 @@ export function StudioView() {
     if (!playing || order.length < 2) return;
     const ms = SPEEDS.find((x) => x.id === speed)?.ms ?? 520;
     return pollWhileVisible(
-      () => setFrame((f) => order.find((i) => i > f) ?? order[0]),
+      () => {
+        if (!map.current?.isMoving())
+          setFrame((f) => order.find((i) => i > f) ?? order[0]);
+      },
       ms,
       { immediate: false },
     );

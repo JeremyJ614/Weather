@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
 import { Flame, Map as MapIcon, Pause, Play, Radar } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
+import { restWhileMoving } from "@/features/map/rest";
 import { HomeTabs } from "@/features/news/HomeTabs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { pick, type Colors } from "@/lib/colors/pick";
@@ -456,9 +457,9 @@ function LoopMap({ times }: { times: string[] | null }) {
       return;
     let n = idx;
     const t = setInterval(() => {
-      n = (n + 1) % frames.length;
       const m = map.current;
-      if (!m) return;
+      if (!m || m.isMoving()) return;
+      n = (n + 1) % frames.length;
       frames.forEach(
         (_, k) =>
           m.getLayer(`lt-${k}`) &&
@@ -468,6 +469,20 @@ function LoopMap({ times }: { times: string[] | null }) {
     }, 800);
     return () => clearInterval(t);
   }, [ready, playing, key]); // eslint-disable-line react-hooks/exhaustive-deps -- idx only seeds the loop
+  // While a finger moves the map only the frame on screen loads and draws.
+  const onScreen = useRef("");
+  useEffect(() => {
+    onScreen.current = `lt-${idx}`;
+  }, [idx]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !frames.length) return;
+    return restWhileMoving(
+      m,
+      frames.map((_, k) => `lt-${k}`),
+      () => onScreen.current,
+    );
+  }, [ready, key]); // eslint-disable-line react-hooks/exhaustive-deps -- key is the frame list
   useEffect(() => {
     if (active && ready)
       map.current?.flyTo({

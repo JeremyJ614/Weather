@@ -427,8 +427,8 @@ export function sampleAt(f: Field, lat: number, lon: number): number | null {
 }
 
 /** Shades along the ramp, and fading steps for a partial field's open edge (255 in all). */
-const SHADES = 224;
-const FADES = 15;
+export const SHADES = 224;
+export const FADES = 15;
 
 /**
  * Paint a field over a region in Web Mercator (`width` px across): one palette index per pixel
@@ -443,6 +443,15 @@ export function paintIndex(
   width: number,
   /** Optional mask: pixels where this is false stay transparent. */
   keep?: (lat: number, lon: number) => boolean,
+  /** Works out every dot at once on the graphics chip (features/models/gpu.ts), or answers null. */
+  chip?: (
+    f: Field,
+    p: Pick<Param, "levels" | "full" | "clearAbove">,
+    lons: Float64Array,
+    lats: Float64Array,
+    edge: number,
+    topEdge: number,
+  ) => Uint8Array | null,
 ) {
   const [w, s, e, n] = b;
   const top = mercY(n);
@@ -510,9 +519,16 @@ export function paintIndex(
     const u = (k + (val - lv[k]) / (lv[k + 1] - lv[k])) / Math.max(1, last);
     return 1 + Math.round(u * (SHADES - 1));
   };
-  const idx = new Uint8Array(W * H);
   const lons = new Float64Array(W);
   for (let x = 0; x < W; x++) lons[x] = w + ((x + 0.5) / W) * (e - w);
+  if (chip && !keep) {
+    const lats = new Float64Array(H);
+    for (let y = 0; y < H; y++)
+      lats[y] = unMercY(top - ((y + 0.5) / H) * (top - bot));
+    const done = chip(f, p, lons, lats, edge, topEdge);
+    if (done) return { idx: done, pal, w: W, h: H };
+  }
+  const idx = new Uint8Array(W * H);
   const locRow = rowLocator(f.grid, lons);
   const round =
     f.grid.kind === "latlon" && Math.abs(gw * f.grid.di - 360) < 1e-3;

@@ -31,6 +31,7 @@ import {
   tileVerdict,
   watchFeeds,
 } from "@/lib/radar/health";
+import { restWhileMoving } from "@/features/map/rest";
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
@@ -181,6 +182,19 @@ export function RadarMap() {
     };
   }, [prod, bust, ready, frameKey]);
 
+  // The frame on screen, for the loop's rest while a finger moves the map.
+  const onScreen = useRef("");
+  useEffect(() => {
+    onScreen.current = `radar-${frame}`;
+  }, [frame]);
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !loops) return;
+    return restWhileMoving(m, ids, () => onScreen.current);
+    // `frameKey` stands for the layers' names.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prod, bust, ready, frameKey]);
+
   // Play the loop: one frame visible at a time, the newest held a little longer.
   useEffect(() => {
     const m = map.current;
@@ -194,6 +208,7 @@ export function RadarMap() {
       return;
     let i = Math.min(frame, frames.length - 1);
     const t = setInterval(() => {
+      if (m.isMoving()) return;
       const next = (i + 1) % frames.length;
       m.setPaintProperty(`radar-${i}`, "raster-opacity", 0);
       m.setPaintProperty(`radar-${next}`, "raster-opacity", OPACITY);

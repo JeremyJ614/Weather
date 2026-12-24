@@ -16,10 +16,9 @@ type Any = {
 };
 type Data = {
   span: string;
-  valid?: string;
-  bbox?: number[];
-  png?: string;
-  empty?: boolean;
+  valid: string;
+  /** The picture (a blob: address), or none when nothing rotated. */
+  url: string | null;
 };
 
 export const ROTATION_RAMP = [
@@ -36,13 +35,13 @@ const SPANS = [
   ["240", "4 h"],
   ["1440", "24 h"],
 ] as const;
-const hex = (h: string) =>
-  [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+/** The lower 48, as the tracks are drawn. */
+const BOX = [-128, 22, -64, 52];
 
 /**
  * Rotation Tracks (F11): NOAA MRMS's record of where storms rotated in the last hour, 4 hours or
- * day, over the radar. The server sends the values as a small greyscale PNG; the colors are
- * applied here (Admin → Map & data colors → Rotation tracks).
+ * day, over the radar. This device reads NOAA's newest file (every 2 minutes) and draws it in the
+ * owner's colors (Admin → Map & data colors → Rotation tracks); the server does nothing.
  */
 export function Rotation({
   map,
@@ -54,27 +53,79 @@ export function Rotation({
   const colors = useOwnColors();
   const [span, setSpan] = useState<"" | "60" | "240" | "1440">("");
   const [d, setD] = useState<{ span: string; v: Data | "error" } | null>(null);
+  const ramp = ROTATION_RAMP.slice(1);
+  const paint = ramp.map((r) => pick(colors, r.key, r.def)).join();
 
   useEffect(() => {
     if (!span) return;
     let on = true;
-    const pull = () =>
-      fetch(`/api/radar/rotation?w=${span}`)
-        .then((r) => (r.ok ? r.json() : Promise.reject()))
-        .then((v: Data) => on && setD({ span, v }))
-        .catch(() => on && setD({ span, v: "error" }));
-    const stop = pollWhileVisible(pull, 180_000);
+    let url: string | null = null;
+    let seen = "";
+    const pull = async () => {
+      const [{ newestMrms }, { drawMrms }] = await Promise.all([
+        import("@/lib/radar/mrms"),
+        import("@/features/models/frames"),
+      ]);
+      const f = await newestMrms(`RotationTrack${span}min_00.50`);
+      if (!f) throw new Error("no file");
+      if (!on || f.key === seen) return;
+      const r = await drawMrms({
+        mrms: f.key,
+        want: { none: 0, fill: 0 },
+        scale: { levels: ramp.map((x) => x.v) },
+        colors: paint.split(","),
+        box: BOX,
+        width: 3200,
+      });
+      if (!on) return;
+      seen = f.key;
+      const old = url;
+      url = (r.top ?? 0) >= ramp[0].v ? URL.createObjectURL(r.png) : null;
+      setD({ span, v: { span, valid: f.valid, url } });
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 15000);
+    };
+    const stop = pollWhileVisible(
+      () => pull().catch(() => on && !seen && setD({ span, v: "error" })),
+      120_000,
+    );
     return () => {
       on = false;
       stop();
+      const old = url;
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 15000);
     };
-  }, [span]);
+    // `paint` stands for the colors.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [span, paint]);
 
   const data = span && d?.span === span && d.v !== "error" ? d.v : null;
+  const url = data?.url ?? null;
   useEffect(() => {
     const m = map.current as Any | null;
-    const drop = () => {
-      if (!m) return;
+    if (!ready || !m || !url) return;
+    const [w, so, e, n] = BOX;
+    try {
+      m.addSource("rotation", {
+        type: "image",
+        url,
+        coordinates: [
+          [w, n],
+          [e, n],
+          [e, so],
+          [w, so],
+        ],
+      });
+      // On top: the radar's frames go in under it (RadarMap).
+      m.addLayer({
+        id: "rotation",
+        type: "raster",
+        source: "rotation",
+        paint: { "raster-fade-duration": 0 },
+      });
+    } catch {
+      /* style changing */
+    }
+    return () => {
       try {
         if (m.getLayer("rotation")) m.removeLayer("rotation");
         if (m.getSource("rotation")) m.removeSource("rotation");
@@ -82,74 +133,7 @@ export function Rotation({
         /* style changing */
       }
     };
-    if (!ready || !m || !data?.png || !data.bbox) return drop;
-    let gone = false;
-    const img = new Image();
-    img.onload = () => {
-      if (gone) return;
-      const c = document.createElement("canvas");
-      c.width = img.width;
-      c.height = img.height;
-      const g = c.getContext("2d", { willReadFrequently: true });
-      if (!g) return;
-      g.drawImage(img, 0, 0);
-      const px = g.getImageData(0, 0, c.width, c.height);
-      const stops = ROTATION_RAMP.map((r) => ({
-        ...r,
-        rgb: hex(pick(colors, r.key, r.def)),
-      }));
-      const lut = new Uint8ClampedArray(256 * 4);
-      for (let v = 0; v < 256; v++) {
-        if (v < stops[0].v) continue;
-        let k = 0;
-        while (k < stops.length - 2 && v > stops[k + 1].v) k++;
-        const [a, b] = [stops[k], stops[k + 1]];
-        const t = Math.max(0, Math.min(1, (v - a.v) / (b.v - a.v)));
-        for (let i = 0; i < 3; i++)
-          lut[v * 4 + i] = a.rgb[i] + (b.rgb[i] - a.rgb[i]) * t;
-        lut[v * 4 + 3] = 255 * (a.a + (b.a - a.a) * t);
-      }
-      for (let i = 0; i < px.data.length; i += 4) {
-        const v = px.data[i];
-        px.data[i] = lut[v * 4];
-        px.data[i + 1] = lut[v * 4 + 1];
-        px.data[i + 2] = lut[v * 4 + 2];
-        px.data[i + 3] = lut[v * 4 + 3];
-      }
-      g.putImageData(px, 0, 0);
-      const [w, so, e, n] = data.bbox!;
-      drop();
-      try {
-        m.addSource("rotation", {
-          type: "image",
-          url: c.toDataURL("image/png"),
-          coordinates: [
-            [w, n],
-            [e, n],
-            [e, so],
-            [w, so],
-          ],
-        });
-        // On top: the radar's frames go in under it (RadarMap).
-        m.addLayer({
-          id: "rotation",
-          type: "raster",
-          source: "rotation",
-          paint: {
-            "raster-fade-duration": 0,
-            "raster-resampling": "nearest",
-          },
-        });
-      } catch {
-        /* style changing */
-      }
-    };
-    img.src = `data:image/png;base64,${data.png}`;
-    return () => {
-      gone = true;
-      drop();
-    };
-  }, [map, ready, data, colors]);
+  }, [map, ready, url]);
 
   const status = !span
     ? null
@@ -157,9 +141,9 @@ export function Rotation({
       ? "Loading rotation tracks…"
       : d.v === "error"
         ? "MRMS isn't answering right now."
-        : d.v.empty
+        : !d.v.url
           ? `No rotation in the last ${span === "60" ? "hour" : span === "240" ? "4 hours" : "24 hours"}.`
-          : `Where storms rotated in the last ${span === "60" ? "hour" : span === "240" ? "4 hours" : "24 hours"} (NOAA MRMS, ${new Date(d.v.valid!).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).`;
+          : `Where storms rotated in the last ${span === "60" ? "hour" : span === "240" ? "4 hours" : "24 hours"} (NOAA MRMS, ${new Date(d.v.valid).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}).`;
   return (
     <div className="grid gap-1.5">
       <div className={s.row} role="group" aria-label="Rotation tracks">
@@ -178,9 +162,9 @@ export function Rotation({
       {status && (
         <div className="grid gap-1">
           <p className={s.desc}>{status}</p>
-          {data?.png && (
+          {url && (
             <div className={s.legend}>
-              {ROTATION_RAMP.slice(1).map((r) => (
+              {ramp.map((r) => (
                 <span key={r.key}>
                   <i style={{ background: pick(colors, r.key, r.def) }} />
                   {r.label}

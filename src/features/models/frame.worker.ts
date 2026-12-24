@@ -3,10 +3,12 @@ import {
   drawDiffs,
   drawJob,
   drawMaxima,
+  drawRadar,
   drawSeries,
   type DiffJob,
   type FrameJob,
   type MaxJob,
+  type RadarJob,
   type SeriesJob,
 } from "./draw";
 
@@ -15,12 +17,18 @@ import {
  * the project for going over its free usage): the GRIB record comes straight from NOAA's open
  * data on AWS (which allows it) and is drawn with exactly the code the server used.
  */
-export type { DiffJob, FrameJob, MaxJob, SeriesJob };
+export type { DiffJob, FrameJob, MaxJob, RadarJob, SeriesJob };
 export type FrameOut =
   | {
       id: number;
       png: Blob;
       cities: (number | null)[] | null;
+      values: (number | null)[] | null;
+    }
+  | {
+      id: number;
+      png: Blob;
+      top: number | null;
       values: (number | null)[] | null;
     }
   | {
@@ -46,22 +54,30 @@ export type FrameOut =
     }
   | { id: number; error: string };
 
-self.onmessage = async (
-  e: MessageEvent<FrameJob | SeriesJob | DiffJob | MaxJob>,
-) => {
-  const { id, ...job } = e.data;
-  try {
-    if ("days" in job)
-      self.postMessage({
-        id,
-        maxima: await drawMaxima(job),
-      } satisfies FrameOut);
-    else if ("bases" in job)
-      self.postMessage({ id, diffs: await drawDiffs(job) } satisfies FrameOut);
-    else if ("steps" in job)
-      self.postMessage({ id, steps: await drawSeries(job) } satisfies FrameOut);
-    else self.postMessage({ id, ...(await drawJob(job)) } satisfies FrameOut);
-  } catch (err) {
-    self.postMessage({ id, error: String(err) } satisfies FrameOut);
-  }
+type Job = FrameJob | SeriesJob | DiffJob | MaxJob | RadarJob;
+type Port = Pick<MessagePort, "postMessage"> & {
+  onmessage: ((e: MessageEvent<Job>) => void) | null;
 };
+
+function answer(port: Port) {
+  const say = (o: FrameOut) => port.postMessage(o);
+  port.onmessage = async (e) => {
+    const { id, ...job } = e.data;
+    try {
+      if ("mrms" in job) say({ id, ...(await drawRadar(job)) });
+      else if ("days" in job) say({ id, maxima: await drawMaxima(job) });
+      else if ("bases" in job) say({ id, diffs: await drawDiffs(job) });
+      else if ("steps" in job) say({ id, steps: await drawSeries(job) });
+      else say({ id, ...(await drawJob(job)) });
+    } catch (err) {
+      say({ id, error: String(err) });
+    }
+  };
+}
+
+// On a computer the browser's tabs share this worker (upgrade 5.1): one reader, one pool, and a
+// map open in two tabs is downloaded once. On a phone each page has its own.
+if ("onconnect" in self)
+  (self as { onconnect: unknown }).onconnect = (e: MessageEvent) =>
+    answer(e.ports[0] as Port);
+else answer(self as unknown as Port);

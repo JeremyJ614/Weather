@@ -3,6 +3,7 @@ import type {
   FrameJob,
   FrameOut,
   MaxJob,
+  RadarJob,
   SeriesJob,
 } from "./frame.worker";
 
@@ -10,7 +11,11 @@ import type {
  * A couple of workers that draw model frames on the device (frame.worker.ts). A field and its
  * zoomed redraws go to the same worker, which keeps the field it just read.
  */
-let pool: Worker[] | null = null;
+let pool: Hand[] | null = null;
+type Hand = {
+  post: (job: object) => void;
+  close: () => void;
+};
 let seq = 0;
 type Answer = Exclude<FrameOut, { error: string }>;
 const waiting = new Map<
@@ -43,34 +48,63 @@ function markBroken() {
   }
 }
 
+/** The shared kind wouldn't start here: this page uses its own. */
+let sharedFailed = false;
+
 function workers() {
   if (!pool) {
     const n = Math.max(
       1,
       Math.min(2, (navigator.hardwareConcurrency || 2) - 1),
     );
-    pool = Array.from({ length: n }, () => {
+    // A worker that can't start (script blocked, older webview) fails every job it holds,
+    // and the next frame tries a fresh one.
+    const failed = () => {
+      for (const [id, p] of waiting) {
+        waiting.delete(id);
+        p.no(new Error("worker failed to start"));
+      }
+      pool = null;
+    };
+    const heard = (e: MessageEvent<FrameOut>) => {
+      const d = e.data;
+      const p = waiting.get(d.id);
+      if (!p) return;
+      waiting.delete(d.id);
+      if ("error" in d) p.no(new Error(d.error));
+      else p.ok(d);
+    };
+    // Tabs on a computer share the workers and what they have read; a phone rests its hidden
+    // tabs, and each page keeps its own.
+    const shared =
+      typeof SharedWorker === "function" &&
+      !sharedFailed &&
+      matchMedia("(hover: hover) and (pointer: fine)").matches;
+    pool = Array.from({ length: n }, (_, i): Hand => {
+      if (shared) {
+        const w = new SharedWorker(
+          new URL("./frame.worker.ts", import.meta.url),
+          { type: "module", name: `sswx-maps-${i}` },
+        );
+        w.onerror = () => {
+          sharedFailed = true;
+          failed();
+        };
+        w.port.onmessage = heard;
+        return {
+          post: (job) => w.port.postMessage(job),
+          close: () => w.port.close(),
+        };
+      }
       const w = new Worker(new URL("./frame.worker.ts", import.meta.url), {
         type: "module",
       });
-      // A worker that can't start (script blocked, older webview) fails every job it holds,
-      // and the next frame tries a fresh one.
-      w.onerror = () => {
-        for (const [id, p] of waiting) {
-          waiting.delete(id);
-          p.no(new Error("worker failed to start"));
-        }
-        pool = null;
+      w.onerror = failed;
+      w.onmessage = heard;
+      return {
+        post: (job) => w.postMessage(job),
+        close: () => w.terminate(),
       };
-      w.onmessage = (e: MessageEvent<FrameOut>) => {
-        const d = e.data;
-        const p = waiting.get(d.id);
-        if (!p) return;
-        waiting.delete(d.id);
-        if ("error" in d) p.no(new Error(d.error));
-        else p.ok(d);
-      };
-      return w;
     });
   }
   return pool;
@@ -138,7 +172,8 @@ function inWorker<T>(
     | Omit<FrameJob, "id">
     | Omit<SeriesJob, "id">
     | Omit<DiffJob, "id">
-    | Omit<MaxJob, "id">,
+    | Omit<MaxJob, "id">
+    | Omit<RadarJob, "id">,
   /** What picks the worker: a field and its redraws share one. */
   key: string,
   limit: number,
@@ -160,7 +195,7 @@ function inWorker<T>(
         workerBroken = true;
         markBroken();
         reportWorker("never answered");
-        for (const w of ws) w.terminate();
+        for (const w of ws) w.close();
         pool = null;
         for (const [k, p] of waiting) {
           waiting.delete(k);
@@ -180,8 +215,19 @@ function inWorker<T>(
         no(e);
       },
     });
-    ws[Math.abs(h) % ws.length].postMessage({ ...job, id });
+    ws[Math.abs(h) % ws.length].post({ ...job, id });
   });
+}
+
+/** An MRMS radar map drawn from NOAA's own file (see `drawRadar`), in a worker or on the page. */
+export async function drawMrms(job: Omit<RadarJob, "id">) {
+  type Out = Awaited<ReturnType<typeof import("./draw").drawRadar>>;
+  try {
+    return await inWorker<Out>(job, job.mrms, WORKER_MS);
+  } catch {
+    const { drawRadar } = await import("./draw");
+    return await within(drawRadar(job), PAGE_MS, "drawing the radar map");
+  }
 }
 
 /**

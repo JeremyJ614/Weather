@@ -8,6 +8,8 @@ import {
   type Recipe,
 } from "@/lib/models/core";
 import type { Field } from "@/lib/models/grib2";
+import { MRMS, readMrms, type Want } from "@/lib/radar/mrms";
+import { gpuIndex } from "./gpu";
 
 /** One frame to draw: the model file (its .idx sits next to it), the field and the box. */
 export type FrameJob = {
@@ -25,19 +27,48 @@ export type FrameJob = {
 
 const get = (url: string, init?: RequestInit) => fetch(url, init);
 
-// The last few fields read, so a zoomed redraw reuses the frame's download.
-const fields = new Map<string, Promise<Field>>();
-function field(url: string, r: Recipe) {
-  const k = `${url}|${r.key}`;
-  let f = fields.get(k);
-  if (!f) {
-    f = loadFieldFrom(get, [url], r);
-    fields.set(k, f);
-    f.catch(() => fields.delete(k));
-    while (fields.size > 3) fields.delete(fields.keys().next().value!);
+/**
+ * What this worker has read lately, so a zoomed redraw, a color change, a step back or another
+ * tab reuses the download: whole fields, and MRMS files as NOAA packs them. One budget for all of
+ * it, by size; the longest unused goes first.
+ */
+const pool = new Map<string, { p: Promise<unknown>; size: number }>();
+const ROOM =
+  ((globalThis.navigator as { deviceMemory?: number } | undefined)
+    ?.deviceMemory ?? 4) >= 6
+    ? 120e6
+    : 48e6;
+function kept<T>(k: string, load: () => Promise<T>, sizeOf: (t: T) => number) {
+  const hit = pool.get(k);
+  if (hit) {
+    pool.delete(k);
+    pool.set(k, hit);
+    return hit.p as Promise<T>;
   }
-  return f;
+  const it = { p: load(), size: 0 };
+  pool.set(k, it);
+  it.p.then(
+    (t) => {
+      it.size = sizeOf(t);
+      let all = 0;
+      for (const x of pool.values()) all += x.size;
+      for (const [old, x] of pool) {
+        if (all <= ROOM) break;
+        if (x === it || !x.size) continue;
+        all -= x.size;
+        pool.delete(old);
+      }
+    },
+    () => pool.delete(k),
+  );
+  return it.p;
 }
+const field = (url: string, r: Recipe) =>
+  kept(
+    `${url}|${r.key}`,
+    () => loadFieldFrom(get, [url], r),
+    (f) => f.values.byteLength,
+  );
 
 /** zlib-wrapped deflate, by the browser's own compressor where it has one. */
 export async function deflate(raw: Uint8Array) {
@@ -86,7 +117,15 @@ async function paint(
   box: number[],
   width: number,
 ) {
-  const { idx, pal, w, h } = paintIndex(f, recipe, colors, box, width);
+  const { idx, pal, w, h } = paintIndex(
+    f,
+    recipe,
+    colors,
+    box,
+    width,
+    undefined,
+    gpuIndex,
+  );
   const bytes = pngFile(w, h, pal, await deflate(pngRows(w, h, idx)));
   return new Blob([bytes as BlobPart], { type: "image/png" });
 }
@@ -106,6 +145,54 @@ export async function drawJob(j: Omit<FrameJob, "id">) {
   return {
     png: await paint(f, j.recipe, j.colors, j.box, j.width),
     cities: j.cities ? cityValues(f, j.recipe) : null,
+    values: readAt(f, j.points),
+  };
+}
+
+/** One MRMS radar map (NOAA's own file) drawn over a box, in its own colors. */
+export type RadarJob = {
+  id: number;
+  /** The file's name in NOAA's bucket. */
+  mrms: string;
+  want: Omit<Want, "box" | "cols">;
+  /** Turns the file's numbers into the ones the levels are in (thousands of feet, inches…). */
+  times?: number;
+  scale: Pick<Recipe, "levels" | "full" | "clearAbove">;
+  colors: string[];
+  box: number[];
+  width: number;
+  /** Places [lat, lon] to read the value at. */
+  points?: [number, number][];
+};
+
+export async function drawRadar(j: Omit<RadarJob, "id">) {
+  const gz = await kept(
+    j.mrms,
+    async () => {
+      const r = await fetch(`${MRMS}/${j.mrms}`, {
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!r.ok) throw new Error(`MRMS ${r.status}`);
+      return new Uint8Array(await r.arrayBuffer());
+    },
+    (b) => b.length,
+  );
+  const f = await kept(
+    `${j.mrms}|${j.box}|${j.width}|${JSON.stringify(j.want)}|${j.times}`,
+    async () => {
+      const g = await readMrms(gz, { ...j.want, box: j.box, cols: j.width });
+      if (j.times)
+        for (let i = 0; i < g.values.length; i++) g.values[i] *= j.times;
+      return g;
+    },
+    (g) => g.values.byteLength,
+  );
+  // The strongest value in the box, so a page can say "nothing right now" instead of a bare map.
+  let top = -Infinity;
+  for (const v of f.values) if (v > top) top = v;
+  return {
+    png: await paint(f, j.scale, j.colors, j.box, j.width),
+    top: top === -Infinity ? null : top,
     values: readAt(f, j.points),
   };
 }

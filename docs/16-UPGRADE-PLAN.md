@@ -42,7 +42,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw7b:0 Badge workshop: Design a badge, set its rule and tier, preview it on a member's page, publish. / Unlimited new badges without me / Picks up the concept you choose
 
 ## Phase 5. Map engine
-- [ ] **5.1** New MRMS reader, one shared decoder, graphics-chip drawing, repaint only what changed, 2x cap
+- [x] **5.1** New MRMS reader, one shared decoder, graphics-chip drawing, repaint only what changed, 2x cap
   - zzw4:3 MRMS reader only understands simple files: It can't open the 16-bit and 24-bit files that rotation, hail and rain use. / Swap in the reader I already proved. / Unlocks all 28 new radar maps
   - zzw5:1 Draw maps on the graphics chip (WebGPU): Color model and radar grids on the graphics chip where the phone supports it. / 5 to 10 times faster frames; instant color changes / Falls back to today's way on older phones
   - zzw5:2 Share one decoder across tabs: Open two model tabs and they share one worker and one memory pool. / Half the memory, no double downloads

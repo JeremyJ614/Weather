@@ -13,7 +13,7 @@ import { claimMapbox, mapboxToken, type MapProvider } from "./provider";
 import { readMapConfig } from "./config";
 import { isOpenStyle, type StyleId, type StyleOpts } from "./styles/types";
 import type { Basemap } from "./basemap";
-import { setUp } from "./warm";
+import { capDots, mapDots, setUp } from "./warm";
 
 type Runtime = typeof import("./runtime");
 
@@ -240,6 +240,7 @@ export function WeatherMap({
         pitch,
         bearing,
         maxPitch: 80,
+        pixelRatio: mapDots(),
         fadeDuration: low ? 0 : 300,
         attributionControl: { compact: true },
       });
@@ -263,6 +264,7 @@ export function WeatherMap({
         import("mapbox-gl/dist/mapbox-gl.css"),
       ]);
       if (disposed) return;
+      capDots();
       // One worker on a phone: each one evaluates the 1.1 MB worker script again (W8-4).
       if (window.matchMedia("(max-width: 639px)").matches)
         (mb as unknown as { workerCount: number }).workerCount = 1;
