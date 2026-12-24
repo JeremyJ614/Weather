@@ -28,7 +28,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzgx:1 Burst button: A diamond button that unfolds into five tools. / Weather: share and save. Dashboard: quick add. Studio: contact options. **OWNER: No. This menu is absolutely horrible. I want you to get the exact menu out of the .zip file that opens smoothly and more slowly and looks good and all the blocks are not spread out like that and it just doesn't look that bad. I want this menu only added to the weather center secondary menu, and I want it to perform, act and be structured EXACTLY like the .zip file just with a visual upgrade.**
 
 ## Phase 3. Your additions: Storm Chasing Outlook, How Close Was It (ZW5)
-- [ ] **3.1** Check the December 22 retargets and make sure every retarget is logged
+- [x] **3.1** Check the December 22 retargets and make sure every retarget is logged
 - [ ] **3.2** The Map version
 - [ ] **3.3** The Data version
 

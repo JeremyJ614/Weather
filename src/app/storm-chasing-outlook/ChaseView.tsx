@@ -13,7 +13,7 @@ import {
   Tornado,
   Trophy,
 } from "lucide-react";
-import { UsMap } from "@/features/maps/UsMap";
+import { UsMap, W } from "@/features/maps/UsMap";
 import { Polys, useLayer } from "@/features/maps/useLayer";
 import { slideIn } from "@/features/motion/slide";
 import { project } from "@/lib/map/usAlbers";
@@ -58,6 +58,14 @@ const YearlyPanel = dynamic(
   () => import("./ChasePanels").then((m) => m.YearlyPanel),
   { ssr: false, loading },
 );
+const TargetLog = dynamic(
+  () => import("./TargetLog").then((m) => m.TargetLog),
+  { ssr: false, loading },
+);
+
+const Ghosts = dynamic(() => import("./TargetLog").then((m) => m.Ghosts), {
+  ssr: false,
+});
 
 /** Counts up to `to` once (immediately under reduced motion). */
 function CountUp({ to, digits = 1 }: { to: number; digits?: number }) {
@@ -77,6 +85,26 @@ function CountUp({ to, digits = 1 }: { to: number; digits?: number }) {
     return () => cancelAnimationFrame(raf);
   }, [to]);
   return <>{v.toFixed(digits)}</>;
+}
+
+/**
+ * Where a target's name sits beside its pin (the pin's own units): under it, above it for the
+ * northern of two that would cover each other, and never past the map's edge.
+ */
+function nameAt(t: Target, all: Target[]) {
+  const K = 1.8;
+  const half = (x: Target) => ((x.place.length * 6.8 + 12) / 2) * K;
+  const p = project(t.lon, t.lat);
+  const o = all.find((x) => x !== t);
+  const q = o && project(o.lon, o.lat);
+  const up =
+    !!o &&
+    !!q &&
+    Math.abs(p.x - q.x) < half(t) + half(o) + 6 &&
+    Math.abs(p.y - q.y) < 40 * K &&
+    (p.y < q.y || (p.y === q.y && t.rank === 1));
+  const at = Math.min(W - half(t) - 6, Math.max(half(t) + 6, p.x));
+  return { x: (at - p.x) / K, y: up ? -24 : 24 };
 }
 
 /** Storm Chasing Outlook in VIP's structure: score, targets map, then five tabs. */
@@ -223,6 +251,7 @@ export function ChaseView({
             file="sswx-chase-targets"
             overlay={
               <g>
+                <Ghosts day={day} band={band} alt={alt} />
                 {t2 &&
                   (() => {
                     const a = project(t1.lon, t1.lat);
@@ -245,6 +274,7 @@ export function ChaseView({
                   const p = project(x.lon, x.lat);
                   const c = tone(x);
                   const w = x.place.length * 6.8 + 12;
+                  const name = nameAt(x, day.targets);
                   return (
                     <g
                       key={x.rank}
@@ -271,7 +301,7 @@ export function ChaseView({
                           strokeWidth={3}
                         />
                         <circle r={3} fill={c} />
-                        <g transform="translate(0 24)">
+                        <g transform={`translate(${name.x} ${name.y})`}>
                           <rect
                             x={-w / 2}
                             y={-9}
@@ -309,6 +339,8 @@ export function ChaseView({
             : `Two targets are picked at least ${MIN_SEP_MI} miles apart; only one turned up this day.`}
         </p>
       </section>
+
+      <TargetLog day={day} band={band} alt={alt} />
 
       <Tabs
         tabs={[

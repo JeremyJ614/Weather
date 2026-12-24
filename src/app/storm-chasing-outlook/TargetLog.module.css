@@ -1,0 +1,223 @@
+/* The day's looks down a lit rail; a move burns brighter than a look that held. */
+.log {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      70% 60% at 0% 0%,
+      color-mix(in srgb, var(--c) 10%, transparent),
+      transparent 70%
+    ),
+    var(--surface);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.head h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.head h3 svg {
+  width: 17px;
+  color: var(--c);
+}
+.head p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.head p i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.rail {
+  display: grid;
+}
+.look {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 0 0 18px 30px;
+  animation: in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 90ms);
+}
+.look:last-child {
+  padding-bottom: 0;
+}
+/* The rail itself, drawn down from one look to the one before it. */
+.look:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  bottom: -2px;
+  left: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--c) 75%, transparent),
+    var(--line)
+  );
+  transform-origin: top;
+  animation: draw 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(160ms + var(--i) * 90ms);
+}
+.node {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+}
+.look[data-now] .node {
+  border-color: var(--c);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent);
+}
+.look[data-moved] .node {
+  border-color: var(--c);
+  color: var(--c);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent);
+}
+.node svg {
+  width: 12px;
+  height: 12px;
+}
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+}
+.when b {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.when span {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.look[data-moved] .when span {
+  color: var(--c);
+}
+.when small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.picks {
+  display: grid;
+  gap: 6px;
+}
+.picks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--t);
+  border-radius: 13px;
+  background: var(--surface2);
+}
+.rank {
+  color: var(--t);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 20px;
+}
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 7px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.place s {
+  color: var(--muted);
+  text-decoration-color: color-mix(in srgb, var(--t) 70%, transparent);
+}
+.place svg {
+  width: 14px;
+  height: 14px;
+  color: var(--t);
+}
+.why {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.hop {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--t) 45%, transparent);
+  border-radius: 999px;
+  color: var(--t);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hop svg {
+  width: 13px;
+  height: 13px;
+}
+.score {
+  color: var(--t);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+.ghost {
+  animation: fade 700ms ease 500ms both;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look,
+  .ghost,
+  .look:not(:last-child)::before {
+    animation: none;
+  }
+}

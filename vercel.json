@@ -26,10 +26,6 @@
     {
       "path": "/api/cron/game",
       "schedule": "20 13 * * *"
-    },
-    {
-      "path": "/api/cron/chase",
-      "schedule": "40 16 * * *"
     }
   ]
 }

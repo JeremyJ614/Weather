@@ -29,7 +29,7 @@ Goathouse, lesson-generator and the rest.
 | Image transformations, 5,000 | 0 (library images are `unoptimized`) | 0 | 0% |
 | Active CPU, 4 hours | Weather's metered routes: ~0.14 h a month | (pages not metered) | ~3.5% metered |
 | Deployments, 100 a day | peak 95 on Nov 18 (Academy 79) | | **95% on the worst day** |
-| Cron jobs (daily only) | 5 daily (`vercel.json`) | | fine |
+| Cron jobs (daily only) | 4 daily (`vercel.json`) | | fine |
 
 Weather is about 61% of the account's function time and 21% of its bandwidth. Exceeding a
 Hobby limit blocks that feature until the 30-day window passes (Vercel paused this project once
@@ -313,3 +313,4 @@ What changed, with nothing taken away from any page:
 - 2026-12-23 (upgrade 1.1 to 1.3): no new service, cron, poll or stored file. The new logo files are under 1 MB in all and replace the old ones. A flat map on the open basemaps no longer loads the 3D ground's elevation tiles (about 105 tiles where it loaded 292). A server clip starts one GitHub run the second it is asked for (free on a public repository); the check `dispatch-check` runs only when started by hand.
 - 2026-12-23 (upgrade 2.1, broadcast shares): pictures, GIFs and videos are drawn and encoded on the viewer's device from the map already on screen, so no second Mapbox load. The strongest echo is read from the same Iowa State radar tiles the page shows and the warnings from the National Weather Service, both straight from the device: nothing runs on Vercel. The owner's design switches are one more key in the cached `app_config` read; no new query, route, cron, stored file or dependency.
 - 2026-12-23 (upgrade 2.2, Storm Diamonds): drawn on the device, nothing loaded until the menu shows. The site's defaults (menus, theme, designs) are read once more per release, one small Supabase row read and one cache write each.
+- 2026-12-24 (upgrade 3.1, every retarget logged): the chase scans moved from one Vercel cron and one GitHub job to one database timer (`chase-scan`, 14:10, 17:10, 20:10 and 22:10 UTC) that calls `/api/cron/chase`. One look costs 0.3 to 0.6 seconds of processor time (measured), so about a minute and a half a month. A look too late in the day, or a second one on a quiet day, stops before it reads any model. At most five looks a day against Open-Meteo's 10,000 free calls (about 1,000 each). About 1 kB more per look in that day's `chase_days` row (under 2 MB a year of the 500 MB). No new dependency, table or stored file.

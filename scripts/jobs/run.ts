@@ -62,13 +62,18 @@ async function main() {
       return { checks, card, snow, systems, scorecard, models };
     }
     case "chase": {
-      // A second Storm Chasing Outlook scan after SPC's 2000Z outlook: when the targets move,
-      // the morning picks are kept as the day's retarget (the Social Corner video shows both).
+      // One more look at the Storm Chasing Outlook, by hand. The day's own looks run from the
+      // database's timer (`chase-scan`): GitHub started this job up to four hours late, when the
+      // storms were already over (bug 535).
       const d = await (await import("../../src/lib/chase/engine")).saveChase();
       return {
         day: d.day,
         targets: d.targets.map((t) => t.place),
-        earlier: d.earlier?.targets.map((t) => t.place) ?? null,
+        looks: d.scans?.map((x) => [
+          x.at,
+          x.picks.map((p) => p.place),
+          x.moves.filter((m) => m.moved).map((m) => m.why),
+        ]),
       };
     }
     case "surge":

@@ -4,7 +4,7 @@ import { gradeDue, writeNotes } from "@/lib/chase/gradeRun";
 export const maxDuration = 60;
 
 /**
- * Daily at 17:25 UTC (the `chase-grade` database job), after the 16:40 scan: grades yesterday
+ * Daily at 17:25 UTC (the `chase-grade` database job), after the late morning's scan: grades yesterday
  * from the day's Local Storm Reports, settles any grade made too early, and fills gaps (a few
  * days a call). Then Gemini writes a note for the newest settled day, and a season note weekly.
  */

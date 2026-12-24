@@ -40,7 +40,10 @@ export async function spcFeatures(path: string): Promise<Feat[]> {
   const feats = ((await r.json()) as { features?: Feat[] }).features ?? [];
   // SPC leaves the last Day 4-8 file in place when it draws nothing
   // ("predictability too low"), so a file that expired is no outlook at all.
-  const exp = utc(feats[0]?.properties.EXPIRE);
+  // An archived outlook is always past its time: it is read for what it said then (bug 536).
+  const exp = path.includes("/archive/")
+    ? null
+    : utc(feats[0]?.properties.EXPIRE);
   return exp && exp < Date.now() - 3600_000 ? [] : feats;
 }
 

@@ -23,6 +23,16 @@ import {
   type Merged,
 } from "./hires";
 import {
+  airOf,
+  isRetarget,
+  lookDue,
+  nextScan,
+  pickOf,
+  scansOf,
+  type Air,
+  type Scan,
+} from "./scans";
+import {
   CAT_CODES,
   CAT_NAMES,
   bust,
@@ -36,12 +46,13 @@ import {
 } from "./score";
 
 /**
- * The Storm Chasing engine. Once a day it reads SPC's Day 1 outlook, scans a 1° grid of
- * points inside the risk areas (or, on a quiet day, the Plains towns chasers watch),
- * scores every afternoon hour at each from Open-Meteo, picks the two best targets at least
- * MIN_SEP_MI apart (VIP's rule), and saves the day in `chase_days`. Everyone reads the same
- * row. Plains towns just outside the risk area join the scan, so a small risk area still
- * yields a second target far enough away to be its own chase.
+ * The Storm Chasing engine. It reads SPC's Day 1 outlook, scans a 1° grid of points inside the
+ * risk areas (or, on a quiet day, the Plains towns chasers watch), scores every afternoon hour
+ * at each from Open-Meteo, picks the two best targets at least MIN_SEP_MI apart (VIP's rule),
+ * and saves the day in `chase_days`. Everyone reads the same row. Plains towns just outside the
+ * risk area join the scan, so a small risk area still yields a second target far enough away to
+ * be its own chase. The first visit of the day runs the first scan; the database scheduler looks
+ * again after each new SPC outlook, and every look is logged (`scans.ts`).
  */
 const UA = { "User-Agent": "StormSync Weather (https://weather.sswx.space)" };
 const QUIET: [number, number][] = [
@@ -107,7 +118,11 @@ export type ChaseDay = {
   fine?: number;
   /** The first targets of the day, kept when a later scan moved them (graded as the retarget). */
   earlier?: { generated: string; targets: Target[] };
+  /** Every look at the day, first to last: what it picked, how far that moved and why (ZW5). */
+  scans?: Scan[];
 };
+/** What a scan found, before it is filed: `seen` is how it scored the last picks' own spots. */
+export type Look = ChaseDay & { seen?: (Air | null)[]; spcAt?: string };
 
 const km = (
   a: { lat: number; lon: number },
@@ -216,7 +231,8 @@ const spcDay1 = (k: string) =>
 export async function runChase(
   now = new Date(),
   past?: string,
-): Promise<ChaseDay> {
+  prev: { lat: number; lon: number }[] = [],
+): Promise<Look> {
   const [cat, torn, hail, wind] = await Promise.all(
     ["cat", "torn", "hail", "wind"].map((k) =>
       past ? archived(past, k) : spcDay1(k),
@@ -272,6 +288,11 @@ export async function runChase(
         .map((t) => ({ ...t, spc: spcAt(t.lat, t.lon) })),
     );
   }
+  // The last look's targets are always scored again where they stand, so a move is a move away
+  // from somewhere measured, and a target that is still the best stays exactly put.
+  for (const q of prev)
+    if (!points.some((x) => x.lat === q.lat && x.lon === q.lon))
+      points.push({ lat: q.lat, lon: q.lon, spc: spcAt(q.lat, q.lon) });
 
   const levels = ["10m", "925hPa", "850hPa", "700hPa", "500hPa"];
   const vars = [
@@ -373,6 +394,10 @@ export async function runChase(
       const best = h.time
         .map((t, j) => ({ t, j, hr: Number(t.slice(11, 13)) }))
         .filter((x) => x.t.startsWith(day) && x.hr >= 13 && x.hr <= 21)
+        // A look taken in the afternoon only plans for hours that are still ahead.
+        .filter(
+          (x) => past || Date.parse(toUtc(x.t)) >= now.getTime() - 3600_000,
+        )
         .map(({ t, j }) => {
           const w = (l: string): [number, number] => [
             v(`wind_speed_${l}`, j),
@@ -548,16 +573,74 @@ export async function runChase(
     candidates: scored.length,
     ...(fine ? { fine } : {}),
     targets,
+    ...(prev.length
+      ? {
+          seen: prev.map((q) => {
+            const x = scored.find((y) => y.lat === q.lat && y.lon === q.lon);
+            return x ? airOf(x) : null;
+          }),
+        }
+      : {}),
+    ...issued(cat),
   };
 }
 
+/** When SPC issued the outlook a scan read ("202612231630"), as a time. */
+function issued(cat: { properties: Record<string, unknown> }[]) {
+  const m = String(
+    cat.find((f) => f.properties.ISSUE)?.properties.ISSUE ?? "",
+  ).match(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)$/);
+  return m ? { spcAt: `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00Z` } : {};
+}
+
+/** The day on file, or null. */
+async function onFile(day: string): Promise<ChaseDay | null> {
+  const { data, error } = await supabaseAdmin()
+    .from("chase_days")
+    .select("data")
+    .eq("day", day)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.data as ChaseDay | undefined) ?? null;
+}
+
 /**
- * Runs the scan and saves it as today's row (service role). With `anyway`, a scan that can't be
- * saved still comes back: running it again would only hit the model's per-minute limit.
+ * Looks at the day and files what it found (service role). With `anyway`, a scan that can't be
+ * saved still comes back: running it again would only hit the model's per-minute limit. With
+ * `scheduled`, a look that would be pointless is skipped (`lookDue`) and the day on file returned
+ * with the reason.
  */
-export async function saveChase(anyway = false): Promise<ChaseDay> {
-  const d = await runChase();
-  d.desk = await deskNotes(d).catch(() => undefined);
+export async function saveChase(
+  anyway = false,
+  scheduled = false,
+): Promise<ChaseDay & { skipped?: string }> {
+  const now = new Date();
+  const old = await onFile(chaseDay(now)).catch((e) => {
+    if (anyway) return null;
+    throw e;
+  });
+  if (scheduled && old) {
+    // SPC's risk is asked first: on a quiet day nothing else is worth reading.
+    const risk =
+      !old.quiet ||
+      (await spcDay1("cat")).some(
+        (f) => CAT_CODES.indexOf(String(f.properties.LABEL ?? "")) >= 2,
+      );
+    const due = lookDue(old, now.getTime(), risk);
+    if (!due.go) return { ...old, skipped: due.why };
+  }
+  const { seen, spcAt, ...d } = await runChase(now, undefined, old?.targets);
+  // Every hour worth chasing is behind us: the day keeps the targets it has.
+  if (!d.targets.length && old) return { ...old, skipped: "The day is over" };
+  // Someone else's first visit finished first: theirs is the day's.
+  if (!old) {
+    const there = await onFile(d.day).catch(() => null);
+    if (there?.targets?.length) return there;
+  }
+  logLook(d, old, seen, spcAt);
+  const held = !!old?.desk && !isRetarget(d.scans!.at(-1)!);
+  // The desk writes again only when there is somewhere new to write about.
+  d.desk = held ? old!.desk : await deskNotes(d).catch(() => undefined);
   return save(d).catch((e) => {
     if (anyway) return d;
     throw e;
@@ -599,7 +682,9 @@ export async function backfillChase(startFor = 20_000) {
       // A day that cannot be rebuilt (no archive, model allowance spent) is left for the next
       // call; the others carry on.
       try {
-        const d = await save(await runChase(new Date(), day));
+        const { spcAt, ...d } = await runChase(new Date(), day);
+        logLook(d, null, [], spcAt);
+        await save(d);
         done.push([day, d.targets[0]?.score ?? 0]);
       } catch (e) {
         failed.push([day, e instanceof Error ? e.message : "failed"]);
@@ -610,30 +695,33 @@ export async function backfillChase(startFor = 20_000) {
   return { done, failed, left: queue.length };
 }
 
-/** Did a later scan move a target more than 30 miles from where the first scan put it? */
-function moved(a: Target[], b: Target[]) {
-  if (a.length !== b.length) return true;
-  return a.some((t, i) => km(t, b[i]!) > 48);
+/**
+ * Adds a look to the day's log, and keeps the day's first targets in full once a later look moves
+ * them (the grades and the videos set them beside the final ones).
+ */
+export function logLook(
+  d: ChaseDay,
+  old: ChaseDay | null,
+  seen: (Air | null)[] = [],
+  spcAt?: string,
+) {
+  const log = old?.targets?.length ? scansOf(old) : [];
+  const scan = nextScan(
+    log.at(-1) ?? null,
+    {
+      at: d.generated,
+      ...(spcAt ? { spc: spcAt } : {}),
+      picks: d.targets.map(pickOf),
+    },
+    seen,
+  );
+  d.scans = [...log, scan];
+  if (old?.earlier) d.earlier = old.earlier;
+  else if (old && isRetarget(scan))
+    d.earlier = { generated: old.generated, targets: old.targets };
 }
 
 async function save(d: ChaseDay): Promise<ChaseDay> {
-  // Keep the day's first targets when a later scan moves them, so the retarget is seen (the
-  // Social Corner video shows both) and graded (owner fix list, 2026-12-16).
-  const { data: was } = await supabaseAdmin()
-    .from("chase_days")
-    .select("data")
-    .eq("day", d.day)
-    .maybeSingle();
-  const old = was?.data as ChaseDay | undefined;
-  if (old?.targets?.length && !d.backfill) {
-    if (old.earlier) d.earlier = old.earlier;
-    else if (moved(old.targets, d.targets))
-      d.earlier = { generated: old.generated, targets: old.targets };
-    // A rescan with no desk notes (no Gemini key where it ran) keeps the morning's notes while
-    // the targets haven't moved.
-    if (!d.desk && old.desk && !moved(old.targets, d.targets))
-      d.desk = old.desk;
-  }
   const top = d.targets[0];
   const { error } = await supabaseAdmin()
     .from("chase_days")

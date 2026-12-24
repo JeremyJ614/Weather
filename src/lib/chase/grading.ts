@@ -1,6 +1,7 @@
 import { milesBetween, type Report } from "@/lib/warnings/reports";
 import { evidenceNote, withEvidence, type Evidence } from "./evidence";
 import type { ChaseDay, Target } from "./engine";
+import { movesPhrase, retargetsOf, scansOf, type ScanPick } from "./scans";
 import { CAT_NAMES } from "./score";
 
 /**
@@ -470,6 +471,20 @@ const EXPECT = [0, 0, 6, 15, 35, 70, 110];
 const reach = (t: TargetResult) =>
   Math.max(OUTCOME_POINTS[t.outcome], 0.6 * OUTCOME_POINTS[outcomeOf(t.r100)]);
 
+/** A logged pick in the shape the grading reads. */
+const asTarget = (p: ScanPick, i: number) =>
+  ({
+    rank: i + 1,
+    place: p.place,
+    lat: p.lat,
+    lon: p.lon,
+    score: p.score,
+    peak: p.peak,
+    spc: { cat: p.cat, torn: p.torn, hail: 0, wind: 0 },
+    bust: { pct: p.bust, reasons: [] },
+    mode: { mode: p.mode, hailIn: 0 },
+  }) as unknown as Target;
+
 export function gradeDay(
   cd: ChaseDay & {
     earlier?: { generated: string; targets: ChaseDay["targets"] };
@@ -570,9 +585,17 @@ export function gradeDay(
     Math.max(0, ...ts.map((t) => t.r50.weight));
   let adjust: number | null = null;
   let adjustNote = "The targets stayed where they were all day.";
-  if (earlier) {
-    const now = bestOf(targets) * 10 + bestW(targets);
-    const was = bestOf(earlier) * 10 + bestW(earlier);
+  // The day's whole log counts, so a move away and back is judged too, not only first to last.
+  const log = scansOf(cd);
+  const moves = movesPhrase(log);
+  if (moves) {
+    // Every set on the storm reports alone, so none has more evidence behind it than another.
+    const worth = log.map((x) => {
+      const ts = x.picks.map((p, i) => gradeTarget(asTarget(p, i), reps, all));
+      return bestOf(ts) * 10 + bestW(ts);
+    });
+    const now = worth[worth.length - 1];
+    const was = Math.max(...worth.slice(0, -1));
     adjust =
       now > was
         ? 100
@@ -581,12 +604,14 @@ export function gradeDay(
             ? 80
             : 65
           : clamp(25 + (60 * now) / Math.max(was, 1));
-    adjustNote =
+    const many = retargetsOf(log).length > 1;
+    adjustNote = `${moves}: ${
       now > was
-        ? `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: the move paid off.`
+        ? `the move${many ? "s" : ""} paid off.`
         : now === was
-          ? `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: about the same result either way.`
-          : `Retargeted from ${earlier.map((t) => t.place.replace(/^near /, "")).join(" and ")}: the first targets would have done better.`;
+          ? "about the same result either way."
+          : "an earlier set of targets would have done better."
+    }`;
   }
 
   const parts: Part[] = [

@@ -434,4 +434,75 @@ describe("A4 audit fixes", () => {
     const near = gradeDay(day, [rep(35.55, -97.5, "hail", 2)], true);
     expect(near.targets[0].modeHit).toBe(true);
   });
+
+  it("judges the whole path of the day, not only the first targets against the last", () => {
+    const look = (at: string, places: [string, number, number][]) => ({
+      at,
+      picks: places.map(([place, lat, lon]) => ({
+        place,
+        lat,
+        lon,
+        score: 60,
+        cat: 4,
+        torn: 5,
+        cape: 2000,
+        srh: 200,
+        shear: 45,
+        storms: 50,
+        peak: "2026-05-14T22:00:00Z",
+        dew: 66,
+        stp: 2,
+        bust: 20,
+        mode: "Discrete supercells",
+      })),
+      moves: [] as {
+        from: number;
+        mi: number;
+        dir: string;
+        moved: boolean;
+        left: null;
+        why: string;
+      }[],
+    });
+    const move = (from: number, moved: boolean) => ({
+      from,
+      mi: moved ? 150 : 0,
+      dir: "E",
+      moved,
+      left: null,
+      why: "",
+    });
+    const a = look("2026-05-14T13:00:00Z", [["near Enid, OK", 36, -98]]);
+    const b = look("2026-05-14T17:10:00Z", [["near Tulsa, OK", 36, -95]]);
+    b.moves = [move(0, true)];
+    const c = look("2026-05-14T20:10:00Z", [["near Enid, OK", 36, -98]]);
+    c.moves = [move(0, true)];
+    const t = target(1, 36, -98, { place: "near Enid, OK" });
+    const note = (reports: Report[], scans: (typeof a)[]) =>
+      gradeDay(day([t], { scans }), reports, true).parts.find(
+        (p) => p.id === "adjust",
+      )!;
+    // Away and back to where the tornado was: no worse than having stayed.
+    const back = note([rep("tornado", 36.1, -98)], [a, b, c]);
+    expect(back.note).toBe(
+      "Retargeted twice (12:10 PM and 3:10 PM CT): about the same result either way.",
+    );
+    expect(back.score).toBe(80);
+    // The midday target was the one with the tornado.
+    const left = note([rep("tornado", 36.1, -95)], [a, b, c]);
+    expect(left.note).toContain("an earlier set of targets would have done");
+    expect(left.score).toBeLessThan(80);
+    // One move, to the tornado.
+    const paid = gradeDay(
+      day([target(1, 36, -95, { place: "near Tulsa, OK" })], {
+        scans: [a, b],
+      }),
+      [rep("tornado", 36.1, -95)],
+      true,
+    ).parts.find((p) => p.id === "adjust")!;
+    expect(paid.note).toBe(
+      "Retargeted at 12:10 PM CT (Enid, OK to Tulsa, OK): the move paid off.",
+    );
+    expect(paid.score).toBe(100);
+  });
 });
