@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
@@ -40,6 +41,9 @@ import { Monitor, type Look } from "./Monitor";
 import { Prompter, type Said } from "./Prompter";
 import { Rundown, Words } from "./Rundown";
 import { Setup } from "./Setup";
+import { Booth } from "./studio/booth";
+import { Record } from "./studio/Record";
+import { dropTake, keepTake, lastTake, type Take } from "./studio/take";
 import {
   change,
   forget,
@@ -57,6 +61,7 @@ const TABS = [
   { id: "show", name: "Show", Icon: ListVideo },
   { id: "boards", name: "Boards", Icon: LayoutGrid },
   { id: "script", name: "Script", Icon: ScrollText },
+  { id: "record", name: "Record", Icon: Video },
   { id: "setup", name: "Setup", Icon: SlidersHorizontal },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -117,6 +122,8 @@ export function Newsroom() {
   const [tab, setTab] = useState<Tab>("show");
   const [look, setLook] = useState<Look>(null);
   const [prompt, setPrompt] = useState(false);
+  const [booth, setBooth] = useState<Booth | null>(null);
+  const [take, setTake] = useState<Take | null>(null);
   const [all, setAll] = useState(false);
   const [err, setErr] = useState("");
 
@@ -196,6 +203,29 @@ export function Newsroom() {
     return () => clearTimeout(t);
   }, [engine, who, name, site]);
   useEffect(() => tape.fit(total), [tape, total]);
+
+  // The last take is still here after a closed tab.
+  useEffect(() => {
+    let on = true;
+    void lastTake()
+      .then((t) => on && t && setTake(t))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, []);
+  const leave = () => {
+    booth?.close();
+    setBooth(null);
+    setPrompt(false);
+  };
+  const done = () => {
+    const t = booth?.end(label);
+    leave();
+    if (!t) return;
+    setTake(t);
+    void keepTake(t).catch(() => {});
+  };
 
   // The show's boards are made first, in order. With data saver on, the big maps wait for Play.
   useEffect(() => tape.listen(() => tape.playing && setAll(true)), [tape]);
@@ -278,6 +308,24 @@ export function Newsroom() {
             total={total}
             onPrompt={() => setPrompt(true)}
           />
+        ) : tab === "record" ? (
+          <Record
+            engine={engine}
+            show={show}
+            scenes={list}
+            ready={ready === list.length}
+            place={label}
+            take={take}
+            onStudio={(mic) => {
+              setLook(null);
+              setBooth(new Booth(tape, mic));
+              setPrompt(true);
+            }}
+            onDrop={() => {
+              setTake(null);
+              void dropTake().catch(() => {});
+            }}
+          />
         ) : (
           <ShowDesk
             engine={engine}
@@ -295,7 +343,9 @@ export function Newsroom() {
           tape={tape}
           scenes={list}
           pace={show.pace}
-          onClose={() => setPrompt(false)}
+          booth={booth ?? undefined}
+          onTake={done}
+          onClose={leave}
         />
       )}
     </div>

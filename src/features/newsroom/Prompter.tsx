@@ -1,18 +1,31 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   AArrowDown,
   AArrowUp,
   FlipHorizontal2,
+  Check,
+  ChevronRight,
   Gauge,
-  Mic,
+  Mic as MicIcon,
   Pause,
   Play,
+  Undo2,
   X,
 } from "lucide-react";
 import { everyFrame, everyMs } from "@/lib/motion/clock";
 import { mmss, SHAPES } from "@/lib/newsroom/show";
+import type { Booth } from "./studio/booth";
+import { Meter } from "./studio/Meter";
+import { Mic } from "./studio/mic";
+import { useAwake } from "./studio/useAwake";
 import { boardOf } from "./boards";
 import { Engine, type Scene } from "./engine";
 import { dotsFor } from "./Monitor";
@@ -22,6 +35,17 @@ import s from "./Newsroom.module.css";
 
 export type Said = Scene & { words: string };
 const SIZES = [24, 30, 36, 44, 54, 66];
+const never = () => () => {};
+/** Where a recording is: its state, the countdown, and whether this is the last board. */
+function useBooth(b?: Booth) {
+  const now = useSyncExternalStore(
+    b?.listen ?? never,
+    () => (b ? `${b.state}|${b.left}|${b.last}` : "idle|0|false"),
+    () => "idle|0|false",
+  );
+  const [state, left, last] = now.split("|");
+  return [state as Booth["state"], +left, last === "true"] as const;
+}
 
 /**
  * The teleprompter: the whole script moving past a mark at the speed it is timed for, with the
@@ -32,12 +56,17 @@ export function Prompter({
   tape,
   scenes,
   pace,
+  booth,
+  onTake,
   onClose,
 }: {
   engine: Engine;
   tape: Tape;
   scenes: Said[];
   pace: number;
+  /** Set while this is a recording, not a rehearsal. */
+  booth?: Booth;
+  onTake?: () => void;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,6 +79,7 @@ export function Prompter({
   const [flip, setFlip] = useState(false);
   const [voice, setVoice] = useState<"off" | "on" | "no">("off");
   const playing = usePlaying(tape);
+  const [state, left, last] = useBooth(booth);
   const { w, h } = SHAPES[engine.shape];
 
   /** Where the mark is, from the top of the view. */
@@ -62,7 +92,7 @@ export function Prompter({
     const k = Math.min(1, t / Math.max(0.1, scenes[i].secs - 0.6));
     el.style.transform = `translateY(${mark() - top - tall * k}px)`;
     if (clock.current)
-      clock.current.textContent = `${mmss(tape.T)} / ${mmss(tape.total)}`;
+      clock.current.textContent = `${mmss(booth?.state === "live" ? booth.long : tape.T)} / ${mmss(tape.total)}`;
   });
   const measure = useEffectEvent(() => {
     const el = roll.current;
@@ -110,71 +140,47 @@ export function Prompter({
     });
   }, [engine, tape, w, h]);
 
-  // A presenter's phone must not go to sleep mid-sentence.
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let on = true;
-    const ask = () =>
-      void navigator.wakeLock
-        ?.request("screen")
-        .then((l) => {
-          if (on) lock = l;
-          else void l.release();
-        })
-        .catch(() => {});
-    const back = () => !document.hidden && ask();
-    ask();
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      on = false;
-      document.removeEventListener("visibilitychange", back);
-      void lock?.release().catch(() => {});
-    };
-  }, []);
+  useAwake();
 
+  // The script waits for the voice: with the recording's own microphone, or one just for this.
   useEffect(() => {
     if (voice !== "on") return;
     let on = true;
-    let undo = () => {};
+    let mine: Mic | null = null;
+    let stop = () => {};
     void (async () => {
       try {
-        const mic = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true },
+        const mic = booth?.mic ?? (mine = await Mic.open());
+        if (!on || !view.current) return mine?.close();
+        stop = everyMs(view.current, 60, () => {
+          tape.held = mic.quiet;
         });
-        if (!on || !view.current)
-          return mic.getTracks().forEach((t) => t.stop());
-        const ac = new AudioContext();
-        const ear = ac.createAnalyser();
-        ear.fftSize = 1024;
-        ac.createMediaStreamSource(mic).connect(ear);
-        const buf = new Float32Array(ear.fftSize);
-        let [floor, heard] = [0.004, performance.now()];
-        const stop = everyMs(view.current, 60, () => {
-          ear.getFloatTimeDomainData(buf);
-          let sum = 0;
-          for (const v of buf) sum += v * v;
-          const loud = Math.sqrt(sum / buf.length);
-          // The room's own hum is learned slowly; a voice stands well above it.
-          floor = loud < floor ? loud * 0.3 + floor * 0.7 : floor * 1.004;
-          const now = performance.now();
-          if (loud > Math.max(0.01, floor * 2.8)) heard = now;
-          tape.held = now - heard > 650;
-        });
-        undo = () => {
-          stop();
-          mic.getTracks().forEach((t) => t.stop());
-          void ac.close();
-        };
       } catch {
         if (on) setVoice("no");
       }
     })();
     return () => {
       on = false;
-      undo();
+      stop();
+      mine?.close();
       tape.held = false;
     };
-  }, [voice, tape]);
+  }, [voice, tape, booth]);
+
+  // Space, the arrows, or a slide remote move a recording along.
+  const press = useEffectEvent((e: KeyboardEvent) => {
+    if (booth?.state !== "live") return;
+    if ([" ", "ArrowRight", "ArrowDown", "PageDown"].includes(e.key))
+      booth.next();
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) booth.redo();
+    else return;
+    e.preventDefault();
+  });
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => press(e);
+    addEventListener("keydown", f);
+    return () => removeEventListener("keydown", f);
+  }, []);
 
   // Dragging the words moves the show with them.
   const grab = useRef<{ y: number; top: number } | null>(null);
@@ -196,7 +202,9 @@ export function Prompter({
       ref={dialog}
       className={s.prompter}
       onClose={onClose}
-      aria-label="Teleprompter"
+      aria-label={booth ? "Recording studio" : "Teleprompter"}
+      data-live={state === "live" || undefined}
+      onCancel={(e) => state !== "idle" && e.preventDefault()}
     >
       <div className={s.ptop}>
         <canvas
@@ -204,10 +212,14 @@ export function Prompter({
           style={{ aspectRatio: `${w} / ${h}` }}
           aria-hidden
         />
-        <b ref={clock} />
+        <div>
+          <b ref={clock} />
+          {booth?.mic && <Meter mic={booth.mic} />}
+        </div>
         <button
           type="button"
           className={s.key}
+          disabled={state !== "idle"}
           aria-label="Close the teleprompter"
           onClick={() => dialog.current?.close()}
         >
@@ -220,7 +232,8 @@ export function Prompter({
         data-flip={flip || undefined}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
-          tape.pause();
+          if (state === "count") return;
+          if (!booth) tape.pause();
           const { i, t } = Engine.at(scenes, tape.T);
           const [top, tall] = spots.current[i] ?? [0, 0];
           grab.current = {
@@ -238,6 +251,11 @@ export function Prompter({
         onPointerCancel={() => (grab.current = null)}
       >
         <i className={s.mark} aria-hidden />
+        {state === "count" && (
+          <b key={left} className={s.count} role="status">
+            {left}
+          </b>
+        )}
         <div ref={roll} className={s.roll} style={{ fontSize: SIZES[size] }}>
           {scenes.map((x) => (
             <p key={x.key}>
@@ -248,15 +266,47 @@ export function Prompter({
         </div>
       </div>
       <div className={s.pkeys}>
-        <button
-          type="button"
-          className={s.play}
-          aria-label={playing ? "Pause" : "Start"}
-          onClick={tape.toggle}
-        >
-          {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
-        </button>
-        <div className={s.ptools}>
+        {!booth ? (
+          <button
+            type="button"
+            className={s.play}
+            aria-label={playing ? "Pause" : "Start"}
+            onClick={tape.toggle}
+          >
+            {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </button>
+        ) : state === "live" ? (
+          <div className={s.livekeys}>
+            <button type="button" onClick={() => booth.redo()}>
+              <Undo2 aria-hidden /> Do this board again
+            </button>
+            {last ? (
+              <button type="button" data-main onClick={onTake}>
+                <Check aria-hidden /> Finish
+              </button>
+            ) : (
+              <button type="button" data-main onClick={() => booth.next()}>
+                Next board <ChevronRight aria-hidden />
+              </button>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={s.rec}
+            aria-label="Record"
+            disabled={state === "count"}
+            onClick={() => booth.begin(scenes)}
+          >
+            <i aria-hidden />
+          </button>
+        )}
+        {booth && state === "live" && !last && (
+          <button type="button" className={s.link} onClick={onTake}>
+            Stop here and keep it
+          </button>
+        )}
+        <div className={s.ptools} hidden={state !== "idle"}>
           <button
             type="button"
             aria-label="Slower"
@@ -300,7 +350,7 @@ export function Prompter({
             aria-pressed={voice === "on"}
             onClick={() => setVoice((v) => (v === "on" ? "off" : "on"))}
           >
-            <Mic aria-hidden /> Wait for my voice
+            <MicIcon aria-hidden /> Wait for my voice
           </button>
         </div>
         {voice === "no" && (

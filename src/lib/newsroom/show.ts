@@ -20,6 +20,30 @@ export const SHAPES: Record<
   feed: { name: "Feed", note: "4:5, Facebook and Instagram", w: 1080, h: 1350 },
   tall: { name: "Phone", note: "9:16, reels and stories", w: 1080, h: 1920 },
 };
+/** How the finished files are made (9.2). */
+export type Wants = {
+  rate: "p30" | "p60" | "h60";
+  /** Megabits a second. */
+  mbps: number;
+  /** A second file without titles, for a station's own graphics. */
+  clean: boolean;
+  /** Seconds the last board holds, so a director can get out late. */
+  hold: number;
+  /** Loudness: −24 for television, −14 for the web. */
+  lkfs: number;
+  polish: boolean;
+  /** Milliseconds the voice moves later (or earlier). */
+  shift: number;
+};
+export const WANTS: Wants = {
+  rate: "p30",
+  mbps: 16,
+  clean: false,
+  hold: 5,
+  lkfs: -24,
+  polish: true,
+  shift: 0,
+};
 export type Show = {
   items: Item[];
   look: LookId;
@@ -34,6 +58,12 @@ export type Show = {
   target: number;
   /** Where the forecast is for; null follows the app's own place. */
   place: { label: string; lat: number; lon: number } | null;
+  /** How it is being made: the graphics alone, or with a voice. */
+  way: "silent" | "voice";
+  wants: Wants;
+  /** The microphone chosen, and whether the browser hushes the room behind it. */
+  mic: string;
+  hush: boolean;
 };
 export const EMPTY: Show = {
   items: [],
@@ -46,6 +76,10 @@ export const EMPTY: Show = {
   pace: 150,
   target: 60,
   place: null,
+  way: "voice",
+  wants: WANTS,
+  mic: "",
+  hush: true,
 };
 
 let n = 0;
@@ -200,6 +234,7 @@ export function readShow(raw: string | null): Show | null {
     return {
       ...EMPTY,
       ...s,
+      wants: { ...WANTS, ...s.wants },
       shape: s.shape && s.shape in SHAPES ? s.shape : "wide",
       items: s.items
         .filter((i) => i && typeof i.board === "string")

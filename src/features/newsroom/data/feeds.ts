@@ -1,4 +1,5 @@
 import { fetchRun, fileFor, type RunFiles } from "@/features/models/runs";
+import { inColors } from "@/lib/colors/cv";
 import type { Colors } from "@/lib/colors/pick";
 import { indexUrl } from "@/lib/models/tpl";
 import type { Conditions } from "@/lib/weather/conditions";
@@ -67,8 +68,12 @@ const shapes = (k: string, minutes: number) =>
     `geo${k}`,
     minutes,
     async () =>
-      (await get<{ features: Shape[] }>(`/api/maps/geo?k=${k}`, 40_000))
-        .features,
+      (
+        await get<{ features: Shape[] }>(
+          inColors(`/api/maps/geo?k=${k}`),
+          40_000,
+        )
+      ).features,
   );
 export const alertShapes = () => shapes("alerts", 4);
 export const outlook = (day: number) => shapes(`spc${day}`, 15);
