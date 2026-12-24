@@ -54,9 +54,10 @@ export function RadarView({
         ]}
       />
       <p className={s.foot}>
-        Sources: NEXRAD mosaic tiles (Iowa Environmental Mesonet), MRMS and GOES
-        (SSEC RealEarth), model maps rendered from NOAA&apos;s HRRR, GFS and
-        RRFS ensemble (REFS) files (AWS Open Data and NOMADS), and model
+        Sources: NEXRAD mosaic tiles (Iowa Environmental Mesonet), MRMS maps
+        drawn from NOAA&apos;s own files (AWS Open Data) or from SSEC RealEarth,
+        GOES (SSEC RealEarth), model maps rendered from NOAA&apos;s HRRR, GFS
+        and RRFS ensemble (REFS) files (AWS Open Data and NOMADS), and model
         forecasts from Open-Meteo.
       </p>
     </div>

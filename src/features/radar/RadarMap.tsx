@@ -32,6 +32,12 @@ import {
   watchFeeds,
 } from "@/lib/radar/health";
 import { restWhileMoving } from "@/features/map/rest";
+import { useOwnColors } from "@/lib/colors/useOwnColors";
+import { noaaColors, noaaMap } from "@/lib/radar/noaa";
+import { MapPicker } from "./MapPicker";
+import { NoaaDeck } from "./NoaaDeck";
+import { RADAR_SHELVES, cardOf } from "./maps";
+import { layerOf, useNoaa } from "./useNoaa";
 import s from "./Radar.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
@@ -55,18 +61,28 @@ const ageOf = (p: Product, f: string) =>
     : f
       ? Number(f.slice(2, 4))
       : 0;
+const NONE: string[] = [];
+const ago = (min: number) =>
+  min < 1
+    ? "Now"
+    : min < 100
+      ? `${min} min ago`
+      : `${Math.round(min / 6) / 10} hr ago`;
 
 /**
  * Live radar, MRMS and satellite on the interactive map, every product looping: IEM
  * reflectivity its last 50 minutes, RealEarth products their last ten published frames.
  * Every frame is its own layer, loaded up front, and frames fade from one to the next
- * (raster opacity), so playback never waits on a tile. Refreshes every 4 minutes.
+ * (raster opacity), so playback never waits on a tile. Refreshes every 4 minutes. NOAA's own
+ * MRMS maps (lib/radar/noaa.ts) are drawn on this device instead of loaded as tiles.
  */
 export function RadarMap() {
   const { active } = usePlaces();
   const map = useRef<MaplibreMap | null>(null);
   const [ready, setReady] = useState(false);
   const sharing = useDesign("map-share");
+  const choosing = useDesign("radar-picker");
+  const own = useOwnColors();
   // While a share films the map, its frames stay as they are.
   const filming = useRef(false);
   // `chosen` is what the viewer picked; `prod` is what is drawn: the same, unless that feed is
@@ -82,8 +98,13 @@ export function RadarMap() {
   const satDown = chosen.group === "Satellite" && feedBad("realearth");
   useEffect(() => watchFeeds(), []);
   const [bust, setBust] = useState(() => Math.floor(Date.now() / 240000));
-  const [frame, setFrame] = useState(LOOP.length - 1);
+  // The frame on screen, by name; none is the newest.
+  const [at, setAt] = useState<string | null>(null);
   const [playing, setPlaying] = useState(true);
+  // NOAA's maps load their last hour only when Play asks for it.
+  const [hour, setHour] = useState(false);
+  const noaa = prod.source === "noaa" ? noaaMap(prod.id) : null;
+  const paint = useMemo(() => (noaa ? noaaColors(noaa, own) : []), [noaa, own]);
   const [times, setTimes] = useState<{ code: string; t: string[] } | null>(
     null,
   );
@@ -106,15 +127,38 @@ export function RadarMap() {
       live = false;
     };
   }, [prod, bust]);
-  const frames =
-    prod.source !== "realearth"
-      ? LOOP
-      : times?.code === prod.code && times.t.length
-        ? times.t
-        : [""];
+  const tiles =
+    prod.source === "noaa"
+      ? NONE
+      : prod.source !== "realearth"
+        ? LOOP
+        : times?.code === prod.code && times.t.length
+          ? times.t
+          : [""];
+  const drawn = useNoaa({
+    map,
+    ready,
+    m: noaa,
+    colors: paint,
+    hour,
+    tick: bust,
+    place: active,
+    opacity: OPACITY,
+    paused: !playing,
+    shown: at ?? "",
+  });
+  const frames = noaa ? drawn.frames.map((f) => f.valid) : tiles;
+  const ids = noaa
+    ? drawn.frames.map(layerOf)
+    : frames.map((_, i) => `radar-${i}`);
   const loops = frames.length > 1;
-  const ids = frames.map((_, i) => `radar-${i}`);
   const frameKey = frames.join();
+  const found = at === null ? -1 : frames.indexOf(at);
+  const frame = found < 0 ? Math.max(0, frames.length - 1) : found;
+  const age = (f: string) =>
+    noaa
+      ? Math.max(0, Math.round((now() - Date.parse(f)) / 60_000))
+      : ageOf(prod, f);
 
   // Rebuild the product's layers whenever it (or the refresh tick) changes.
   useEffect(() => {
@@ -124,7 +168,7 @@ export function RadarMap() {
       if (m.getLayer(`radar-${i}`)) m.removeLayer(`radar-${i}`);
       if (m.getSource(`radar-${i}`)) m.removeSource(`radar-${i}`);
     }
-    frames.forEach((f, i) => {
+    tiles.forEach((f, i) => {
       m.addSource(`radar-${i}`, {
         type: "raster",
         tiles: [tileUrl(prod, bust, f)],
@@ -137,7 +181,7 @@ export function RadarMap() {
           type: "raster",
           source: `radar-${i}`,
           paint: {
-            "raster-opacity": i === frames.length - 1 ? OPACITY : 0,
+            "raster-opacity": i === tiles.length - 1 ? OPACITY : 0,
             "raster-fade-duration": 0,
             "raster-opacity-transition": { duration: 350 },
           },
@@ -146,8 +190,8 @@ export function RadarMap() {
         m.getLayer("rotation") ? "rotation" : undefined,
       );
     });
-    queueMicrotask(() => setFrame(frames.length - 1));
-  }, [prod, bust, ready, frameKey]); // eslint-disable-line react-hooks/exhaustive-deps -- frameKey is the frames
+    if (tiles.length) queueMicrotask(() => setAt(null));
+  }, [prod, bust, ready, tiles.join()]); // eslint-disable-line react-hooks/exhaustive-deps -- the tiles' names stand for them
 
   // Watch the tiles actually arriving: a feed whose tiles keep failing is marked down, so the
   // next render draws a working source; a feed delivering tiles is marked up again.
@@ -155,7 +199,7 @@ export function RadarMap() {
     const m = map.current;
     if (!m || !ready) return;
     const feed = prod.source === "realearth" ? "realearth" : "iem";
-    if (prod.source === "wms") return;
+    if (prod.source === "wms" || prod.source === "noaa") return;
     let ok = 0;
     let err = 0;
     const t0 = Date.now();
@@ -185,8 +229,8 @@ export function RadarMap() {
   // The frame on screen, for the loop's rest while a finger moves the map.
   const onScreen = useRef("");
   useEffect(() => {
-    onScreen.current = `radar-${frame}`;
-  }, [frame]);
+    onScreen.current = ids[frame] ?? "";
+  });
   useEffect(() => {
     const m = map.current;
     if (!m || !ready || !loops) return;
@@ -206,14 +250,16 @@ export function RadarMap() {
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    let i = Math.min(frame, frames.length - 1);
+    let i = frame;
+    const set = (k: number, v: number) =>
+      m.getLayer(ids[k]) && m.setPaintProperty(ids[k], "raster-opacity", v);
     const t = setInterval(() => {
       if (m.isMoving()) return;
       const next = (i + 1) % frames.length;
-      m.setPaintProperty(`radar-${i}`, "raster-opacity", 0);
-      m.setPaintProperty(`radar-${next}`, "raster-opacity", OPACITY);
+      set(i, 0);
+      set(next, OPACITY);
       i = next;
-      setFrame(next);
+      setAt(frames[next]);
     }, 650);
     return () => clearInterval(t);
     // The frame only seeds where playback resumes.
@@ -249,7 +295,7 @@ export function RadarMap() {
         m.getLayer(id) &&
         m.setPaintProperty(id, "raster-opacity", k === i ? OPACITY : 0),
     );
-    setFrame(i);
+    setAt(frames[i] ?? null);
   };
 
   /** The loop as it stands, for a share. */
@@ -257,39 +303,63 @@ export function RadarMap() {
     map: map.current,
     prod,
     frames,
+    ids,
     at: frame,
     opacity: OPACITY,
-    age: (f: string) => ageOf(prod, f),
+    age,
     pause: () => setPlaying(false),
     restore: show,
   });
+  const choose = (id: string) => {
+    const next = cardOf(id).product;
+    setProd(next);
+    setAt(null);
+    setHour(false);
+    // A NOAA map waits for Play: its last hour is several megabytes.
+    setPlaying(next.source !== "noaa");
+  };
+  const play = () => {
+    if (noaa && !hour) {
+      setHour(true);
+      setPlaying(true);
+    } else setPlaying(!playing);
+  };
 
   const onReady = ({ map: any }: ReadyMap) => {
     map.current = any as unknown as MaplibreMap;
     setReady(true);
   };
 
-  const groups = [...new Set(PRODUCTS.map((p) => p.group))];
+  const status = noaa
+    ? drawn.error
+      ? "NOAA's radar files aren't answering. Trying again every few minutes."
+      : drawn.loading
+        ? "Drawing NOAA's newest file…"
+        : hour && drawn.left
+          ? `Loading the last hour: ${drawn.left} to go`
+          : ""
+    : "";
   return (
     <div className="grid gap-3">
-      {groups.map((g) => (
-        <div key={g} className={s.row} role="group" aria-label={g}>
-          <span>{g}</span>
-          {PRODUCTS.filter((p) => p.group === g).map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={p.id === chosen.id}
-              onClick={() => {
-                setProd(p);
-                setPlaying(true);
-              }}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      ))}
+      {choosing === "rows" ? (
+        RADAR_SHELVES.map((g) => (
+          <div key={g.id} className={s.row} role="group" aria-label={g.label}>
+            <span>{g.label}</span>
+            {g.cards.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={c.id === chosen.id}
+                onClick={() => choose(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        ))
+      ) : (
+        <MapPicker id={chosen.id} colors={own} onPick={choose} />
+      )}
       <div className="relative">
         <WeatherMap
           center={[-96, 38]}
@@ -306,28 +376,31 @@ export function RadarMap() {
               : `Backup feed: ${prod.label}. ${chosen.source === "iem" ? "Iowa Environmental Mesonet" : "SSEC RealEarth"} isn't answering; this switches back by itself.`}
           </span>
         )}
-        {loops && frames[frame] !== undefined && (
-          <span className={s.stamp}>
-            {ageOf(prod, frames[frame])
-              ? `${ageOf(prod, frames[frame])} min ago`
-              : "Now"}
+        {status && (
+          <span className={s.feedNote} role="status">
+            {status}
           </span>
+        )}
+        {(loops || noaa) && frames[frame] !== undefined && (
+          <span className={s.stamp}>{ago(age(frames[frame]))}</span>
         )}
       </div>
       <div className={s.controls}>
-        {loops && (
+        {(loops || noaa?.every) && (
+          <button
+            type="button"
+            aria-label={playing ? "Pause" : "Play"}
+            onClick={play}
+          >
+            {playing ? (
+              <Pause className="size-4" />
+            ) : (
+              <Play className="size-4" />
+            )}
+          </button>
+        )}
+        {loops ? (
           <>
-            <button
-              type="button"
-              aria-label={playing ? "Pause" : "Play"}
-              onClick={() => setPlaying(!playing)}
-            >
-              {playing ? (
-                <Pause className="size-4" />
-              ) : (
-                <Play className="size-4" />
-              )}
-            </button>
             <input
               type="range"
               min={0}
@@ -337,6 +410,14 @@ export function RadarMap() {
               aria-label="Loop frame"
             />
           </>
+        ) : (
+          noaa && (
+            <span className={s.hint}>
+              {noaa.every
+                ? "Play the last hour"
+                : `NOAA's newest: ${drawn.now ? new Date(drawn.now.valid).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "…"}`}
+            </span>
+          )
         )}
         <button
           type="button"
@@ -347,6 +428,7 @@ export function RadarMap() {
         </button>
       </div>
       {ready &&
+        frames.length > 0 &&
         (sharing === "classic" ? (
           <MotionShare
             file={`sswx-${prod.id}`}
@@ -358,19 +440,38 @@ export function RadarMap() {
         ) : (
           <MapShare
             file={`sswx-${prod.id}`}
-            cast={async () =>
-              (await import("@/features/share/cast/casts")).radarCast({
+            cast={async () => {
+              const cast = await import("@/features/share/cast/casts");
+              const d = {
                 ...loop(),
                 // A loop that is playing is shared at its newest frame.
                 at: playing ? frames.length - 1 : frame,
-                bust,
-              })
-            }
+              };
+              return noaa
+                ? cast.noaaCast({
+                    ...d,
+                    m: noaa,
+                    colors: paint,
+                    files: drawn.frames.map((f) => f.key),
+                  })
+                : cast.radarCast({ ...d, bust });
+            }}
             onFilming={(on) => (filming.current = on)}
           />
         ))}
-      <Rotation map={map} ready={ready} />
+      {noaa && (
+        <NoaaDeck
+          m={noaa}
+          colors={paint}
+          now={drawn.now}
+          place={active}
+          onGo={(lat, lon) =>
+            map.current?.flyTo({ center: [lon, lat], zoom: 7, duration: 1400 })
+          }
+        />
+      )}
       <p className={s.desc}>{prod.desc}</p>
+      <Rotation map={map} ready={ready} />
       {prod.legend.length > 0 && (
         <div className={s.legend}>
           {prod.legend.map((l) => (

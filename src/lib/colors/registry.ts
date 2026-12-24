@@ -36,6 +36,7 @@ import { AURORA_LINES, AURORA_RAMP, KP_SCALE } from "@/lib/aurora/style";
 import { LT_BANDS } from "@/lib/lightning/style";
 import { CLIMO_LIGHT, CLIMO_LINES, CLIMO_RAMP } from "@/lib/climo/style";
 import { COMPARE } from "@/lib/radar/compare";
+import { NOAA_SCALES } from "@/lib/radar/noaa";
 import { BANDS as CHASE_BANDS, CHASE_ALT } from "@/lib/chase/score";
 import {
   BLIND_BANDS,
@@ -1031,6 +1032,18 @@ export const GROUPS: Group[] = [
       { key: "rotation:14", label: "0.014 s⁻¹", def: "#ffe08a" },
       { key: "rotation:20", label: "0.020 s⁻¹", def: "#ffffff" },
     ],
+  },
+  {
+    id: "noaa",
+    label: "Radar maps",
+    note: "Radar & Model Runs → Radar: the maps drawn from NOAA's own files, low to high. Rotation uses Rotation tracks' colors, and rain the model maps' qpf scale.",
+    entries: Object.entries(NOAA_SCALES).flatMap(([id, s]) =>
+      s.colors.map((def, i) => ({
+        key: `noaa:${id}:${i}`,
+        label: `${s.name}, step ${i + 1}`,
+        def,
+      })),
+    ),
   },
   {
     id: "engines-forecast",

@@ -87,6 +87,24 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "radar-picker",
+    name: "Radar: choosing a map",
+    where: "Above the map on Radar & Model Runs → Radar",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "sheet",
+        name: "Pictures",
+        note: "The map you're on, its neighbors, and a sheet of every map with the same storms drawn on each.",
+      },
+      {
+        id: "rows",
+        name: "Rows of buttons",
+        note: "Buttons in rows that scroll sideways, as before, with the new maps added.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",

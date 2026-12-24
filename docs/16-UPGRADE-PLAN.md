@@ -54,7 +54,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw5:3 Fetch the next three frames early: While you look at hour 6, hours 7 to 9 are already coming. / Scrubbing feels instant / A bit more data; off in data saver
 
 ## Phase 6. New maps and models
-- [ ] **6.1** 21 new MRMS maps
+- [x] **6.1** 21 new MRMS maps
   - zzw2b:0 Low-level rotation (0 to 2 km): Live spin near the ground, every 2 minutes. The first place a tornado shows. / The best single tornado product NOAA makes / Can flicker near the radar site
   - zzw2b:1 Mid-level rotation (3 to 6 km): Live spin higher up: the mesocyclone. / Often shows a storm organizing 10 to 20 minutes early / Less exact far from a radar
   - zzw2b:2 Rotation tracks, last 24 hours: The full day's paths of strong rotation. / Shows where to look for damage the next morning / Updates every 30 minutes

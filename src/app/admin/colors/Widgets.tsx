@@ -13,6 +13,8 @@ import { Compare } from "@/app/radar-model-runs/RadarView";
 import { HodoPanel, SkewPanel } from "@/app/3d-soundings/Panels";
 import { KpPanel, OvalMap, type Now } from "@/app/aurora-center/AuroraView";
 import { BadgeView } from "@/features/badges/BadgeView";
+import { MapThumb } from "@/features/radar/Tile";
+import { noaaMap } from "@/lib/radar/noaa";
 import { SevenDayMap } from "@/features/sevenday/SevenDayMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { PASTEL, type Pastel } from "@/lib/ingredients/calc";
@@ -383,7 +385,34 @@ function radar(kind: "REF" | "VEL" | "RHO"): W {
 }
 
 /** The page previews, by color group. */
+/** The radar maps' own pictures, in the colors being edited. */
+const radarMaps = (ids: string[]): W =>
+  function RadarMaps({ colors }) {
+    return (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {ids.map((id) => (
+          <figure key={id} className="grid gap-1 text-xs font-semibold">
+            <MapThumb id={id} colors={colors} />
+            <figcaption>{noaaMap(id)?.label}</figcaption>
+          </figure>
+        ))}
+      </div>
+    );
+  };
+
 export const WIDGETS: Record<string, W> = {
+  noaa: radarMaps([
+    "hail-24",
+    "hail-chance",
+    "top-18",
+    "vil",
+    "ice",
+    "strike-30",
+    "echo-low",
+    "rain-rare",
+    "rain-flash",
+  ]),
+  rotation: radarMaps(["spin-low", "spin-mid", "tracks-24", "tracks-mid"]),
   "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
   "map-slate": basemap("golden-slate", [-104.8, 39.2], 4.6),
   "map-glass": basemap("data-glass", [-94, 38.5], 3.6),

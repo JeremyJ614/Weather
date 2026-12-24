@@ -2,6 +2,8 @@ import type { AnyMap } from "@/features/map/WeatherMap";
 import type { Product } from "@/lib/radar/products";
 import { tileUrl } from "@/lib/radar/products";
 import { dbzRamp } from "@/lib/radar/n0q";
+import { keyAt as keyAtNoaa, noaaValue, type NoaaMap } from "@/lib/radar/noaa";
+import { NOAA_BOX, corners, drawNoaa } from "@/features/radar/useNoaa";
 import { MODEL_CITIES } from "@/lib/models/cities";
 import { modelReel, radarReel } from "../reels";
 import { areaName, echoMark, liveWarnings, nameSpot, readEchoes } from "./read";
@@ -255,6 +257,137 @@ export async function radarCast(
       : undefined,
     focus: CONUS,
     warnings: p.group === "Satellite" ? undefined : liveWarnings,
+  };
+}
+
+/**
+ * A map drawn from NOAA's own MRMS files (lib/radar/noaa.ts): each frame is drawn again for the
+ * share's own view, down to NOAA's half mile, and the strongest value in it is named.
+ */
+export async function noaaCast(
+  d: Parameters<typeof radarReel>[0] & {
+    m: NoaaMap;
+    colors: string[];
+    files: string[];
+  },
+): Promise<Cast> {
+  const reel = radarReel(d);
+  const { m } = d;
+  const mp = d.map as Layers & Bounds;
+  const at = Date.now();
+  const area = areaName(boxNow(d.map));
+  const id = (k: number) => `cast-noaa-${k}`;
+  type Drawn = Awaited<ReturnType<typeof drawNoaa>>;
+  const made = new Map<string, Promise<Drawn>>();
+  const urls: string[] = [];
+  /** The view with a little to spare, in quarter degrees. */
+  const boxOf = () => {
+    const [w, s, e, n] = boxNow(d.map);
+    const q = (v: number, up: boolean) =>
+      (up ? Math.ceil(v * 4) : Math.floor(v * 4)) / 4;
+    return [
+      Math.max(NOAA_BOX[0], q(w, false)),
+      Math.max(NOAA_BOX[1], q(s, false)),
+      Math.min(NOAA_BOX[2], q(e, true)),
+      Math.min(NOAA_BOX[3], q(n, true)),
+    ];
+  };
+  const draw = (k: number, box: number[]) => {
+    const key = `${k}|${box}`;
+    const had = made.get(key);
+    if (had) return had;
+    const p = drawNoaa(m, d.files[k], d.colors, box, 2400);
+    made.set(key, p);
+    p.catch(() => made.delete(key));
+    return p;
+  };
+  const on = new Set<number>();
+  const drop = (k: number) => {
+    if (mp.getLayer(id(k))) mp.removeLayer(id(k));
+    if (mp.getSource(id(k))) mp.removeSource(id(k));
+    on.delete(k);
+  };
+  let last = "";
+  return {
+    map: d.map as AnyMap,
+    flag: "Live MRMS",
+    live: true,
+    title: m.label,
+    sub: [area, "NOAA's own data"].filter(Boolean).join("  ·  "),
+    about: m.desc,
+    key: {
+      unit: m.unit === "/s" ? "1/s ×1000" : m.unit || undefined,
+      colors: d.colors,
+      // Every level, or every other one on a long scale.
+      ticks: m.levels.map((l, i) => (m.levels.length > 9 && i % 2 ? "" : l)),
+    },
+    source: "NOAA MRMS, drawn by SSWX",
+    count: reel.count,
+    at: reel.at,
+    dwell: 620,
+    time: (k) => new Date(at - d.age(d.frames[k]) * 60_000),
+    tag: (k) => reel.label(k)[1],
+    show: async (k) => {
+      const box = boxOf();
+      const r = await draw(k, box).catch(() => null);
+      if (!r) return false;
+      await reel.show(-1);
+      if (last !== String(box)) [...on].forEach(drop);
+      last = String(box);
+      if (!on.has(k)) {
+        const url = URL.createObjectURL(r.png);
+        urls.push(url);
+        mp.addSource(id(k), { type: "image", url, coordinates: corners(box) });
+        mp.addLayer({
+          id: id(k),
+          type: "raster",
+          source: id(k),
+          paint: {
+            "raster-opacity": 0,
+            "raster-opacity-transition": { duration: 0, delay: 0 },
+            "raster-fade-duration": 0,
+          },
+        });
+        on.add(k);
+      }
+      for (const j of on)
+        mp.setPaintProperty(id(j), "raster-opacity", j === k ? d.opacity : 0);
+      return true;
+    },
+    ready: (k) => until(() => !on.has(k) || mp.isSourceLoaded(id(k)), 6000),
+    restore: () => {
+      [...on].forEach(drop);
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      reel.restore();
+    },
+    focus: CONUS,
+    read: async (k) => {
+      const r = await draw(k, boxOf()).catch(() => null);
+      if (!r?.at || r.top === null || r.top < m.levels[0])
+        return {
+          stats: [{ k: m.lead, v: "None", sub: "nothing in this view" }],
+          marks: [],
+        };
+      const color =
+        d.colors[
+          Math.round(keyAtNoaa(m.levels, r.top) * (d.colors.length - 1))
+        ];
+      const text = noaaValue(m, r.top);
+      return {
+        stats: [
+          {
+            k: m.lead,
+            v: text,
+            sub: (await nameSpot(r.at[0], r.at[1]).catch(() => null))?.text,
+            color,
+            at: keyAtNoaa(m.levels, r.top),
+          },
+          { k: "What it means", v: m.says(r.top) },
+        ],
+        marks: [{ lat: r.at[0], lon: r.at[1], text, color }],
+      };
+    },
+    warnings: liveWarnings,
   };
 }
 

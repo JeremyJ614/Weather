@@ -23,6 +23,8 @@ const WIDGET_IDS = new Set([
   "aurora",
   "kp",
   "badges",
+  "noaa",
+  "rotation",
   "weatherdle",
   "extremes",
   "replay-radar",

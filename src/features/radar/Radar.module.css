@@ -57,6 +57,13 @@
   min-width: 0;
   accent-color: var(--accent);
 }
+.hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
 .desc {
   font-size: 13px;
   line-height: 1.5;

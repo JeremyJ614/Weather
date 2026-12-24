@@ -18,6 +18,8 @@ export function radarReel(d: {
   map: unknown;
   prod: Product;
   frames: string[];
+  /** Its layers on the map, one per frame. */
+  ids: string[];
   at: number;
   opacity: number;
   /** A frame's age in minutes. */
@@ -26,7 +28,7 @@ export function radarReel(d: {
   restore: (k: number) => void;
 }): Reel {
   const m = d.map as AnyMap;
-  const ids = d.frames.map((_, i) => `radar-${i}`);
+  const ids = d.ids;
   const fade = (ms: number) =>
     ids.forEach(
       (id) =>
@@ -48,7 +50,9 @@ export function radarReel(d: {
     foot:
       d.prod.source === "iem"
         ? "NEXRAD mosaic from the Iowa Environmental Mesonet."
-        : "From SSEC RealEarth, University of Wisconsin–Madison.",
+        : d.prod.source === "noaa"
+          ? "Drawn from NOAA's MRMS files."
+          : "From SSEC RealEarth, University of Wisconsin–Madison.",
     count: d.frames.length,
     at: Math.min(d.at, d.frames.length - 1),
     delay: 450,

@@ -1,0 +1,29 @@
+// Makes the radar picker's pictures: one storm (May 16, 2025, western Kentucky and around) drawn from NOAA's MRMS archive on every map.
+// Fields: mrms_get.py (…/proof) → fld/x_*.f32, 480×320. Run from Weather: npx tsx thumbs.ts <fld> <sat>
+import { readFileSync } from "node:fs"; import { createRequire } from "node:module";
+const W="/home/user/Weather/"; const req=createRequire(W+"package.json"); const sharp=req("sharp");
+import { NOAA_MAPS, keyAt } from "/home/user/Weather/src/lib/radar/noaa";
+const [fld,sat]=process.argv.slice(2);
+const BOX:any={Z:[-89.7,36.05,-86.3,37.85],U:[-93,33,-79,41.2],R:[-91.6,35.9,-84.4,39.75],F:[-92,33.6,-84.5,37.6]};
+const at:any={"tracks-24":"U","hail-24":"U","tracks-mid":"R","strike-30":"R","strike-60":"R","echo-hour":"R","echo-low":"R","rain-24":"F","rain-72":"F","rain-rare":"F","rain-flash":"F"};
+const dbz=NOAA_MAPS.find(m=>m.id==="echo-low")!, spin=NOAA_MAPS[0], hail=NOAA_MAPS.find(m=>m.id==="hail-24")!, rain=NOAA_MAPS.find(m=>m.id==="rain-24")!;
+type J={id:string,file:string,box:string,levels:number[],times?:number,scale:string};
+const jobs:J[]=[...NOAA_MAPS.map(m=>({id:m.id,file:"x_"+m.dir.replace(/_00\.\d\d$/,"").replace("-","m"),box:at[m.id]??"Z",levels:m.levels,times:m.times,scale:m.scale})),
+ {id:"n0q",file:"x_MergedBaseReflectivityQC",box:"Z",levels:dbz.levels,scale:"dbz"},{id:"nexrcomp",file:"x_MergedReflectivityQCComposite",box:"Z",levels:dbz.levels,scale:"dbz"},{id:"nexrdhr",file:"x_ReflectivityAtLowestAltitude",box:"Z",levels:dbz.levels,scale:"dbz"},
+ {id:"mrmsrot",file:"x_RotationTrack60min",box:"Z",levels:spin.levels,scale:"spin"},{id:"mrmsmesh",file:"x_MESH",box:"Z",levels:hail.levels,times:hail.times,scale:"hail"},{id:"mrmsrate",file:"x_PrecipRate",box:"Z",levels:[1,5,12,25,45,70,100,150],scale:"liquid"},{id:"nexr1hpcp",file:"x_RadarOnly_QPE_01H",box:"Z",levels:[.02,.05,.1,.2,.35,.5,.75,1,1.25,1.5,1.75,2],times:1/25.4,scale:"rain"}];
+const CW=192,CH=128,COLS=8; const boxes=Object.keys(BOX); const n=jobs.length+boxes.length, ROWS=Math.ceil(n/COLS);
+(async()=>{
+ const sheet=Buffer.alloc(CW*COLS*CH*ROWS);
+ const put=async(k:number,raw:Buffer,w:number,h:number)=>{ const c=await sharp(raw,{raw:{width:w,height:h,channels:1}}).resize(CW,CH,{kernel:"cubic"}).extractChannel(0).raw().toBuffer(); const ox=(k%COLS)*CW, oy=((k/COLS)|0)*CH; for(let y=0;y<CH;y++) c.copy(sheet,(oy+y)*CW*COLS+ox,y*CW,(y+1)*CW); };
+ for(const [k,j] of jobs.entries()){ const f=new Float32Array(readFileSync(`${fld}/${j.file}.f32`).buffer.slice(0) as ArrayBuffer,0,480*320); const lv=j.levels, e=Math.min((lv[1]-lv[0])/2,lv[0]>0?lv[0]/2:1e9);
+  const px=Buffer.alloc(480*320); let max=0; for(let i=0;i<px.length;i++){ const v=f[i]*(j.times??1); px[i]= v<lv[0]-e?0: v<lv[0]?Math.round(24*(v-lv[0]+e)/e):24+Math.round(keyAt(lv,v)*231); if(px[i]>max)max=px[i]; } await put(k,px,480,320); console.log(j.id,j.box,"max",max); }
+ const geo=JSON.parse(readFileSync(W+"public/geo/us-lines.json","utf8")); const merc=(la:number)=>Math.log(Math.tan(Math.PI/4+la*Math.PI/360));
+ for(const [q,b] of boxes.entries()){ const [w,s,e,nn]=BOX[b]; const X=(lo:number)=>(lo-w)/(e-w)*768, Y=(la:number)=>(merc(nn)-merc(la))/(merc(nn)-merc(s))*512; let d=""; for(const f of geo.features){ const g=f.geometry; const ls=g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"||g.type==="Polygon"?g.coordinates:g.type==="MultiPolygon"?g.coordinates.flat():[]; for(const l of ls) d+="M"+l.map((p:number[])=>`${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join("L"); }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="768" height="512"><rect width="768" height="512" fill="#000"/><path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg>`; const raw=await sharp(Buffer.from(svg)).greyscale().raw().toBuffer(); await put(jobs.length+q,raw.length===768*512?raw:Buffer.from(raw.filter((_:number,i:number)=>i%(raw.length/(768*512))===0)),768,512); }
+ const img=sharp(sheet,{raw:{width:CW*COLS,height:CH*ROWS,channels:1}});
+ await img.clone().webp({quality:62,effort:6,smartSubsample:true}).toFile(W+"public/radar/storm.webp"); await img.clone().png().toFile("/tmp/claude-0/s/167506468528/scratchpad/shots/storm.png");
+ const P=["#00f090","#80ff00","#0a84ff","#00f0ff","#ff00ff"]; const flag=new Float32Array(readFileSync(`${fld}/x_PrecipFlag.f32`).buffer.slice(0) as ArrayBuffer,0,480*320); const map:any={1:1,3:3,6:2,7:4,10:0,91:0,96:2}; const rgb=Buffer.alloc(480*320*3); for(let i=0;i<480*320;i++){ const c=map[Math.round(flag[i])]; const h=c===undefined?"#0b1220":P[c]; for(let q=0;q<3;q++) rgb[i*3+q]=parseInt(h.slice(1+q*2,3+q*2),16); }
+ const cells=[await sharp(rgb,{raw:{width:480,height:320,channels:3}}).resize(CW,CH).png().toBuffer(),...await Promise.all(["G19-ABI-CONUS-BAND13","G19-ABI-CONUS-true-color","G19-ABI-CONUS-BAND09-VAPR"].map(p=>sharp(`${sat}/${p}.png`).flatten({background:"#05080f"}).resize(CW,CH).png().toBuffer()))];
+ await sharp({create:{width:CW*4,height:CH,channels:3,background:"#0b1220"}}).composite(cells.map((input,i)=>({input,left:i*CW,top:0}))).webp({quality:72,effort:6}).toFile(W+"public/radar/pictures.webp");
+ console.log(JSON.stringify(Object.fromEntries(jobs.map((j,k)=>[j.id,[k,jobs.length+boxes.indexOf(j.box),j.scale]]))),"rows",ROWS);
+})();

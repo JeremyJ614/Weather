@@ -167,6 +167,17 @@ export type RadarJob = {
   points?: [number, number][];
 };
 
+/** The place [lat, lon] a cell of an MRMS field stands for (rows run north to south). */
+function placeOf(f: Field, cell: number): [number, number] | null {
+  const g = f.grid;
+  if (g.kind !== "latlon") return null;
+  const r = (v: number) => Math.round(v * 1000) / 1000;
+  return [
+    r(g.lat1 - Math.floor(cell / g.ni) * g.dj),
+    r(g.lon1 + (cell % g.ni) * g.di),
+  ];
+}
+
 export async function drawRadar(j: Omit<RadarJob, "id">) {
   const gz = await kept(
     j.mrms,
@@ -191,10 +202,17 @@ export async function drawRadar(j: Omit<RadarJob, "id">) {
   );
   // The strongest value in the box, so a page can say "nothing right now" instead of a bare map.
   let top = -Infinity;
-  for (const v of f.values) if (v > top) top = v;
+  let cell = 0;
+  for (let i = 0; i < f.values.length; i++)
+    if (f.values[i] > top) {
+      top = f.values[i];
+      cell = i;
+    }
   return {
     png: await paint(f, j.scale, j.colors, j.box, j.width),
     top: top === -Infinity ? null : top,
+    /** Where the strongest value is, [lat, lon]. */
+    at: top === -Infinity ? null : placeOf(f, cell),
     values: readAt(f, j.points),
   };
 }

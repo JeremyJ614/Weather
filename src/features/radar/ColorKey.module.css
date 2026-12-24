@@ -1,0 +1,107 @@
+/* A map's color key: a lit ramp, its numbers, and pins for the strongest value and your place. */
+.key {
+  position: relative;
+  margin: 0;
+  padding: 26px 0 0;
+}
+.track {
+  position: relative;
+  height: 12px;
+}
+.bar,
+.glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--ramp);
+}
+.bar {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    inset 0 -3px 5px rgb(0 0 0 / 0.34),
+    0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.glow {
+  inset: 3px 6px -5px;
+  opacity: 0.5;
+  filter: blur(9px);
+}
+.top,
+.here {
+  position: absolute;
+  left: var(--at);
+  z-index: 1;
+  width: 0;
+}
+.top {
+  top: -5px;
+  height: 22px;
+}
+.here {
+  top: 50%;
+}
+/* The strongest value: a bright needle through the bar. */
+.top::before {
+  content: "";
+  position: absolute;
+  left: -1.5px;
+  width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1.5px rgb(4 7 14 / 0.75),
+    0 0 12px rgb(255 255 255 / 0.65);
+}
+/* Your place: a ring on the bar. */
+.here::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5px rgb(4 7 14 / 0.75),
+    inset 0 0 0 1.5px rgb(4 7 14 / 0.75);
+}
+.top b,
+.here b {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 0;
+  transform: translateX(var(--pull));
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+.here b {
+  display: none;
+}
+.ticks {
+  position: relative;
+  height: 20px;
+  margin-top: 7px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.ticks span {
+  position: absolute;
+  left: var(--at);
+  transform: translateX(var(--pull));
+}
+.key figcaption {
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
