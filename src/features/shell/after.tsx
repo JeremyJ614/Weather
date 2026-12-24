@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, type ComponentProps } from "react";
+import { Suspense, useEffect, type ComponentProps } from "react";
+import { useRouter } from "next/navigation";
 import { GuestGate } from "@/features/account/GuestGate";
 import { PrefsSync } from "@/features/account/PrefsSync";
 import { useViewer } from "@/features/account/useViewer";
@@ -10,6 +11,8 @@ import { FollowPing } from "@/features/notify/FollowPing";
 import { Notices } from "@/features/notify/Notices";
 import { SnapshotKeeper } from "@/features/offline/SnapshotKeeper";
 import dynamic from "next/dynamic";
+import { warmOnPress } from "./press";
+import { restOffScreen } from "./rest";
 
 export { BadgeNews } from "@/features/badges/news/BadgeNews";
 
@@ -24,6 +27,9 @@ export type AfterProps = ComponentProps<typeof MenuHost>;
 /** The parts of the shell a page doesn't need to start: menus, the guest gate, the guide, notices and sync. */
 export function After(p: AfterProps) {
   const { lens } = useViewer();
+  const router = useRouter();
+  useEffect(() => restOffScreen(), []);
+  useEffect(() => warmOnPress((to) => router.prefetch(to)), [router]);
   return (
     <>
       <FollowPing />

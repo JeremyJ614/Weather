@@ -44,9 +44,14 @@
   z-index: 65;
   border-radius: 24px;
   padding: 10px;
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 80%, transparent),
+      color-mix(in srgb, var(--surface) 80%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(22px) saturate(1.4));
+  -webkit-backdrop-filter: var(--glass, blur(22px) saturate(1.4));
   border: 1px solid color-mix(in srgb, var(--metal) 18%, transparent);
   transform: translateY(110%);
   transition: transform 0.55s var(--spring);

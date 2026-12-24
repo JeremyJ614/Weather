@@ -545,8 +545,9 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgb(0 0 0 / 0.6);
-  backdrop-filter: blur(4px);
+  background:
+    linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.6)), var(--dim, transparent);
+  backdrop-filter: var(--glass, blur(4px));
   animation: fade 0.25s ease both;
 }
 .sheet {

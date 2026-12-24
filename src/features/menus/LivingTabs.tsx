@@ -142,7 +142,7 @@ export function LivingTabs({ groups, role }: MenuProps) {
         ))}
       </div>
       <nav
-        className={`${l.bar} fx-blur`}
+        className={l.bar}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
       >

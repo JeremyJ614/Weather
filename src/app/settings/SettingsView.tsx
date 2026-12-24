@@ -29,6 +29,11 @@ const QuickMenu = dynamic(
   { ssr: false },
 );
 
+// What this device measured is only known on the device.
+const Effects = dynamic(() => import("./Effects").then((m) => m.Effects), {
+  ssr: false,
+});
+
 type Pair = { main: string; second: string };
 type Theme = { palette: string; font: string };
 const INTROS: { id: IntroPref; label: string; note: string }[] = [
@@ -306,6 +311,8 @@ export function SettingsView({
         </p>
         <AlertLines />
       </section>
+
+      <Effects />
 
       <section className={s.card} aria-labelledby="intro-h">
         <header>

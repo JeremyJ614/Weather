@@ -262,8 +262,13 @@
   gap: 6px;
   padding: 10px;
   border-radius: 16px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(8px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 88%, transparent),
+      color-mix(in srgb, var(--bg) 88%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(8px));
 }
 
 /* Live preview: the real TV in one screen shape. */

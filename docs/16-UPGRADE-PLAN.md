@@ -128,7 +128,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw5:17 Trim every request to what is shown: Ask for only the fields the page uses. / Less data for members and Supabase
   - zzw5:22 Fewer re-draws in React: Split big components so typing or a timer doesn't redraw the page. / Crisper taps
   - zzw5:24 Budget guard per page: The build fails if a page gets heavier than its limit. / Speed can never quietly slip / A push can be stopped until fixed
-- [ ] **8.2** One animation clock, pause off screen, lighter blur, phone tier check, pictures load when needed, virtual lists, preload on press
+- [x] **8.2** One animation clock, pause off screen, lighter blur, phone tier check, pictures load when needed, virtual lists, preload on press. Shipped 2026-12-24: Settings → Effects (High, Balanced, Light or let the device decide)
   - zzw4:4 Animations keep running off screen: 138 animation loops in the code, but only 32 places stop when the tab is hidden. / One shared clock that pauses anything not on screen. / Less heat, longer battery, smoother scrolling
   - zzw4:5 69 blurred-glass surfaces: Blur is the most costly effect on mid-range phones. / Swap for a pre-blurred look on phones; keep real blur on strong devices. / Noticeably smoother scrolling / Very slight look change on phones
   - zzw4:6 22 pictures load before they are needed: Some pictures lower on the page load right away. / Load them as you scroll and give each a fixed size. / Less data; no jumping layout

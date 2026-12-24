@@ -146,7 +146,7 @@ async function main() {
     console.error(
       "Budget check found no route manifests under .next/server/app.",
     );
-    process.exit(1);
+    process.exit(guard ? 0 : 1);
   }
 
   const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;

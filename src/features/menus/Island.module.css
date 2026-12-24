@@ -3,8 +3,13 @@
   position: fixed;
   inset: 0;
   z-index: 64;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  backdrop-filter: blur(6px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 80%, transparent),
+      color-mix(in srgb, var(--bg) 80%, transparent)
+    ),
+    var(--dim, transparent);
+  backdrop-filter: var(--glass, blur(6px));
   opacity: 0;
   visibility: hidden;
   transition:

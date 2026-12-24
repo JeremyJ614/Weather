@@ -507,6 +507,7 @@ function OvalImage() {
         width={800}
         height={800}
         decoding="async"
+        loading="lazy"
         className="h-auto w-full rounded-2xl"
       />
       <a

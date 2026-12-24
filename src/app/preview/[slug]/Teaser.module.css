@@ -36,8 +36,13 @@
   padding: 2.25rem 1.5rem 1.75rem;
   border: 1px solid var(--lit-line);
   border-radius: 1.5rem;
-  background: color-mix(in oklab, var(--surface, #0b1220) 82%, transparent);
-  backdrop-filter: blur(14px);
+  background:
+    linear-gradient(
+      color-mix(in oklab, var(--surface, #0b1220) 82%, transparent),
+      color-mix(in oklab, var(--surface, #0b1220) 82%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(14px));
   box-shadow:
     0 0 0 1px rgb(255 255 255 / 0.03) inset,
     0 30px 80px -30px rgb(0 0 0 / 0.8),
@@ -198,8 +203,10 @@
   display: grid;
   align-items: end;
   justify-items: center;
-  background: rgb(0 0 0 / 0.55);
-  backdrop-filter: blur(4px);
+  background:
+    linear-gradient(rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.55)),
+    var(--dim, transparent);
+  backdrop-filter: var(--glass, blur(4px));
   animation: fade 0.25s ease both;
 }
 .sheet {

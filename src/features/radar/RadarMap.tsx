@@ -1,5 +1,6 @@
 "use client";
 
+import { everyMs } from "@/lib/motion/clock";
 import { pollWhileVisible } from "@/lib/client/poll";
 import {
   useEffect,
@@ -456,7 +457,7 @@ export function RadarMap() {
     let i = frame;
     const set = (k: number, v: number) =>
       m.getLayer(ids[k]) && m.setPaintProperty(ids[k], "raster-opacity", v);
-    const t = setInterval(() => {
+    return everyMs(m.getContainer(), 650, () => {
       if (m.isMoving()) return;
       const next = (i + 1) % frames.length;
       if (one) site.show(site.frames[next] ?? null);
@@ -466,8 +467,7 @@ export function RadarMap() {
       }
       i = next;
       setAt(frames[next]);
-    }, 650);
-    return () => clearInterval(t);
+    });
     // The frame only seeds where playback resumes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, loops, playing, prod, bust, frameKey, spare]);

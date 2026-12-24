@@ -14,7 +14,7 @@ export async function AppHeader() {
   // The newest App Updates post is the app version (cached an hour, shared with that tab).
   const version = (await getAppUpdates()).releases[0]?.version;
   return (
-    <header id="app-header" className={`${s.bar} fx-blur`}>
+    <header id="app-header" className={s.bar}>
       <Link
         href="/"
         className={s.mast}

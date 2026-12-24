@@ -148,8 +148,13 @@ path.halo {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
-  backdrop-filter: blur(6px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 80%, transparent),
+      color-mix(in srgb, var(--bg) 80%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(6px));
   font-size: 11px;
   color: var(--muted);
 }

@@ -62,7 +62,7 @@ export function TabSheet({ groups, role }: MenuProps) {
         ))}
       </div>
       <nav
-        className={`${s.bar} fx-blur`}
+        className={s.bar}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}
       >

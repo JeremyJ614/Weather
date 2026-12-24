@@ -21,7 +21,7 @@ export function RadialPlates({ groups, placement, role }: MenuProps) {
   };
   return (
     <div className={open ? s.on : undefined} data-menu-role={role}>
-      <div className={`${s.bg} fx-blur`} onClick={toggle} />
+      <div className={s.bg} onClick={toggle} />
       <nav
         className={s.wheel}
         aria-label={role === "main" ? "Main menu" : "Second menu"}

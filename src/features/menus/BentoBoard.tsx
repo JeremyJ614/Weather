@@ -73,7 +73,7 @@ export function BentoBoard({ groups, placement, role }: MenuProps) {
   return (
     <div className={open ? s.on : undefined} data-menu-role={role}>
       <nav
-        className={`${s.board} fx-blur`}
+        className={s.board}
         data-edit={b.editing || undefined}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         aria-hidden={!open}

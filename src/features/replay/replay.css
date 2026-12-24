@@ -145,14 +145,16 @@
   .map-switch {
     text-align: left;
     cursor: pointer;
-    background: rgb(0 0 0 / 0.62);
+    background:
+      linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.62)),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     padding: 8px 14px;
     display: flex;
     flex-direction: column;
     gap: 1px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass, blur(8px));
     transition: border-color var(--d-fast) var(--ease);
   }
   .map-switch:hover {
@@ -287,11 +289,13 @@
   .map-tool-group {
     display: flex;
     gap: 1px;
-    background: rgb(0 0 0 / 0.62);
+    background:
+      linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.62)),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-pill);
     padding: 2px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass, blur(8px));
   }
   .map-tool-group button {
     font-family: var(--f-ui);
@@ -323,11 +327,13 @@
     flex-direction: column;
     gap: 2px;
     align-items: flex-end;
-    background: rgb(0 0 0 / 0.62);
+    background:
+      linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.62)),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     padding: 5px 10px;
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass, blur(8px));
   }
   .map-slider span {
     font-family: var(--f-ui);
@@ -494,8 +500,13 @@
     width: min(19rem, calc(100vw - 2 * var(--s-4)));
     margin-top: var(--s-2);
     padding: var(--s-3);
-    background: color-mix(in srgb, var(--raised) 88%, transparent);
-    backdrop-filter: blur(16px) saturate(1.1);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--raised) 88%, transparent),
+        color-mix(in srgb, var(--raised) 88%, transparent)
+      ),
+      var(--frost, transparent);
+    backdrop-filter: var(--glass, blur(16px) saturate(1.1));
     border: 1px solid var(--hair);
     border-radius: var(--r-2, 10px);
     box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.7);
@@ -635,11 +646,16 @@
     flex-direction: column;
     min-width: 0;
     width: min(380px, 84vw);
-    background: var(--over, rgb(12 14 18 / 0.96));
+    background:
+      linear-gradient(
+        var(--over, rgb(12 14 18 / 0.96)),
+        var(--over, rgb(12 14 18 / 0.96))
+      ),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     box-shadow: 0 22px 60px rgb(0 0 0 / 0.62);
-    backdrop-filter: blur(14px);
+    backdrop-filter: var(--glass, blur(14px));
     overflow: hidden;
   }
   .sw-search {
@@ -895,12 +911,14 @@
     gap: 0;
     text-align: left;
     cursor: pointer;
-    background: rgb(0 0 0 / 0.72);
+    background:
+      linear-gradient(rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.72)),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     padding: 0;
     overflow: hidden;
-    backdrop-filter: blur(10px);
+    backdrop-filter: var(--glass, blur(10px));
 
     min-width: 0;
 
@@ -1028,11 +1046,16 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: var(--over, rgb(12 14 18 / 0.95));
+    background:
+      linear-gradient(
+        var(--over, rgb(12 14 18 / 0.95)),
+        var(--over, rgb(12 14 18 / 0.95))
+      ),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
     box-shadow: 0 24px 64px rgb(0 0 0 / 0.62);
-    backdrop-filter: blur(14px);
+    backdrop-filter: var(--glass, blur(14px));
     animation: sv-in var(--d-slow, 0.34s)
       var(--ease, cubic-bezier(0.2, 0.7, 0.3, 1)) both;
   }
@@ -1289,10 +1312,12 @@
     cursor: pointer;
     padding: 7px 12px 8px;
     min-width: 0;
-    background: rgb(0 0 0 / 0.62);
+    background:
+      linear-gradient(rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.62)),
+      var(--frost, transparent);
     border: 1px solid var(--line);
     border-radius: var(--r-md);
-    backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass, blur(8px));
     transition:
       border-color var(--d-fast) var(--ease),
       background var(--d-fast) var(--ease);
@@ -1767,11 +1792,16 @@
   min-height: 44px;
   border: 1px solid var(--lit-line);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 80%, transparent),
+      color-mix(in srgb, var(--bg) 80%, transparent)
+    ),
+    var(--frost, transparent);
   color: var(--accent);
   font-size: 13px;
   font-weight: 700;
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--glass, blur(8px));
 }
 .rp .rp-back span {
   font-size: 20px;

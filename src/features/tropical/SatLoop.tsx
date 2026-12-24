@@ -1,5 +1,6 @@
 "use client";
 
+import { everyFrame } from "@/lib/motion/clock";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import type { Frame } from "@/lib/tropical/sat";
@@ -161,7 +162,6 @@ export function SatLoop({
     const per = 260 / speed;
     let i = idx < 0 || idx >= n - 1 ? 0 : idx;
     let t0 = performance.now();
-    let raf = 0;
     paint(i);
     const tick = (now: number) => {
       const dur = i === n - 1 ? per + 1100 : per;
@@ -176,10 +176,8 @@ export function SatLoop({
         paint(i);
         setIdx(i);
       }
-      raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return everyFrame(canvas.current!, tick);
     // idx is only the starting point; frames come with n.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, playing, speed, n]);

@@ -52,8 +52,13 @@
       0 0 0 6px color-mix(in srgb, var(--bg) 85%, transparent);
   }
   .admin form > :last-child:has(> button[type="submit"]) {
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px);
+    background:
+      linear-gradient(
+        color-mix(in srgb, var(--bg) 88%, transparent),
+        color-mix(in srgb, var(--bg) 88%, transparent)
+      ),
+      var(--frost, transparent);
+    backdrop-filter: var(--glass, blur(8px));
     padding: 6px;
   }
 }

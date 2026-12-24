@@ -47,7 +47,7 @@ export function SwipeTabs({ groups, placement, role }: MenuProps) {
   return (
     <div className={open ? s.on : undefined} data-menu-role={role}>
       <nav
-        className={`${s.wrap} fx-blur`}
+        className={s.wrap}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         aria-hidden={!open}
       >

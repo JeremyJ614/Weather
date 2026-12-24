@@ -147,13 +147,18 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--lit-line) 55%, transparent);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 82%, transparent),
+      color-mix(in srgb, var(--bg) 82%, transparent)
+    ),
+    var(--frost, transparent);
   color: var(--accent);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   box-shadow: 0 0 22px -8px var(--lit);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--glass, blur(6px));
   transition:
     transform 0.2s,
     box-shadow 0.2s;

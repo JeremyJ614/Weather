@@ -36,9 +36,27 @@
   --t-base: 140ms;
   --t-slow: 220ms;
 }
-[data-tier="low"] .fx-blur {
+
+/* Blurred glass is the costliest thing a phone draws while it scrolls. Strong devices keep the real
+   thing; the others get the frosted look without it: the same tint over a solid dark layer.
+   Every blurred surface reads --glass and --frost (or --dim, for the shade behind a sheet). */
+[data-tier="mid"],
+[data-tier="low"] {
+  --glass: none;
+  --frost: color-mix(in srgb, var(--surface) 88%, transparent);
+  --dim: rgb(0 0 0 / 0.34);
+}
+[data-tier="mid"] [class*="backdrop-blur"],
+[data-tier="low"] [class*="backdrop-blur"] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+}
+
+/* Endless animations stand still while they are off screen (src/features/shell/rest.ts). */
+[data-off],
+[data-off]::before,
+[data-off]::after {
+  animation-play-state: paused !important;
 }
 
 html,

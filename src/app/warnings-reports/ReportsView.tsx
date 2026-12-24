@@ -1,5 +1,6 @@
 "use client";
 
+import { Rows } from "@/components/ui/Rows";
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { Chip } from "@/components/ui/Chip";
@@ -206,34 +207,39 @@ export function ReportsView({
           in the last {hours} hours.
         </p>
       ) : (
-        <ol className={s.reports}>
-          {shown.slice(0, 200).map(({ r, mi }, i) => (
-            <li
-              key={i}
-              style={{
-                ["--c" as string]: colors[r.kind],
-                ["--i" as string]: Math.min(i, 12),
-              }}
-            >
-              <span className={s.rKind}>{KIND[r.kind].label}</span>
-              <span className={s.rMain}>
-                <b>
-                  {[r.city, r.st].filter(Boolean).join(", ")}
-                  {magnitude(r) && <em>{magnitude(r)}</em>}
-                  {hailFx &&
-                    r.kind === "hail" &&
-                    r.mag !== null &&
-                    r.mag > 0 && <HailBadge inches={r.mag} compact />}
-                </b>
-                {r.remark && <span>{r.remark}</span>}
-                <small>
-                  {ago(r.valid, now)} · {r.source || "Report"}
-                  {mi !== null && ` · ${Math.round(mi)} mi away`}
-                </small>
-              </span>
-            </li>
-          ))}
-        </ol>
+        <div className={s.reportList}>
+          <Rows
+            items={shown}
+            className={s.reports}
+            guess={78}
+            row={({ r, mi }, i) => (
+              <li
+                key={i}
+                style={{
+                  ["--c" as string]: colors[r.kind],
+                  ["--i" as string]: Math.min(i, 12),
+                }}
+              >
+                <span className={s.rKind}>{KIND[r.kind].label}</span>
+                <span className={s.rMain}>
+                  <b>
+                    {[r.city, r.st].filter(Boolean).join(", ")}
+                    {magnitude(r) && <em>{magnitude(r)}</em>}
+                    {hailFx &&
+                      r.kind === "hail" &&
+                      r.mag !== null &&
+                      r.mag > 0 && <HailBadge inches={r.mag} compact />}
+                  </b>
+                  {r.remark && <span>{r.remark}</span>}
+                  <small>
+                    {ago(r.valid, now)} · {r.source || "Report"}
+                    {mi !== null && ` · ${Math.round(mi)} mi away`}
+                  </small>
+                </span>
+              </li>
+            )}
+          />
+        </div>
       )}
       {hailFx && <HailScale />}
       <p className={s.muted}>

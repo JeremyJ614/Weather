@@ -1,4 +1,5 @@
 "use client";
+import { everyFrame, everyMs } from "@/lib/motion/clock";
 import { NOAA_BREF, tileUrl } from "@/lib/radar/products";
 import { feedBad, watchFeeds } from "@/lib/radar/health";
 
@@ -924,10 +925,10 @@ export function EarthWatch({
 
   // The timeline: frames advance while playing (all frames are already loaded, so no flicker).
   useEffect(() => {
-    if (!playing || lowRef.current) return;
-    const t = setInterval(() => setFrame((f) => (f + 1) % FRAMES), 900 / speed);
-    return () => clearInterval(t);
-  }, [playing, speed]);
+    if (!playing || lowRef.current || !ready) return;
+    const box = (ready.map as { getContainer(): HTMLElement }).getContainer();
+    return everyMs(box, 900 / speed, () => setFrame((f) => (f + 1) % FRAMES));
+  }, [playing, speed, ready]);
 
   // Pulse rings on serious events (WebGL paint only), and a slow spin until someone touches it.
   useEffect(() => {
@@ -938,7 +939,6 @@ export function EarthWatch({
       matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
-    let raf = 0;
     let last = 0;
     // Storm markers turn the way their storms do: counterclockwise north of the equator,
     // clockwise south of it. Only the small marker image is redrawn, never the map's layers.
@@ -946,7 +946,6 @@ export function EarthWatch({
     const south = document.createElement("canvas");
     const color = kindColor("cyclone");
     const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
       if (now - last < 50) return;
       last = now;
       const p = (now % 1800) / 1800;
@@ -956,8 +955,8 @@ export function EarthWatch({
       m.updateImage?.("ew-cyclone", icon("cyclone", color, -a, false, north));
       m.updateImage?.("ew-cyclone-s", icon("cyclone", color, a, true, south));
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    const box = (ready!.map as { getContainer(): HTMLElement }).getContainer();
+    return everyFrame(box, tick);
   }, [ready, kindColor]);
 
   useEffect(() => {

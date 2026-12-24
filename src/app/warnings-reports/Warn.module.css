@@ -312,14 +312,12 @@
 .still .ripple {
   animation: none;
 }
+.reportList,
 .reports {
   display: grid;
   gap: 6px;
 }
 .reports li {
-  /* Off-screen rows skip drawing until scrolled near (find-in-page still sees them). */
-  content-visibility: auto;
-  contain-intrinsic-size: auto 64px;
   display: grid;
   grid-template-columns: 5.5rem 1fr;
   gap: 10px;

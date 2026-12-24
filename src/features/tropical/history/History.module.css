@@ -119,9 +119,14 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 70%, transparent),
+      color-mix(in srgb, var(--surface) 70%, transparent)
+    ),
+    var(--frost, transparent);
   color: var(--muted);
-  backdrop-filter: blur(6px);
+  backdrop-filter: var(--glass, blur(6px));
 }
 .tools button[aria-pressed="true"] {
   border-color: var(--lit-line);

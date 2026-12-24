@@ -1,5 +1,6 @@
 "use client";
 
+import { everyFrame } from "@/lib/motion/clock";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
@@ -83,11 +84,9 @@ export function FireMap({
     const m = map.current;
     if (!m || !ready || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
-    let raf = 0;
     let last = 0;
     const tick = (t: number) => {
-      raf = requestAnimationFrame(tick);
-      if (t - last < 50 || document.hidden) return;
+      if (t - last < 50) return;
       last = t;
       const k = (t % 2200) / 2200;
       if (!m.getLayer("fires-pulse")) return;
@@ -98,8 +97,7 @@ export function FireMap({
       ]);
       m.setPaintProperty("fires-pulse", "circle-stroke-opacity", 0.9 * (1 - k));
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return everyFrame(m.getContainer(), tick);
   }, [ready]);
 
   const onReady = ({ map: any }: ReadyMap) => {

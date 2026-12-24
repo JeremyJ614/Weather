@@ -5,14 +5,16 @@
   height: calc(60px + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    var(--bg) 0%,
-    color-mix(in srgb, var(--bg) 94%, transparent) 70%,
-    transparent
-  );
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background:
+    linear-gradient(
+      180deg,
+      var(--bg) 0%,
+      color-mix(in srgb, var(--bg) 94%, transparent) 70%,
+      transparent
+    ),
+    var(--frost, transparent);
+  -webkit-backdrop-filter: var(--glass, blur(6px));
+  backdrop-filter: var(--glass, blur(6px));
 }
 .mast {
   pointer-events: auto;

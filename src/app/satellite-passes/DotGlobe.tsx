@@ -1,5 +1,6 @@
 "use client";
 
+import { everyFrame } from "@/lib/motion/clock";
 import { useEffect, useRef } from "react";
 import type { SatRec } from "satellite.js";
 import { under } from "@/lib/sky/passes";
@@ -51,7 +52,6 @@ export function DotGlobe({
     const cv = ref.current;
     if (!cv) return;
     let dots: Float32Array | null = null;
-    let raf = 0;
     let last = 0;
     let track: { t: number; lat: number; lon: number }[] = [];
     let trackAt = 0;
@@ -59,7 +59,6 @@ export function DotGlobe({
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
       if (now - last < (reduce ? 1000 : 33)) return;
       last = now;
       const { rec, home, color, follow } = latest.current;
@@ -278,8 +277,7 @@ export function DotGlobe({
         }
       }
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return everyFrame(cv, frame);
   }, []);
 
   return (

@@ -25,7 +25,7 @@ export function GlassLedger({ groups, placement, role }: MenuProps) {
       </button>
       <div className={s.scrim} onClick={() => setOpen(false)} />
       <nav
-        className={`${s.sheet} fx-blur`}
+        className={s.sheet}
         aria-label={role === "main" ? "Main menu" : "Second menu"}
         aria-hidden={!open}
       >

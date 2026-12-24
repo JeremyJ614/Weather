@@ -1,5 +1,6 @@
 "use client";
 
+import { everyFrame } from "@/lib/motion/clock";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MaplibreMap, Marker } from "maplibre-gl";
@@ -71,7 +72,7 @@ export function TropicsGlobe({
   const tier = useTier();
   const low = tier === "low";
   const map = useRef<MaplibreMap | null>(null);
-  const orbit = useRef(0);
+  const orbit = useRef<(() => void) | null>(null);
   const touched = useRef(false);
   const markers = useRef<Marker[]>([]);
   const order = useMemo(
@@ -98,25 +99,21 @@ export function TropicsGlobe({
     low || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const stopOrbit = () => {
-    cancelAnimationFrame(orbit.current);
-    orbit.current = 0;
+    orbit.current?.();
+    orbit.current = null;
   };
   const startOrbit = (around: Storm | null) => {
     const m = map.current;
     if (!m || calm() || touched.current) return;
     stopOrbit();
-    let last = performance.now();
-    const step = (now: number) => {
-      const dt = Math.min(64, now - last);
-      last = now;
+    orbit.current = everyFrame(m.getContainer(), (_, ms) => {
+      const dt = Math.min(64, ms);
       if (around) m.setBearing(m.getBearing() + dt * 0.004);
       else {
         const c = m.getCenter();
         m.setCenter([c.lng + dt * 0.004, c.lat]);
       }
-      orbit.current = requestAnimationFrame(step);
-    };
-    orbit.current = requestAnimationFrame(step);
+    });
   };
   const flyTo = (st: Storm, first = false) => {
     const m = map.current;

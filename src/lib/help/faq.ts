@@ -211,7 +211,7 @@ export const DEFAULT_FAQ: Faq = {
         ),
         item(
           "The maps are slow on my phone.",
-          "The app measures your phone and dials effects down on slower ones. You can also turn on reduced motion in your phone's accessibility settings, which turns off non-essential animation everywhere in the app.",
+          "The app times how fast your phone draws and picks a level of effects to match. To choose yourself, open [Account Settings](/settings), find Effects, and pick Balanced or Light. Your choice stays on that device.\n\nYou can also turn on reduced motion in your phone's accessibility settings, which turns off non-essential animation everywhere in the app.",
         ),
       ]),
     ]),

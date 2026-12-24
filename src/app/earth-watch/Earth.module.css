@@ -103,8 +103,13 @@
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter: blur(10px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 82%, transparent),
+      color-mix(in srgb, var(--surface) 82%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(10px));
 }
 .tools button {
   display: grid;
@@ -135,8 +140,13 @@
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter: blur(10px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 82%, transparent),
+      color-mix(in srgb, var(--surface) 82%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(10px));
 }
 .timeline input {
   width: 100%;
@@ -178,8 +188,13 @@
   padding: 8px 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter: blur(10px);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 82%, transparent),
+      color-mix(in srgb, var(--surface) 82%, transparent)
+    ),
+    var(--frost, transparent);
+  backdrop-filter: var(--glass, blur(10px));
 }
 .ramp {
   display: block;

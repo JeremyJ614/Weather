@@ -1,5 +1,6 @@
 "use client";
 
+import { everyMs } from "@/lib/motion/clock";
 import { pollWhileVisible } from "@/lib/client/poll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Map as MaplibreMap } from "maplibre-gl";
@@ -456,7 +457,9 @@ function LoopMap({ times }: { times: string[] | null }) {
     )
       return;
     let n = idx;
-    const t = setInterval(() => {
+    const box = map.current?.getContainer();
+    if (!box) return;
+    return everyMs(box, 800, () => {
       const m = map.current;
       if (!m || m.isMoving()) return;
       n = (n + 1) % frames.length;
@@ -466,8 +469,7 @@ function LoopMap({ times }: { times: string[] | null }) {
           m.setPaintProperty(`lt-${k}`, "raster-opacity", k === n ? 0.9 : 0),
       );
       setI(n);
-    }, 800);
-    return () => clearInterval(t);
+    });
   }, [ready, playing, key]); // eslint-disable-line react-hooks/exhaustive-deps -- idx only seeds the loop
   // While a finger moves the map only the frame on screen loads and draws.
   const onScreen = useRef("");

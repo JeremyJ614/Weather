@@ -1,5 +1,6 @@
 "use client";
 
+import { everyMs } from "@/lib/motion/clock";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MaplibreMap, GeoJSONSource } from "maplibre-gl";
 import { Pause, Play, Zap } from "lucide-react";
@@ -90,9 +91,8 @@ export function SystemsView({ colors }: { colors: Colors }) {
   const steps = data?.times.length ?? 0;
 
   useEffect(() => {
-    if (!play || !steps) return;
-    const id = setInterval(() => setT((x) => (x + 1) % steps), 650);
-    return () => clearInterval(id);
+    if (!play || !steps || !overlay.current) return;
+    return everyMs(overlay.current, 650, () => setT((x) => (x + 1) % steps));
   }, [play, steps]);
 
   // Static layers: fronts and every track.

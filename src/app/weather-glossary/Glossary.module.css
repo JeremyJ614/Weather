@@ -8,9 +8,14 @@
   padding: 10px 14px;
   border: 1px solid var(--lit-line);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--surface) 92%, transparent),
+      color-mix(in srgb, var(--surface) 92%, transparent)
+    ),
+    var(--frost, transparent);
   color: var(--accent);
-  backdrop-filter: blur(8px);
+  backdrop-filter: var(--glass, blur(8px));
 }
 .search input {
   flex: 1;
