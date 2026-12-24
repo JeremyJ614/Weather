@@ -66,12 +66,15 @@ export function Storms({
   provider,
   place,
   filming,
+  close = 7,
 }: {
   map: RefObject<unknown>;
   provider: string;
   place: { label: string; lat: number; lon: number } | null;
   /** A share is filming the map: nothing on it changes meanwhile. */
   filming: RefObject<boolean>;
+  /** The zoom plain storms get their tags from. */
+  close?: number;
 }) {
   const own = useOwnColors();
   const paint = STORM_RAMP.map((r) => pick(own, r.key, r.def)).join();
@@ -218,10 +221,10 @@ export function Storms({
     if (!mp) return;
     showWay(mp, storm, at, until);
     showSpot(mp, spot);
-    focusOn(mp, storm?.id ?? null);
+    focusOn(mp, storm?.id ?? null, close);
     if (!storm) showGhost(mp, null, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- colors rebuild the layers above
-  }, [storm, at, until, spot, colors, provider]);
+  }, [storm, at, until, spot, colors, provider, close]);
 
   // Bring a newly opened storm and its path into view, above the sheet.
   const opened = storm ? `${storm.id}${spot?.name ?? ""}` : "";
@@ -235,7 +238,13 @@ export function Storms({
         [e, n],
       ],
       {
-        padding: { top: 58, left: 26, right: 26, bottom: 262 },
+        padding: {
+          top: 58,
+          left: 26,
+          right: 26,
+          // The sheet covers the map's lower half, less on a short map.
+          bottom: Math.min(262, mp.getContainer().clientHeight * 0.55),
+        },
         maxZoom: 9,
         duration: 1100,
       },
@@ -263,6 +272,18 @@ export function Storms({
       const id = on[0]?.properties?.id;
       const hit = id && latest.current.find((x) => x.id === id);
       if (hit) return setOpen({ storm: hit, spot: null });
+      // A radar's own marker opens that radar.
+      if (
+        mp.getLayer("site-dots") &&
+        mp.queryRenderedFeatures(
+          [
+            [p.x - 16, p.y - 16],
+            [p.x + 16, p.y + 16],
+          ],
+          { layers: ["site-dots"] },
+        ).length
+      )
+        return;
       // Far out, a tap is a miss, not a town.
       if (mp.getZoom() < 4.6) return setOpen(null);
       const { lat, lng: lon } = lngLat;
@@ -444,7 +465,8 @@ export function Storms({
                   const mp = m();
                   mp?.easeTo({
                     center: [f.town.lon, f.town.lat],
-                    padding: { top: 58, left: 26, right: 26, bottom: 262 },
+                    // Above the sheet. (A padding here would stay on the map for good.)
+                    offset: [0, -100],
                     duration: 800,
                   });
                 }}

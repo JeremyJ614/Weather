@@ -16,6 +16,7 @@ export type StormMap = {
   getLayer: (id: string) => unknown;
   removeLayer: (id: string) => void;
   setFilter: (id: string, f: unknown) => void;
+  getContainer: () => HTMLElement;
   setPaintProperty: (id: string, k: string, v: unknown) => void;
   setLayoutProperty: (id: string, k: string, v: unknown) => void;
   addImage: (id: string, img: ImageData, o: object) => void;
@@ -134,11 +135,11 @@ const NAMES = (colors: string[]) =>
   ]);
 
 /** Every storm has a tag close up; farther out, the strong ones do. */
-const TAGGED = [
+const tagged = (close: number) => [
   "step",
   ["zoom"],
   [">", ["get", "level"], 1],
-  7,
+  close,
   [">", ["get", "level"], 0],
 ];
 
@@ -245,7 +246,7 @@ export function addStorms(m: StormMap, colors: string[], font: string[]) {
       type: "symbol",
       source: "storms",
       minzoom: 5,
-      filter: TAGGED,
+      filter: tagged(7),
       layout: {
         ...words,
         "text-field": [
@@ -436,11 +437,14 @@ export function showWay(
   ]);
 }
 
-/** With one storm open the others step back, so its path reads clearly. */
-export function focusOn(m: StormMap, id: string | null) {
+/**
+ * With one storm open the others step back, so its path reads clearly. `close` is the zoom plain
+ * storms get their tags from: over one radar's own picture the rain itself comes first.
+ */
+export function focusOn(m: StormMap, id: string | null, close = 7) {
   if (!m.getLayer("storm-tag")) return;
   const mine = ["==", ["get", "id"], id ?? ""];
-  m.setFilter("storm-tag", id ? mine : TAGGED);
+  m.setFilter("storm-tag", id ? mine : tagged(close));
   m.setPaintProperty(
     "storm-disc",
     "icon-opacity",

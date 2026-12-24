@@ -143,8 +143,8 @@ class Pool {
   }
 }
 
-/** Where there are no workers (tests, very old browsers): do it here. */
-async function inline(bytes: Uint8Array): Promise<Radial[]> {
+/** One bzip2 record, unpacked on this thread: for the small ones, or where there are no workers. */
+export async function unpack(bytes: Uint8Array): Promise<Uint8Array> {
   const mod = (await import("bz2")) as {
     decompress?: (b: Uint8Array, crc?: boolean) => Uint8Array;
   };
@@ -157,13 +157,20 @@ async function inline(bytes: Uint8Array): Promise<Radial[]> {
       }
     ).bz2?.decompress;
   if (!decompress) throw new Error("No bzip2 decoder.");
-  const raw = decompress(bytes, false);
+  return decompress(bytes, false);
+}
+
+/** Where there are no workers (tests, very old browsers): do it here. */
+async function inline(bytes: Uint8Array): Promise<Radial[]> {
+  const raw = await unpack(bytes);
   const out: Radial[] = [];
   walkMessages(raw, 0, (r) => out.push(r));
   return out;
 }
 
 const pool = new Pool();
+/** One record's rays, unpacked by the same workers (the live radar reads its pieces with this). */
+export const decodeRecord = (bytes: Uint8Array) => pool.run(bytes);
 
 // --- reading a volume -------------------------------------------------------
 

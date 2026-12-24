@@ -110,7 +110,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 ## Phase 7. Radar page upgrades
 - [x] **7.1** Storm-cell tracker with arrival times
   - zzw2a:0 Storm-cell tracker with arrival times: Every storm gets a tag with its speed, direction, top height, hail size and rotation, and a dotted path with minutes to each town. Tap your town to see "arrives 6:42 pm". / Turns the radar into a forecast; the thing chasers open the page for / Only as good as the storm's last two scans, so brand-new storms wait about 4 minutes
-- [ ] **7.2** Real single-site Level 2 radar
+- [x] **7.2** Real single-site Level 2 radar (Radar & Model Runs → Radar → One radar, live)
   - zzw2a:2 Real single-site Level 2 radar: Full-detail reflectivity and velocity from the nearest NEXRAD site, every tilt, read straight from NOAA's public bucket by the phone. / Far sharper than any mosaic; sees rotation others smooth away / Files are 5 to 10 MB each, so it loads on demand with a data-saver note
 - [ ] **7.3** Time machine and the sixty-frame smooth loop
   - zzw2a:4 Time machine: Pick any date back to 2020 (MRMS) and replay that storm with the same tools as live radar. / Every past outbreak becomes a page; endless content for videos / Old days load a little slower

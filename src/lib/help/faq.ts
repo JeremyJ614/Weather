@@ -120,6 +120,10 @@ export const DEFAULT_FAQ: Faq = {
           "On Radar & Model Runs → Radar, every storm carries the speed and direction the radars' own computers measured over its last scans. Tap a storm and its path is drawn an hour ahead with the time it reaches each town; tap your town and it answers for that spot. Storms turn, speed up and fade, so treat the times as estimates and go by National Weather Service warnings.",
         ),
         item(
+          "What does One radar, live show?",
+          "One NEXRAD station's own scan, the same data forecasters read, in steps of about 270 yards. Open Radar & Model Runs → Radar, tap the picture at the top and choose One radar, live: rain, wind, spin or debris. It starts with the closest station to your place that is on the air, and the beam of light on the map turns with the real antenna. The panel under the map lists every tilt and how high the beam passes over your town, because a storm can look very different two miles up than it does near the ground.",
+        ),
+        item(
           "How often does it update?",
           "As often as the source does. Radar and warnings refresh every few minutes, SPC outlooks when SPC issues them, and model maps when each new model run arrives. Pages show the time their data was issued.",
         ),

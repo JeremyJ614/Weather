@@ -51,8 +51,8 @@ export type Product = {
   id: string;
   label: string;
   group: "Radar" | "MRMS" | "Satellite";
-  /** IEM codes support a 50-minute loop; RealEarth products show the latest image; "wms" is NOAA's own server (the backup; it loops like IEM); "noaa" maps are drawn on the device (noaa.ts). */
-  source: "iem" | "realearth" | "wms" | "noaa";
+  /** IEM codes support a 50-minute loop; RealEarth products show the latest image; "wms" is NOAA's own server (the backup; it loops like IEM); "noaa" maps and one radar's own ("site") are drawn on the device (noaa.ts, site.ts). */
+  source: "iem" | "realearth" | "wms" | "noaa" | "site";
   code: string;
   desc: string;
   legend: Swatch[];

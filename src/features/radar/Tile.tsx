@@ -3,17 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { Colors } from "@/lib/colors/pick";
 import { NOAA_MAPS, noaaColors, noaaMap, type NoaaMap } from "@/lib/radar/noaa";
+import { inkSteps, siteMap, siteStops } from "@/lib/radar/site";
 import s from "./MapPicker.module.css";
 
 /**
  * The picker's pictures. One evening of real storms (May 16, 2025, 5:20 PM CDT, from NOAA's MRMS
  * archive) on every map: public/radar/storm.webp holds a gray cell per map, 24 to 255 along its
  * scale, and four cells of state lines. They're colored here with the map's own colors, so a
- * picture always matches its map. Satellite and precipitation type are plain pictures.
+ * picture always matches its map. Satellite and precipitation type are plain pictures. One
+ * radar's own maps are Paducah's scan of the same evening (site.webp, five cells).
  */
 const W = 192;
 const H = 128;
-const COLS = 8;
+const SHEETS = {
+  storm: { src: "/radar/storm.webp", cols: 8 },
+  site: { src: "/radar/site.webp", cols: 5 },
+};
+type SheetId = keyof typeof SHEETS;
 /** Map → [its cell, the state lines under it, the map whose colors it wears]. */
 const CELL: Record<string, [number, number, string]> = {
   "spin-low": [0, 28, "spin-low"],
@@ -46,13 +52,17 @@ const CELL: Record<string, [number, number, string]> = {
   nexr1hpcp: [27, 28, "rain-24"],
 };
 const PLAIN = ["nexrphase", "band13", "truecolor", "wv"];
+/** One radar's own maps: their cell on the second sheet. */
+const SITE = ["site-ref", "site-vel", "site-srv", "site-cc"];
 
-let sheet: Promise<Uint8ClampedArray> | null = null;
-/** The gray sheet's pixels, read once per visit. */
-const gray = () =>
-  (sheet ??= (async () => {
+const read = new Map<SheetId, Promise<Uint8ClampedArray>>();
+/** A gray sheet's pixels, read once per visit. */
+function gray(id: SheetId) {
+  const had = read.get(id);
+  if (had) return had;
+  const p = (async () => {
     const img = new Image();
-    img.src = "/radar/storm.webp";
+    img.src = SHEETS[id].src;
     await img.decode();
     const c = document.createElement("canvas");
     c.width = img.naturalWidth;
@@ -60,10 +70,11 @@ const gray = () =>
     const x = c.getContext("2d", { willReadFrequently: true })!;
     x.drawImage(img, 0, 0);
     return x.getImageData(0, 0, c.width, c.height).data;
-  })().catch((e) => {
-    sheet = null;
-    throw e;
-  }));
+  })();
+  read.set(id, p);
+  p.catch(() => read.delete(id));
+  return p;
+}
 
 const rgb = (h: string) =>
   [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -85,12 +96,13 @@ function draw(
   px: Uint8ClampedArray,
   [cell, lines]: [number, number, string],
   colors: string[],
+  cols: number,
 ) {
   const x = to.getContext("2d")!;
   const out = x.createImageData(W, H);
   const lut = ramp(colors);
   const at = (k: number, i: number, j: number) =>
-    px[((Math.floor(k / COLS) * H + j) * W * COLS + (k % COLS) * W + i) * 4];
+    px[((Math.floor(k / cols) * H + j) * W * cols + (k % cols) * W + i) * 4];
   for (let j = 0; j < H; j++)
     for (let i = 0; i < W; i++) {
       const g = at(cell, i, j);
@@ -107,21 +119,29 @@ function draw(
   x.putImageData(out, 0, 0);
 }
 
+const ONE = SITE.map((id, i): [number, number, string] => [i, 4, id]);
+
 /** One map's picture. */
 export function MapThumb({ id, colors }: { id: string; colors?: Colors }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [on, setOn] = useState(false);
-  const cell = CELL[id];
+  const own = siteMap(id);
+  const from: SheetId = own ? "site" : "storm";
+  const cell: [number, number, string] | undefined = own
+    ? ONE[SITE.indexOf(id)]
+    : CELL[id];
   const like: NoaaMap = (cell && noaaMap(cell[2])) || NOAA_MAPS[0];
-  const paint = noaaColors(like, colors).join();
+  const paint = (
+    own ? inkSteps(own, siteStops(own, colors)) : noaaColors(like, colors)
+  ).join();
   useEffect(() => {
     const c = ref.current;
     if (!c || !cell) return;
     let live = true;
-    gray().then(
+    gray(from).then(
       (px) => {
         if (!live) return;
-        draw(c, px, cell, paint.split(","));
+        draw(c, px, cell, paint.split(","), SHEETS[from].cols);
         setOn(true);
       },
       () => {},
@@ -129,7 +149,7 @@ export function MapThumb({ id, colors }: { id: string; colors?: Colors }) {
     return () => {
       live = false;
     };
-  }, [cell, paint]);
+  }, [cell, from, paint]);
   const plain = PLAIN.indexOf(id);
   return (
     <span className={s.thumb} data-on={on || plain >= 0 || undefined}>

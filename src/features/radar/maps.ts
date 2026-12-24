@@ -1,5 +1,6 @@
 import { NOAA_MAPS, SHELVES } from "@/lib/radar/noaa";
 import { PRODUCTS, type Product } from "@/lib/radar/products";
+import { SITE_MAPS } from "@/lib/radar/site";
 
 /** One line per map from before, for the picker. */
 const TAG: Record<string, string> = {
@@ -67,8 +68,33 @@ const CARDS = new Map<string, MapCard>([
   ]),
 ]);
 
-/** The shelves with their maps on them. */
-export const RADAR_SHELVES = SHELVES.map((x) => ({
+for (const m of SITE_MAPS)
+  CARDS.set(m.id, {
+    id: m.id,
+    label: m.label,
+    tag: m.tag,
+    loops: true,
+    product: {
+      id: m.id,
+      label: m.label,
+      group: "Radar",
+      source: "site",
+      code: m.moment,
+      desc: m.desc,
+      legend: [],
+    },
+  });
+
+/** The shelves with their maps on them; one radar's own come second. */
+export const RADAR_SHELVES = [
+  SHELVES[0],
+  {
+    id: "site",
+    label: "One radar, live",
+    maps: SITE_MAPS.map((m) => m.id),
+  },
+  ...SHELVES.slice(1),
+].map((x) => ({
   ...x,
   cards: x.maps.map((id) => CARDS.get(id)!),
 }));

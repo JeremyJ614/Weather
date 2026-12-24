@@ -5,6 +5,18 @@ import { dbzRamp } from "@/lib/radar/n0q";
 import { keyAt as keyAtNoaa, noaaValue, type NoaaMap } from "@/lib/radar/noaa";
 import { NOAA_BOX, corners, drawNoaa } from "@/features/radar/useNoaa";
 import { MODEL_CITIES } from "@/lib/models/cities";
+import type { Site } from "@/features/replay/radar/level2/sites";
+import type { Turn } from "@/features/radar/site/feed";
+import { peakOf } from "@/features/radar/site/read";
+import { beamFeet } from "@/lib/radar/live2";
+import {
+  inkSteps,
+  siteKeyAt,
+  siteStops,
+  siteValue,
+  type SiteMap,
+} from "@/lib/radar/site";
+import type { Colors } from "@/lib/colors/pick";
 import { modelReel, radarReel } from "../reels";
 import { areaName, echoMark, liveWarnings, nameSpot, readEchoes } from "./read";
 import type { Cast, CastKey, Stat } from "./types";
@@ -257,6 +269,115 @@ export async function radarCast(
       : undefined,
     focus: CONUS,
     warnings: p.group === "Satellite" ? undefined : liveWarnings,
+  };
+}
+
+/**
+ * One radar's own picture (7.2). Its layer paints every pixel from the scan itself, so the map
+ * only has to be drawn again for each frame.
+ */
+export async function siteCast(
+  d: Parameters<typeof radarReel>[0] & {
+    m: SiteMap;
+    colors?: Colors;
+    site: Site;
+    tilt: number;
+    turns: Turn[];
+    motion: [number, number];
+    hold: (t: Turn | null) => void;
+  },
+): Promise<Cast> {
+  const reel = radarReel(d);
+  const { m, site } = d;
+  const mp = d.map as {
+    once: (e: string, f: () => void) => void;
+    triggerRepaint: () => void;
+  };
+  const ticks =
+    m.moment === "VEL"
+      ? [100, 50, 0, 50, 100]
+      : m.moment === "RHO"
+        ? ["0.2", "", "", "", "1"]
+        : [0, 15, 30, 45, 60, 75];
+  return {
+    map: d.map as AnyMap,
+    flag: "Live radar",
+    live: true,
+    title: m.label,
+    sub: [
+      `${site.name}, ${site.state}`,
+      site.id,
+      `${d.tilt.toFixed(1)}° tilt`,
+    ].join("  ·  "),
+    about: m.desc,
+    key: {
+      unit: m.unit || undefined,
+      colors: inkSteps(m, siteStops(m, d.colors)),
+      ticks,
+      ...(m.moment === "VEL" && { words: ["Toward the radar", "Away"] }),
+    },
+    source: `NOAA NEXRAD ${site.id}, drawn by SSWX`,
+    count: d.turns.length,
+    at: Math.min(d.at, d.turns.length - 1),
+    dwell: 620,
+    time: (k) => new Date(d.turns[k].at),
+    tag: (k) => reel.label(k)[1],
+    show: async (k) => {
+      d.hold(d.turns[k]);
+      return true;
+    },
+    ready: () =>
+      new Promise((done) => {
+        mp.once("render", () => done());
+        mp.triggerRepaint();
+        setTimeout(done, 500);
+      }),
+    restore: () => {
+      d.hold(null);
+      reel.restore();
+    },
+    ...(m.moment !== "RHO" && {
+      read: async (k) => {
+        const best = [1, -1]
+          .map((sign) =>
+            sign < 0 && m.moment !== "VEL"
+              ? null
+              : peakOf(d.turns[k], m, site, sign as 1 | -1),
+          )
+          .filter((p) => !!p)
+          .map((p) => {
+            const az = Math.atan2(
+              (p.lon - site.lon) * Math.cos((site.lat * Math.PI) / 180),
+              p.lat - site.lat,
+            );
+            return {
+              ...p,
+              v: m.relative
+                ? p.v - d.motion[0] * Math.sin(az) - d.motion[1] * Math.cos(az)
+                : p.v,
+            };
+          })
+          .sort((a, b) => Math.abs(b.v) - Math.abs(a.v))[0];
+        if (!best) return { stats: [], marks: [] };
+        const near = await nameSpot(best.lat, best.lon).catch(() => null);
+        return {
+          stats: [
+            {
+              k: m.moment === "VEL" ? "Strongest wind" : "Strongest echo",
+              v: siteValue(m, best.v),
+              sub: near?.text,
+              at: siteKeyAt(m, best.v),
+            },
+            {
+              k: "Beam height there",
+              v: `${(Math.round(beamFeet(best.miles, d.tilt) / 100) * 100).toLocaleString("en-US")} ft`,
+              sub: `${Math.round(best.miles)} miles from the radar`,
+            },
+          ],
+          marks: [],
+        };
+      },
+    }),
   };
 }
 

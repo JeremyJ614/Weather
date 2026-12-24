@@ -38,6 +38,8 @@ import { MapPicker } from "./MapPicker";
 import { NoaaDeck } from "./NoaaDeck";
 import { RADAR_SHELVES, cardOf } from "./maps";
 import { OVER_RADAR, layerOf, useNoaa } from "./useNoaa";
+import { siteMap } from "@/lib/radar/site";
+import { useSite } from "./site/useSite";
 import { StormKey } from "./storms/StormKey";
 import { useStormSwitch } from "./storms/switch";
 import s from "./Radar.module.css";
@@ -57,6 +59,16 @@ const Rotation = dynamic(() => import("./Rotation").then((m) => m.Rotation), {
 const Storms = dynamic(() => import("./storms/Storms").then((m) => m.Storms), {
   ssr: false,
 });
+
+// One radar's own panel (7.2) comes with the first look at one of its maps.
+const SiteDeck = dynamic(
+  () => import("./site/SiteDeck").then((m) => m.SiteDeck),
+  { ssr: false },
+);
+const TiltStep = dynamic(
+  () => import("./site/SiteDeck").then((m) => m.TiltStep),
+  { ssr: false },
+);
 
 const OPACITY = 0.85;
 const now = () => Date.now();
@@ -115,6 +127,18 @@ export function RadarMap() {
   const [hour, setHour] = useState(false);
   const noaa = prod.source === "noaa" ? noaaMap(prod.id) : null;
   const paint = useMemo(() => (noaa ? noaaColors(noaa, own) : []), [noaa, own]);
+  const one = prod.source === "site" ? siteMap(prod.id) : null;
+  const [smooth, setSmooth] = useState(true);
+  const site = useSite({
+    map,
+    ready,
+    provider: engine,
+    m: one,
+    colors: own,
+    place: active,
+    smooth,
+    hour,
+  });
   const [times, setTimes] = useState<{ code: string; t: string[] } | null>(
     null,
   );
@@ -138,7 +162,7 @@ export function RadarMap() {
     };
   }, [prod, bust]);
   const tiles =
-    prod.source === "noaa"
+    prod.source === "noaa" || prod.source === "site"
       ? NONE
       : prod.source !== "realearth"
         ? LOOP
@@ -157,7 +181,11 @@ export function RadarMap() {
     paused: !playing,
     shown: at ?? "",
   });
-  const frames = noaa ? drawn.frames.map((f) => f.valid) : tiles;
+  const frames = noaa
+    ? drawn.frames.map((f) => f.valid)
+    : one
+      ? site.frames.map((t) => String(t.at))
+      : tiles;
   const ids = noaa
     ? drawn.frames.map(layerOf)
     : frames.map((_, i) => `radar-${i}`);
@@ -168,7 +196,9 @@ export function RadarMap() {
   const age = (f: string) =>
     noaa
       ? Math.max(0, Math.round((now() - Date.parse(f)) / 60_000))
-      : ageOf(prod, f);
+      : one
+        ? Math.max(0, Math.round((now() - Number(f)) / 60_000))
+        : ageOf(prod, f);
 
   // Rebuild the product's layers whenever it (or the refresh tick) changes.
   useEffect(() => {
@@ -209,7 +239,7 @@ export function RadarMap() {
     const m = map.current;
     if (!m || !ready) return;
     const feed = prod.source === "realearth" ? "realearth" : "iem";
-    if (prod.source === "wms" || prod.source === "noaa") return;
+    if (prod.source !== "iem" && prod.source !== "realearth") return;
     let ok = 0;
     let err = 0;
     const t0 = Date.now();
@@ -243,7 +273,7 @@ export function RadarMap() {
   });
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready || !loops) return;
+    if (!m || !ready || !loops || prod.source === "site") return;
     return restWhileMoving(m, ids, () => onScreen.current);
     // `frameKey` stands for the layers' names.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -266,8 +296,11 @@ export function RadarMap() {
     const t = setInterval(() => {
       if (m.isMoving()) return;
       const next = (i + 1) % frames.length;
-      set(i, 0);
-      set(next, OPACITY);
+      if (one) site.show(site.frames[next] ?? null);
+      else {
+        set(i, 0);
+        set(next, OPACITY);
+      }
       i = next;
       setAt(frames[next]);
     }, 650);
@@ -300,12 +333,23 @@ export function RadarMap() {
     const m = map.current;
     if (!m) return;
     setPlaying(false);
+    // The newest frame of one radar is its live picture.
+    if (one)
+      site.show(i === frames.length - 1 ? null : (site.frames[i] ?? null));
     ids.forEach(
       (id, k) =>
         m.getLayer(id) &&
         m.setPaintProperty(id, "raster-opacity", k === i ? OPACITY : 0),
     );
     setAt(frames[i] ?? null);
+  };
+
+  /** Back to the live picture: a loop belongs to one tilt. */
+  const newest = () => {
+    site.show(null);
+    setAt(null);
+    setHour(false);
+    setPlaying(false);
   };
 
   /** The loop as it stands, for a share. */
@@ -325,11 +369,12 @@ export function RadarMap() {
     setProd(next);
     setAt(null);
     setHour(false);
-    // A NOAA map waits for Play: its last hour is several megabytes.
-    setPlaying(next.source !== "noaa");
+    // These wait for Play: their last hour is several megabytes.
+    site.show(null);
+    setPlaying(next.source !== "noaa" && next.source !== "site");
   };
   const play = () => {
-    if (noaa && !hour) {
+    if ((noaa || one) && !hour) {
       setHour(true);
       setPlaying(true);
     } else setPlaying(!playing);
@@ -341,15 +386,26 @@ export function RadarMap() {
     setReady(true);
   };
 
-  const status = noaa
-    ? drawn.error
-      ? "NOAA's radar files aren't answering. Trying again every few minutes."
-      : drawn.loading
-        ? "Drawing NOAA's newest file…"
-        : hour && drawn.left
-          ? `Loading the last hour: ${drawn.left} to go`
-          : ""
-    : "";
+  const sky = site.state;
+  const status = one
+    ? !sky || sky.phase === "finding"
+      ? "Finding the nearest radar on the air…"
+      : sky.phase === "off"
+        ? "None of the radars around here are sending right now."
+        : !sky.frames.length && !sky.part
+          ? `Tuning in to ${sky.site?.name}…`
+          : hour && sky.left
+            ? `Loading the last 40 minutes: ${sky.left} to go`
+            : ""
+    : noaa
+      ? drawn.error
+        ? "NOAA's radar files aren't answering. Trying again every few minutes."
+        : drawn.loading
+          ? "Drawing NOAA's newest file…"
+          : hour && drawn.left
+            ? `Loading the last hour: ${drawn.left} to go`
+            : ""
+      : "";
   return (
     <div className="grid gap-3">
       {choosing === "rows" ? (
@@ -392,8 +448,19 @@ export function RadarMap() {
             {status}
           </span>
         )}
-        {(loops || noaa) && frames[frame] !== undefined && (
+        {(loops || noaa || one) && frames[frame] !== undefined && (
           <span className={s.stamp}>{ago(age(frames[frame]))}</span>
+        )}
+        {one && sky?.phase === "live" && (
+          <TiltStep
+            view={{
+              ...site,
+              setTilt: (t) => {
+                newest();
+                site.setTilt(t);
+              },
+            }}
+          />
         )}
         {ready && tracker !== "off" && (
           <>
@@ -412,13 +479,14 @@ export function RadarMap() {
                 provider={engine}
                 place={active}
                 filming={filming}
+                close={one ? 8.8 : 7}
               />
             )}
           </>
         )}
       </div>
       <div className={s.controls}>
-        {(loops || noaa?.every) && (
+        {(loops || noaa?.every || (one && frames.length > 0)) && (
           <button
             type="button"
             aria-label={playing ? "Pause" : "Play"}
@@ -442,6 +510,14 @@ export function RadarMap() {
               aria-label="Loop frame"
             />
           </>
+        ) : one ? (
+          <span className={s.hint}>
+            {playing
+              ? "Loading the last 40 minutes"
+              : frames.length
+                ? "Play the last 40 minutes, about 5 MB"
+                : ""}
+          </span>
         ) : (
           noaa && (
             <span className={s.hint}>
@@ -461,7 +537,7 @@ export function RadarMap() {
       </div>
       {ready &&
         frames.length > 0 &&
-        (sharing === "classic" ? (
+        (sharing === "classic" && !one ? (
           <MotionShare
             file={`sswx-${prod.id}`}
             frames={frames.length}
@@ -479,6 +555,17 @@ export function RadarMap() {
                 // A loop that is playing is shared at its newest frame.
                 at: playing ? frames.length - 1 : frame,
               };
+              if (one && sky?.site)
+                return cast.siteCast({
+                  ...d,
+                  m: one,
+                  colors: own,
+                  site: sky.site,
+                  tilt: site.tilt,
+                  turns: site.frames,
+                  motion: site.motion,
+                  hold: site.show,
+                });
               return noaa
                 ? cast.noaaCast({
                     ...d,
@@ -499,6 +586,26 @@ export function RadarMap() {
           place={active}
           onGo={(lat, lon) =>
             map.current?.flyTo({ center: [lon, lat], zoom: 7, duration: 1400 })
+          }
+        />
+      )}
+      {one && (
+        <SiteDeck
+          m={one}
+          view={{
+            ...site,
+            setTilt: (t) => {
+              newest();
+              site.setTilt(t);
+            },
+          }}
+          turn={site.frames[frame] ?? null}
+          place={active}
+          colors={own}
+          smooth={smooth}
+          onSmooth={setSmooth}
+          onGo={(lat, lon) =>
+            map.current?.flyTo({ center: [lon, lat], zoom: 9, duration: 1400 })
           }
         />
       )}
