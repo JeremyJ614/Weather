@@ -171,6 +171,10 @@
     "title": "Space Station & Satellite Passes",
     "description": "When the International Space Station and the brightest satellites fly over you, which passes you can see, and how good the sky will be."
   },
+  "newsroom": {
+    "title": "Newsroom",
+    "description": "Build a TV weather forecast in minutes: twenty broadcast graphics made from live data for any town, a script written for you, a teleprompter and pictures ready to air."
+  },
   "satellite-studio": {
     "title": "Satellite Studio",
     "description": "Live GOES-19 satellite in six views with a two-hour loop, radar, SPC risk and warnings on top, true color photographs of any day since 2000 with a before and after slider, and every band explained."

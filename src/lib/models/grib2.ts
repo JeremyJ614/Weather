@@ -230,6 +230,11 @@ function unpack(
   return out;
 }
 
+/** Every second row turned around, so they all run the same way. */
+export function turnRows(v: Float32Array, w: number) {
+  for (let o = w; o + w <= v.length; o += 2 * w) v.subarray(o, o + w).reverse();
+}
+
 /** Decode the first message in `buf`. */
 export function decodeGrib2(buf: Uint8Array): Field {
   if (buf[0] !== 0x47 || buf[1] !== 0x52 || buf[2] !== 0x49 || buf[3] !== 0x42)
@@ -239,6 +244,7 @@ export function decodeGrib2(buf: Uint8Array): Field {
   let s5: Uint8Array | null = null;
   let bitmap: Uint8Array | null = null;
   let npts = 0;
+  let scan = 0;
   let values: Float32Array | null = null;
   while (p < buf.length - 4) {
     if (buf[p] === 0x37 && buf[p + 1] === 0x37 && buf[p + 2] === 0x37) break;
@@ -248,6 +254,7 @@ export function decodeGrib2(buf: Uint8Array): Field {
     if (num === 3) {
       grid = parseGrid(sec);
       npts = u(sec, 6, 4);
+      scan = sec[grid.kind === "latlon" ? 71 : 64];
     } else if (num === 5) s5 = sec;
     else if (num === 6) bitmap = sec[5] === 0 ? sec.subarray(6) : null;
     else if (num === 7 && s5 && grid) {
@@ -265,6 +272,8 @@ export function decodeGrib2(buf: Uint8Array): Field {
     p += len;
   }
   if (!grid || !values) throw new Error("GRIB message incomplete");
+  // The National Blend writes every other row backwards (bit 5 of the scan mode).
+  if (scan & 0x10) turnRows(values, gridSize(grid)[0]);
   return { grid, values };
 }
 

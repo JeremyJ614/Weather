@@ -45,6 +45,9 @@ const WIDGET_IDS = new Set([
   "map-golden",
   "map-slate",
   "map-glass",
+  "newsroom-storm",
+  "newsroom-titanium",
+  "newsroom-daybreak",
 ]);
 const WidgetPreview = dynamic(() =>
   import("./Widgets").then((m) => m.WidgetPreview),

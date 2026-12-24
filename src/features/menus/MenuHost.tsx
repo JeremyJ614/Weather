@@ -7,6 +7,7 @@ import { visibleNav, type NavGroup } from "@/lib/nav/registry";
 import { resolvePlacements } from "@/lib/nav/spots";
 import { quickGroups } from "@/lib/nav/quick";
 import { KEYS } from "@/lib/prefs-keys";
+import { useDesigns } from "@/features/designs/Designs";
 import { useViewer } from "@/features/account/useViewer";
 import { countOpen, likely } from "./often";
 import { MENU_STYLES, pickMenus } from "./styles";
@@ -120,15 +121,16 @@ export function MenuHost({
     };
   }, [adminShortcuts]);
   const guest = !signedIn && !pending;
+  const designs = useDesigns();
   let picks: string[] = [];
   try {
     picks = quickRaw ? JSON.parse(quickRaw) : [];
   } catch {}
   // The Quick Menu: its two fixed pages, the owner's groups, then the member's pins (Account Settings).
   const seconds = guest
-    ? visibleNav(secondGroups, isAdmin, signedIn, guest)
+    ? visibleNav(secondGroups, isAdmin, signedIn, guest, designs)
     : quickGroups(
-        visibleNav(secondGroups, isAdmin, signedIn, guest),
+        visibleNav(secondGroups, isAdmin, signedIn, guest, designs),
         Array.isArray(picks) ? picks : [],
         { isAdmin, locked: locked ?? [] },
       );
@@ -173,7 +175,7 @@ export function MenuHost({
   // The owner's switchable Admin shortcuts group (admin → Overview).
   if (adminShortcuts && adminGroup) seconds.push(adminGroup);
   if (immersive || checkout) return null;
-  const mains = visibleNav(mainGroups, isAdmin, signedIn, guest);
+  const mains = visibleNav(mainGroups, isAdmin, signedIn, guest, designs);
   if (roles?.includes("member") || roles?.includes("recruit"))
     mains.push(SSWX_GROUP);
   return (

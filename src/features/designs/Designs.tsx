@@ -16,5 +16,8 @@ export function DesignsProvider({
   return <Picks.Provider value={value}>{children}</Picks.Provider>;
 }
 
+/** All the owner's picks at once (the menus ask which new pages are open). */
+export const useDesigns = () => useContext(Picks);
+
 /** Which look a part of the app wears right now. */
 export const useDesign = (id: DesignId) => designIn(useContext(Picks), id);

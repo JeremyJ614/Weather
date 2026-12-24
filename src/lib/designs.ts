@@ -236,6 +236,24 @@ export const DESIGNS = [
       },
     ],
   },
+  {
+    id: "page-newsroom",
+    name: "New page: Newsroom",
+    where: "The main menu, under Tools & Data",
+    href: "/newsroom",
+    choices: [
+      {
+        id: "admins",
+        name: "Only admins",
+        note: "You and your admins see it. Members and visitors don't, in the menus or by its address.",
+      },
+      {
+        id: "everyone",
+        name: "Everyone",
+        note: "It is in every member's menu, open to all.",
+      },
+    ],
+  },
 ] as const satisfies readonly Design[];
 
 export type { DesignId, Designs };

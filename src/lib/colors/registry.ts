@@ -12,6 +12,7 @@ import { KIND } from "@/lib/warnings/reports";
 import type { Colors } from "./pick";
 import { HER_COLORS } from "@/lib/brief/herColors";
 import { TV_GROUPS } from "@/lib/tv/colors";
+import { LOOKS, PARTS } from "@/lib/newsroom/looks";
 import { BANDS } from "@/lib/sswxcon/score";
 import { WORDLE_COLORS } from "@/lib/weatherdle/colors";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
@@ -1201,6 +1202,19 @@ export const GROUPS: Group[] = [
 ];
 
 // The Weather Center TV's own colors (Fix list #44, 3rd round), also under Admin → Weather Center TV.
+// The Newsroom's three graphics packages (upgrade 9.1), one group each.
+GROUPS.push(
+  ...LOOKS.map((l) => ({
+    id: `newsroom-${l.id}`,
+    label: `Newsroom: ${l.name}`,
+    note: "Every Newsroom board, map and picture in this look.",
+    entries: PARTS.map(([k, label]) => ({
+      key: `newsroom:${l.id}:${k}`,
+      label,
+      def: l.c[k],
+    })),
+  })),
+);
 GROUPS.push(
   ...TV_GROUPS.map((g) => ({
     id: g.id,

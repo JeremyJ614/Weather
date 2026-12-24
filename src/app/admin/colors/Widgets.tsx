@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { ChaseDay } from "@/lib/chase/engine";
@@ -43,6 +44,15 @@ import type { StyleId } from "@/features/map/styles/types";
  * colors being edited, so a change shows exactly as members will see it.
  */
 type W = (p: { colors: Colors }) => ReactNode;
+
+const LookPreview = dynamic(
+  () => import("@/features/newsroom/LookPreview").then((m) => m.LookPreview),
+  { ssr: false },
+);
+const newsroom = (look: string) =>
+  function NewsroomColors({ colors }: { colors: Colors }) {
+    return <LookPreview look={look} colors={colors} />;
+  };
 
 /** A live basemap in the colors being edited (Fix list #43 maps). */
 function basemap(style: StyleId, center: [number, number], zoom: number): W {
@@ -415,6 +425,10 @@ export const WIDGETS: Record<string, W> = {
   ]),
   storms: ({ colors }) => <StormKey colors={colors} note={false} />,
   rotation: radarMaps(["spin-low", "spin-mid", "tracks-24", "tracks-mid"]),
+  // Two real boards from the Newsroom, for the owner's place, in the colors being edited.
+  "newsroom-storm": newsroom("storm"),
+  "newsroom-titanium": newsroom("titanium"),
+  "newsroom-daybreak": newsroom("daybreak"),
   "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
   "map-slate": basemap("golden-slate", [-104.8, 39.2], 4.6),
   "map-glass": basemap("data-glass", [-94, 38.5], 3.6),

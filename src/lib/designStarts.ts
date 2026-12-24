@@ -15,6 +15,7 @@ export const STARTS = {
   "radar-tools": "off",
   "time-machine": "on",
   "map-share": "broadcast",
+  "page-newsroom": "admins",
 } as const;
 
 export type DesignId = keyof typeof STARTS;

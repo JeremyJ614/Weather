@@ -6,7 +6,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-24)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 8. **Next: 9.1 Newsroom Mode.**
+- Done: phases 1 to 9.1. **Next: 9.2 Newsroom recording and finished files.**
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here
@@ -15,7 +15,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 - Look at things on `SSWX_DEV_OPEN=1 npx next dev -p 3100` with the two public Supabase values set (members' pages open, no account needed).
 - Page weight: 170 kB a page and its own limit in `scripts/page-weights.json`; `npm run perf:save` after a build that is heavier on purpose.
 - Database changes that drop or delete make the Supabase tool ask the owner: write migrations that only add or replace.
-- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 544); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
+- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 547); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
 
 ## Site-wide pieces to reuse
 - Loading: `Wait` (shapes) and each page's `loading.tsx` (`PageWait`). Down: `Down` (`src/features/down`). Long lists: `Rows`. Moving things: `everyFrame`/`everyMs`. Glass: `--glass`, `--frost`, `--dim`.

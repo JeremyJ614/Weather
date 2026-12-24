@@ -40,11 +40,14 @@ describe("outdoor panel", () => {
     expect(screen.getByText(/pre-rut/)).toBeTruthy();
     expect(screen.getByText(/Sun 7:00 AM \(81\)/)).toBeTruthy();
   });
-  it("says so when the forecast fails", () => {
+  it("says so when the forecast fails", async () => {
     render(
       <PlacePanel kind="fish" label="x" color={() => "#fff"} data="error" />,
     );
-    expect(screen.getByText(/isn.t answering/)).toBeTruthy();
+    // The card's own code is fetched when it is first needed.
+    expect(
+      await screen.findByText(/isn.t answering/, {}, { timeout: 8000 }),
+    ).toBeTruthy();
   });
   it("summarizes members' reports once there are enough", () => {
     const { rerender } = render(

@@ -98,6 +98,7 @@ export const MAIN_NAV: NavGroup[] = [
     pages: [
       p("radar-model-runs", "Radar & Model Runs", "Radar", "45"),
       p("satellite-studio", "Satellite Studio", "Satellite", "Fix list 43"),
+      p("newsroom", "Newsroom", "Clapperboard", "Upgrade 9.1", true),
       p("stormscope", "StormScope 3D", "Box", "Fix list 43"),
       p("earth-watch", "Earth Watch", "Globe", "B10"),
       p("river-flood-gauges", "River & Flood Gauges", "Droplets", "46"),
@@ -214,12 +215,19 @@ export function visibleNav(
   isAdmin: boolean,
   signedIn = false,
   guest = false,
+  /** Admin → Designs: a new page the owner has opened is in everyone's menus. */
+  designs: Record<string, string> = {},
 ): NavGroup[] {
   return groups
     .map((g) => ({
       ...g,
       pages: g.pages
-        .filter((pg) => isAdmin || !pg.adminOnly)
+        .filter(
+          (pg) =>
+            isAdmin ||
+            !pg.adminOnly ||
+            designs[`page-${pg.slug}`] === "everyone",
+        )
         .filter((pg) => !guest || GUEST_PAGES.includes(pg.slug))
         .flatMap((pg) =>
           guest && pg.slug === "login"
