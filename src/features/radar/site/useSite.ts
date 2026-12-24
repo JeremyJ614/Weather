@@ -26,12 +26,12 @@ type Kit = {
 const NONE: Turn[] = [];
 
 /** How often the beam moves while it swings: smoothly on strong phones, not at all on weak ones. */
-const stepOf = () => {
+export const stepOf = () => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
   const tier = document.documentElement.dataset.tier;
   return tier === "low" ? 0 : tier === "high" ? 16 : 33;
 };
-const accent = () => {
+export const accent = () => {
   const c = getComputedStyle(document.documentElement)
     .getPropertyValue("--accent")
     .trim();

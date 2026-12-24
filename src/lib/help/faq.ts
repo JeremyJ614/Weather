@@ -128,6 +128,10 @@ export const DEFAULT_FAQ: Faq = {
           "Radar takes a new picture every few minutes, so loops usually jump. On Radar & Model Runs → Radar your phone works out which way every storm moved between two pictures and slides it along, sixty times a second, so you can follow one across the map. Every dot under the bar is a real scan, and the loop always stops on one. Tap Real scans to see only those. Pictures and videos you share use the real scans too.",
         ),
         item(
+          "Can I watch a storm from the past?",
+          "Yes, any day since 2011. Open Radar & Model Runs → Radar and tap Time machine: pick one of 32 famous storms, or any day on the calendar, where brighter squares had more tornado reports. Drag the strip under the map to move through the day. The warnings and storm reports appear as they came in, and Link to this moment sends someone straight to what you're looking at. NOAA's own maps (hail, rotation and more) go back to October 2020; before that you see base reflectivity.",
+        ),
+        item(
           "How often does it update?",
           "As often as the source does. Radar and warnings refresh every few minutes, SPC outlooks when SPC issues them, and model maps when each new model run arrives. Pages show the time their data was issued.",
         ),

@@ -103,11 +103,14 @@ export function nearest(times: number[], t: number) {
 const MIN = 60_000;
 /** The mosaic is kept every five minutes. */
 export const five = (t: number) => Math.floor(t / (5 * MIN)) * 5 * MIN;
+/** Between these the archive only has the older mosaic, in steps of 5 dBZ. */
+const COARSE = [Date.UTC(2011, 11, 4, 12), Date.UTC(2012, 11, 5, 12)];
 /** Iowa State's archive of the national mosaic, one address per five minutes since 2011. */
 type N = number | string;
 export function mosaicUrl(t: number, z: N, x: N, y: N) {
   const s = new Date(five(t)).toISOString().replace(/[-:T]/g, "").slice(0, 12);
-  return `https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/ridge::USCOMP-N0Q-${s}/${z}/${x}/${y}.png`;
+  const kind = t >= COARSE[0] && t < COARSE[1] ? "N0R" : "N0Q";
+  return `https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/ridge::USCOMP-${kind}-${s}/${z}/${x}/${y}.png`;
 }
 /** Evenly spaced moments that end at `end`. */
 export const every = (end: number, minutes: number, step: number) =>

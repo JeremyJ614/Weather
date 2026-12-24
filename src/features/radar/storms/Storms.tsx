@@ -69,6 +69,7 @@ export function Storms({
   filming,
   close = 7,
   faded = false,
+  when = 0,
 }: {
   map: RefObject<unknown>;
   provider: string;
@@ -79,6 +80,8 @@ export function Storms({
   close?: number;
   /** The radar shows an earlier hour, and these are where the storms are now. */
   faded?: boolean;
+  /** A past moment (ms): the storms the radars followed then. None: now, kept fresh. */
+  when?: number;
 }) {
   const own = useOwnColors();
   const paint = STORM_RAMP.map((r) => pick(own, r.key, r.def)).join();
@@ -92,25 +95,30 @@ export function Storms({
   useEffect(() => {
     let on = true;
     const pull = async () => {
-      const r = await fetch(STORM_FEED, {
-        signal: AbortSignal.timeout(20_000),
-      });
+      const r = await fetch(
+        when
+          ? `${STORM_FEED}?valid=${new Date(when).toISOString().slice(0, 19)}Z`
+          : STORM_FEED,
+        { signal: AbortSignal.timeout(20_000) },
+      );
       if (!r.ok) throw new Error(`${r.status}`);
-      const at = Date.now();
+      const at = when || Date.now();
       const list = readStorms(await r.json(), at);
       if (!on || filming.current) return;
       setD({ at, list });
       setDown(false);
     };
-    const stop = pollWhileVisible(
-      () => pull().catch(() => on && setDown(true)),
-      120_000,
-    );
+    const ask = () => pull().catch(() => on && setDown(true));
+    // The past doesn't change: it is read once, when the replay rests.
+    const wait = when ? setTimeout(ask, 350) : 0;
+    const stop = when
+      ? () => clearTimeout(wait)
+      : pollWhileVisible(ask, 120_000);
     return () => {
       on = false;
       stop();
     };
-  }, [filming]);
+  }, [filming, when]);
 
   // The layers, then what is on them. The map is up before this component is.
   useEffect(() => {

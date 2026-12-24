@@ -40,6 +40,15 @@
   color: #fff;
 }
 /* The storm tracker's switch. */
+/* What the time machine lays over the map. */
+.over {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.over > button {
+  pointer-events: auto;
+}
 .storms {
   position: absolute;
   top: 8px;

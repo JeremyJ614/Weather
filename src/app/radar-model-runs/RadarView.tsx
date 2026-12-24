@@ -22,10 +22,19 @@ export function RadarView({
   /** The Jet Stream Globe (Admin → Maps & Globes picks its look). */
   jet: ReactNode;
 }) {
+  // A time machine link opens its tab; the radar reads the rest of the address itself.
+  const [open, setOpen] = useState<string>();
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (new URLSearchParams(location.search).has("when")) setOpen("r-radar");
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <div className="grid gap-4">
       <HomeTabs
         label="Radar"
+        active={open}
         tabs={[
           {
             id: "r-jet",

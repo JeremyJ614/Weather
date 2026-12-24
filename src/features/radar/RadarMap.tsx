@@ -10,7 +10,14 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import type { Map as MaplibreMap } from "maplibre-gl";
-import { Pause, Play, RefreshCw, Zap } from "lucide-react";
+import {
+  ChevronRight,
+  History,
+  Pause,
+  Play,
+  RefreshCw,
+  Zap,
+} from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useDesign } from "@/features/designs/Designs";
@@ -39,12 +46,14 @@ import { NoaaDeck } from "./NoaaDeck";
 import { RADAR_SHELVES, cardOf } from "./maps";
 import { OVER_RADAR, layerOf, useNoaa } from "./useNoaa";
 import { siteMap } from "@/lib/radar/site";
+import { readLink, type When } from "@/lib/radar/past";
 import { useSite } from "./site/useSite";
 import { StormKey } from "./storms/StormKey";
 import { useStormSwitch } from "./storms/switch";
 import { GlideBar, GlideStamp } from "./glide/GlideBar";
 import { useLiveGlide } from "./glide/useLiveGlide";
 import s from "./Radar.module.css";
+import p from "./past/past.module.css";
 
 const MotionShare = dynamic(() => import("@/features/share/MotionShare"), {
   ssr: false,
@@ -70,6 +79,15 @@ const SiteDeck = dynamic(
 const TiltStep = dynamic(
   () => import("./site/SiteDeck").then((m) => m.TiltStep),
   { ssr: false },
+);
+
+// The time machine (7.3) comes with the first trip.
+const TimeMachine = dynamic(
+  () => import("./past/TimeMachine").then((m) => m.TimeMachine),
+  {
+    ssr: false,
+    loading: () => <p className={p.how}>Opening the archive…</p>,
+  },
 );
 
 const OPACITY = 0.85;
@@ -110,6 +128,13 @@ export function RadarMap() {
   // While a share films the map, its frames stay as they are.
   const filming = useRef(false);
   const [lent, setLent] = useState(false);
+  // The time machine (7.3): on, and where a link says to open. The live map rests meanwhile.
+  const machine = useDesign("time-machine");
+  const [past, setPast] = useState<{ start: When | null } | null>(null);
+  const [pastStill, setPastStill] = useState(0);
+  const [over, setOver] = useState<HTMLDivElement | null>(null);
+  const flat = useRef<(() => void) | null>(null);
+  const away = !!past;
   // The smooth loop (7.3): how far back, how it moves, how fast.
   const looping = useDesign("radar-loop");
   const [span, setSpan] = useState(60);
@@ -133,9 +158,9 @@ export function RadarMap() {
   const [playing, setPlaying] = useState(true);
   // NOAA's maps load their last hour only when Play asks for it.
   const [hour, setHour] = useState(false);
-  const noaa = prod.source === "noaa" ? noaaMap(prod.id) : null;
+  const noaa = !away && prod.source === "noaa" ? noaaMap(prod.id) : null;
   const paint = useMemo(() => (noaa ? noaaColors(noaa, own) : []), [noaa, own]);
-  const one = prod.source === "site" ? siteMap(prod.id) : null;
+  const one = !away && prod.source === "site" ? siteMap(prod.id) : null;
   const [smooth, setSmooth] = useState(true);
   const site = useSite({
     map,
@@ -170,7 +195,7 @@ export function RadarMap() {
     };
   }, [prod, bust]);
   const tiles =
-    prod.source === "noaa" || prod.source === "site"
+    away || prod.source === "noaa" || prod.source === "site"
       ? NONE
       : prod.source !== "realearth"
         ? LOOP
@@ -185,7 +210,7 @@ export function RadarMap() {
   const glide = useLiveGlide({
     map,
     ready,
-    on: looping === "smooth",
+    on: looping === "smooth" && !away,
     lent,
     prod,
     noaa,
@@ -317,7 +342,7 @@ export function RadarMap() {
     const m = map.current;
     if (!m || !ready) return;
     const feed = prod.source === "realearth" ? "realearth" : "iem";
-    if (prod.source !== "iem" && prod.source !== "realearth") return;
+    if (away || (prod.source !== "iem" && prod.source !== "realearth")) return;
     let ok = 0;
     let err = 0;
     const t0 = Date.now();
@@ -342,7 +367,7 @@ export function RadarMap() {
       m.off("error", onErr);
       m.off("sourcedata", onData);
     };
-  }, [prod, bust, ready, frameKey]);
+  }, [prod, bust, ready, frameKey, away]);
 
   // The frame on screen, for the loop's rest while a finger moves the map.
   const onScreen = useRef("");
@@ -399,8 +424,40 @@ export function RadarMap() {
     );
   }, []);
 
+  // A link to a past moment opens right there.
   useEffect(() => {
-    if (active && map.current)
+    const t = setTimeout(() => {
+      const w = readLink(location.search, now());
+      if (!w) return;
+      setProd(cardOf(w.map).product);
+      setPlaying(false);
+      setPast({ start: w });
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  // What the graphics chip draws lies right on the flat map only.
+  const drawnHere = away || covered || !!one;
+  useEffect(() => {
+    if (ready && drawnHere) flat.current?.();
+  }, [ready, drawnHere]);
+
+  const leave = () => {
+    setPast(null);
+    setPastStill(0);
+    setAt(null);
+    setHour(false);
+    setBust(Math.floor(Date.now() / 1000));
+    setPlaying(chosen.source !== "noaa" && chosen.source !== "site");
+    if (location.search.includes("when="))
+      history.replaceState(history.state, "", location.pathname);
+  };
+
+  const awayNow = useRef(false);
+  useEffect(() => {
+    awayNow.current = away;
+  });
+  useEffect(() => {
+    if (active && map.current && !awayNow.current)
       map.current.flyTo({
         center: [active.lon, active.lat],
         zoom: 6,
@@ -477,8 +534,9 @@ export function RadarMap() {
     } else setPlaying(!playing);
   };
 
-  const onReady = ({ map: any, provider }: ReadyMap) => {
+  const onReady = ({ map: any, provider, ctl }: ReadyMap) => {
     map.current = any as unknown as MaplibreMap;
+    flat.current = () => ctl.globe(false);
     setEngine(provider);
     setReady(true);
   };
@@ -533,7 +591,8 @@ export function RadarMap() {
           onReady={onReady}
           actions={false}
         />
-        {(stoodIn || satDown) && (
+        <div ref={setOver} className={s.over} />
+        {!away && (stoodIn || satDown) && (
           <span className={s.feedNote} role="status">
             {satDown
               ? "Satellite feed (SSEC RealEarth) isn't answering. Trying again every minute."
@@ -575,20 +634,33 @@ export function RadarMap() {
               <Zap aria-hidden />
               Storms
             </button>
-            {tracking && (
+            {tracking && (!away || pastStill > 0) && (
               <Storms
+                key={away ? "then" : "now"}
                 map={map}
                 provider={engine}
                 place={active}
                 filming={filming}
-                close={one ? 8.8 : 7}
+                close={one || (away && prod.source === "site") ? 8.8 : 7}
                 faded={earlier}
+                when={away ? pastStill : 0}
               />
             )}
           </>
         )}
       </div>
-      {spare || (one && glide.can && sharing !== "classic") ? (
+      {past ? (
+        <TimeMachine
+          map={map}
+          over={over}
+          ready={ready}
+          prod={chosen}
+          own={own}
+          start={past.start}
+          onStill={setPastStill}
+          onClose={leave}
+        />
+      ) : spare || (one && glide.can && sharing !== "classic") ? (
         <GlideBar
           playing={playing}
           up={glide.up}
@@ -666,6 +738,25 @@ export function RadarMap() {
             <RefreshCw className="size-4" />
           </button>
         </div>
+      )}
+      {ready && machine !== "off" && !away && (
+        <button
+          type="button"
+          className={p.enter}
+          onClick={() => {
+            setPlaying(false);
+            setPast({ start: null });
+          }}
+        >
+          <span className={p.dial}>
+            <History aria-hidden />
+          </span>
+          <span>
+            <b>Time machine</b>
+            <em>Replay any storm since 2011 on this map</em>
+          </span>
+          <ChevronRight aria-hidden />
+        </button>
       )}
       {ready &&
         frames.length > 0 &&
@@ -753,10 +844,10 @@ export function RadarMap() {
           }
         />
       )}
-      <p className={s.desc}>{prod.desc}</p>
+      {!away && <p className={s.desc}>{prod.desc}</p>}
       {tracking && tracker !== "off" && <StormKey colors={own} />}
-      <Rotation map={map} ready={ready} />
-      {prod.legend.length > 0 && (
+      {!away && <Rotation map={map} ready={ready} />}
+      {!away && prod.legend.length > 0 && (
         <div className={s.legend}>
           {prod.legend.map((l) => (
             <span key={l.label}>

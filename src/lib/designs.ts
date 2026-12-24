@@ -146,6 +146,24 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "time-machine",
+    name: "Radar: time machine",
+    where: "Under the map on Radar & Model Runs → Radar",
+    href: "/radar-model-runs",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "A Time machine button that replays any day since 2011: the storms glide by with that day's warnings and reports, 32 famous storms to pick from, and a calendar of every day. Any moment can be shared as a link, a picture or a video.",
+      },
+      {
+        id: "off",
+        name: "Off",
+        note: "The radar page shows live radar only.",
+      },
+    ],
+  },
+  {
     id: "map-share",
     name: "Radar and Model Runs: share and download",
     where: "Under the map on Radar & Model Runs",

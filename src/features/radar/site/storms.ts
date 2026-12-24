@@ -22,12 +22,18 @@ const storms = () => {
 /** The storm most worth a look right now. */
 export const busiest = async () => (await storms())[0] ?? null;
 
+/** The storms of a past moment, for the time machine. */
+const stormsAt = (when: number) =>
+  fetch(`${STORM_FEED}?valid=${new Date(when).toISOString().slice(0, 19)}Z`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no storms"))))
+    .then((f: StormFeed) => readStorms(f, when));
+
 /** How the storms around a radar are moving, m/s east and north: the middle of them all. */
-export async function motionNear(at: {
-  lat: number;
-  lon: number;
-}): Promise<[number, number] | null> {
-  const near = (await storms())
+export async function motionNear(
+  at: { lat: number; lon: number },
+  when = 0,
+): Promise<[number, number] | null> {
+  const near = (await (when ? stormsAt(when) : storms()))
     .filter((s) => !s.guess && s.mph > 0 && milesTo(at, s) < 150)
     .map((s) => {
       const v = s.mph / 2.236936;

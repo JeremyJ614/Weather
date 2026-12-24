@@ -101,6 +101,8 @@ export type Warn = {
   rings: [number, number][][];
   /** When it was issued. */
   from: number;
+  /** When it ended, for a replay. */
+  to?: number;
 };
 
 export type Cast = {

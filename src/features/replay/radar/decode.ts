@@ -67,6 +67,25 @@ export function decodeTile(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
   return out;
 }
 
+/** The older national mosaic's colors: the Weather Service's own, one every 5 dBZ from 5 up. */
+const OLD_COLORS = [
+  0x00ecec, 0x01a0f6, 0x0000f6, 0x00ff00, 0x00c800, 0x009000, 0xffff00,
+  0xe7c000, 0xff9000, 0xff0000, 0xd60000, 0xc00000, 0xff00ff, 0x9955c9,
+  0xffffff,
+];
+/** One of that mosaic's tiles, as the same indices `decodeTile` gives. */
+export function decodeOld(rgba: Uint8ClampedArray | Uint8Array): Uint8Array {
+  const out = new Uint8Array(rgba.length / 4);
+  for (let p = 0, q = 0; p < rgba.length; p += 4, q += 1) {
+    if (rgba[p + 3]! < 8) continue;
+    const i = OLD_COLORS.indexOf(
+      (rgba[p]! << 16) | (rgba[p + 1]! << 8) | rgba[p + 2]!,
+    );
+    if (i >= 0) out[q] = ((i + 1) * 5 + 32) * 2;
+  }
+  return out;
+}
+
 /**
  * The chaser palette.
  *

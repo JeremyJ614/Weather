@@ -128,7 +128,7 @@ export async function openStudio(cast: Cast): Promise<Studio> {
   const reading = async (k: number, s: Stage, ws: Warn[]) => {
     const r = (await cast.read?.(k, s.view).catch(() => NONE)) ?? NONE;
     const at = cast.time(k).getTime();
-    const now = ws.filter((x) => x.from <= at + 60_000);
+    const now = ws.filter((x) => x.from <= at + 60_000 && (!x.to || x.to > at));
     if (!now.length) return r;
     return {
       ...r,

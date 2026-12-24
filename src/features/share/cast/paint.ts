@@ -153,8 +153,13 @@ export class Painter {
   private sides = new Map<string, { dx: number; dy: number }>();
   private side: { dx: number; dy: number } | null = null;
   private cells: { x: number; w: number }[] = [];
-  private paths: { path: Path2D; color: string; from: number; hot: boolean }[] =
-    [];
+  private paths: {
+    path: Path2D;
+    color: string;
+    from: number;
+    to?: number;
+    hot: boolean;
+  }[] = [];
 
   constructor(
     readonly look: Look,
@@ -189,6 +194,7 @@ export class Painter {
         path,
         color: w.color,
         from: w.from,
+        to: w.to,
         hot: /Tornado|Extreme/.test(w.event),
       };
     });
@@ -685,7 +691,7 @@ export class Painter {
       new Intl.DateTimeFormat("en-US", { timeZoneName: "short" })
         .formatToParts(d)
         .find((x) => x.type === "timeZoneName")?.value ?? "";
-    return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} ${/^GMT|^UTC/.test(zone) ? "" : zone}`
+    return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", ...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }) })} ${/^GMT|^UTC/.test(zone) ? "" : zone}`
       .trim()
       .toUpperCase();
   }
@@ -696,7 +702,7 @@ export class Painter {
     g.lineJoin = "round";
     for (const w of this.paths) {
       const age = now - w.from;
-      if (age < -60_000) continue;
+      if (age < -60_000 || (w.to && now > w.to)) continue;
       const beat = w.hot ? 0.5 + 0.5 * Math.sin(sec * 4.2) : 0.35;
       g.fillStyle = tint(w.color, 0.08 + 0.14 * beat);
       g.fill(w.path);
