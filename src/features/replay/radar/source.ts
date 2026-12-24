@@ -130,6 +130,53 @@ export function tileUrl(
   return `${TILES}/ridge::USCOMP-N0Q-${stampFor(epochSeconds)}/${z}/${x}/${y}.png`;
 }
 
+/** The archive's map service: the same scans, any piece of the country as one picture. */
+const WHOLE = "https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi";
+/** Half the way around the world in the web map's own meters. */
+const HALF = 20037508.342789244;
+
+/** The edges of a block of tiles in the web map's meters: west, south, east, north. */
+export function mercBox(r: {
+  z: number;
+  x: number;
+  y: number;
+  nx: number;
+  ny: number;
+}): [number, number, number, number] {
+  const m = (2 * HALF) / 2 ** r.z;
+  return [
+    r.x * m - HALF,
+    HALF - (r.y + r.ny) * m,
+    (r.x + r.nx) * m - HALF,
+    HALF - r.y * m,
+  ];
+}
+
+export function wholeUrl(
+  epochSeconds: number,
+  box: readonly number[],
+  w: number,
+  h: number,
+): string {
+  const time = new Date(snapToScan(epochSeconds) * 1000)
+    .toISOString()
+    .replace(".000Z", "Z");
+  return `${WHOLE}?${new URLSearchParams({
+    SERVICE: "WMS",
+    VERSION: "1.1.1",
+    REQUEST: "GetMap",
+    LAYERS: "nexrad-n0q-wmst",
+    STYLES: "",
+    SRS: "EPSG:3857",
+    FORMAT: "image/png",
+    TRANSPARENT: "true",
+    TIME: time,
+    BBOX: box.join(","),
+    WIDTH: String(w),
+    HEIGHT: String(h),
+  })}`;
+}
+
 /**
  * How far back the archive goes.
  *

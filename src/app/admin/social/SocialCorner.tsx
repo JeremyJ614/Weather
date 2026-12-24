@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { clipSecs, type SceneDef } from "@/features/tv/core";
+import { clipSecs, mapArea, type SceneDef } from "@/features/tv/core";
 import type { TvHandle } from "@/features/tv/capture";
 import { FITS, type FitId } from "@/lib/tv/fits";
 import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
@@ -246,6 +246,9 @@ export function SocialCorner({
         o.type === "chase" ||
         o.type === "multi"),
   );
+
+  // Pages drawn without the shared map have nothing to put a basemap or a view on.
+  const mapped = mapArea(def, look || def?.opt?.look) !== "none";
 
   // How long a story video runs for the options picked (some can be paced slower or faster).
   const over: Record<string, string> = {};
@@ -852,123 +855,127 @@ export function SocialCorner({
             </fieldset>
           )}
 
-          <fieldset>
-            <legend>Basemap</legend>
-            <div className={s.pills}>
-              <button
-                type="button"
-                aria-pressed={style === ""}
-                onClick={() => {
-                  setStyle("");
-                  setNonce((n) => n + 1);
-                }}
-              >
-                The page&apos;s own
-              </button>
-              {STYLE_IDS.map((x) => (
+          {mapped && (
+            <fieldset>
+              <legend>Basemap</legend>
+              <div className={s.pills}>
                 <button
-                  key={x}
                   type="button"
-                  aria-pressed={style === x}
-                  onClick={() => setStyle(x)}
-                  title={STYLE_META[x].desc}
+                  aria-pressed={style === ""}
+                  onClick={() => {
+                    setStyle("");
+                    setNonce((n) => n + 1);
+                  }}
                 >
-                  {STYLE_META[x].label}
+                  The page&apos;s own
                 </button>
-              ))}
-            </div>
-          </fieldset>
+                {STYLE_IDS.map((x) => (
+                  <button
+                    key={x}
+                    type="button"
+                    aria-pressed={style === x}
+                    onClick={() => setStyle(x)}
+                    title={STYLE_META[x].desc}
+                  >
+                    {STYLE_META[x].label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
-          <fieldset>
-            <legend>Map view</legend>
-            <div className={s.pills}>
-              {VIEWS.map((x) => (
+          {mapped && (
+            <fieldset>
+              <legend>Map view</legend>
+              <div className={s.pills}>
+                {VIEWS.map((x) => (
+                  <button
+                    key={x.id}
+                    type="button"
+                    disabled={!ready}
+                    onClick={() => frameMap((h) => h.jump(x.v))}
+                  >
+                    {x.label}
+                  </button>
+                ))}
+              </div>
+              <div className={s.nudge} role="group" aria-label="Move the map">
                 <button
-                  key={x.id}
                   type="button"
                   disabled={!ready}
-                  onClick={() => frameMap((h) => h.jump(x.v))}
+                  onClick={() => frameMap((h) => h.pan(-0.2, 0))}
                 >
-                  {x.label}
+                  ◀ Left
                 </button>
-              ))}
-            </div>
-            <div className={s.nudge} role="group" aria-label="Move the map">
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => frameMap((h) => h.pan(-0.2, 0))}
-              >
-                ◀ Left
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => frameMap((h) => h.pan(0, -0.2))}
-              >
-                ▲ Up
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => frameMap((h) => h.pan(0, 0.2))}
-              >
-                ▼ Down
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() => frameMap((h) => h.pan(0.2, 0))}
-              >
-                Right ▶
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() =>
-                  frameMap((h) => h.jump({ zoom: h.view().zoom + 0.5 }))
-                }
-              >
-                ＋ Closer
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() =>
-                  frameMap((h) =>
-                    h.jump({ zoom: Math.max(1, h.view().zoom - 0.5) }),
-                  )
-                }
-              >
-                － Wider
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() =>
-                  frameMap((h) =>
-                    h.jump({ pitch: Math.min(70, h.view().pitch + 10) }),
-                  )
-                }
-              >
-                Tilt up
-              </button>
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={() =>
-                  frameMap((h) =>
-                    h.jump({ pitch: Math.max(0, h.view().pitch - 10) }),
-                  )
-                }
-              >
-                Tilt down
-              </button>
-              <button type="button" onClick={() => setNonce((n) => n + 1)}>
-                Reset
-              </button>
-            </div>
-          </fieldset>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => frameMap((h) => h.pan(0, -0.2))}
+                >
+                  ▲ Up
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => frameMap((h) => h.pan(0, 0.2))}
+                >
+                  ▼ Down
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => frameMap((h) => h.pan(0.2, 0))}
+                >
+                  Right ▶
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    frameMap((h) => h.jump({ zoom: h.view().zoom + 0.5 }))
+                  }
+                >
+                  ＋ Closer
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    frameMap((h) =>
+                      h.jump({ zoom: Math.max(1, h.view().zoom - 0.5) }),
+                    )
+                  }
+                >
+                  － Wider
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    frameMap((h) =>
+                      h.jump({ pitch: Math.min(70, h.view().pitch + 10) }),
+                    )
+                  }
+                >
+                  Tilt up
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() =>
+                    frameMap((h) =>
+                      h.jump({ pitch: Math.max(0, h.view().pitch - 10) }),
+                    )
+                  }
+                >
+                  Tilt down
+                </button>
+                <button type="button" onClick={() => setNonce((n) => n + 1)}>
+                  Reset
+                </button>
+              </div>
+            </fieldset>
+          )}
         </div>
 
         <div className={`panel ${s.controls}`}>

@@ -39,7 +39,7 @@ import {
 import { milesBetween } from "@/lib/warnings/reports";
 import { DayRadar } from "./DayRadar";
 import * as H from "./hud";
-import { back, easeIO, pop, ramp, type TLook } from "./ink";
+import { back, easeIO, pop, ramp, type TLook, rgb } from "./ink";
 import { Player, seenAt } from "./Player";
 import { DayReel } from "./reel";
 import { Stage, type Arc, type Beam, type Disc, type Scene } from "./Stage";
@@ -61,10 +61,6 @@ export type MapOpts = {
 const LAYERS = ["tf-radar", "tf-warn", "tf-ground", "tf-sky"];
 /** The map's sharpness behind the loading screen: the same tiles, for a tenth of the drawing. */
 const LOW = 0.4;
-const rgb = (hex: string): [number, number, number] => {
-  const n = parseInt(hex.slice(1, 7), 16);
-  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
-};
 
 /** One target at one second: where it stands and what is happening to it. */
 type LaneNow = {
@@ -97,6 +93,8 @@ export type Moment = {
 export class MapFilm extends Player<TFilm> {
   now: Moment | null = null;
   noRadar: string | null = null;
+  /** The archive's silence has been put in the error inbox. */
+  private told = false;
   private m: GMap;
   private room: H.Room;
   private reel: DayReel;
@@ -139,6 +137,12 @@ export class MapFilm extends Player<TFilm> {
     this.reel = new DayReel(() => {
       this.onState();
       this.m.triggerRepaint();
+      const { short, full, have, want, why } = this.reel;
+      if (!short || !full || this.told) return;
+      this.told = true;
+      reportError(
+        new Error(`Target film: ${have} of ${want} radar pictures. ${why}`),
+      );
     });
     this.radar = new DayRadar("tf-radar", o.look.ref, (why) => {
       this.noRadar = why;
@@ -236,8 +240,10 @@ export class MapFilm extends Player<TFilm> {
     );
   }
 
-  get have() {
-    return { have: this.reel.have, want: this.reel.want };
+  /** How much of the day's radar is in, and what the archive still owes. */
+  radarIs() {
+    const { have, want, short, slow } = this.reel;
+    return { have, want, short, slow };
   }
 
   /* ---------- Size and camera */
@@ -808,7 +814,7 @@ export class MapFilm extends Player<TFilm> {
           have,
           want,
           map: this.flight.p,
-          trouble: this.reel.trouble,
+          trouble: this.reel.slow || !!this.reel.short,
           shot: this.shot,
           t: (performance.now() - this.begun) / 1000,
           title: "HOW CLOSE WAS IT?",
@@ -903,8 +909,11 @@ export class MapFilm extends Player<TFilm> {
       for (const l of m.lanes) this.board(h, m, l, boards);
       if (this.line) H.dayLine(h, R.dock, look, this.line, m.t, boards);
     }
-    if (this.noRadar && opts.radar && !window.__sswxClock?.running())
-      H.notice(h, R, "This device can't draw the radar");
+    if (opts.radar && !window.__sswxClock?.running()) {
+      if (this.noRadar) H.notice(h, R, "This device can't draw the radar");
+      else if (this.reel.short === "all")
+        H.notice(h, R, "The radar archive isn't answering");
+    }
   }
 
   private board(h: HudCtx, m: Moment, l: LaneNow, k: number) {

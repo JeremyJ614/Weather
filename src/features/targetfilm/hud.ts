@@ -156,7 +156,7 @@ const dayCT = (ms: number) =>
   fmt("d", { weekday: "short", month: "short", day: "numeric" })
     .format(ms)
     .toUpperCase();
-const hourCT = (ms: number) => fmt("h", { hour: "numeric" }).format(ms);
+export const hourCT = (ms: number) => fmt("h", { hour: "numeric" }).format(ms);
 export const longDay = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
     weekday: "long",
@@ -1087,17 +1087,7 @@ export function tellPaid(
   g.globalAlpha = k;
   shade(h, "top", B.y + 210 * u, 0.86);
   const n = f.turns.length;
-  pill(
-    h,
-    f.moved === 1
-      ? "THE MODEL RETARGETED ONCE"
-      : `THE MODEL RETARGETED ${times(f.moved)}`,
-    B.x,
-    B.y + 6 * u,
-    29,
-    look.scan,
-    { dot: true },
-  );
+  pill(h, movedText(f), B.x, B.y + 6 * u, 29, look.scan, { dot: true });
   txt(h, "DID MOVING HELP?", B.x, B.y + 142 * u, 96, h.ink, { max: B.w });
   // The newest moves, when a day had more than fit.
   const rows = f.turns.slice(-ROWS);
@@ -1258,6 +1248,8 @@ export function opening(
   f: TFilm,
   sec: number,
   len: number,
+  /** The title on one line. */
+  flat = L.shape === "wide",
 ) {
   const k = ramp(0.02, 0.4, sec) * (1 - ramp(len * 0.62, len * 0.82, sec));
   if (k <= 0) return;
@@ -1272,9 +1264,8 @@ export function opening(
   figures(h, look, f, L.x0, y, W, (sec - 0.25) / 1.0);
   const date = longDay(f.day.day);
   txt(h, date, L.x0, y - 132 * u, 38, alpha(h.ink, 0.92), { fam: "body" });
-  const lines =
-    L.shape === "wide" ? ["HOW CLOSE WAS IT?"] : ["HOW CLOSE", "WAS IT?"];
-  const size = L.shape === "wide" ? 170 : 218;
+  const lines = flat ? ["HOW CLOSE WAS IT?"] : ["HOW CLOSE", "WAS IT?"];
+  const size = flat ? 170 : 218;
   let ly = y - 190 * u;
   for (let i = lines.length - 1; i >= 0; i--) {
     const q = pop((sec - 0.05 - i * 0.1) / 0.5);
@@ -1306,7 +1297,29 @@ export function opening(
   g.restore();
 }
 
-export function closing(h: HudCtx, L: Lay, look: TLook, f: TFilm, age: number) {
+/** How the model's moves are counted out loud. */
+export const movedText = (f: TFilm) =>
+  f.moved === 1
+    ? "THE MODEL RETARGETED ONCE"
+    : `THE MODEL RETARGETED ${times(f.moved)}`;
+
+/** How far up from the foot the closing words can come. */
+export const closingRoom = (L: Lay, f: TFilm) =>
+  (f.lanes.length * 104 +
+    (L.shape === "wide" ? 90 : 34) +
+    Math.min(3, Math.ceil(f.day.verdict.headline.length / 27)) * 82 +
+    70) *
+  L.u;
+
+export function closing(
+  h: HudCtx,
+  L: Lay,
+  look: TLook,
+  f: TFilm,
+  age: number,
+  /** The grade on its own dial beside the words. */
+  dial = true,
+) {
   const k = ramp(0, 0.45, age);
   if (k <= 0) return;
   const { g, u } = h;
@@ -1366,7 +1379,7 @@ export function closing(h: HudCtx, L: Lay, look: TLook, f: TFilm, age: number) {
   });
   /* The day in one line, beside its grade. */
   const D = 210 * u;
-  const graded = v.grade != null && !!v.letter;
+  const graded = dial && v.grade != null && !!v.letter;
   const tw = W - (graded ? D + 34 * u : 0);
   const T = fitLines(h, v.headline.toUpperCase(), 82, tw, 3);
   const lh = T.size * 0.98 * u;
@@ -1384,6 +1397,16 @@ export function closing(h: HudCtx, L: Lay, look: TLook, f: TFilm, age: number) {
     f.moved ? look.scan : look.gold,
     { dot: true },
   );
+  if (!dial && v.grade != null)
+    txt(
+      h,
+      `${Math.round(v.grade * pop((age - 0.5) / 0.9))} / 100`,
+      L.x0 + W,
+      ky + 6 * u,
+      50,
+      gradeColor(look, v.grade),
+      { align: "right", space: 0.6 },
+    );
   if (graded)
     gradeDial(
       h,

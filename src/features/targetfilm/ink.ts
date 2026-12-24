@@ -16,6 +16,8 @@ export type TLook = {
   /** The model's own scan. */
   scan: string;
   ref: readonly Stop[];
+  /** The storm clouds behind the numbers. */
+  sky?: string;
 };
 
 export const TAU = Math.PI * 2;
@@ -376,6 +378,12 @@ export function stamped(
   });
   g.restore();
 }
+
+/** A color as the graphics card takes it, 0 to 1 each. */
+export const rgb = (hex: string): [number, number, number] => {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+};
 
 /** Miles as they are read out. */
 export const milesOf = (mi: number) =>

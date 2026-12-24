@@ -27,6 +27,8 @@ export type StoryState = {
   marks: { p: number; ef: string; name: string; color: string }[];
   /** The clock on the picture ("5:24 PM"). */
   clock: string;
+  /** Something the owner should know (its radar isn't coming in), said under the controls. */
+  note?: string;
 };
 
 export type StoryHandle = {

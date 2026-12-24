@@ -563,6 +563,20 @@ async function chaseCheck(): Promise<Sample> {
       d: pathOf([project(t1.lon, t1.lat), project(by.lo, by.la)], false),
       w: 2.5,
     });
+  // The storm clouds behind the numbers, up in the corner the day leaves free.
+  const cloud: [number, number, number][] = [
+    [44.6, -106.4, 88],
+    [45.5, -104.4, 112],
+    [44.9, -102.2, 96],
+    [44.4, -104.2, 84],
+  ];
+  over.unshift(
+    ...cloud.map(([la, lo, r]) => ({
+      k: "tv:cv:sky",
+      d: pathOf(circle(la, lo, r)),
+      o: 0.4,
+    })),
+  );
   const marks = d.targets.slice(0, 2).map((t, i) => ({
     k: i ? "tv:cv:t2" : "tv:cv:t1",
     label: `Target ${i + 1} · ${t.place.replace(/^near /i, "")}`,

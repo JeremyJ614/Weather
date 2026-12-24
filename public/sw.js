@@ -54,12 +54,28 @@ async function trim(name) {
   for (let i = 0; i < extra; i++) await c.delete(keys[i]);
 }
 
+/**
+ * A cache is cut back to its cap once every so many files, never after each one: that lists the
+ * whole cache, and dozens of files arriving together each repeated the others' clearing (48,700
+ * deletes for the radar of one film), with every ask of that cache waiting behind it (bug 542).
+ */
+const BATCH = 40;
+const added = {};
+const cutting = {};
+
 async function keep(name, req, res) {
   const c = await caches.open(name);
-  // Re-adding moves an entry to the newest end.
-  await c.delete(req);
+  // Saving an entry again moves it to the newest end by itself.
   await c.put(req, res);
-  await trim(name);
+  added[name] = (added[name] ?? BATCH - 1) + 1;
+  if (added[name] < BATCH || cutting[name]) return;
+  added[name] = 0;
+  cutting[name] = true;
+  try {
+    await trim(name);
+  } finally {
+    cutting[name] = false;
+  }
 }
 
 /** IEM's archived national composite tiles, keyed on a scan time (YYYYMMDDHHMM, UTC). */
@@ -173,6 +189,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (
     req.method === "GET" &&
+    // The films ask with `force-cache`: hundreds at once, kept by the browser itself.
+    req.cache !== "force-cache" &&
     ARCHIVED_RADAR.test(url.href) &&
     settled(url.href)
   ) {

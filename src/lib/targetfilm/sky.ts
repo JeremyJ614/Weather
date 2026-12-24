@@ -101,6 +101,33 @@ export function scanTimes(f: TFilm, tier: "low" | "mid" | "high"): number[] {
   while (out.length > most && gap < 2) out = list((gap *= 1.25));
   return out;
 }
+/** Rain over this many pixels doesn't go and come back between two pictures. */
+const RAIN = 2_000;
+const HOLE = 75 * MIN;
+/**
+ * The pictures the film can stand on. `wet`: how many pixels of each hold rain, undefined where
+ * it never came. The archive answers for a scan it never got with an empty picture: one of those
+ * in the middle of a storm is left out, and the pictures around it bridge it.
+ */
+export function standing(
+  times: number[],
+  wet: (number | undefined)[],
+): number[] {
+  return times.filter((_, i) => {
+    if (wet[i] === undefined) return false;
+    if (wet[i]) return true;
+    let a = i;
+    while (a >= 0 && !wet[a]) a--;
+    let b = i;
+    while (b < times.length && !wet[b]) b++;
+    return !(
+      a >= 0 &&
+      b < times.length &&
+      times[b] - times[a] <= HOLE &&
+      Math.min(wet[a]!, wet[b]!) > RAIN
+    );
+  });
+}
 /** The second of film near `sec` whose clock reads `t`. */
 function nearest(f: TFilm, t: number, sec: number) {
   const p = partAt(f.parts, sec);

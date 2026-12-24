@@ -236,6 +236,12 @@ export default function StoryDesk({
         </p>
       </div>
 
+      {st?.note && (
+        <p className={s.warn} role="status">
+          {st.note}
+        </p>
+      )}
+
       <div className={s.rail}>
         <div className={s.marks} aria-hidden>
           {st?.marks.map((m, i) => (

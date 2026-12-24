@@ -5,6 +5,7 @@ import "@/features/chasefilm/desk";
 import type { StoryState } from "@/features/chasefilm/desk";
 import { applyPalette } from "@/features/replay/palette";
 import { reflectivityStops } from "@/features/replay/radar/level2/palettes";
+import type { DataOpts } from "@/features/targetfilm/DataFilm";
 import type { TLook } from "@/features/targetfilm/ink";
 import type { MapOpts } from "@/features/targetfilm/MapFilm";
 import type { PlayState } from "@/features/targetfilm/Player";
@@ -16,13 +17,22 @@ import { tvc } from "@/lib/tv/colors";
 import { useFeed, useScene, type Tier, type TvMap } from "../../core";
 import v from "../ChaseReplay.module.css";
 
+/** Everything either film can be told; each takes what it knows. */
+export type FilmOpts = MapOpts & DataOpts;
 /** What the page asks of a film, whichever way it draws the day. */
 export type TargetEngine = {
   film: TFilm | null;
   /** Why the radar can't be drawn on this device, if it can't. */
   noRadar?: string | null;
+  /** The day's radar: pictures in, pictures wanted, and whether the archive let it down. */
+  radarIs?: () => {
+    have: number;
+    want: number;
+    short: "some" | "all" | null;
+    slow: boolean;
+  };
   setFilm: (f: TFilm) => void;
-  setOpts: (o: MapOpts) => void;
+  setOpts: (o: FilmOpts) => void;
   state: () => PlayState;
   play: () => void;
   pause: () => void;
@@ -38,7 +48,7 @@ export type TargetMake = (o: {
   canvas: HTMLCanvasElement;
   tier: Tier;
   look: TLook;
-  opts: MapOpts;
+  opts: FilmOpts;
   onState: () => void;
 }) => TargetEngine;
 
@@ -60,7 +70,10 @@ function read(opt: Opt) {
         ? opt.info
         : "full") as MapOpts["info"],
       aim: parseAim(opt.aim),
-    } satisfies MapOpts,
+      sky: opt.sky === "plain" ? "plain" : "storm",
+      why: opt.why !== "off",
+      reach: Math.max(0, Number(opt.reach) || 0),
+    } satisfies FilmOpts,
   };
 }
 const clockCT = new Intl.DateTimeFormat("en-US", {
@@ -127,6 +140,7 @@ export function TargetFilm({
       miss: tvc(c, "tv:cv:miss"),
       scan: tvc(c, "tv:cv:scan"),
       ref: reflectivityStops(),
+      sky: tvc(c, "tv:cv:sky"),
     };
   }, [tint]);
 
@@ -141,6 +155,7 @@ export function TargetFilm({
     const f = e?.film;
     if (!e || !f) return null;
     const s = e.state();
+    const r = e.radarIs?.();
     const first = f.parts.find((p) => p.id === "look");
     const end = f.parts[f.parts.length - 1];
     return {
@@ -149,10 +164,17 @@ export function TargetFilm({
       playing: s.playing,
       loading: s.loading,
       loaded: s.all,
-      have: 0,
-      want: 0,
+      have: r?.have ?? 0,
+      want: r?.want ?? 0,
+      note: e.noRadar
+        ? "This device can't draw the radar. Make the video on the server instead."
+        : r?.short
+          ? `${r.short === "all" ? "The radar archive isn't answering." : "Part of the day's radar didn't come in."} Switch the radar off and on to ask again.`
+          : r?.slow
+            ? "The radar archive is slow to answer. Still asking."
+            : "",
       view: now.film.view,
-      radar: now.film.radar ? "ref" : "off",
+      radar: kind === "map" && now.film.radar ? "ref" : "off",
       cam: e.bare?.() ?? null,
       drive: [(first?.a ?? 0) + 1.1, end.a],
       // Every look on the rail, and each tornado that landed beside a target.
@@ -188,8 +210,7 @@ export function TargetFilm({
 
   /* The engine lives as long as the map and the colors do. */
   const ok =
-    ctx.ready &&
-    (kind === "data" || !!ctx.map) &&
+    (kind === "data" || (ctx.ready && !!ctx.map)) &&
     !!film &&
     (colors !== null || failed);
   const start = useEffectEvent(() => {
@@ -231,9 +252,14 @@ export function TargetFilm({
         e.sharp(false);
         if (what === "still" && playing) e.play();
       };
-      if (all) return go;
+      const short = what === "clip" && !!e.radarIs?.().short;
+      if (all && !short) return go;
       go();
-      throw new Error("The day is still loading. Try again in a minute.");
+      throw new Error(
+        short
+          ? "The radar archive isn't answering, so the file would be missing its radar. Try again in a few minutes, or turn the radar off."
+          : "The day is still loading. Try again in a minute.",
+      );
     };
     return e;
   });

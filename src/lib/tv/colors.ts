@@ -313,6 +313,11 @@ export const TV_GROUPS: {
         "#f87171",
       ],
       ["tv:cv:scan", "Chase check: the model's looks and retargets", "#8fe3ff"],
+      [
+        "tv:cv:sky",
+        "Chase check: the storm clouds behind the numbers",
+        "#5b82c8",
+      ],
     ],
   },
   {
