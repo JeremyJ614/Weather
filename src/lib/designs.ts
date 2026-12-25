@@ -165,6 +165,24 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "weather-icons",
+    name: "Weather icons",
+    where: "The Daily Brief, the dashboard's week and every city page",
+    href: "/daily-brief",
+    choices: [
+      {
+        id: "ink",
+        name: "Living ink",
+        note: "Every condition drawn by hand with a brush, and alive: the sun lights the clouds it hides behind, lightning lights a storm from inside, rain splashes, hail bounces, a funnel spins.",
+      },
+      {
+        id: "classic",
+        name: "Animated lines",
+        note: "The thin line icons from before, at their old sizes. City pages go back to words only.",
+      },
+    ],
+  },
+  {
     id: "map-key",
     name: "Maps: color keys",
     where: "Under the maps on Radar & Model Runs",

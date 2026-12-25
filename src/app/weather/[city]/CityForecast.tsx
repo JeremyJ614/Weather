@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import { useDesign } from "@/features/designs/Designs";
+import { InkIcon } from "@/features/weather/WxIcon";
+import { kindFor } from "@/features/weather/kinds";
 import { useWeather } from "@/features/weather/useWeather";
 import type { Period } from "@/lib/weather/types";
 import s from "../Weather.module.css";
@@ -25,6 +28,7 @@ export function CityNow(p: Props) {
 
 export function CityForecast(p: Props) {
   const { list, loading } = usePeriods(p);
+  const ink = useDesign("weather-icons") !== "classic";
   if (!list.length)
     return (
       <p className={s.muted} role="status">
@@ -40,6 +44,9 @@ export function CityForecast(p: Props) {
           <li key={x.start}>
             <b>{x.name}</b>
             <span className={s.temp}>{x.temp}°</span>
+            {ink && (
+              <InkIcon kind={kindFor(x.short, x.isDay)} className={s.pInk} />
+            )}
             <small>{x.short}</small>
             {x.pop ? <em>{x.pop}% rain</em> : null}
           </li>

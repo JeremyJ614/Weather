@@ -179,6 +179,11 @@
     0 0 8px color-mix(in srgb, var(--accent) 50%, transparent)
   );
 }
+.pInk {
+  width: 62px;
+  height: 62px;
+  margin: -4px 0 -2px -5px;
+}
 .pTemp {
   font-family: var(--font-display);
   font-weight: 800;
@@ -320,6 +325,12 @@
   filter: drop-shadow(
     0 0 12px color-mix(in srgb, var(--accent) 45%, transparent)
   );
+}
+.tInk {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  margin: -10px -4px -10px -6px;
 }
 .tShort {
   margin-top: 4px;

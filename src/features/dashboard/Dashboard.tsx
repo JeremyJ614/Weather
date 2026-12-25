@@ -63,7 +63,7 @@ const HourlyChart = dynamic(
 // So does the week, which waits for the same forecast.
 const WeekRanges = dynamic(
   () => import("./widgets/WeekRanges").then((m) => m.WeekRanges),
-  { loading: () => <Wait as="list" h={250} /> },
+  { loading: () => <Wait as="list" h={292} /> },
 );
 // The ensemble chart loads only when its widget is on the dashboard.
 const Plume = dynamic(

@@ -156,7 +156,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw6:30 Newsroom Mode: A full teleprompter, script and map set-up to record your own forecast video on a phone. / Turns members into forecasters / Camera work on many phones **OWNER: This needs to be the highest of qualities, and world class. I'm going to be using it to actually send forecasts to the news rooms I work with**
 
 ## Phase 10. New looks
-- [ ] **10.1** Animated weather icon set, switchable with today's set in admin
+- [x] **10.1** (Dec 25) Animated weather icon set, switchable with today's set in admin
   - zzw11:18 New weather icon set: One hand-drawn animated line set for every condition. **OWNER: I'm okay with this, but it better be way way way, I mean miles better visually and animated than this preview. And also I want this and the current icon set to be able to switch between them in the admin panel**
 - [ ] **10.2** Midnight Almanac and Deep Freeze themes, sky that matches your sky, lit-edge cards
   - zzw11:1 Theme: Midnight Almanac: Old weather almanac at night: ink blue, bone text, brass lines. **OWNER: You can add it but don't make it default**

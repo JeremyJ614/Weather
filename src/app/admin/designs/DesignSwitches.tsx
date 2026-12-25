@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
@@ -7,6 +8,10 @@ import { DESIGNS, type Design } from "@/lib/designs";
 import { designIn, type Designs } from "@/lib/designStarts";
 import { setDesign } from "./actions";
 import s from "./Designs.module.css";
+
+const IconGallery = dynamic(() =>
+  import("./IconGallery").then((m) => m.IconGallery),
+);
 
 /** Admin → Designs: every design with its choices; a tap puts one on for everyone. */
 export function DesignSwitches({ initial }: { initial: Designs }) {
@@ -70,6 +75,7 @@ export function DesignSwitches({ initial }: { initial: Designs }) {
                 </button>
               ))}
             </div>
+            {d.id === "weather-icons" && <IconGallery />}
           </section>
         );
       })}

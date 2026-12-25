@@ -15,6 +15,7 @@ export const STARTS = {
   "radar-tools": "off",
   "time-machine": "on",
   "map-share": "broadcast",
+  "weather-icons": "ink",
   "page-newsroom": "admins",
 } as const;
 

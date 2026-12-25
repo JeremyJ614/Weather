@@ -29,7 +29,7 @@ import { usePlaces } from "@/features/location/usePlaces";
 import { useUnits } from "@/features/units/store";
 import { convertText, fmtTemp, fmtWind } from "@/lib/units";
 import { useWeather } from "@/features/weather/useWeather";
-import { WeatherIcon } from "@/features/weather/WeatherIcon";
+import { WxIcon } from "@/features/weather/WxIcon";
 import { Gauge } from "@/features/dashboard/widgets/Gauge";
 import { SpcOrGauge } from "@/components/fx/SpcOrGauge";
 import { crossings, useLines } from "@/features/fx/lines";
@@ -256,10 +256,11 @@ export function BriefView({
                   style={{ background: SKY[p.name], ["--d" as string]: i }}
                 >
                   <p className={s.pName}>{p.name}</p>
-                  <WeatherIcon
+                  <WxIcon
                     short={p.short}
                     isDay={p.isDay}
                     className={s.pIcon}
+                    ink={s.pInk}
                   />
                   <p className={s.pTemp}>
                     {fmtTemp(p.hi, u)}
@@ -413,7 +414,12 @@ export function BriefView({
 
           {b.tomorrow && (
             <section className={s.tomorrow}>
-              <WeatherIcon short={b.tomorrow.short} isDay className={s.tIcon} />
+              <WxIcon
+                short={b.tomorrow.short}
+                isDay
+                className={s.tIcon}
+                ink={s.tInk}
+              />
               <div>
                 <p className={s.kicker}>Tomorrow</p>
                 <p className={s.tShort}>{b.tomorrow.short}</p>

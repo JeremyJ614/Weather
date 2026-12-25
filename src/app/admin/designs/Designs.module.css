@@ -97,3 +97,35 @@
   line-height: 1.45;
   color: var(--muted);
 }
+.gallery {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.gallery ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gallery li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.gallery canvas,
+.gallery svg {
+  width: 76px;
+  height: 76px;
+  color: var(--accent);
+}
