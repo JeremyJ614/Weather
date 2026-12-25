@@ -212,7 +212,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw10:3 The Atmosphere in Slices: A forecast sliced like a cake from ground to jet stream.
   - zzw10:10 Planet of Fire: A year of wildfires glowing on the dark side of Earth.
   - zzw10:13 Model Battle Royale: Five models drop in; the closest to reality wins.
-- [ ] **12.4** New videos 6 to 10
+- [x] **12.4** New videos 6 to 10
   - zzw10:14 One Year of Weather in 30 Seconds: Your city's whole year as a flowing ribbon.
   - zzw10:16 Night Shift: The country asleep, storms rolling, city lights flickering under them.
   - zzw10:18 EF Scale House: One house, six wind speeds.

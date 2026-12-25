@@ -6,7 +6,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-25)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 11. The bolder home (zzw11:22) is built but off: it waits for the owner to say yes. 12.1 (posting pack, brand kit, resume, quick preview, favorites) is done. 12.2 (ten posters, Social Corner → Social posters) is done. 12.3 (Social 3D films: Fly-Along, Supercell, Slices, Planet of Fire, Model Battle; 3D ground in Hail, Tracks, Outbreak) is done. **Next: 12.4, five more videos (zzw10:14, 16, 18, 21, 24).**
+- Done: phases 1 to 11. The bolder home (zzw11:22) is built but off: it waits for the owner to say yes. 12.1 (posting pack, brand kit, resume, quick preview, favorites) is done. 12.2 (ten posters, Social Corner → Social posters) is done. 12.3 and 12.4 (twelve Social 3D films) are done. **Now: phase 13, the sweep.**
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here
@@ -15,7 +15,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 - Look at things on `SSWX_DEV_OPEN=1 npx next dev -p 3100` with the two public Supabase values set (members' pages open, no account needed).
 - Page weight: 170 kB a page and its own limit in `scripts/page-weights.json`; `npm run perf:save` after a build that is heavier on purpose.
 - Database changes that drop or delete make the Supabase tool ask the owner: write migrations that only add or replace.
-- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 557); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
+- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 562); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
 
 ## Site-wide pieces to reuse
 - Loading: `Wait` (shapes) and each page's `loading.tsx` (`PageWait`). Down: `Down` (`src/features/down`). Long lists: `Rows`. Moving things: `everyFrame`/`everyMs`. Glass: `--glass`, `--frost`, `--dim`.
