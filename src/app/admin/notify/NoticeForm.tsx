@@ -1,17 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { sendNotice } from "./actions";
 
 const field = "min-h-11 w-full rounded-xl border border-line bg-bg px-3";
 
+/** Writes a notice, to go out now or at a time ahead. The post calendar opens it with a day in `at`. */
 export function NoticeForm({
   members,
+  at = "",
+  onDone,
 }: {
   members: { id: string; name: string }[];
+  /** A local day and time, "2026-12-28T09:00". */
+  at?: string;
+  onDone?: () => void;
 }) {
   const [state, action, pending] = useActionState(sendNotice, null);
+  const [when, setWhen] = useState(at);
+  const [later, setLater] = useState(Boolean(at));
+  const ok = state?.ok;
+  useEffect(() => {
+    if (ok) onDone?.();
+  }, [ok, onDone]);
   return (
     <form
       action={action}
@@ -58,6 +70,43 @@ export function NoticeForm({
         aria-label="Message"
         className="rounded-xl border border-line bg-bg px-3 py-2"
       />
+      <div className="grid gap-2">
+        <div className="flex gap-5 text-sm">
+          {[
+            [false, "Send it now"],
+            [true, "Plan it for later"],
+          ].map(([v, label]) => (
+            <label
+              key={String(label)}
+              className="flex min-h-11 items-center gap-2"
+            >
+              <input
+                type="radio"
+                name="later"
+                checked={later === v}
+                onChange={() => setLater(Boolean(v))}
+                className="accent-[var(--accent)]"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+        {later && (
+          <input
+            type="datetime-local"
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+            required
+            aria-label="Goes out at"
+            className={field}
+          />
+        )}
+        <input
+          type="hidden"
+          name="at"
+          value={later && when ? new Date(when).toISOString() : ""}
+        />
+      </div>
       <p className="text-xs text-muted">
         Members who turned on SSWX News in Notifications also get it on their
         phones within 10 minutes.
@@ -68,7 +117,7 @@ export function NoticeForm({
         </p>
       )}
       <Button type="submit" variant="primary" disabled={pending}>
-        {pending ? "Sending…" : "Send notification"}
+        {pending ? "Saving…" : later ? "Plan it" : "Send notification"}
       </Button>
     </form>
   );

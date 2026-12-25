@@ -19,6 +19,7 @@ const plus = (day: string, n: number) =>
     .slice(0, 10);
 
 function done(msg: string): PollState {
+  revalidatePath("/admin/schedule");
   revalidatePath("/admin/polls");
   revalidatePath("/weekly-polls");
   return { ok: msg };

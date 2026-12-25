@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { savePoll } from "./actions";
@@ -15,9 +15,24 @@ export type AdminPoll = {
 };
 
 /** Write or edit a poll and pick its week. */
-export function PollForm({ poll, week }: { poll?: AdminPoll; week: string }) {
+export function PollForm({
+  poll,
+  week,
+  first = week,
+  onDone,
+}: {
+  poll?: AdminPoll;
+  week: string;
+  /** The first week that can be picked, when `week` is a later one. */
+  first?: string;
+  onDone?: () => void;
+}) {
   const [options, setOptions] = useState(poll?.options ?? ["", ""]);
   const [state, action, pending] = useActionState(savePoll, null);
+  const ok = state?.ok;
+  useEffect(() => {
+    if (ok) onDone?.();
+  }, [ok, onDone]);
   return (
     <form action={action} className={s.form}>
       {poll && <input type="hidden" name="id" value={poll.id} />}
@@ -77,7 +92,7 @@ export function PollForm({ poll, week }: { poll?: AdminPoll; week: string }) {
           type="date"
           name="week"
           defaultValue={poll?.starts_on ?? week}
-          min={week}
+          min={first}
           required
         />
       </label>

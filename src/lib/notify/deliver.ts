@@ -291,6 +291,8 @@ async function news(prefs: Pref[], notes: Note[]) {
       .from("notifications")
       .select("id, user_id, title, body")
       .gte("created_at", since)
+      // One planned for later waits for its time.
+      .lte("created_at", now)
       .limit(50),
   ]);
   for (const p of subs) {

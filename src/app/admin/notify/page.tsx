@@ -13,8 +13,11 @@ const TONE: Record<string, string> = {
   alert: "text-[#f87171]",
 };
 
+const clock = () => new Date().toISOString();
+
 /** In-app notices (VIP #31): a pop-up for every member or one, plus what was sent. */
 export default async function Notify() {
+  const now = clock();
   const { supabase } = await requireAdmin("notify");
   const [{ data: sent }, { data: members }, { data: reads }] =
     await Promise.all([
@@ -65,6 +68,7 @@ export default async function Notify() {
               </p>
               {n.body && <p className="mt-1 text-sm text-muted">{n.body}</p>}
               <p className="mt-1 flex items-center gap-2 text-xs text-muted">
+                {n.created_at > now && <b className="text-accent">Planned ·</b>}{" "}
                 To{" "}
                 {n.user_id
                   ? (name.get(n.user_id) ?? "a removed member")
@@ -75,7 +79,7 @@ export default async function Notify() {
                   dateStyle: "medium",
                   timeStyle: "short",
                 })}{" "}
-                CT · seen by {seen.get(n.id) ?? 0}
+                CT{n.created_at <= now && <> · seen by {seen.get(n.id) ?? 0}</>}
                 <form
                   action={removeNotice.bind(null, n.id)}
                   className="ml-auto"

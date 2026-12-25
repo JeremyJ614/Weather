@@ -48,17 +48,22 @@ export function Editor({
   post,
   imageBase,
   initialMode,
+  planned = "",
 }: {
   id: string;
   post: Post | null;
   imageBase: string;
   initialMode: "draft" | "now" | "schedule";
+  /** A local day and time from the post calendar. */
+  planned?: string;
 }) {
   const [state, action, pending] = useActionState(saveNews, null);
   const [cover, setCover] = useState(post?.cover_path ?? "");
   const [busy, setBusy] = useState<string | null>(null);
   const [mode, setMode] = useState<string>(initialMode);
-  const [when, setWhen] = useState(localInput(post?.publish_at ?? null));
+  const [when, setWhen] = useState(
+    post ? localInput(post.publish_at) : planned,
+  );
   const [initial] = useState<Doc | null>(() =>
     post ? (post.doc ?? fromMarkdown(post.body)) : null,
   );

@@ -1,9 +1,11 @@
 /** One-line descriptions for the admin overview, by section id. Kept apart from sections.ts so visitors' menu code does not carry them. */
 export const ADMIN_DESC: Record<string, string> = {
   "her-brief": "Andrea's morning weather as a picture, GIF, video or text",
-  content:
-    "Monthly recurring revenue next to comped and unpaid plans, never mixed",
+  revenue:
+    "Money in by month, supporters gained and lost, and the next six months",
   invoices: "The invoice email: wording, colors and a test sent to you",
+  schedule:
+    "News posts, notices and polls by the day they go out; add one, or move it to another day",
   notify: "Pop-up notices to every member or one, and what was sent",
   badges: "The badge library: names, icons, rarity and groups",
   inbox:
@@ -22,7 +24,8 @@ export const ADMIN_DESC: Record<string, string> = {
   ops: "Switch modules off with a maintenance notice; site-wide banner",
   admins: "Who can open the panel and which sections each admin gets",
   audit: "Every admin action, newest first",
-  storage: "Database and file storage against the free limits",
+  storage:
+    "The day each free limit runs out at today's pace, and what takes the space",
   releases: "App update notes shown on the homepage",
   news: "Write, schedule and pin SSWX News posts",
   members: "Every member, their details and referrals; CSV export",

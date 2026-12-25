@@ -180,6 +180,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     perm: "news",
   },
   {
+    id: "schedule",
+    group: "content",
+    label: "Post calendar",
+    icon: "CalendarDays",
+    phase: "Upgrade 11.2",
+    href: "/admin/schedule",
+    perm: "news",
+  },
+  {
     id: "news",
     group: "content",
     label: "News & announcements",

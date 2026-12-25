@@ -1,0 +1,368 @@
+/* Admin → Post calendar (upgrade 11.2, zzw7b:1). */
+.room {
+  --post: #338ced;
+  --notice: #e76624;
+  --poll: #00a888;
+  display: grid;
+  gap: 14px;
+}
+.room [data-kind="post"] {
+  --k: var(--post);
+}
+.room [data-kind="notice"] {
+  --k: var(--notice);
+}
+.room [data-kind="poll"] {
+  --k: var(--poll);
+}
+.cal,
+.day {
+  min-width: 0;
+  padding: 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+.cal {
+  overflow: clip;
+  background:
+    radial-gradient(
+      110% 80% at 50% 0%,
+      color-mix(in srgb, var(--accent) 9%, transparent),
+      transparent 65%
+    ),
+    var(--surface);
+}
+.cal header {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+}
+.cal h2 {
+  font-family: var(--font-display);
+  font-size: 23px;
+  line-height: 1.1;
+  text-align: center;
+}
+.cal header button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  color: var(--accent);
+}
+.where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  margin: 8px 0 4px;
+  padding: 6px 4px 6px 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 14.5px;
+  line-height: 1.35;
+  animation: in var(--t-base) var(--ease) backwards;
+}
+.where span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.where button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--muted);
+}
+.names,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.names {
+  margin: 8px 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.grid {
+  row-gap: 3px;
+  touch-action: pan-y;
+  user-select: none;
+  animation: in var(--t-base) var(--ease) backwards;
+}
+.grid[data-dir="1"] {
+  --by: 34px;
+}
+.grid[data-dir="-1"] {
+  --by: -34px;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--by, 0));
+  }
+}
+.grid button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 32px 1fr;
+  justify-items: center;
+  min-width: 0;
+  height: 58px;
+  padding: 2px 0 0;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+.grid button > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  font-size: 15.5px;
+  font-variant-numeric: tabular-nums;
+}
+.grid [data-out] > span:first-child {
+  opacity: 0.34;
+}
+.grid [data-past]:not([data-out]) > span:first-child {
+  color: var(--muted);
+}
+.grid [data-today] > span:first-child {
+  color: var(--accent);
+  font-weight: 800;
+}
+.grid [aria-pressed="true"] > span:first-child {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--accent);
+}
+/* While something is being moved, every day it can go to is outlined. */
+.cal[data-moving] .grid button:not([data-past])::after {
+  content: "";
+  position: absolute;
+  inset: 1px 3px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 48%, transparent);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.marks {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  height: 12px;
+}
+.marks i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.marks small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+/* A poll is open all week: one ribbon from its Monday to its Sunday. */
+.grid u {
+  position: absolute;
+  inset: auto 0 3px;
+  height: 4px;
+  background: var(--poll);
+  text-decoration: none;
+}
+.grid u[data-first] {
+  left: 5px;
+  border-radius: 4px 0 0 4px;
+}
+.grid u[data-last] {
+  right: 5px;
+  border-radius: 0 4px 4px 0;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+  min-height: 44px;
+  margin: 8px 4px -8px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.keys li:has(button) {
+  margin-left: auto;
+}
+.keys i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--k);
+}
+.keys li[data-kind="poll"] i {
+  width: 18px;
+  height: 4px;
+  border-radius: 4px;
+}
+.keys button {
+  min-height: 44px;
+  padding: 0 6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---- One day's plan ---- */
+.day h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.day h2 small {
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.none {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.wrong {
+  margin-top: 8px;
+  color: #fca5a5;
+  font-size: 14.5px;
+}
+.item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 0 12px;
+  padding: 14px 0 6px;
+  border-bottom: 1px solid var(--line);
+  animation: rise var(--t-base) var(--ease) backwards;
+}
+.item:nth-child(2) {
+  animation-delay: 40ms;
+}
+.item:nth-child(n + 3) {
+  animation-delay: 80ms;
+}
+.day ul:last-child .item:last-child {
+  border-bottom: 0;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.item > i {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--k);
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--k) 16%, transparent);
+}
+.item > i svg {
+  width: 19px;
+  height: 19px;
+}
+.item b {
+  display: block;
+  font-size: 15.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.item small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.item > p {
+  display: flex;
+  grid-column: 2;
+  gap: 20px;
+}
+.item > p > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.item > p > button:last-child:not(:first-child) {
+  color: var(--muted);
+}
+.add {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.add > * {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--k) 60%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--k) 9%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.add svg {
+  width: 21px;
+  height: 21px;
+  color: var(--k);
+}
+.add :disabled {
+  opacity: 0.4;
+}
+.move {
+  display: grid;
+  gap: 14px;
+  padding: 2px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+.move p {
+  color: var(--muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.move label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.move input {
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 18px;
+}
+
+/* ---- A wide screen: the month stays beside the plan. ---- */
+@media (min-width: 900px) {
+  .room {
+    grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+    align-items: start;
+  }
+  .cal {
+    position: sticky;
+    top: 84px;
+    grid-row: 1 / span 4;
+  }
+}
