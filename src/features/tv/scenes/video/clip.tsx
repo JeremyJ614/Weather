@@ -63,9 +63,12 @@ export type HudCtx = {
 export function Hud({
   draw,
   under,
+  fps = 60,
 }: {
   draw: (c: HudCtx) => void;
   under?: boolean;
+  /** At most this many pictures a second (a poster at rest needs no more). */
+  fps?: number;
 }) {
   const ctx = useScene();
   const ref = useRef<HTMLCanvasElement>(null);
@@ -127,6 +130,8 @@ export function Hud({
     });
   }, []);
   useClipLoop((sec) => {
+    const past = sec - at.current;
+    if (fps < 60 && past >= 0 && past < 1 / fps - 0.004) return;
     at.current = sec;
     paint(sec);
   });

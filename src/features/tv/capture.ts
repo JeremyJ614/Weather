@@ -91,6 +91,8 @@ export type PageWords = {
   title: string;
   sub: string;
   lines: string[];
+  /** The page is a poster: it draws its own headline, so it needs no cover. */
+  own?: boolean;
 };
 
 declare global {
@@ -481,6 +483,8 @@ export function installCapture(o: {
         ? tidy([...e.children].map((c) => c.textContent).join(" "))
         : tidy((e as HTMLElement).innerText);
     const el = pic();
+    const told = el.querySelector<HTMLElement>("[data-words]")?.dataset.words;
+    if (told) return { ...(JSON.parse(told) as PageWords), own: true };
     const hd = el.querySelector("[data-tv-title]");
     const found: { t: string; size: number }[] = [];
     const walk = (e: Element) => {

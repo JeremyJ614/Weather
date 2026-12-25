@@ -16,7 +16,7 @@ import { RARITIES, RARITY, type Badge } from "@/lib/badges";
 import { pick } from "@/lib/colors/pick";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import type { DayViews } from "@/features/admin/member/Strip";
-import { Timeline } from "@/features/admin/member/Timeline";
+import { Timeline } from "./TimelineTab";
 import type { Row } from "@/features/admin/member/story";
 import { MemberHead } from "./MemberHead";
 

@@ -378,24 +378,6 @@
   place-items: center;
   font-size: 13px;
 }
-.result {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-}
-.result h3 {
-  margin: 0;
-  font-size: 14px;
-  color: var(--accent);
-}
-.result img,
-.result video {
-  width: 100%;
-  max-width: 520px;
-  justify-self: center;
-  border-radius: 14px;
-  box-shadow: 0 0 0 1px var(--line);
-}
 .where {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

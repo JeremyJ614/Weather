@@ -28,6 +28,8 @@ export type Land = {
   states: { id: string; x: number; y: number }[];
   /** Each state's own outline and box (left, top, right, bottom), in the same units. */
   shapes: Map<string, { path: Path2D; box: [number, number, number, number] }>;
+  /** The same outlines as points, for a picture that bends or tilts the country itself. */
+  rings: { id: string; pts: { x: number; y: number }[] }[];
 };
 
 type Ring = number[][];
@@ -47,6 +49,7 @@ function buildLand(d: AreaData): Land {
   let y1 = -Infinity;
   const states: Land["states"] = [];
   const shapes: Land["shapes"] = new Map();
+  const rings: Land["rings"] = [];
   for (const f of d.states.features) {
     let big: { x: number; y: number }[] = [];
     const own = new Path2D();
@@ -81,6 +84,10 @@ function buildLand(d: AreaData): Land {
       path.closePath();
       own.closePath();
       if (pts.length > big.length) big = pts;
+      rings.push({
+        id: (f.properties as { id?: string } | null)?.id ?? "",
+        pts,
+      });
     }
     const id = (f.properties as { id?: string } | null)?.id;
     if (id && big.length) shapes.set(id, { path: own, box: ob });
@@ -91,7 +98,7 @@ function buildLand(d: AreaData): Land {
         y: big.reduce((a, p) => a + p.y, 0) / big.length,
       });
   }
-  return { path, box: [x0, y0, x1, y1], states, shapes };
+  return { path, box: [x0, y0, x1, y1], states, shapes, rings };
 }
 
 /** The lower 48's outline (cached for a day), or null while it loads. */

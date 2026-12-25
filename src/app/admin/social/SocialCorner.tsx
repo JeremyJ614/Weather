@@ -1,6 +1,5 @@
 "use client";
 
-import { PlaceFind } from "@/features/location/PlaceFind";
 import {
   useEffect,
   useMemo,
@@ -9,7 +8,8 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { clipSecs, mapArea, type SceneDef } from "@/features/tv/core";
+import type { SceneDef } from "@/features/tv/core";
+import { clipSecs, mapArea } from "@/features/tv/def";
 import type { TvHandle } from "@/features/tv/capture";
 import type { Flip } from "@/features/social/flip";
 import { keepThumb, thumbs } from "@/features/social/thumbs";
@@ -35,12 +35,11 @@ import { FITS, type FitId } from "@/lib/tv/fits";
 import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
 import { STYLE_META } from "@/features/map/styles/meta";
 import { STATE_CODES } from "@/lib/map/stateBounds";
-import { DEFAULT_LOOK, LOOKS } from "@/lib/tv/share-pages";
 import { fileScale, type Kind } from "@/features/social/size";
 import { CUE_KEYS } from "@/lib/chasefilm/cues";
 import dynamic from "next/dynamic";
 import { said } from "@/features/social/said";
-import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
+import type { RenderJob } from "@/lib/social/jobs";
 import { dropRecipe, saveKit, saveLook } from "./actions";
 import * as recipes from "./recipes";
 import { useMaker, type Task } from "./useMaker";
@@ -68,6 +67,11 @@ const MultiPick = dynamic(() => import("./MultiPick"), { ssr: false });
 const AddToPage = dynamic(() => import("./AddToPage"), { ssr: false });
 const StoryDesk = dynamic(() => import("./StoryDesk"), { ssr: false });
 const Results = dynamic(() => import("./Results"), { ssr: false });
+const ServerJobs = dynamic(() => import("./ServerJobs"), { ssr: false });
+const PlaceFind = dynamic(
+  () => import("@/features/location/PlaceFind").then((m) => m.PlaceFind),
+  { ssr: false },
+);
 const Shelf = dynamic(() => import("@/features/social/panels/Shelf"), {
   ssr: false,
 });
@@ -138,53 +142,6 @@ const setOnServer = (on: boolean) => {
   heard.forEach((f) => f());
 };
 
-const STATUS: Record<RenderJob["status"], string> = {
-  queued: "Starting",
-  working: "Making it",
-  done: "Ready",
-  failed: "Didn't finish",
-  expired: "Expired",
-};
-
-/** Past this a start has been lost: the list asks again by itself and offers to make it here. */
-const SLOW_START_MS = 30_000;
-
-/** A job the server hasn't picked up yet: a bar that moves and a clock, so it never looks stuck. */
-function Starting({ at, onHere }: { at: string; onHere: () => void }) {
-  // Unknown until this device's own clock has ticked: the server's reading would never match it.
-  const [ms, setMs] = useState<number | null>(null);
-  useEffect(() => {
-    const tick = () => setMs(Math.max(0, Date.now() - Date.parse(at)));
-    const first = setTimeout(tick, 0);
-    const t = setInterval(tick, 1000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(t);
-    };
-  }, [at]);
-  const slow = (ms ?? 0) > SLOW_START_MS;
-  return (
-    <>
-      <div className={`${s.bar} ${s.starting}`} role="status">
-        <i />
-        <span>
-          {slow
-            ? "The server is slow to answer. Asking again"
-            : "Starting the server"}
-          {ms === null ? "" : ` · ${Math.round(ms / 1000)} s`}
-        </span>
-      </div>
-      {slow && (
-        <div className={s.pills}>
-          <button type="button" onClick={onHere}>
-            Make it on this device now
-          </button>
-        </div>
-      )}
-    </>
-  );
-}
-
 /** Why the server didn't start at once, in GitHub's own words when it gave any. */
 function whyNot(w?: Awaited<ReturnType<typeof queueRender>>["why"]) {
   if (!w || w.status === "error")
@@ -210,15 +167,20 @@ async function secsOf(r: Recipe, kit: BrandKit) {
  * Admin → Jay's Social Corner. Every Weather Center TV page is shown live in a frame the shape
  * of the post, then made into a picture, GIF or video on this device (features/social/make.ts).
  */
-type Registry = typeof import("@/features/tv/scenes");
+type Registry = typeof import("@/features/tv/scenes") &
+  typeof import("@/lib/tv/share-pages");
+const NO_LOOKS: Registry["LOOKS"] = {};
 const NO_SCENES = new Map<string, SceneDef>();
 
-/** The screen catalogue (every TV page, about 9 kB) loads right after the studio draws. */
+/** The catalogue (every TV page and its designs, about 11 kB) loads right after the studio draws. */
 function useScenes() {
   const [reg, setReg] = useState<Registry | null>(null);
   useEffect(() => {
     let on = true;
-    void import("@/features/tv/scenes").then((m) => on && setReg(m));
+    void Promise.all([
+      import("@/features/tv/scenes"),
+      import("@/lib/tv/share-pages"),
+    ]).then(([a, b]) => on && setReg({ ...a, ...b }));
     return () => {
       on = false;
     };
@@ -288,10 +250,11 @@ export function SocialCorner({
   const reg = useScenes();
   const SCENES = reg?.SCENES ?? [];
   const SCENE_BY_ID = reg?.SCENE_BY_ID ?? NO_SCENES;
+  const LOOKS = reg?.LOOKS ?? NO_LOOKS;
   const def = SCENE_BY_ID.get(id);
   const shape = FITS.find((x) => x.id === fit)!;
   const look = LOOKS[id]
-    ? (looks[id] ?? DEFAULT_LOOK[id] ?? LOOKS[id][0].id)
+    ? (looks[id] ?? reg?.DEFAULT_LOOK[id] ?? LOOKS[id][0].id)
     : "";
 
   const optFields = (def?.opts ?? []).filter(
@@ -639,7 +602,9 @@ export function SocialCorner({
     const d = all.get(r.scene);
     const w = h.words();
     const cap = words ?? (await captionFor(r, h, d));
-    const p = newPack(d?.name ?? "Post", cap, r, {
+    // A poster is its own cover: a second headline over it would only collide.
+    const from = w.own ? { ...r, cover: false } : r;
+    const p = newPack(d?.name ?? "Post", cap, from, {
       title: w.title || d?.title || "",
       kick: w.kick,
     });
@@ -1148,7 +1113,13 @@ export function SocialCorner({
                       ) : (
                         <input
                           className={s.input}
-                          type={o.type === "number" ? "number" : "text"}
+                          type={
+                            o.type === "number"
+                              ? "number"
+                              : o.type === "day"
+                                ? "date"
+                                : "text"
+                          }
                           value={v}
                           placeholder="Automatic"
                           onChange={(e) => set(e.target.value)}
@@ -1529,83 +1500,16 @@ export function SocialCorner({
         )}
 
         {jobs.some((j) => !j.pack) && (
-          <div className={`panel ${s.jobs}`}>
-            <h3>On the server</h3>
-            <ul>
-              {jobs.map((j) => {
-                if (j.pack) return null; // told in its pack
-                const left = minutesLeft(j, clock);
-                return (
-                  <li key={j.id} data-status={j.status}>
-                    <div className={s.jobHead}>
-                      <span>
-                        <b>{j.label || SCENE_BY_ID.get(j.scene)?.name}</b>
-                        <small>
-                          {j.kind === "gif" ? "GIF" : "Video"} · {j.secs} s
-                          {j.w && j.h ? ` · ${j.w}×${j.h}` : ""}
-                          {j.bytes
-                            ? ` · ${(j.bytes / 1048576).toFixed(1)} MB`
-                            : ""}
-                        </small>
-                      </span>
-                      <em className={s.chip}>{STATUS[j.status]}</em>
-                    </div>
-                    {j.status === "queued" && (
-                      <Starting at={j.created_at} onHere={() => here(j)} />
-                    )}
-                    {j.status === "working" && (
-                      <div
-                        className={s.bar}
-                        role="progressbar"
-                        aria-label={`${j.label} progress`}
-                        aria-valuenow={Math.round(j.progress * 100)}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                      >
-                        <i style={{ transform: `scaleX(${j.progress})` }} />
-                        <span>{j.note || "Making it"}</span>
-                      </div>
-                    )}
-                    {j.status === "failed" && (
-                      <p className={s.note}>{j.error}</p>
-                    )}
-                    {j.status === "done" && j.kept && (
-                      <p className={s.hint}>Kept until you remove it.</p>
-                    )}
-                    {left != null && !j.kept && (
-                      <p className={s.hint}>
-                        Ready for {left} more minute{left === 1 ? "" : "s"}.
-                      </p>
-                    )}
-                    <div className={s.pills}>
-                      {j.status === "done" && (
-                        <button type="button" onClick={() => fetchJob(j)}>
-                          Download
-                        </button>
-                      )}
-                      {j.status === "done" && (
-                        <button
-                          type="button"
-                          aria-pressed={j.kept}
-                          onClick={() => keep(j)}
-                        >
-                          {j.kept ? "Kept" : "Keep for later"}
-                        </button>
-                      )}
-                      {(j.status === "failed" || j.status === "expired") && (
-                        <button type="button" onClick={() => again(j)}>
-                          Make it again
-                        </button>
-                      )}
-                      <button type="button" onClick={() => drop(j)}>
-                        Remove
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          <ServerJobs
+            jobs={jobs.filter((j) => !j.pack)}
+            clock={clock}
+            nameOf={nameOf}
+            onFetch={fetchJob}
+            onKeep={keep}
+            onAgain={again}
+            onHere={here}
+            onDrop={drop}
+          />
         )}
       </section>
       {sheet === "kit" && (

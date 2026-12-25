@@ -244,6 +244,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-poster",
+    label: "TV · Social posters",
+    note: "The poster pages of Jay's Social Corner: snow and its shade, above and below normal, and the calm step of the Risk Ladder. Warnings, records, reports and risk levels use their own colors.",
+    entries: [
+      ["tv:pst:calm", "Posters: no risk", "#5fd6a4"],
+      ["tv:pst:snow", "Posters: snow", "#eef5ff"],
+      ["tv:pst:shade", "Posters: snow in shade", "#8db4e8"],
+      ["tv:pst:above", "Posters: above normal", "#8fd0ff"],
+      ["tv:pst:below", "Posters: below normal", "#ffb070"],
+    ],
+  },
+  {
     id: "tv-video-reports",
     label: "TV · Social videos: storm reports",
     note: "The Yesterday video: a dot for each report, by kind.",
