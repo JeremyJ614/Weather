@@ -8,6 +8,7 @@ import { DEFAULT_THEME, FONT_SETS, PALETTES } from "@/lib/theme/registry";
 import { ICON_NAMES } from "@/components/NavIcon";
 import { cleanLayout, type MenuLayout } from "@/lib/nav/layout";
 import { EVERY_PAGE } from "@/lib/nav/extras";
+import type { NavGroup } from "@/lib/nav/registry";
 import {
   cleanItems,
   cleanMlSpot,
@@ -44,7 +45,10 @@ export type SiteDefaults = {
   mlSpot: MlSpot;
   /** Which look each redesigned part of the app wears (admin → Designs). */
   designs: Designs;
+  /** The owner's own pages the menu lists (admin → Page builder). */
+  ownPages: OwnLink[];
 };
+export type OwnLink = { slug: string; label: string; icon: string };
 
 export const FALLBACK: SiteDefaults = {
   menus: DEFAULT_MENUS,
@@ -57,7 +61,36 @@ export const FALLBACK: SiteDefaults = {
   lightning: DEFAULT_LIGHTNING,
   mlSpot: "both",
   designs: {},
+  ownPages: [],
 };
+
+const ownLinks = (v: unknown): OwnLink[] =>
+  (Array.isArray(v) ? (v as Partial<OwnLink>[]) : [])
+    .filter(
+      (x) =>
+        typeof x?.slug === "string" &&
+        /^[a-z0-9-]{1,48}$/.test(x.slug) &&
+        typeof x.label === "string" &&
+        typeof x.icon === "string",
+    )
+    .slice(0, 12)
+    .map((x) => ({
+      slug: x.slug!,
+      label: x.label!.slice(0, 80),
+      icon: x.icon!,
+    }));
+/** Their section of the main menu. */
+export const ownGroup = (pages: OwnLink[]): NavGroup => ({
+  id: "own-pages",
+  label: "More From StormSync",
+  icon: "Sparkles",
+  pages: pages.map((p) => ({
+    slug: `p/${p.slug}`,
+    label: p.label,
+    icon: p.icon,
+    phase: "Pages",
+  })),
+});
 
 /** Keeps only valid, offered values; anything else falls back to the built-in default. */
 export function cleanDefaults(
@@ -113,6 +146,7 @@ export function cleanDefaults(
     lightning,
     mlSpot: cleanMlSpot((ex as { _mlSpot?: unknown } | undefined)?._mlSpot),
     designs: cleanDesigns(raw.find((r) => r.key === "designs")?.value),
+    ownPages: ownLinks(raw.find((r) => r.key === "own_pages")?.value),
   };
 }
 
@@ -126,7 +160,7 @@ export async function getSiteDefaults(): Promise<SiteDefaults> {
   if (!url || !key) return FALLBACK;
   try {
     const res = await fetch(
-      `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items,designs)`,
+      `${url}/rest/v1/app_config?select=key,value&key=in.(menu_defaults,theme_default,disabled_modules,banner,menu_layout,extras_items,designs,own_pages)`,
       {
         headers: {
           apikey: key,

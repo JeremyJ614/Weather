@@ -27,6 +27,7 @@ export const ADMIN_DESC: Record<string, string> = {
   storage:
     "The day each free limit runs out at today's pace, and what takes the space",
   releases: "App update notes shown on the homepage",
+  pages: "Build a new page of the site from blocks, no code",
   news: "Write, schedule and pin SSWX News posts",
   members: "Every member, their details and referrals; CSV export",
   "signup-form": "Which optional questions the signup form asks",

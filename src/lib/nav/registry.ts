@@ -228,7 +228,13 @@ export function visibleNav(
             !pg.adminOnly ||
             designs[`page-${pg.slug}`] === "everyone",
         )
-        .filter((pg) => !guest || GUEST_PAGES.includes(pg.slug))
+        .filter(
+          (pg) =>
+            !guest ||
+            GUEST_PAGES.includes(pg.slug) ||
+            // The owner's own pages are open to everyone.
+            pg.slug.startsWith("p/"),
+        )
         .flatMap((pg) =>
           guest && pg.slug === "login"
             ? [

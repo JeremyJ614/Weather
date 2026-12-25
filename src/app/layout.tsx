@@ -19,7 +19,7 @@ import { textBootScript } from "@/lib/device/text";
 import { themeBootScript, themeCss } from "@/lib/theme/css";
 import { fontClassNames } from "@/lib/theme/fonts";
 import { getScreenPages, screensGroup } from "@/lib/screenPages";
-import { getSiteDefaults } from "@/lib/settings";
+import { getSiteDefaults, ownGroup } from "@/lib/settings";
 import { applyLayout } from "@/lib/nav/layout";
 import { MAIN_NAV, SECOND_NAV } from "@/lib/nav/registry";
 import { extrasGroup } from "@/lib/nav/extras";
@@ -113,6 +113,7 @@ export default async function RootLayout({
     ...MAIN_NAV,
     ...(extra.pages.length ? [extra] : []),
     ...(shown.pages.length ? [shown] : []),
+    ...(defaults.ownPages.length ? [ownGroup(defaults.ownPages)] : []),
   ];
   return (
     <html

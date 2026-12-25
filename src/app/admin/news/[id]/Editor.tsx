@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
+import { shrink } from "@/lib/client/shrink";
 import { Button } from "@/components/ui/Button";
 import { fromMarkdown, type Doc } from "@/lib/news/doc";
 import { RichEditor } from "./RichEditor";
@@ -17,24 +18,6 @@ type Post = {
   publish_at: string | null;
 };
 const field = "w-full rounded-xl border border-line bg-bg px-3";
-/** Shrinks a photo on the phone (max 1600 px, WebP) so uploads stay small. */
-async function shrink(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bmp.width * scale);
-  canvas.height = Math.round(bmp.height * scale);
-  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
-  bmp.close();
-  return new Promise((ok, fail) =>
-    canvas.toBlob(
-      (b) => (b ? ok(b) : fail(new Error("Image could not be read"))),
-      "image/webp",
-      0.82,
-    ),
-  );
-}
-
 const localInput = (iso: string | null) => {
   if (!iso) return "";
   const d = new Date(iso);

@@ -181,7 +181,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw7a:5 Bulk edits: Select many members, stories or badges and change them at once. / Saves an hour a week
   - zzw7a:6 Phone-first admin: Bottom tabs, thumb-size buttons and swipe actions. / You run this from your phone / Desktop keeps its layout
   - zzw7a:7 Better member page: One timeline per member: visits, badges, payments, messages. / Answers "what happened?" fast
-- [ ] **11.2** Free-limit forecast, post scheduler, page builder, money room
+- [x] **11.2** Free-limit forecast, post scheduler, page builder, money room
   - zzw7a:3 Free-limit dashboard that predicts: Shows what day you'd hit each Vercel and Supabase limit at today's pace. / No more surprise pauses / Vercel hides some numbers, so parts are estimates
   - zzw7b:1 Post scheduler: Plan stories, notices and polls on a calendar. / Posts go out while you sleep / One daily timer, inside limits
   - zzw7b:5 Page builder: Build simple pages from blocks. / New pages without code / Keep to simple pages

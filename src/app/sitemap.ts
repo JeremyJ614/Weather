@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { slugs as librarySlugs } from "@/lib/library/data";
 import { getPublishedPosts } from "@/lib/news/posts";
+import { ownPages } from "@/lib/pages/read";
 import { archiveIndex } from "@/lib/stories/build";
 import { FRONT_DOOR } from "@/lib/nav/registry";
 import { EVERY_PAGE } from "@/lib/nav/extras";
@@ -20,9 +21,10 @@ const abs = (path: string) => `${SITE.url}${path}`;
  * page that has its own words, which a guest or crawler opens as its teaser at the same URL (W8-3).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [posts, events] = await Promise.all([
+  const [posts, events, own] = await Promise.all([
     getPublishedPosts(500),
     archiveIndex().catch(() => []),
+    ownPages(),
   ]);
   const now = new Date();
   const dates = DATES as Record<string, string>;
@@ -93,6 +95,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...librarySlugs().map((s) =>
       page(`/free-content-library/${s}`, "monthly", 0.7),
     ),
+    ...own.map((p) => ({
+      url: abs(`/p/${p.slug}`),
+      lastModified: new Date(p.updated_at),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
     ...posts.map((p) => ({
       url: abs(`/news/${p.id}`),
       lastModified: new Date(p.publish_at),

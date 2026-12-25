@@ -189,6 +189,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     perm: "news",
   },
   {
+    id: "pages",
+    group: "content",
+    label: "Page builder",
+    icon: "PanelsTopLeft",
+    phase: "Upgrade 11.2",
+    href: "/admin/pages",
+    perm: "news",
+  },
+  {
     id: "news",
     group: "content",
     label: "News & announcements",
