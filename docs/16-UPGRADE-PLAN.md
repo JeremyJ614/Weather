@@ -194,7 +194,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw8:8 Resume a stopped render: If the app closes, it continues where it left off. / No lost work
   - zzw8:11 Preview in two seconds: A fast, small preview before the full render. / No waiting to see a change / Preview is softer than the final
   - zzw7a:9 Social Corner queue: Favorites, recent renders and one-tap repeat with the same settings. / Faster daily posting
-- [ ] **12.2** 10 new pages
+- [x] **12.2** 10 new pages (2026-12-25)
   - zzw9:1 Alert of the Hour: The most dangerous warning now as a bold poster.
   - zzw9:2 Record Smasher: One record broken today: old holder crossed out, new one stamped in.
   - zzw9:6 Storm Report Heat Grid: Tornado, hail and wind reports as a glowing hex map.
