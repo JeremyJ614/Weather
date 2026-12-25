@@ -1,0 +1,192 @@
+/*
+ * The select wheel: the owner's "You can select things" picker, on every dropdown of the public
+ * pages. The list opens over its own button, nearby choices blur away and the chosen one is sharp.
+ * All of it is the browser's own select, so forms, keyboards and screen readers work as before;
+ * a browser without styleable selects (iPhones have a wheel of their own) keeps its native one.
+ */
+@supports (appearance: base-select) {
+  :root[data-selects="wheel"] select:not([multiple], [size], [data-plain]) {
+    --row: 44px;
+    --rows: 7;
+    --half: calc(var(--row) * var(--rows) / 2 + 10px);
+    --wide: min(330px, 100vw - 24px);
+    &,
+    &::picker(select) {
+      appearance: base-select;
+    }
+    &:not(:has(option:nth-of-type(6))) {
+      --rows: 5;
+    }
+    align-items: center;
+    &::picker-icon {
+      content: "";
+      flex: none;
+      width: 11px;
+      height: 18px;
+      background: currentcolor;
+      opacity: 0.65;
+      --up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 5.5 4-4 4 4'/%3E%3C/svg%3E");
+      --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4 4 4-4'/%3E%3C/svg%3E");
+      mask:
+        var(--up) 0 2px / 11px 7px no-repeat,
+        var(--down) 0 9px / 11px 7px no-repeat;
+      transition:
+        mask-position 0.24s ease-out,
+        opacity 0.2s;
+    }
+    &:open::picker-icon {
+      opacity: 1;
+      mask-position:
+        0 0,
+        0 11px;
+    }
+    &::picker(select) {
+      box-sizing: border-box;
+      position-anchor: auto;
+      position-area: none;
+      position-try: none;
+      inset: auto;
+      top: clamp(var(--half), anchor(center), 100dvh - var(--half));
+      left: clamp(
+        var(--wide) / 2 + 12px,
+        anchor(center),
+        100vw - var(--wide) / 2 - 12px
+      );
+      width: var(--wide);
+      min-width: 0;
+      height: calc(var(--row) * var(--rows));
+      max-height: none;
+      margin: 0;
+      padding: calc(var(--row) * (var(--rows) - 1) / 2) 8px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+      border-radius: 24px;
+      background:
+        linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in srgb, var(--accent) 60%, transparent) 14% 86%,
+            transparent
+          )
+          0 calc(50% - var(--row) / 2) / 100% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            transparent,
+            color-mix(in srgb, var(--accent) 60%, transparent) 14% 86%,
+            transparent
+          )
+          0 calc(50% + var(--row) / 2) / 100% 1px no-repeat,
+        linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--accent) 20%, transparent),
+            color-mix(in srgb, var(--accent) 6%, transparent) 26% 74%,
+            color-mix(in srgb, var(--accent) 20%, transparent)
+          )
+          0 50% / 100% var(--row) no-repeat,
+        linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--bg) 88%, #000),
+          var(--surface) 50%,
+          color-mix(in srgb, var(--bg) 88%, #000)
+        );
+      box-shadow:
+        0 22px 60px rgb(0 0 0 / 0.65),
+        0 0 34px color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--text);
+      opacity: 0;
+      scale: 1 0.6;
+      translate: -50% -50%;
+      transition:
+        opacity 0.2s,
+        scale 0.26s cubic-bezier(0.2, 0.9, 0.25, 1),
+        display 0.26s allow-discrete,
+        overlay 0.26s allow-discrete;
+    }
+    &:open::picker(select) {
+      opacity: 1;
+      scale: 1;
+      @starting-style {
+        opacity: 0;
+        scale: 1 0.6;
+      }
+    }
+    option {
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--row);
+      padding: 4px 12px;
+      border-radius: 12px;
+      outline: none;
+      background: none;
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: center;
+      color: var(--text);
+      cursor: pointer;
+      scroll-snap-align: center;
+      opacity: 0.5;
+      animation: wheel-choice both ease-in-out;
+      animation-timeline: view();
+    }
+    option:checked {
+      font-weight: 750;
+      color: var(--accent);
+      scroll-initial-target: nearest;
+    }
+    option:focus-visible {
+      box-shadow: inset 0 0 0 1.5px
+        color-mix(in srgb, var(--accent) 65%, transparent);
+    }
+    option:disabled {
+      color: var(--muted);
+      cursor: default;
+    }
+    option::checkmark {
+      display: none;
+    }
+    optgroup {
+      font-size: 12.5px;
+      text-align: center;
+      color: var(--muted);
+    }
+  }
+  @keyframes wheel-choice {
+    0%,
+    100% {
+      opacity: 0;
+      filter: blur(4px);
+    }
+    40%,
+    60% {
+      opacity: 0.62;
+      filter: blur(0.7px);
+    }
+    50% {
+      opacity: 1;
+      filter: none;
+    }
+  }
+  @keyframes wheel-choice-plain {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  :root[data-selects="wheel"][data-tier="low"] select option {
+    animation-name: wheel-choice-plain;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-selects="wheel"] select::picker(select) {
+      transition: none;
+    }
+  }
+}

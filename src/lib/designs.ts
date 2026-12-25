@@ -215,6 +215,40 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "date-wheels",
+    name: "Date and time wheels",
+    where: "Every date and time field, public pages and admin",
+    choices: [
+      {
+        id: "on",
+        name: "Scroll wheels",
+        note: "Your scroll wheels in a brushed metal frame, with a lit center row and a gentle click. The little speaker in the corner turns the click off.",
+      },
+      {
+        id: "off",
+        name: "The phone's own",
+        note: "Each phone or computer shows its usual date and time picker.",
+      },
+    ],
+  },
+  {
+    id: "select-wheel",
+    name: "Select wheel",
+    where: "Dropdowns on the public pages, like region and parameter",
+    choices: [
+      {
+        id: "on",
+        name: "Wheel",
+        note: "Choices roll past in the middle of the screen: nearby ones blur away and the chosen one is sharp. iPhones keep their own wheel.",
+      },
+      {
+        id: "off",
+        name: "Plain list",
+        note: "The browser's ordinary dropdown list.",
+      },
+    ],
+  },
+  {
     id: "storm-dial",
     name: "Storm Dial",
     where:

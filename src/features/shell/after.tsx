@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, type ComponentProps } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { BadgeNews } from "@/features/badges/news/BadgeNews";
 import { GuestGate } from "@/features/account/GuestGate";
 import { PrefsSync } from "@/features/account/PrefsSync";
@@ -13,6 +13,7 @@ import { Notices } from "@/features/notify/Notices";
 import { SnapshotKeeper } from "@/features/offline/SnapshotKeeper";
 import { useDesign } from "@/features/designs/Designs";
 import { RealSky } from "@/features/sky/RealSky";
+import { catchPickers } from "@/features/wheels/catch";
 import dynamic from "next/dynamic";
 import { litEdges } from "./edge";
 import { warmOnPress } from "./press";
@@ -30,7 +31,26 @@ export type AfterProps = ComponentProps<typeof MenuHost>;
 /** The parts that follow the owner's designs, so they sit inside their provider. */
 export function Dressed() {
   const lit = useDesign("lit-edges") === "on";
+  const wheels = useDesign("date-wheels") === "on";
+  // The admin's dense forms keep the plain dropdowns.
+  const admin = usePathname().startsWith("/admin");
+  const selects = useDesign("select-wheel") === "on" && !admin;
   useEffect(() => (lit ? litEdges() : undefined), [lit]);
+  useEffect(() => (wheels ? catchPickers() : undefined), [wheels]);
+  useEffect(() => {
+    if (!selects) return;
+    let on = true;
+    let end: (() => void) | undefined;
+    void import("@/features/wheels/select")
+      .then((m) => {
+        if (on) end = m.selectWheels();
+      })
+      .catch(() => {});
+    return () => {
+      on = false;
+      end?.();
+    };
+  }, [selects]);
   return (
     <>
       <RealSky />

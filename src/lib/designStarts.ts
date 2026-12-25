@@ -18,6 +18,8 @@ export const STARTS = {
   "weather-icons": "ink",
   "real-sky": "on",
   "lit-edges": "on",
+  "date-wheels": "on",
+  "select-wheel": "on",
   "storm-dial": "on",
   "wind-table": "on",
   "ridge-week": "on",

@@ -43,6 +43,10 @@ export const DEFAULT_FAQ: Faq = {
     tab("Getting started", [
       section("The basics", [
         item(
+          "How do I turn off the click on the date and time wheels?",
+          "Tap the small speaker at the top of the wheels. The click stays off on that device until you tap it again.",
+        ),
+        item(
           "What are the Storm Dial and the Wind Table on my dashboard?",
           "The Storm Dial is your next days on a ring. Turn it with a finger to see any hour, or tap a button under it to spin to the hours that matter, like when rain starts. The Wind Table is the real land within ten miles of your place with the forecast wind flowing over it. Swipe across it to turn the wind and see which side the hills shelter. Tap Arrange to move or hide either one.",
         ),
