@@ -2,7 +2,7 @@
   position: absolute;
   inset: 0 0 auto;
   z-index: -1;
-  height: 480px;
+  height: var(--sky-h, 480px);
   overflow: hidden;
   contain: strict;
   pointer-events: none;

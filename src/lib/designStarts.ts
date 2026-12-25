@@ -18,6 +18,7 @@ export const STARTS = {
   "weather-icons": "ink",
   "real-sky": "on",
   "lit-edges": "on",
+  "home-top": "clock",
   "story-pages": "dealt",
   "storm-legends": "ghost",
   "date-wheels": "on",

@@ -6,7 +6,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-25)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 9, 10.1 to 10.3, and 10.4 except its last piece. **Next: the bolder home example to approve (zzw11:22), then 11.1 (zzw7a:4, 5, 6, 7).**
+- Done: phases 1 to 10. The bolder home (zzw11:22) is built but off: it waits for the owner to say yes. **Next: 11.1 (zzw7a:4, 5, 6, 7), the phone-first admin.**
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here

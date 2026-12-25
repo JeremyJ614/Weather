@@ -215,6 +215,24 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "home-top",
+    name: "Top of the home page",
+    where: "Home",
+    href: "/?home=answer",
+    choices: [
+      {
+        id: "clock",
+        name: "Weather Clock",
+        note: "Home as it is now, with the clock first.",
+      },
+      {
+        id: "answer",
+        name: "One giant answer",
+        note: "What matters today in giant living words, made of their own weather, with the clock right below. See it first with your own weather: only admins can open the example.",
+      },
+    ],
+  },
+  {
     id: "story-pages",
     name: "Storm Stories pages",
     where: "Web Stories",

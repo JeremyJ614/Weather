@@ -54,6 +54,26 @@ const SPC_WORD: Record<string, string> = {
   HIGH: "A high severe risk",
 };
 
+/** What to do, for alerts where "know your shelter" would be the wrong advice. */
+const TODO: [RegExp, string][] = [
+  [/flood/i, "Never drive or walk through moving water. Turn around."],
+  [
+    /winter|snow|blizzard|ice storm|squall/i,
+    "Stay off the roads if you can. If you must go, pack a blanket and water.",
+  ],
+  [
+    /freez|frost|cold|chill/i,
+    "Cover skin, bring pets in, protect plants and drip your faucets.",
+  ],
+  [/heat/i, "Drink water, rest in the shade and check on older neighbors."],
+  [/red flag|fire/i, "No burning today, and put cigarettes all the way out."],
+  [/fog|smoke|dust/i, "Slow down, low beams on, extra room between cars."],
+  [
+    /^(high |extreme )?wind /i,
+    "Tie down what can blow away and stay clear of big trees.",
+  ],
+];
+
 const has = (h: Hour, re: RegExp) => re.test(h.short);
 const first = (hours: Hour[], test: (h: Hour) => boolean) =>
   hours.find(test) ?? null;
@@ -82,9 +102,11 @@ export function forYou(
       score: warn ? 100 : 72,
       title: alert.event,
       why: alert.headline || `${alert.event} in effect for your area.`,
-      todo: warn
-        ? "Know where you will shelter and keep alerts on."
-        : "Plan around it and check back before you head out.",
+      todo:
+        TODO.find(([re]) => re.test(alert.event))?.[1] ??
+        (warn
+          ? "Know where you will shelter and keep alerts on."
+          : "Plan around it and check back before you head out."),
       at: alert.ends,
       window: alert.ends ? "until" : undefined,
     });

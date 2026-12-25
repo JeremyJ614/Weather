@@ -89,10 +89,11 @@ function Sky({ lat, lon, path }: { lat: number; lon: number; path: string }) {
           draw(quick);
         }),
       );
-      let width = 0;
+      let size = "";
       const ro = new ResizeObserver(() => {
-        if (el.clientWidth === width) return;
-        width = el.clientWidth;
+        const is = `${el.clientWidth}x${el.clientHeight}`;
+        if (is === size) return;
+        size = is;
         draw();
       });
       ro.observe(el);

@@ -1,4 +1,5 @@
 import { SswxNetwork } from "@/components/SswxNetwork";
+import { HomeTop } from "@/features/answer/HomeTop";
 import { WeatherClock } from "@/features/home/WeatherClock";
 import { Panorama } from "@/features/map/Panorama";
 import { TvPlayer } from "@/features/tv/TvPlayer";
@@ -37,7 +38,12 @@ export default async function Home() {
       <h1 className="sr-only">
         {SITE.name}: live radar, SPC outlooks, warnings and storm chasing
       </h1>
-      {!disabled.includes("weather") && <WeatherClock />}
+      {!disabled.includes("weather") && (
+        <>
+          <HomeTop />
+          <WeatherClock />
+        </>
+      )}
       <div className="mx-auto grid w-full max-w-xl gap-5">
         {tv.homeTv === false ? (
           <Panorama />
