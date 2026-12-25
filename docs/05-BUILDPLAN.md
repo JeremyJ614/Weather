@@ -208,3 +208,6 @@ Rows 1 to 449: `docs/archive/BUGS-001-449.md`.
 | 559 | The online checks stopped at the tests after the page builder went out | The new table had no line saying how long its rows are kept | The line is there, for the Social Corner's table too |
 | 560 | Raised 3D ground stayed on for the next TV page on the same map | `lowerGround` was written but never called | Hail and Tracks put the ground back when they leave |
 | 561 | Storm Quote Card lost good lines that came just before a number ("… this weekend. 500 MB heights …") | Sentences were only split before a capital letter | Split before a digit too |
+| 562 | 3D Soundings could stop with "setLayoutProperty of null" when the page was left or its map rebuilt | The page kept talking to a map that had been removed | The page lets go of the map the moment it is removed (`SoundingsView.tsx`) |
+| 563 | The "Home ›" trail touched the screen's edge on Data Reports, the tornado season report and Free Widgets, and so did the report's "being gathered" note | Those pages have no side padding of their own | `Breadcrumbs` takes `inset`; the note has padding |
+| 564 | The Social radar page cut the sides of the country in the tall shape | It zoomed in the same amount for every shape | The tall shape keeps the whole country (`Radar.tsx`) |

@@ -220,14 +220,14 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw10:24 Severe Season Trailer: A movie trailer for the coming season with real stats.
 
 ## Phase 13. Weather final sweep: every page, every size, free limits, full report to you
-- [ ] **13.1** Sweep and report
+- [x] **13.1** Sweep and report
 
 # JAY'S DASHBOARD
 
 ## Phase 14. Chase Log speed
-- [ ] **14.1** New logo; Sheets removed (backup file saved first)
+- [x] **14.1** New logo; Sheets removed (backup file saved first)
   - zzj1:9 Sheets is heavy on phones: The spreadsheet engine is large. / Quick View first; load the full editor on Edit. / Opens in a blink / One extra tap to edit **OWNER: Completely get rid of sheets. I don't need it**
-- [ ] **14.2** Light list, two versions of every route, saved on the phone, offline first
+- [x] **14.2** Light list, two versions of every route, saved on the phone, offline first
   - zzj1:0 The Chase Log downloads every route every time: Opening the page reads all chases with full routes and drawings, about 6 MB. / Load a light list first; fetch a route when you open it. / Opens several times faster; much less Supabase traffic
   - zzj2:0 Light chase list, routes on demand: Names, dates and stats first. / The biggest speed win in the app
   - zzj2:1 Store routes as simplified shapes: A small version for the overview, the full one for detail. / Map draws 10 times faster / Extra 20 KB per chase
@@ -236,7 +236,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzj4:1 Two versions of every route: Simple for the big map, full when zoomed. / Smooth with hundreds of chases
   - zzj4:4 Save only what changed: Editing a note doesn't resend the route. / Saves in a blink
   - zzj4:5 Offline first: Log a chase with no signal; it syncs later. / Made for the field
-- [ ] **14.3** One graphics-chip map layer, smooth playback, stats once, workers, the other Chase Log speedups
+- [x] **14.3** One graphics-chip map layer, smooth playback, stats once, workers, the other Chase Log speedups
   - zzj2:11 One map for the whole app: Reuse the same map when switching pages. / No reload, saves map quota
   - zzj2:12 Heavy math off the main thread: Route and stats math in a worker. / No stutter while saving
   - zzj4:2 Draw all routes as one layer on the graphics chip: Colors come from data, not separate layers. / No lag when panning

@@ -51,7 +51,8 @@ export default function Radar() {
     const us = kit.fit(CONUS, { bottom: 0.2 });
     kit.shot(us, {
       ...us,
-      zoom: us.zoom + 0.3,
+      // A tall frame has no room at the sides to push in: the coasts would leave it.
+      zoom: us.zoom + (innerHeight > innerWidth * 1.5 ? 0 : 0.3),
       pitch: ctx.tier === "high" ? 32 : 18,
       bearing: -6,
     });

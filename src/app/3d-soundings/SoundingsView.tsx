@@ -240,6 +240,12 @@ export function SoundingsView({ colors }: { colors: Colors }) {
     m.on("click", (e) => tap.current(e.lngLat.lat, e.lngLat.lng));
     m.easeTo({ pitch: 45, duration: 0 });
     map.current = m;
+    // Once the map is taken down, nothing may touch it again (a late update used to end in an error).
+    m.on("remove", () => {
+      if (map.current !== m) return;
+      map.current = null;
+      setReady(false);
+    });
     setReady(true);
   };
   const shown =

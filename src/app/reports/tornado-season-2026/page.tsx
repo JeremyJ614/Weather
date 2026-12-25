@@ -78,6 +78,7 @@ export default async function TornadoSeason() {
   return (
     <main className="grid gap-4 pb-10">
       <Breadcrumbs
+        inset
         trail={[
           { name: "Reports", href: "/reports" },
           { name: "Tornado season 2026" },
@@ -89,7 +90,7 @@ export default async function TornadoSeason() {
         subtitle="Every tornado report of the year so far, where and when they hit, and how 2026 stacks up against 75 years of records."
       />
       {!rows.length ? (
-        <p className={s.note}>
+        <p className={`${s.note} px-4`}>
           The year&apos;s figures are being gathered. Check back shortly.
         </p>
       ) : (

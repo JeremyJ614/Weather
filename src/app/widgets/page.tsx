@@ -16,7 +16,7 @@ export const generateMetadata = (): Promise<Metadata> =>
 export default function Widgets() {
   return (
     <main className="grid gap-4 pb-10">
-      <Breadcrumbs trail={[{ name: "Free weather widgets" }]} />
+      <Breadcrumbs inset trail={[{ name: "Free weather widgets" }]} />
       <PageHero
         eyebrow={["Free", "For any website"]}
         title="Free weather widgets"

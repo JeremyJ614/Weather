@@ -24,7 +24,7 @@ const REPORTS = [
 export default function Reports() {
   return (
     <main className="grid gap-4 pb-10">
-      <Breadcrumbs trail={[{ name: "Reports" }]} />
+      <Breadcrumbs inset trail={[{ name: "Reports" }]} />
       <PageHero
         eyebrow={["Free to cite"]}
         title="Data reports"

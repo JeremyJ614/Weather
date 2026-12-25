@@ -9,10 +9,17 @@ export type Crumb = { name: string; href?: string };
  * The trail to a page (Home › Library › Article), drawn above the page and sent to search as
  * BreadcrumbList markup. The last crumb is the page itself and has no link.
  */
-export function Breadcrumbs({ trail }: { trail: Crumb[] }) {
+/** `inset`: on a page whose sections keep their own side margins, so the trail needs one too. */
+export function Breadcrumbs({
+  trail,
+  inset,
+}: {
+  trail: Crumb[];
+  inset?: boolean;
+}) {
   const all: Crumb[] = [{ name: "Home", href: "/" }, ...trail];
   return (
-    <nav aria-label="Breadcrumb" className="mb-3">
+    <nav aria-label="Breadcrumb" className={inset ? "mb-3 px-4 pt-2" : "mb-3"}>
       <ol className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted">
         {all.map((c, i) => {
           const last = i === all.length - 1;
