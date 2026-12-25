@@ -120,7 +120,7 @@ export function makeHouse(high: boolean, step: number, open: number) {
   const r = rnd(4417);
 
   // ---- light and air
-  const sky = new HemisphereLight("#aebfc4", "#2c3226", 1.15);
+  const sky = new HemisphereLight("#b9cace", "#3d4434", 1.6);
   const sun = new DirectionalLight("#ffd9a0", 3.1);
   sun.position.set(-22, 17, 17);
   sun.castShadow = high;
@@ -232,7 +232,7 @@ export function makeHouse(high: boolean, step: number, open: number) {
     warm: new MeshBasicMaterial({ color: "#ffc871" }),
     road: mat({ color: "#6d6b66" }),
     bark: mat({ color: "#5a4632" }),
-    car: mat({ color: "#2c5f9e", roughness: 0.28, metalness: 0.55 }),
+    car: mat({ color: "#4d86c9", roughness: 0.38, metalness: 0.12 }),
     black: mat({ color: "#15171a", roughness: 0.6 }),
     white: mat({ color: "#f7f6f1", roughness: 0.3 }),
     cloth: mat({ color: "#7d5a86" }),
@@ -1064,7 +1064,7 @@ export function makeHouse(high: boolean, step: number, open: number) {
           : 0;
       bolt.intensity = zap * 3.4;
       sun.intensity = 3.1 - 1.1 * gust;
-      sky.intensity = 1.15 + zap * 0.8;
+      sky.intensity = 1.6 + zap * 0.8;
       dome.rotation.y = t * 0.012;
       // The camera circles the front of the house and shakes harder as the wind climbs.
       const run = ease(t / (open + step * 6 + 3));
