@@ -176,7 +176,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw11:22 Bigger, bolder home: One giant living answer at the top: what matters today. **OWNER: I would need to see an example before agreeing to something like this**
 
 ## Phase 11. Admin
-- [ ] **11.1** Phone-first admin, bulk edits, better member page, faster Map and Data Colors
+- [x] **11.1** Phone-first admin, bulk edits, better member page, faster Map and Data Colors
   - zzw7a:4 Map &amp; Data Colors loads in half the time: Preview maps open one at a time. / It's the heaviest page on the site today
   - zzw7a:5 Bulk edits: Select many members, stories or badges and change them at once. / Saves an hour a week
   - zzw7a:6 Phone-first admin: Bottom tabs, thumb-size buttons and swipe actions. / You run this from your phone / Desktop keeps its layout

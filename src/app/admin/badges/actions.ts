@@ -165,6 +165,35 @@ export async function publishBadge(fd: FormData): Promise<Published> {
   return { id: saved.id, gave, kept };
 }
 
+/** Deletes the picked badges and their own pictures. */
+export async function deleteBadges(raw: string[]): Promise<{ error?: string }> {
+  const { supabase } = await requireAdmin("badges");
+  const ids = [...new Set(raw)].filter(uuid).slice(0, 100);
+  if (!ids.length) return { error: "Pick at least one badge." };
+  const { data, error } = await supabase
+    .from("badges")
+    .delete()
+    .in("id", ids)
+    .select("name, auto_key");
+  if (error || !data?.length)
+    return { error: "They couldn't be deleted. Try again." };
+  const own = data
+    .map((b) => b.auto_key as string | null)
+    .filter((k): k is string => !!k?.startsWith("own-"));
+  if (own.length)
+    await supabaseAdmin().storage.from(BUCKET).remove(own.flatMap(files));
+  await supabase.rpc("log_admin", {
+    p_action: "delete_badge",
+    p_target: data
+      .map((b) => b.name)
+      .join(", ")
+      .slice(0, 300),
+    p_detail: { badges: data.length },
+  });
+  revalidatePath("/admin/badges");
+  return {};
+}
+
 export async function deleteBadge(id: string, name: string) {
   const { supabase } = await requireAdmin("badges");
   if (!uuid(id)) return { error: "That badge couldn't be found." };

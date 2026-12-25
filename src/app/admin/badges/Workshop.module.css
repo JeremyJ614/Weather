@@ -308,3 +308,55 @@
   color: var(--accent);
   font-weight: 700;
 }
+
+/* Picking several (upgrade 11.1) */
+.pickHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shelf button {
+  position: relative;
+  transition: opacity var(--t-fast);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.shelf button[data-off] {
+  opacity: 0.6;
+}
+.shelf em {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  z-index: 1;
+  border-radius: 9px;
+  background: var(--bg);
+}
+.move {
+  display: grid;
+  gap: 8px;
+  padding: 6px 20px 24px;
+}
+.move button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--tier) 40%, transparent);
+  border-radius: 16px;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+.move i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--tier);
+  box-shadow: 0 0 12px var(--tier);
+  transform: rotate(45deg);
+}

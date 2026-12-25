@@ -29,7 +29,13 @@ export default function Offline() {
         Weather data needs a connection. This page reloads by itself when you
         are back. Here is what this device saved the last time it was online.
       </p>
-      <div id="snap" className="grid gap-3" aria-live="polite" />
+      <div
+        id="snap"
+        className="grid gap-3"
+        aria-live="polite"
+        suppressHydrationWarning
+        dangerouslySetInnerHTML={{ __html: "" }}
+      />
       <script dangerouslySetInnerHTML={{ __html: READER }} />
       <p className="text-xs" style={{ color: "var(--muted)" }}>
         If the power is out, a battery or hand crank NOAA Weather Radio and your

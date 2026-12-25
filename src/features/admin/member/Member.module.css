@@ -1,0 +1,349 @@
+/* One member's page (upgrade 11.1): who they are, then their story. */
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 16px;
+}
+.top > i {
+  display: grid;
+  place-items: center;
+  grid-row: span 2;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--lit-line);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      120% 120% at 30% 0%,
+      color-mix(in srgb, var(--accent) 22%, transparent),
+      transparent 62%
+    ),
+    var(--surface);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-style: normal;
+  box-shadow: var(--glow);
+}
+.top h1 {
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: 27px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.top p {
+  align-self: start;
+  color: var(--muted);
+  font-size: 14px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.facts > span {
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.facts > span[data-lit] {
+  border-color: var(--lit-line);
+  color: var(--accent);
+  font-weight: 700;
+}
+.quick {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.quick button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 66px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform var(--t-fast) var(--ease);
+}
+.quick button:active {
+  transform: scale(0.96);
+}
+.quick svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+
+/* ---- How often they were here ---- */
+.story {
+  display: grid;
+  gap: 14px;
+}
+.strip {
+  padding: 14px 14px 8px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.strip > p {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.strip b {
+  color: var(--text);
+}
+.strip > div[role="slider"] {
+  height: 52px;
+  cursor: crosshair;
+  outline-offset: 6px;
+  touch-action: pan-y;
+}
+.strip svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bars {
+  fill: var(--accent);
+}
+.none {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+.at {
+  fill: var(--text);
+  opacity: 0.32;
+}
+.months {
+  position: relative;
+  height: 20px;
+  margin-top: 5px;
+}
+.months small {
+  position: absolute;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+/* ---- The story ---- */
+.filters {
+  display: flex;
+  gap: 7px;
+  margin-inline: -16px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scroll-margin-top: 76px;
+  scrollbar-width: none;
+}
+.filters button {
+  min-height: 42px;
+  flex: none;
+  padding: 0 15px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.filters button[aria-checked="true"] {
+  border-color: var(--lit-line);
+  color: var(--accent);
+  box-shadow: var(--glow);
+}
+.back {
+  justify-self: start;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.days {
+  display: grid;
+  gap: 20px;
+  transition: opacity var(--t-base);
+}
+.days[aria-busy="true"] {
+  opacity: 0.55;
+}
+.days[data-busy] {
+  min-height: 320px;
+}
+.days h3 {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.days li {
+  --node: var(--accent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 13px;
+  padding-bottom: 16px;
+}
+/* The thread from one thing to the next. */
+.days li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 34px;
+  bottom: 0;
+  left: 16.5px;
+  width: 1px;
+  background: linear-gradient(
+    color-mix(in srgb, var(--node) 42%, transparent),
+    var(--line)
+  );
+}
+.days li > i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--node) 46%, transparent);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--node);
+}
+.days li[data-kind="badge"] > i {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--node) 38%, transparent);
+}
+.days li[data-kind="visit"] > i,
+.days li[data-kind="admin"] > i {
+  --node: var(--muted);
+}
+.days li > div {
+  padding-top: 6px;
+}
+.days li p {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.days li p:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.days time {
+  flex: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.days li .more {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre-line;
+}
+.more[data-cut] {
+  display: -webkit-box;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.days li .bits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.bits button {
+  min-height: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
+.days li > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 15px;
+  text-align: left;
+}
+.days li > button svg {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+  transition: transform var(--t-base) var(--ease);
+}
+.days li > button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.nothing {
+  padding: 18px 2px;
+  color: var(--muted);
+}
+
+/* ---- Card payments ---- */
+.stripe {
+  display: grid;
+  gap: 8px;
+}
+.stripe p {
+  color: var(--accent);
+  font-size: 14px;
+}
+.paid {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.paid li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 6px 8px 16px;
+}
+.paid li + li {
+  border-top: 1px solid var(--line);
+}
+.paid span:nth-child(2) {
+  flex: 1;
+  text-align: right;
+  font-size: 14px;
+}
+.paid li > span:last-child {
+  padding-right: 10px;
+}
+.paid small {
+  display: block;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.paid b {
+  font-size: 17px;
+}
+.paid li[data-bad] b {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.paid a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: var(--accent);
+}
+.paid svg {
+  width: 18px;
+  height: 18px;
+}

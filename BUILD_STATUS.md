@@ -6,7 +6,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-25)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 10. The bolder home (zzw11:22) is built but off: it waits for the owner to say yes. **Next: 11.1 (zzw7a:4, 5, 6, 7), the phone-first admin.**
+- Done: phases 1 to 10 and 11.1. The bolder home (zzw11:22) is built but off: it waits for the owner to say yes. **Next: 11.2 (zzw7a:3, zzw7b:1, 5, 7), the free-limit forecast, post scheduler, page builder and money room.**
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here
@@ -15,12 +15,13 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 - Look at things on `SSWX_DEV_OPEN=1 npx next dev -p 3100` with the two public Supabase values set (members' pages open, no account needed).
 - Page weight: 170 kB a page and its own limit in `scripts/page-weights.json`; `npm run perf:save` after a build that is heavier on purpose.
 - Database changes that drop or delete make the Supabase tool ask the owner: write migrations that only add or replace.
-- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 550); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
+- Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 557); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.
 
 ## Site-wide pieces to reuse
 - Loading: `Wait` (shapes) and each page's `loading.tsx` (`PageWait`). Down: `Down` (`src/features/down`). Long lists: `Rows`. Moving things: `everyFrame`/`everyMs`. Glass: `--glass`, `--frost`, `--dim`.
 - Text sizes: write plain px; the build adds the 11px floor and the member's size (`scripts/css/text-size.mjs`).
 - Designs the owner can switch: `src/features/designs`, Admin → Designs. Share pictures and clips: `src/features/share/cast`.
+- Admin on a phone: `src/features/admin` (`Swipe` rows, `useMany` + `ManyBar` for bulk edits, `Sheet`, `useUndo`, the tabs). A form's Save floats by itself (`SaveNear`).
 
 ## Waiting on the owner
 - In-site checkout and Apple Pay: Admin → Pricing → Pay inside the site (paste Stripe's publishable key, tap Turn on Apple Pay).

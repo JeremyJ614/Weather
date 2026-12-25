@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import type { Status } from "@/lib/disaster/data";
-import { deleteMessage, markMessage, reviewFromInbox } from "./actions";
+import { reviewFromInbox } from "./actions";
+import s from "./Inbox.module.css";
 
 export type Msg = {
   id: string;
@@ -31,14 +32,22 @@ const when = (iso: string) =>
     timeStyle: "short",
   });
 
-/** One message: opening it marks it read; read/unread and delete. */
-export function Message({ m }: { m: Msg }) {
-  const [read, setRead] = useState(m.read);
-  const [gone, setGone] = useState(false);
+export const mailto = (m: Msg) =>
+  `mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject || "your message"}`)}`;
+
+/** One message: opening it marks it read. A Disaster Response sign-up is approved right here. */
+export function Message({
+  m,
+  read,
+  onRead,
+}: {
+  m: Msg;
+  read: boolean;
+  onRead: () => void;
+}) {
   const [err, setErr] = useState<string | null>(null);
   const [status, setStatus] = useState(m.review?.status);
   const [pending, start] = useTransition();
-  if (gone) return null;
   const review = (v: "approved" | "declined") =>
     m.review &&
     start(async () => {
@@ -46,44 +55,24 @@ export function Message({ m }: { m: Msg }) {
       if (r.error) setErr(r.error);
       else {
         setStatus(v);
-        setRead(true);
-      }
-    });
-  const mark = (v: boolean) =>
-    start(async () => {
-      setRead(v);
-      const r = await markMessage(m.id, v);
-      if (r.error) {
-        setRead(!v);
-        setErr(r.error);
+        if (!read) onRead();
       }
     });
   return (
-    <li>
-      <details
-        className={`rounded-2xl border bg-surface px-4 py-3 ${read ? "border-line" : "border-[var(--lit-line)]"}`}
-        onToggle={(e) => e.currentTarget.open && !read && mark(true)}
-      >
-        <summary className="cursor-pointer list-none">
-          <span className="flex items-center gap-2">
-            {!read && (
-              <i
-                className="size-2 rounded-full bg-accent"
-                aria-label="Unread"
-              />
-            )}
-            <b className="truncate">{m.subject || "(no subject)"}</b>
-            <span className="ml-auto shrink-0 rounded-full border border-line px-2 text-[10px] tracking-wider text-muted uppercase">
-              {m.form}
-            </span>
-          </span>
-          <span className="block text-xs text-muted">
-            {m.name} · {when(m.created_at)} CT
-          </span>
-        </summary>
-        <p className="mt-3 text-sm whitespace-pre-wrap">{m.body}</p>
+    <details onToggle={(e) => e.currentTarget.open && !read && onRead()}>
+      <summary>
+        <span>
+          {!read && <i className={s.dot} aria-label="Unread" />}
+          <b>{m.subject || "(no subject)"}</b>
+        </span>
+        <small>
+          {m.name} · {m.form.replace(/-/g, " ")} · {when(m.created_at)}
+        </small>
+      </summary>
+      <div className={s.inside}>
+        <p>{m.body}</p>
         {m.review && status && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line p-3 text-sm">
             <span
               className={status === "approved" ? "text-accent" : "text-muted"}
             >
@@ -113,48 +102,15 @@ export function Message({ m }: { m: Msg }) {
             )}
           </div>
         )}
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <a
-            href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject || "your message"}`)}`}
-            className="text-accent underline"
-          >
-            Reply to {m.email}
-          </a>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => mark(!read)}
-            className="ml-auto flex items-center gap-1 text-muted"
-          >
-            {read ? (
-              <Mail className="size-4" />
-            ) : (
-              <MailOpen className="size-4" />
-            )}
-            {read ? "Mark unread" : "Mark read"}
-          </button>
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() =>
-              confirm("Delete this message?") &&
-              start(async () => {
-                const r = await deleteMessage(m.id);
-                if (r.error) setErr(r.error);
-                else setGone(true);
-              })
-            }
-            className="flex items-center gap-1 text-muted"
-          >
-            <Trash2 className="size-4" /> Delete
-          </button>
-        </div>
+        <a href={mailto(m)} className="text-accent underline">
+          Reply to {m.email}
+        </a>
         {err && (
-          <p role="alert" className="mt-2 text-sm text-accent">
+          <p role="alert" className="text-sm text-accent">
             {err}
           </p>
         )}
-      </details>
-    </li>
+      </div>
+    </details>
   );
 }

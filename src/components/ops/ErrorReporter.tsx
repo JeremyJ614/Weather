@@ -8,7 +8,7 @@ export function ErrorReporter() {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     // The inbox is for the live site: a build being tested on this machine keeps its errors.
-    if (!url || !key || location.hostname === "localhost") return;
+    if (!url || !key || /(^|\.)localhost$/.test(location.hostname)) return;
     const seen = new Set<string>();
     const report = (r: unknown) => {
       const message =

@@ -37,6 +37,63 @@ async function stripe<T>(path: string, body: Record<string, unknown>) {
   return j as T;
 }
 
+export type Charge = {
+  id: string;
+  at: string;
+  cents: number;
+  back: number;
+  currency: string;
+  what: string;
+  ok: boolean;
+  why: string | null;
+  how: string | null;
+  url: string | null;
+};
+
+/** A customer's last 40 card payments, newest first (admin → a member's timeline). */
+export async function chargesOf(customer: string): Promise<Charge[]> {
+  const r = await fetch(
+    `https://api.stripe.com/v1/charges?limit=40&customer=${encodeURIComponent(customer)}`,
+    {
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    },
+  );
+  if (!r.ok) throw new Error(`Stripe ${r.status}`);
+  const j = (await r.json()) as {
+    data?: {
+      id: string;
+      created: number;
+      amount: number;
+      amount_refunded: number;
+      currency: string;
+      description: string | null;
+      status: string;
+      failure_message: string | null;
+      receipt_url: string | null;
+      payment_method_details?: {
+        card?: { brand?: string; last4?: string } | null;
+      } | null;
+    }[];
+  };
+  return (j.data ?? []).map((c) => {
+    const card = c.payment_method_details?.card;
+    return {
+      id: c.id,
+      at: new Date(c.created * 1000).toISOString(),
+      cents: c.amount,
+      back: c.amount_refunded,
+      currency: c.currency,
+      what: c.description ?? "Card payment",
+      ok: c.status === "succeeded",
+      why: c.failure_message,
+      how: card?.last4 ? `${card.brand ?? "card"} ending ${card.last4}` : null,
+      url: c.receipt_url,
+    };
+  });
+}
+
 /** GET or POST to Stripe's payment method domains (Apple Pay and Google Pay on our own pages). */
 type WalletDomain = {
   id: string;

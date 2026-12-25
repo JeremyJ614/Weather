@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { getBilling, sellableNow } from "@/lib/billing/server";
+import { getBilling, sellableNow, today } from "@/lib/billing/server";
 import { getSiteDefaults } from "@/lib/settings";
 import { tierPages, type TierId } from "@/lib/billing/plans";
 import { Button } from "@/components/ui/Button";
 import { requireAdmin } from "@/lib/auth/admin-guard";
+import { MemberList, type MemberRow } from "./MemberList";
 
 export const metadata: Metadata = {
   title: "Members · Admin · StormSync Media",
@@ -13,6 +14,27 @@ export const metadata: Metadata = {
 
 const COLS =
   "id, first_name, last_name, city, state, referral_code, created_at";
+
+const ROLE: Record<string, string> = {
+  member: "SSWX Member",
+  admin: "Admin",
+  founder: "Founder",
+};
+
+/** "Oct 14", with the year once it is another one. */
+const since = (iso: string) => {
+  const day = (o: Intl.DateTimeFormatOptions) =>
+    new Date(iso).toLocaleDateString("en-US", {
+      timeZone: "America/New_York",
+      ...o,
+    });
+  return (
+    day({ month: "short", day: "numeric" }) +
+    (day({ year: "numeric" }) === today().slice(0, 4)
+      ? ""
+      : `, ${day({ year: "numeric" })}`)
+  );
+};
 
 export default async function Members({
   searchParams,
@@ -42,6 +64,7 @@ export default async function Members({
     { data: subs },
     { data: overrides },
     { data: adjust },
+    { data: lately },
     billing,
   ] = await Promise.all([
     query,
@@ -52,6 +75,7 @@ export default async function Members({
       .select("user_id, tier, addons, comped"),
     supabase.from("member_pages").select("user_id, slug, allowed"),
     supabase.from("referral_adjust").select("user_id, bonus"),
+    supabase.rpc("admin_last_seen"),
     getBilling(),
   ]);
   // Pages each member can open: their plan's pages and add-ons, then admin changes.
@@ -86,6 +110,27 @@ export default async function Members({
   (roles ?? []).forEach((r) =>
     roleOf.set(r.user_id, [...(roleOf.get(r.user_id) ?? []), r.role]),
   );
+  const seen = new Map(
+    (
+      (lately ?? []) as { user_id: string; last_day: string; days_30: number }[]
+    ).map((x) => [x.user_id, x]),
+  );
+  const rows: MemberRow[] = (people ?? []).map((p) => {
+    const a = access(p.id);
+    return {
+      id: p.id,
+      name: `${p.first_name} ${p.last_name}`,
+      place: `${p.city}, ${p.state}`,
+      joined: since(p.created_at),
+      seen: seen.get(p.id)?.last_day ?? null,
+      days: seen.get(p.id)?.days_30 ?? 0,
+      roles: (roleOf.get(p.id) ?? []).map((r) => ROLE[r] ?? r),
+      plan: a.tier,
+      comped: a.comped,
+      pages: `${a.pages}/${sellable.length}`,
+      referred: (refCount.get(p.id) ?? 0) + (bonus.get(p.id) ?? 0),
+    };
+  });
 
   return (
     <main className="mx-auto grid max-w-2xl gap-4 px-4 pt-6 pb-24">
@@ -122,45 +167,15 @@ export default async function Members({
         />
         <Button type="submit">Search</Button>
       </form>
-      <ul className="grid gap-2">
-        {(people ?? []).map((p) => (
-          <li key={p.id}>
-            <Link
-              href={`/admin/members/${p.id}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-2"
-            >
-              <span>
-                <span className="font-bold">
-                  {p.first_name} {p.last_name}
-                </span>
-                <span className="block text-xs text-muted">
-                  {p.city}, {p.state} · #{p.referral_code} · joined{" "}
-                  {new Date(p.created_at).toLocaleDateString("en-US")}
-                </span>
-              </span>
-              <span className="text-right text-xs text-muted">
-                {(roleOf.get(p.id) ?? []).map((r) => (
-                  <span key={r} className="mr-1 text-accent">
-                    {r === "member"
-                      ? "SSWX Member"
-                      : r === "admin"
-                        ? "Admin"
-                        : "Founder"}
-                  </span>
-                ))}
-                <span className="block">
-                  {access(p.id).tier}
-                  {access(p.id).comped ? " (comped)" : ""} ·{" "}
-                  {access(p.id).pages}/{sellable.length} pages
-                </span>
-                <span className="block">
-                  {(refCount.get(p.id) ?? 0) + (bonus.get(p.id) ?? 0)} referred
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {rows.length ? (
+        <MemberList
+          rows={rows}
+          tiers={billing.tiers.map((t) => ({ id: t.id, name: t.name }))}
+          today={today()}
+        />
+      ) : (
+        <p className="text-muted">Nobody matches “{q}”.</p>
+      )}
     </main>
   );
 }

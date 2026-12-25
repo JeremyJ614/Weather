@@ -3,7 +3,8 @@ import { requireAdmin } from "@/lib/auth/admin-guard";
 import { AdminTabs } from "@/components/admin/AdminTabs";
 import { getContactForms } from "@/lib/help/forms";
 import { FormsEditor } from "../contact-forms/FormsEditor";
-import { Message, type Msg } from "./Message";
+import { InboxList } from "./InboxList";
+import type { Msg } from "./Message";
 
 export const metadata: Metadata = {
   title: "Contact box & forms · Admin · StormSync Media",
@@ -53,11 +54,7 @@ export default async function Inbox() {
                 {!rows.length ? (
                   <p className="text-muted">No messages yet.</p>
                 ) : (
-                  <ul className="grid gap-2">
-                    {rows.map((m) => (
-                      <Message key={m.id} m={m} />
-                    ))}
-                  </ul>
+                  <InboxList rows={rows} />
                 )}
               </section>
             ),

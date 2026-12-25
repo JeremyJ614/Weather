@@ -16,7 +16,7 @@ import { saveTv, uploadLogo } from "./actions";
 import { Switch, input, swap, uid } from "./parts";
 import { ColorTool } from "./ColorTool";
 import type { StudioMode } from "./Studio";
-import type { Group } from "@/lib/colors/registry";
+import type { Shelf } from "@/app/admin/colors/shelf";
 import s from "./TvAdmin.module.css";
 
 // Each tab loads when opened (the page's JavaScript budget).
@@ -350,7 +350,7 @@ export function TvAdmin({
   initial: TvSettings;
   /** The owner's saved color overrides (Map & data colors), for the Colors tab. */
   colors: Record<string, string>;
-  colorGroups: Group[];
+  colorGroups: Shelf[];
 }) {
   const [cfg, setCfg] = useState<TvSettings>(initial);
   const [tab, setTab] = useState<Tab>("screens");
@@ -390,7 +390,7 @@ export function TvAdmin({
     return (
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {tabs}
-        <TvColors groups={colorGroups} current={colors} />
+        <TvColors shelf={colorGroups} current={colors} />
       </div>
     );
   return (

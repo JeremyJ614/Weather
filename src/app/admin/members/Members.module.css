@@ -1,0 +1,189 @@
+/* Admin → Members (upgrade 11.1): the list and the sheets both member pages open. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sorts {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.sorts button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sorts button:first-child {
+  padding-left: 0;
+}
+.sorts button[aria-checked="true"] {
+  color: var(--accent);
+}
+.list {
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 80px;
+  padding: 10px 6px 10px 12px;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.face {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 800;
+}
+.row[aria-checked] > :first-child {
+  margin: 0 9px;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+}
+.who b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.who small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.who small[data-seen] {
+  color: var(--accent);
+}
+.side {
+  display: grid;
+  justify-items: end;
+  max-width: 38%;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: right;
+}
+.side em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ---- Sheets ---- */
+.levels,
+.plans {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.plans {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+.levels button,
+.plans button {
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+.plans button {
+  min-height: 58px;
+}
+.levels button[aria-checked="true"],
+.plans button[aria-checked="true"] {
+  border-color: var(--lit-line);
+  color: var(--accent);
+  box-shadow: var(--glow);
+}
+.field {
+  width: 100%;
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  font-size: 16px;
+}
+.field:focus {
+  border-color: var(--lit-line);
+  outline: none;
+  box-shadow: var(--glow);
+}
+.say {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.said {
+  color: var(--accent);
+  font-size: 15.5px;
+}
+.tier {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.tier i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--tier);
+  box-shadow: 0 0 10px var(--tier);
+  transform: rotate(45deg);
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 12px 6px;
+}
+.shelf button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 100%;
+  text-align: center;
+  transition: transform var(--t-fast) var(--ease);
+}
+.shelf button:active {
+  transform: scale(0.94);
+}
+.shelf button:disabled {
+  opacity: 0.45;
+}
+.shelf button > span {
+  width: 80px;
+  height: 80px;
+}
+.shelf b {
+  font-size: 13px;
+  line-height: 1.2;
+}

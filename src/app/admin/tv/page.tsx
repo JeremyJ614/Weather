@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth/admin-guard";
 import { cleanTv } from "@/lib/tv/settings";
 import { GROUPS, cleanColors } from "@/lib/colors/registry";
 import { TV_GROUPS } from "@/lib/tv/colors";
+import { shelfOf } from "../colors/shelf";
 import { TvAdmin } from "./TvAdmin";
 
 export const metadata: Metadata = {
@@ -64,9 +65,12 @@ export default async function TvAdminPage() {
       <TvAdmin
         initial={cleanTv(data?.value)}
         colors={cleanColors(colors?.value)}
-        colorGroups={TV_COLOR_GROUPS.map((id) =>
-          GROUPS.find((g) => g.id === id),
-        ).filter((g) => g !== undefined)}
+        colorGroups={shelfOf(
+          TV_COLOR_GROUPS.map((id) => GROUPS.find((g) => g.id === id)).filter(
+            (g) => g !== undefined,
+          ),
+          cleanColors(colors?.value),
+        )}
       />
     </main>
   );

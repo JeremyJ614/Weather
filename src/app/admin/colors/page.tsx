@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { GROUPS, cleanColors } from "@/lib/colors/registry";
 import { getWarnFx } from "@/lib/warnfx-server";
-import { GroupForm } from "./GroupForm";
+import { ColorRoom } from "./ColorRoom";
+import { shelfOf } from "./shelf";
 import { WarnFxForm } from "./WarnFxForm";
 
 export const metadata: Metadata = {
@@ -29,12 +30,9 @@ export default async function ColorsAdmin() {
           Theme colors are under Menu &amp; theme defaults.
         </p>
       </section>
-      {GROUPS.map((g) => (
-        <div key={g.id} className="grid gap-4">
-          <GroupForm group={g} current={current} />
-          {g.id === "warnfx" && <WarnFxForm site={fx} colors={current} />}
-        </div>
-      ))}
+      <ColorRoom shelf={shelfOf(GROUPS, current)} current={current}>
+        <WarnFxForm site={fx} colors={current} />
+      </ColorRoom>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bar } from "@/features/admin/Bar";
 import s from "./AdminPhone.module.css";
 
 /** Admin pages keep their own full titles and stay out of search. */
@@ -12,5 +13,10 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={s.admin}>{children}</div>;
+  return (
+    <div className={s.admin}>
+      {children}
+      <Bar />
+    </div>
+  );
 }

@@ -1,40 +1,12 @@
 import type { Metadata } from "next";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pin, PinOff } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { rank, type Story } from "@/lib/news/feed";
-import { curateStory } from "./actions";
 import { Refresh } from "./Refresh";
+import { StoryList, type StoryRow } from "./StoryList";
 
 export const metadata: Metadata = {
   title: "Homepage stories · Admin · StormSync Media",
 };
-
-function Op({
-  url,
-  op,
-  label,
-  children,
-}: {
-  url: string;
-  op: string;
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <form action={curateStory}>
-      <input type="hidden" name="url" value={url} />
-      <input type="hidden" name="op" value={op} />
-      <button
-        type="submit"
-        aria-label={label}
-        title={label}
-        className="grid size-9 place-items-center rounded-lg border border-line bg-bg text-accent"
-      >
-        {children}
-      </button>
-    </form>
-  );
-}
 
 export default async function Stories() {
   const { supabase } = await requireAdmin("news");
@@ -55,6 +27,17 @@ export default async function Stories() {
     ...ranked.filter((s) => !pins.includes(s.url)),
   ];
   let shown = 0;
+  const rows = ordered.map((s): StoryRow => {
+    const action = state.get(s.url)?.action;
+    return {
+      url: s.url,
+      title: s.title,
+      source: s.source,
+      severity: s.severity,
+      state: action === "pin" || action === "hide" ? action : null,
+      home: action !== "hide" && ++shown <= 15,
+    };
+  });
 
   return (
     <main className="mx-auto grid max-w-2xl gap-4 px-4 pt-6 pb-24">
@@ -70,66 +53,7 @@ export default async function Stories() {
       {!ordered.length && (
         <p className="text-muted">Nothing collected yet. Use “Collect now”.</p>
       )}
-      <ol className="grid gap-2">
-        {ordered.map((s) => {
-          const c = state.get(s.url);
-          const hidden = c?.action === "hide";
-          const pinned = c?.action === "pin";
-          const onHome = !hidden && ++shown <= 15;
-          return (
-            <li
-              key={s.url}
-              className={`grid gap-2 rounded-xl border bg-surface p-3 ${hidden ? "border-line opacity-50" : pinned ? "border-accent" : "border-line"}`}
-            >
-              <span className="text-xs text-muted">
-                <b className="text-accent">{s.source}</b> · severity{" "}
-                {s.severity}
-                {onHome
-                  ? " · on homepage"
-                  : hidden
-                    ? " · hidden"
-                    : " · below the top 15"}
-              </span>
-              <a
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-bold"
-              >
-                {s.title}
-              </a>
-              <div className="flex gap-1.5">
-                {pinned ? (
-                  <>
-                    <Op url={s.url} op="unpin" label="Unpin">
-                      <PinOff className="size-4" aria-hidden />
-                    </Op>
-                    <Op url={s.url} op="up" label="Move up">
-                      <ArrowUp className="size-4" aria-hidden />
-                    </Op>
-                    <Op url={s.url} op="down" label="Move down">
-                      <ArrowDown className="size-4" aria-hidden />
-                    </Op>
-                  </>
-                ) : hidden ? (
-                  <Op url={s.url} op="unhide" label="Show again">
-                    <Eye className="size-4" aria-hidden />
-                  </Op>
-                ) : (
-                  <>
-                    <Op url={s.url} op="pin" label="Pin to top">
-                      <Pin className="size-4" aria-hidden />
-                    </Op>
-                    <Op url={s.url} op="hide" label="Hide">
-                      <EyeOff className="size-4" aria-hidden />
-                    </Op>
-                  </>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      <StoryList rows={rows} />
     </main>
   );
 }

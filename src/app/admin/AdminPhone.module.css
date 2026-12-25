@@ -1,8 +1,8 @@
 /*
  * Admin on a phone (post-launch A1 "admin-mobile"): one layer over every admin section.
  * Inputs at 16px (iPhone zooms the page on smaller ones), comfortable tap targets, wide
- * tables swipe sideways inside their own box instead of widening the page, long words wrap,
- * and a form's Save stays within thumb reach at the bottom of long forms.
+ * tables swipe sideways inside their own box instead of widening the page, and long words wrap.
+ * The tabs, and a Save that stays within reach, are in src/features/admin.
  */
 .admin {
   min-width: 0;
@@ -22,7 +22,15 @@
     font-size: 16px;
   }
   .admin :where(button, select, input[type="submit"]) {
-    min-height: 38px;
+    min-height: 44px;
+  }
+  /* A button that is only an icon is as wide as it is tall. */
+  .admin :where(button:has(> svg:only-child)) {
+    min-width: 44px;
+  }
+  /* The last line of a page stays clear of the tabs. */
+  .admin > main {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px));
   }
   .admin table {
     display: block;
@@ -39,26 +47,5 @@
   }
   .admin :where(img, video, canvas, svg) {
     max-width: 100%;
-  }
-  /* Save at the end of a long form rides along the bottom edge while you scroll. */
-  .admin form > :last-child:is(button[type="submit"]),
-  .admin form > :last-child:has(> button[type="submit"]) {
-    position: sticky;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    z-index: 6;
-    border-radius: 999px;
-    box-shadow:
-      0 8px 24px -8px rgb(0 0 0 / 0.7),
-      0 0 0 6px color-mix(in srgb, var(--bg) 85%, transparent);
-  }
-  .admin form > :last-child:has(> button[type="submit"]) {
-    background:
-      linear-gradient(
-        color-mix(in srgb, var(--bg) 88%, transparent),
-        color-mix(in srgb, var(--bg) 88%, transparent)
-      ),
-      var(--frost, transparent);
-    backdrop-filter: var(--glass, blur(8px));
-    padding: 6px;
   }
 }
