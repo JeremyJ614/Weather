@@ -253,7 +253,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzj1:6 Projects and Chase Log are the heaviest pages: About 1 MB of code each. / Load the editor and map tools when you open them. / Faster taps
 
 ## Phase 15. Speed and fixes everywhere else
-- [ ] **15.1** Page code on tap, intro code only when it plays, live updates instead of polling, one Home request, timers that sleep
+- [x] **15.1** Page code on tap, intro code only when it plays, live updates instead of polling, one Home request, timers that sleep
   - zzj1:1 Every page carries about 830 KB of code: The menus, intro and settings load everywhere. / Split them so a page brings only what it needs. / Faster start in the Android app
   - zzj1:2 The black-hole intro loads even when skipped: Its 3D engine comes along on each start. / Load it only when it will play. / Quicker open
   - zzj1:3 Notifications check every 20 seconds: The page asks the server 180 times an hour while open. / Let the database push changes instead. / Instant updates, far fewer calls
@@ -265,7 +265,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzj2:7 One Home request: All Home cards in one cached call. / Faster Home
   - zzj2:14 Preload the next page on press: Starts before your finger lifts. / Feels instant
   - zzj2:20 Text editor on demand: Black Book's editor loads when you tap a page. / Faster unlock
-- [ ] **15.2** Lists, finance totals, thumbnails, fonts, blur, skeletons, drawers, messages, cleanup, speed page
+- [x] **15.2** Lists, finance totals, thumbnails, fonts, blur, skeletons, drawers, messages, cleanup, speed page
   - zzj1:5 39 blur surfaces: Blur is heavy on phones. / Pre-blurred panels on phones. / Smoother scrolling / Tiny look change
   - zzj1:8 APK rebuild is by hand: It is signed only from a script here. / Add a clear "new app version" card with what changed. / You always know if the app is current / Building still needs this session
   - zzj1:10 Error messages are not all the same: Some saves fail with a technical line. / One plain message with Retry everywhere. / Never lose work or guess
@@ -282,12 +282,12 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzj2:24 Speed page in Admin: See your real load times by page. / We fix what's truly slow
 
 ## Phase 16. Dashboard admin
-- [ ] **16.1** Live previews, drag to rearrange Home, theme maker, toolbar editor
+- [x] **16.1** Live previews, drag to rearrange Home, theme maker, toolbar editor
   - zzj3a:1 Live preview beside every setting: See the change before saving. / No guessing
   - zzj3a:4 Rearrange Home by dragging: Cards snap into place. / Your dashboard, your way
   - zzj3a:5 Theme maker: Build and name your own theme with live preview. / Endless looks
   - zzj3a:6 Toolbar editor you can feel: Drag icons into the real toolbar. / Faster than lists
-- [ ] **16.2** App hub, deploy check, limit forecast, daily report, secret safe, widget maker
+- [x] **16.2** App hub, deploy check, limit forecast, daily report, secret safe, widget maker
   - zzj3a:8 Free-limit bars with a forecast: Shows when a limit would be hit. / No surprises / Some numbers are estimates
   - zzj3b:0 App hub: Weather, Studio and Spectra status, last push and one-tap open. / One place for all your apps
   - zzj3b:1 Push button deploy check: See the last build of each app and whether it's live. / Know it shipped / Needs one Vercel token
@@ -296,13 +296,13 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzj3b:7 Widget maker: Make a phone home-screen widget from any number. / See it without opening / Needs an app update
 
 ## Phase 17. New things
-- [ ] **17.1** Forecast versus result, Content Planner, Idea Board
+- [x] **17.1** Forecast versus result, Content Planner, Idea Board
   - zzj5:5 Forecast versus result: Save your target in the morning; score it at night. / Makes you a better forecaster
   - zzj6:5 Content Planner: Posts, videos and stories on a calendar for every brand.
   - zzj6:10 Idea Board: Endless board of cards you can link together.
-- [ ] **17.2** The Chase Table (new, replaces nothing)
+- [x] **17.2** The Chase Table (new, replaces nothing)
   - zzj7:2 The Chase Table: A 3D tabletop of the US with every chase carved into it: routes glow, tornadoes stand where you saw them, and you can walk through your years. / Nobody has this. A showpiece for SSWX / Heavier 3D, light mode for old phones **OWNER: I don't want this replacing anything as long as it's just a brand new thing that doesn't get rid of anything like the chase log then I'm okay with it**
-- [ ] **17.3** Ghost Card Black Book cover, paged Vault and Playground, date and time wheels, new app build, sweep and report
+- [x] **17.3** Ghost Card Black Book cover, paged Vault and Playground, date and time wheels, new app build, sweep and report
   - zzg:0j Paged storm cards: Glass cards in clean pages. A light sweep crosses the card you touch, and cards deal in like a hand. / Weather: Storm stories, badges, Free library. Studio: showcase and services. Spectra: items and guardians. Dashboard: Vault and Playground. **OWNER: Storm stories, showcase and services, items for spectra, vault and playground but add some world-class upgrade or flair to these and make sure there's an optional button in all the admin panels to turn them off and go back to the previous setting**
   - zzg:1j Ghost Card: A real window into the card: a glowing spirit skull drifts inside while foil light plays around the frame. Tilt it. / Spectra: guardian and Specter reveals. Weather: legendary badges and storm legends. Studio: a hidden Easter egg card. Dashboard: Black Book cover. **OWNER: Yes for spectra, storm legends for wc, black book cover for dashboard. Once again make sure they all have a button to turn it off and switch back if I want to on any of them.**
   - zzg:3j Date and time wheels: The exact scroll wheels you sent, with a brushed edge, a center light and a gentle click. / Weather and Studio: every date and time picker, as you asked. Also fits the Dashboard's Calendar, Bills and Chase Log, and Spectra's day and night clock.
@@ -310,23 +310,23 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 # VIRTUAL STUDIO
 
 ## Phase 18. Your addition first
-- [ ] **18.1** The select from your zip in Begin Your Project and as a block you can place anywhere (ZV1); new logo
+- [x] **18.1** The select from your zip in Begin Your Project and as a block you can place anywhere (ZV1); new logo
 
 ## Phase 19. Fixes
-- [ ] **19.1** Admin merged, cleaned up and loading one tool at a time; old pieces removed
+- [x] **19.1** Admin merged, cleaned up and loading one tool at a time; old pieces removed
   - zzs1:3 The admin is the heaviest page (1.2 MB of code): All editors load at once. / Load each editor when opened. / Opens much faster on your phone **OWNER: Also, there's some pages on the admin menu that could be merged into one page and there's probably pages that don't even need to be there anymore so maybe go into the admin panel and clean it up real good and organize it**
   - zzs1:11 Old starter pieces: Leftover "classic offers" code and styles. / Remove what the new pricing replaced. / Smaller, simpler site
   - zzs2:3 Admin loads one tool at a time: Editors come in on tap. / Opens fast on a phone
-- [ ] **19.2** Team roles, care plans billed automatically, monthly report, push alerts (Spanish dropped)
+- [x] **19.2** Team roles, care plans billed automatically, monthly report, push alerts (Spanish dropped)
   - zzs1:2 Upgrades you picked are still open: Care plans billed automatically, monthly care report, text and push alerts, team roles, Spanish version. / Finish all five. / They were your picks / Text messages cost money, so push first
-- [ ] **19.3** Portal welcome path you can edit in admin, words rewritten, price tests
+- [x] **19.3** Portal welcome path you can edit in admin, words rewritten, price tests
   - zzs1:7 No automated tests: The price calculator and form rules aren't tested. / Add tests for prices, deals and form logic. / Prices can never be quietly wrong / No visible change
   - zzs1:8 Portal is thin before a project starts: A new client sees little. / A welcome path: what happens next, who you are, first tasks. / Clients feel cared for on day one **OWNER: Not who I am and make this entire thing modifiable in the admin panel**
   - zzs1:9 Tone and words: Some lines sound like a template. / A full rewrite in your voice. / Builds trust / You approve the words
   - zzs2:7 Price math in one small file: Shared by the form, pricing and bundles. / Less code, one truth
 
 ## Phase 20. Speed
-- [ ] **20.1** Pictures, home page, layout jumps, tap targets, effects that sleep, lighter glass and 3D devices
+- [x] **20.1** Pictures, home page, layout jumps, tap targets, effects that sleep, lighter glass and 3D devices
   - zzs1:0 The home page loads about 4.5 MB of pictures on a phone: Showcase and device pictures come in large. / Right-size every picture and load the lower ones as you scroll. / Much faster first visit; better Google score
   - zzs1:1 Many small tap targets: 29 to 86 links and buttons per page are under 32 px tall. / Raise them to a comfortable thumb size. / Easier on phones; better accessibility score / Footer gets a little taller
   - zzs1:4 No picture on the page ever sleeps: 79 looping effects, only 2 places that pause when hidden. / Pause anything off screen or in a hidden tab. / Cooler phones, longer battery
@@ -339,7 +339,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzs2:14 Lighter 3D phones and tablets: Same look with fewer layers. / No stutter on the hero
   - zzs2:15 Stop layout jumps: Reserve space for every picture and quote. / Calm loading; better score
   - zzs2:21 Light mode for weak phones: Fewer effects automatically. / Smooth for everyone
-- [ ] **20.2** Form steps, saved answers, uploads, chat, fonts, icons, styles, cached reads, portal, speed card
+- [x] **20.2** Form steps, saved answers, uploads, chat, fonts, icons, styles, cached reads, portal, speed card
   - zzs2:5 Form steps load as you go: Only the current page of Begin Your Project. / Faster start to the form
   - zzs2:6 Save answers on the phone first: Then sync quietly. / Never lags while typing
   - zzs2:8 Preload on press: Next page starts before the finger lifts. / Feels instant
@@ -356,7 +356,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzs2:24 Weekly speed card: Real visitors' speed in your admin. / Proof for clients too
 
 ## Phase 21. Looks
-- [ ] **21.1** Liquid Graphite and Studio Noir, spotlight and foil cards, price rolls, color chips, calmer pricing, business-card footer
+- [x] **21.1** Liquid Graphite and Studio Noir, spotlight and foil cards, price rolls, color chips, calmer pricing, business-card footer
   - zzs3:0 Theme: Liquid Graphite: Graphite with polished silver and one electric line. **OWNER: Add but not default**
   - zzs3:2 Theme: Studio Noir: Pure black gallery walls and warm spotlights.
   - zzs3:8 Cards: Spotlight: A soft light under your finger reveals texture.
@@ -365,7 +365,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzs3:15 Color chips that click: Swatches like a paint fan.
   - zzs3:21 Bigger, calmer pricing page: One price per screen, less noise.
   - zzs3:22 Footer that feels like a business card: Your card, your number, one button.
-- [ ] **21.2** Services as a shelf of objects, Price Dial, Palette Mixer, Device Morph, Expanding Gallery, paged showcase and services, select wheel, date wheels
+- [x] **21.2** Services as a shelf of objects, Price Dial, Palette Mixer, Device Morph, Expanding Gallery, paged showcase and services, select wheel, date wheels
   - zzs3:20 Services as a shelf of objects: Each service is a small 3D object you pick up. **OWNER: With a optional button in the admin panel to turn it off and switch back**
   - zzs4:1 Price Dial: Turn the dial; the total and what you get change with it.
   - zzs4:2 Palette Mixer: Drag three color drops and watch a tiny site recolor.
@@ -376,14 +376,14 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzgx:0s Select wheel: A picker where nearby choices blur away and the chosen one is sharp. / Weather: parameter and region pickers. Studio: form dropdowns. Spectra: moves and items. **OWNER: Add to WC with optional on off button, add to studio with same on off buttons as all the others.**
 
 ## Phase 22. Begin Your Project
-- [ ] **22.1** Talk instead of type, pick by looking, price that explains itself, send to a partner, smart skip, optional deposit
+- [x] **22.1** Talk instead of type, pick by looking, price that explains itself, send to a partner, smart skip, optional deposit
   - zzs5:2 Talk instead of type: Every long answer has a mic. / Phones hate typing / Uses the phone's own speech tool
   - zzs5:3 Pick by looking: Swipe through 12 site styles; we learn their taste. / More fun, better briefs
   - zzs5:4 Price that explains itself: Tap the total to see exactly why. / Trust
   - zzs5:6 Pay the deposit at the end: Finish and hold your start date. / Money the same day / Uses your Stripe **OWNER: Optional with a turn off button in the admin panel**
   - zzs5:8 Send to a partner: Another person adds answers from their phone. / Real for couples and teams
   - zzs5:9 Smart skip: Asks only what matters for the services picked. / Shorter form
-- [ ] **22.2** A plan you can keep in 3 designs, the Living Contract example for you to approve, sweep and report
+- [x] **22.2** A plan you can keep in 3 designs, the Living Contract example for you to approve, sweep and report
   - zzs5:12 Plan you can keep: A beautiful PDF of their plan and price. / They show others **OWNER: Make sure this is visually STUNNING then. Like world-class. And make 3 different versions I can switch through in the admin panel**
   - zzs6:1 The Living Contract: One page that is the proposal, contract, payment and project tracker. It updates itself as work is done. / Clients never ask "where are we?" / Replaces several screens **OWNER: I like this idea but I would need to see it before I approved it**
 
