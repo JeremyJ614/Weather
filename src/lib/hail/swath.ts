@@ -97,6 +97,23 @@ export function boundsOf(
   return [w - padX, s - padY, e + padX, n + padY];
 }
 
+/** Where most of the day's bigger hail fell: a few stray cells far away do not pull it wide. */
+export function coreOf(cells: Cell[]): [number, number, number, number] {
+  const big = cells.filter((c) => c.inch >= 1);
+  const use = big.length > 6 ? big : cells;
+  const mid = (list: number[]) => {
+    const l = [...list].sort((a, b) => a - b);
+    const at = (k: number) =>
+      l[Math.min(l.length - 1, Math.max(0, Math.round(k * (l.length - 1))))];
+    return [at(0.08), at(0.92)];
+  };
+  const [w, e] = mid(use.map((c) => c.lon));
+  const [s, n] = mid(use.map((c) => c.lat));
+  const x = Math.max(1, (e - w) * 0.1);
+  const y = Math.max(0.7, (n - s) * 0.1);
+  return [w - x, s - y, e + x, n + y];
+}
+
 /** Square miles under estimates of at least `inch`. */
 export function areaMi2(d: HailDay, cells: Cell[], inch = 1) {
   const km = d.step * 111.2;

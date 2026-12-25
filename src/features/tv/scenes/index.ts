@@ -1,3 +1,4 @@
+import { FLIGHTS } from "@/lib/tornado/fly";
 import type { SceneDef } from "../core";
 import { AREA_CHOICES, STATE_NAME } from "@/lib/map/areas";
 import { SEA_CHOICES } from "@/lib/map/seas";
@@ -120,7 +121,17 @@ const CPC_SCENES: SceneDef[] = (
   ),
 );
 
-/** The season the tornado videos show (the latest finished one unless the owner picks). */
+/** Real elevation under a video (upgrade 12.3); off gives back the flat map. */
+const GROUND_OPT = {
+  key: "ground",
+  label: "Ground",
+  type: "select" as const,
+  choices: [
+    ["on", "Real 3D ground"],
+    ["off", "Flat map"],
+  ] as [string, string][],
+  def: "on",
+};
 const WRAP_SPEED = {
   key: "speed",
   label: "Speed",
@@ -134,6 +145,8 @@ const WRAP_SPEED = {
   def: "1",
 };
 const POSTERS = "Social posters";
+/** Films drawn in real 3D (upgrade 12.3). */
+const FILMS = "Social 3D films";
 /** A poster's clip grows with its chosen speed, so nothing is cut off at the end. */
 const posterSpeed = (o: Record<string, unknown>) => {
   const n = Number(o.speed);
@@ -214,6 +227,7 @@ const OUTBREAK_OPTS: NonNullable<SceneDef["opts"]> = [
     def: "day",
   },
   { ...SEASON_OPTS[0], label: "Season (for the busiest day)" },
+  GROUND_OPT,
 ];
 
 /** The ocean area, hours and units the wave forecast videos share. */
@@ -1544,6 +1558,31 @@ const VIDEO_SCENES: SceneDef[] = [
     load: () => import("./poster/Tarot"),
   },
   {
+    id: "film-fly",
+    group: FILMS,
+    name: "Tornado Path Fly-Along (3D)",
+    kick: "3D film",
+    title: "Fly the|track",
+    sub: "Down behind a famous tornado along its exact surveyed track, over the real fields and towns, a beam of light at every place NOAA's teams rated",
+    secs: 25,
+    clip: (o) => 25 * posterSpeed(o),
+    map: "none",
+    off: true,
+    social: true,
+    own: true,
+    opts: [
+      {
+        key: "storm",
+        label: "Tornado",
+        type: "select",
+        choices: FLIGHTS,
+        def: "moore-2013",
+      },
+      WRAP_SPEED,
+    ],
+    load: () => import("./FlyAlong"),
+  },
+  {
     id: "vid-warning-card",
     group: "Social videos",
     name: "Breaking Warning Card (video)",
@@ -2716,6 +2755,7 @@ export const SCENES: SceneDef[] = [
     social: true,
     opt: { speed: "450", floor: "0.5", finale: "on" },
     opts: [
+      GROUND_OPT,
       {
         key: "speed",
         label: "Pace",
@@ -3962,6 +4002,7 @@ export const SCENES: SceneDef[] = [
     secs: 14,
     map: "full",
     opt: { days: 30, state: "US", zoom: 0, warn: 1 },
+    opts: [GROUND_OPT],
     load: () => import("./TracksWarn"),
   },
   {

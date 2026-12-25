@@ -1,5 +1,6 @@
 "use client";
 
+import { groundOn, raiseGround } from "./space/ground";
 import { useEffect, useMemo, useState } from "react";
 import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
@@ -8,6 +9,7 @@ import {
   HAIL_LEVELS,
   areaMi2,
   boundsOf,
+  coreOf,
   cellsOf,
   clockAt,
   levelOf,
@@ -283,15 +285,36 @@ export default function HailSwath() {
         },
         ctx.tier === "low" ? 110 : 55,
       );
+      const up = groundOn(ctx);
       const cam = kit.fit(
-        b,
+        up ? coreOf(cells) : b,
         ctx.portrait
           ? { top: 0.2, bottom: 0.34 }
           : { top: 0.16, bottom: 0.16, left: 0.2, right: 0.05 },
       );
+      raiseGround(kit, ctx, cam.zoom + 0.8);
+      // Tilted, the same picture holds far more land, so the camera comes in closer and glides east.
       kit.shot(
-        { ...cam, zoom: cam.zoom - 0.25 },
-        { ...cam, zoom: cam.zoom + 0.15 },
+        {
+          ...cam,
+          center: [
+            cam.center[0] - (up ? 90 / 2 ** cam.zoom : 0),
+            cam.center[1],
+          ],
+          zoom: cam.zoom + (up ? 0.5 : -0.25),
+          pitch: up ? 48 : 0,
+          bearing: up ? 14 : 0,
+        },
+        {
+          ...cam,
+          center: [
+            cam.center[0] + (up ? 30 / 2 ** cam.zoom : 0),
+            cam.center[1],
+          ],
+          zoom: cam.zoom + (up ? 1 : 0.15),
+          pitch: up ? 57 : 0,
+          bearing: up ? -12 : 0,
+        },
       );
       const done = setTimeout(() => ctx.done(), 900);
       return () => {

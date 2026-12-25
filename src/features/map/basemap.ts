@@ -343,10 +343,15 @@ export function setTerrain(
   on: boolean,
   style: StyleId,
   keepPitch?: number,
+  /** Raises the ground this many times more: a map of several states needs it to show at all. */
+  times = 1,
 ) {
   const m = map as LooseMap;
   const want = on
-    ? { source: TERRAIN_SOURCE, exaggeration: TERRAIN_STRETCH[style] ?? 1.45 }
+    ? {
+        source: TERRAIN_SOURCE,
+        exaggeration: (TERRAIN_STRETCH[style] ?? 1.45) * times,
+      }
     : null;
   const g = GROUND.get(m);
   try {

@@ -30,7 +30,9 @@ describe("social-only scenes", () => {
       ]),
     );
     for (const d of list) {
-      expect(["Social videos", "Social posters"]).toContain(d.group);
+      expect(["Social videos", "Social posters", "Social 3D films"]).toContain(
+        d.group,
+      );
       expect(d.off).toBe(true);
       expect(d.clip).toBeTruthy();
     }

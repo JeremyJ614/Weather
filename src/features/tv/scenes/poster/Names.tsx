@@ -193,16 +193,14 @@ export default function NamesPoster() {
     });
     const ts = fit(g, tail, face(p, 700), hw, 46);
     if (wide)
-      tail
-        .split(" · ")
-        .forEach((l, i) =>
-          say(p, l, M, y1 + 64 + i * 58, {
-            size: fit(g, l, face(p, 700), hw, 48),
-            weight: 700,
-            color: alpha(p.ink, 0.86),
-            a: soft(t, 0.5 + i * 0.12, 0.5),
-          }),
-        );
+      tail.split(" · ").forEach((l, i) =>
+        say(p, l, M, y1 + 64 + i * 58, {
+          size: fit(g, l, face(p, 700), hw, 48),
+          weight: 700,
+          color: alpha(p.ink, 0.86),
+          a: soft(t, 0.5 + i * 0.12, 0.5),
+        }),
+      );
     else
       say(p, tail, M, y1 + ts, {
         size: ts,

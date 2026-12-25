@@ -39,3 +39,5 @@ src/lib/climo/tornado-weeks.json
 src/lib/warnings/ugc-centroids.json
 # Generated yearly track data (scripts/build-spc-tracks.py).
 public/extras/spc-tracks
+# Built once by scripts/bake-fly.py; kept compact.
+public/data/

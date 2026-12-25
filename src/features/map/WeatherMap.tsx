@@ -24,7 +24,8 @@ export type MapCtl = {
     style: StyleId,
     o?: { terrain?: boolean; readable?: boolean },
   ) => Promise<void>;
-  terrain: (on: boolean) => void;
+  /** `times`: how many times taller than usual, for a map seen from far away. */
+  terrain: (on: boolean, times?: number) => void;
   globe: (on: boolean) => void;
 };
 export type ReadyMap = {
@@ -219,7 +220,8 @@ export function WeatherMap({
               },
             );
           }),
-        terrain: (on) => R.setTerrain(m, on && !low && !flat, b.style),
+        terrain: (on, times) =>
+          R.setTerrain(m, on && !low && !flat, b.style, undefined, times),
         globe: (on) => R.setGlobe(m, p, on),
       };
       onReady?.({ map: m, provider: p, style: first, ctl });

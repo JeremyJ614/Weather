@@ -456,17 +456,15 @@ export default function SnowPoster() {
         { max: wide ? 32 : 31, min: 14, lead: 1 },
       );
       const ly = base + 54;
-      name.lines
-        .slice(0, 2)
-        .forEach((l, k) =>
-          say(p, l, x + cw / 2, ly + k * name.lead, {
-            size: name.size,
-            weight: 700,
-            align: "center",
-            glow: "rgba(4,10,28,.8)",
-            blur: 8,
-          }),
-        );
+      name.lines.slice(0, 2).forEach((l, k) =>
+        say(p, l, x + cw / 2, ly + k * name.lead, {
+          size: name.size,
+          weight: 700,
+          align: "center",
+          glow: "rgba(4,10,28,.8)",
+          blur: 8,
+        }),
+      );
       const yy = ly + Math.min(2, name.lines.length) * name.lead + 6;
       if (c.normal != null) {
         const d = c.total - c.normal;

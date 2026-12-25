@@ -1,5 +1,6 @@
 "use client";
 
+import { groundOn, raiseGround } from "./space/ground";
 import { useEffect, useMemo, useState } from "react";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { pick } from "@/lib/colors/pick";
@@ -169,9 +170,20 @@ export default function TracksWarn() {
         ctx.portrait ? { bottom: 0.32 } : { right: 0.3 },
       );
       const end = { ...fit, zoom: fit.zoom + zoom };
+      raiseGround(kit, ctx, end.zoom);
       kit.shot(
-        { ...end, zoom: end.zoom - 0.3 },
-        { ...end, pitch: ctx.tier === "high" ? 38 : 20, bearing: -6 },
+        {
+          ...end,
+          zoom: end.zoom + (groundOn(ctx) ? 0.15 : -0.3),
+          pitch: groundOn(ctx) ? 38 : 0,
+          bearing: groundOn(ctx) ? 10 : 0,
+        },
+        {
+          ...end,
+          zoom: end.zoom + (groundOn(ctx) ? 0.55 : 0),
+          pitch: groundOn(ctx) ? 52 : 20,
+          bearing: groundOn(ctx) ? -12 : -6,
+        },
       );
       ctx.done();
       const where = state === "US" ? "" : ` in ${state}`;

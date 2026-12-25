@@ -27,6 +27,7 @@ import {
   spanLabel,
   superOf,
 } from "./video/outbreak";
+import { useOutbreakGround } from "./video/outbreakGround";
 import { seasonYear, sourceKick, useSeason } from "./video/season";
 
 /**
@@ -131,7 +132,18 @@ export default function OutbreakDrawOn() {
       ...sch,
     };
   }, [ob, land]);
-  useDone((!!built && !!ob) || failed || noLand);
+  const dots = useMemo(
+    () =>
+      ob ? ob.tracks.map((t): [number, number] => [t.a[0], t.a[1]]) : null,
+    [ob],
+  );
+  const { ground, flat } = useOutbreakGround(
+    ctx.opt.ground !== "off" && ctx.tier !== "low",
+    land,
+    built?.area ?? null,
+    dots,
+  );
+  useDone((!!built && !!ob && (!!ground || flat)) || failed || noLand);
 
   useEffect(() => {
     if (!ob || !season) return;
@@ -145,7 +157,7 @@ export default function OutbreakDrawOn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ob, season, year, sup]);
 
-  if (!land || !ob || !built || !season)
+  if (!land || !ob || !built || !season || (!ground && !flat))
     return failed || noLand || (season && !ob) ? (
       <Empty
         title={season ? "A quiet season" : "Tornado history is unavailable"}
@@ -180,6 +192,14 @@ export default function OutbreakDrawOn() {
       map = { x: s.x + (s.w - mw) / 2, y: s.y, w: mw, h: mw / built.aspect };
       side = { x: s.x, y: s.y + map.h + gap, w: s.w, h: s.h - map.h - gap };
     }
+    // Real ground earns the whole width, and gives some height back when the toll arrives.
+    if (h.portrait && ground) {
+      const s = stageBox(h);
+      const gap = 34 * u;
+      const low = (366 + 284 * into(sec, CARD_AT - 0.7, 0.8)) * u;
+      map = { x: s.x, y: s.y, w: s.w, h: Math.max(s.h * 0.3, s.h - low - gap) };
+      side = { x: s.x, y: s.y + map.h + gap, w: s.w, h: s.h - map.h - gap };
+    }
     // The camera: wide at first, then close on the front of the outbreak as it sweeps east, then
     // back out to the whole day when the toll arrives.
     const n = built.front.length;
@@ -205,7 +225,7 @@ export default function OutbreakDrawOn() {
     ];
     const f = fitFrame(map, cam);
     const intro = into(sec, 0, INTRO + 0.3);
-    const px = (x: number, y: number): [number, number] => [
+    let px = (x: number, y: number): [number, number] => [
       f.x + x * f.k,
       f.y + y * f.k,
     ];
@@ -222,16 +242,19 @@ export default function OutbreakDrawOn() {
     g.save();
     g.clip();
     // The land is drawn each frame here (the camera moves, so the cached picture would not do).
-    g.save();
-    g.translate(f.x, f.y);
-    g.scale(f.k, f.k);
-    g.fillStyle = "rgba(120,150,200,0.09)";
-    g.fill(land.path);
-    g.lineJoin = "round";
-    g.lineWidth = (1.4 * u) / f.k;
-    g.strokeStyle = "rgba(190,215,255,0.3)";
-    g.stroke(land.path);
-    g.restore();
+    if (ground) px = ground.draw(g, map, cam, sec, g.getTransform().a || 1);
+    else {
+      g.save();
+      g.translate(f.x, f.y);
+      g.scale(f.k, f.k);
+      g.fillStyle = "rgba(120,150,200,0.09)";
+      g.fill(land.path);
+      g.lineJoin = "round";
+      g.lineWidth = (1.4 * u) / f.k;
+      g.strokeStyle = "rgba(190,215,255,0.3)";
+      g.stroke(land.path);
+      g.restore();
+    }
 
     const counts = [0, 0, 0, 0, 0, 0];
     let landed = 0;
