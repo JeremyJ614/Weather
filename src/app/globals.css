@@ -234,7 +234,9 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* A theme may lay its own art on the ground (--page-art: a star chart, frost). */
   background:
+    var(--page-art, linear-gradient(transparent, transparent)),
     radial-gradient(
       70% 45% at 0% 0%,
       color-mix(in srgb, var(--accent) 9%, transparent),
@@ -258,6 +260,11 @@ body::before {
   box-shadow:
     inset 0 1px 0 0 color-mix(in srgb, var(--accent) 20%, transparent),
     0 22px 44px -30px rgb(0 0 0 / 0.95);
+}
+/* And a second fine rule on every card (--inlay). */
+main :is(.panel, [class$="__card"], [class*="__card "]):not(:focus-visible) {
+  outline: 1px solid var(--inlay, transparent);
+  outline-offset: var(--inlay-gap, 0px);
 }
 .btn-dark {
   background: color-mix(in srgb, var(--bg) 70%, #000);

@@ -67,7 +67,7 @@ function watchTheme(fn: () => void) {
   });
   if (onTheme.size === 1)
     eye.observe(document.documentElement, {
-      attributeFilter: ["data-theme", "class", "style"],
+      attributeFilter: ["data-palette"],
     });
   return () => {
     onTheme.delete(fn);

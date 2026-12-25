@@ -13,6 +13,8 @@ export interface Palette {
   id: string;
   name: string;
   t: Record<Token, string>;
+  /** Anything else the theme sets, still as tokens: page art, a card's second rule. */
+  more?: Record<string, string>;
 }
 export interface FontSet {
   id: string;
@@ -279,6 +281,49 @@ export const PALETTES: Palette[] = [
       metal: "#d5cbe0",
     },
   },
+  {
+    id: "almanac",
+    name: "Midnight Almanac",
+    t: {
+      bg: "#0b1220",
+      surface: "#131c2e",
+      surface2: "#1c2740",
+      line: "#443e38",
+      text: "#efe6d2",
+      muted: "#b0a791",
+      accent: "#d2a45a",
+      accent2: "#7fa3c7",
+      metal: "#e6cf9b",
+    },
+    more: {
+      "page-art": "url(/themes/almanac.svg) 72% 38vh/820px no-repeat",
+      "tile-art": "url(/themes/almanac.svg) 120% 30%/210px no-repeat",
+      inlay: "rgb(210 164 90/0.2)",
+      "inlay-gap": "-5px",
+    },
+  },
+  {
+    id: "deepfreeze",
+    name: "Deep Freeze",
+    t: {
+      bg: "#060d13",
+      surface: "#0c1a24",
+      surface2: "#132937",
+      line: "#244657",
+      text: "#e4f6ff",
+      muted: "#8fb1c1",
+      accent: "#7fe3ff",
+      accent2: "#b7c9ff",
+      metal: "#d5f2ff",
+    },
+    more: {
+      "page-art":
+        "url(/themes/frost-left.webp) 0 100%/min(62vw,440px) no-repeat,url(/themes/frost-right.webp) 100% 100%/min(62vw,440px) no-repeat",
+      "tile-art": "url(/themes/frost-right.webp) 100% 100%/130px no-repeat",
+      inlay: "rgb(159 230 255/0.22)",
+      "inlay-gap": "0px",
+    },
+  },
 ];
 export const FONT_SETS: FontSet[] = [
   {
@@ -390,7 +435,7 @@ export const FONT_SETS: FontSet[] = [
     uppercase: true,
   },
 ];
-/** The owner's saved combos, offered as ready-made templates. */
+/** The owner's saved combos and the two themes picked in the upgrade list, offered ready-made. */
 export const TEMPLATES: { palette: string; font: string }[] = [
   {
     palette: "silver",
@@ -443,6 +488,14 @@ export const TEMPLATES: { palette: string; font: string }[] = [
   {
     palette: "eclipse",
     font: "vip",
+  },
+  {
+    palette: "almanac",
+    font: "editorial",
+  },
+  {
+    palette: "deepfreeze",
+    font: "stormdesk",
   },
 ];
 export const DEFAULT_THEME = { palette: "vip", font: "vip" };

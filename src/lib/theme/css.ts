@@ -32,7 +32,7 @@ export const FAMILY_TO_VAR: Record<string, string> = {
 /** Every theme as attribute-scoped token blocks. A theme switch is only an attribute change. */
 export function themeCss(): string {
   const pal = PALETTES.map((p) => {
-    const vars = Object.entries(p.t)
+    const vars = Object.entries({ ...p.t, ...p.more })
       .map(([k, v]) => `--${k}:${v}`)
       .join(";");
     const sel =

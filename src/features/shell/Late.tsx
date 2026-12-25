@@ -33,8 +33,8 @@ export function Late(p: AfterProps) {
   return m && <m.After {...p} />;
 }
 
-/** The card that announces a new badge; it reads the owner's designs, so it sits inside their provider. */
-export function LateNews() {
+/** The real sky, lit card edges and the new-badge card: they read the owner's designs, so they sit inside their provider. */
+export function LateDress() {
   const m = useAfter();
-  return m && <m.BadgeNews />;
+  return m && <m.Dressed />;
 }

@@ -1,0 +1,16 @@
+.sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 480px;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease);
+  -webkit-mask-image: linear-gradient(#000 46%, transparent);
+  mask-image: linear-gradient(#000 46%, transparent);
+}
+.sky[data-on] {
+  opacity: 1;
+}

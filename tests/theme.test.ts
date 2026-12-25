@@ -15,7 +15,7 @@ describe("theme registry", () => {
   it("has the default and every template resolvable", () => {
     expect(pids.has(DEFAULT_THEME.palette)).toBe(true);
     expect(fids.has(DEFAULT_THEME.font)).toBe(true);
-    expect(TEMPLATES).toHaveLength(13);
+    expect(TEMPLATES).toHaveLength(15);
     for (const t of TEMPLATES) {
       expect(pids.has(t.palette), t.palette).toBe(true);
       expect(fids.has(t.font), t.font).toBe(true);

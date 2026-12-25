@@ -16,6 +16,8 @@ export const STARTS = {
   "time-machine": "on",
   "map-share": "broadcast",
   "weather-icons": "ink",
+  "real-sky": "on",
+  "lit-edges": "on",
   "page-newsroom": "admins",
 } as const;
 

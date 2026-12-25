@@ -16,6 +16,42 @@
   -webkit-backdrop-filter: var(--glass, blur(6px));
   backdrop-filter: var(--glass, blur(6px));
 }
+/* Under the real sky (upgrade 10.2) the masthead is clear while the page is at its top, and takes the
+   sky's own color once the page moves beneath it. */
+:global(html[data-sky]) .bar {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:global(html[data-sky]) .bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  --deep: color-mix(in oklab, var(--sky-top) 58%, var(--bg));
+  background:
+    linear-gradient(
+      180deg,
+      var(--deep) 0%,
+      color-mix(in srgb, var(--deep) 94%, transparent) 70%,
+      transparent
+    ),
+    var(--frost, transparent);
+  -webkit-backdrop-filter: var(--glass, blur(6px));
+  backdrop-filter: var(--glass, blur(6px));
+}
+@supports (animation-timeline: scroll()) {
+  :global(html[data-sky]) .bar::before {
+    animation: under linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 96px;
+  }
+}
+@keyframes under {
+  from {
+    opacity: 0;
+  }
+}
 .mast {
   pointer-events: auto;
   position: absolute;
@@ -29,10 +65,10 @@
 /* A phone's place button shares this row: the masthead steps aside for it. */
 @media (max-width: 480px) {
   .mast {
-    left: calc(50% - 18px);
+    left: calc(50% - 27px);
   }
   :global(html[data-top-right]) .mast {
-    left: calc(50% + 18px);
+    left: calc(50% + 27px);
   }
 }
 /* The logo is art, not an icon: full size, over a radar sweep that fades out before its edge. */

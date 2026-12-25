@@ -1,0 +1,59 @@
+/* The light itself only ever moves by transform; the ring is a mask one and a half pixels wide. */
+.ring {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 30;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.42s var(--ease);
+}
+.ring[data-on] {
+  opacity: 1;
+  transition-duration: 0.12s;
+}
+.thread {
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  overflow: hidden;
+  border-radius: inherit;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.spark,
+.spill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  will-change: transform;
+}
+.spark {
+  width: 260px;
+  height: 260px;
+  margin: -130px 0 0 -130px;
+  background: radial-gradient(
+    closest-side,
+    #fff 0,
+    color-mix(in srgb, var(--accent) 55%, #fff) 16%,
+    var(--accent) 34%,
+    color-mix(in srgb, var(--accent) 38%, transparent) 62%,
+    transparent
+  );
+}
+.spill {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 17%, transparent),
+    transparent
+  );
+}

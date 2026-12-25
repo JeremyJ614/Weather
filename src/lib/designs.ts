@@ -183,6 +183,38 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "real-sky",
+    name: "Sky that matches your sky",
+    where: "The top of every page, for anyone with a place set",
+    href: "/dashboard",
+    choices: [
+      {
+        id: "on",
+        name: "The real sky",
+        note: "Worked out from where the sun really is and the forecast for the hour: noon blue, amber and rose at sunset, true stars and moon, clouds, rain, snow and lightning. The header and the phone's status bar take its color too.",
+      },
+      {
+        id: "off",
+        name: "Theme color only",
+        note: "The plain wash of the theme's color from before.",
+      },
+    ],
+  },
+  {
+    id: "lit-edges",
+    name: "Lit-edge cards",
+    where: "Every card on the site",
+    href: "/dashboard",
+    choices: [
+      {
+        id: "on",
+        name: "Light follows the finger",
+        note: "A thin light runs around the edge of the card you touch, and follows the mouse on a computer. Off by itself on slow phones and with Reduce Motion.",
+      },
+      { id: "off", name: "Off", note: "Cards as they were before." },
+    ],
+  },
+  {
     id: "map-key",
     name: "Maps: color keys",
     where: "Under the maps on Radar & Model Runs",

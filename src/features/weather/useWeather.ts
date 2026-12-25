@@ -7,7 +7,8 @@ import type { WeatherBundle } from "@/lib/weather/types";
 type Result = { key: string; data?: WeatherBundle; error?: string };
 const inflight = new Map<string, Promise<WeatherBundle>>();
 
-function load(lat: number, lon: number, retry: number) {
+/** Asks for a place's forecast; everyone asking within five minutes shares one answer. */
+export function askWeather(lat: number, lon: number, retry = 0) {
   const k = `${lat},${lon}#${retry}`;
   let p = inflight.get(k);
   if (!p) {
@@ -30,7 +31,7 @@ export function useWeather(
   useEffect(() => {
     if (!place) return;
     let live = true;
-    load(place.lat, place.lon, retry)
+    askWeather(place.lat, place.lon, retry)
       .then((data) => live && setResult({ key, data }))
       .catch((e: Error) => live && setResult({ key, error: e.message }));
     return () => {

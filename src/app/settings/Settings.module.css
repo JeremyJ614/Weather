@@ -110,7 +110,8 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--bg);
+  background:
+    var(--tile-art, linear-gradient(transparent, transparent)), var(--bg);
   color: var(--text);
   font-family: var(--font-body);
   text-align: left;

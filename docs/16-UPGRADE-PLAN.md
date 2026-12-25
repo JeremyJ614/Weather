@@ -158,7 +158,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 ## Phase 10. New looks
 - [x] **10.1** (Dec 25) Animated weather icon set, switchable with today's set in admin
   - zzw11:18 New weather icon set: One hand-drawn animated line set for every condition. **OWNER: I'm okay with this, but it better be way way way, I mean miles better visually and animated than this preview. And also I want this and the current icon set to be able to switch between them in the admin panel**
-- [ ] **10.2** Midnight Almanac and Deep Freeze themes, sky that matches your sky, lit-edge cards
+- [x] **10.2** (Dec 25) Midnight Almanac and Deep Freeze themes, sky that matches your sky, lit-edge cards
   - zzw11:1 Theme: Midnight Almanac: Old weather almanac at night: ink blue, bone text, brass lines. **OWNER: You can add it but don't make it default**
   - zzw11:2 Theme: Deep Freeze: Black ice with pale cyan frost edges. **OWNER: You can add it but don't make it default**
   - zzw11:4 Sky that matches your sky: The top of the page takes the real color of your sky right now, from dawn to storm. Drag it.

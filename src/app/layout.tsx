@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { DeviceSetup } from "@/components/DeviceSetup";
 import { LaunchIntro } from "@/features/intro/LaunchIntro";
-import { Late, LateNews } from "@/features/shell/Late";
+import { Late, LateDress } from "@/features/shell/Late";
 import { DesignsProvider } from "@/features/designs/Designs";
 import { AppHeader } from "@/components/AppHeader";
 import { Again } from "@/features/down/Again";
@@ -154,7 +154,7 @@ export default async function RootLayout({
               <SiteFxProvider value={fx}>
                 <Again>{children}</Again>
               </SiteFxProvider>
-              <LateNews />
+              <LateDress />
             </DesignsProvider>
           </TabNamesProvider>
           <script

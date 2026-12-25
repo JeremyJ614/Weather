@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
+import { BadgeNews } from "@/features/badges/news/BadgeNews";
 import { GuestGate } from "@/features/account/GuestGate";
 import { PrefsSync } from "@/features/account/PrefsSync";
 import { useViewer } from "@/features/account/useViewer";
@@ -10,12 +11,13 @@ import { MenuHost } from "@/features/menus/MenuHost";
 import { FollowPing } from "@/features/notify/FollowPing";
 import { Notices } from "@/features/notify/Notices";
 import { SnapshotKeeper } from "@/features/offline/SnapshotKeeper";
+import { useDesign } from "@/features/designs/Designs";
+import { RealSky } from "@/features/sky/RealSky";
 import dynamic from "next/dynamic";
+import { litEdges } from "./edge";
 import { warmOnPress } from "./press";
 import { restOffScreen } from "./rest";
 import { watchAnswers } from "@/lib/client/answers";
-
-export { BadgeNews } from "@/features/badges/news/BadgeNews";
 
 // Admin code: it loads only for the owner, and only while they view the app as a member.
 const ViewAsBar = dynamic(
@@ -24,6 +26,18 @@ const ViewAsBar = dynamic(
 );
 
 export type AfterProps = ComponentProps<typeof MenuHost>;
+
+/** The parts that follow the owner's designs, so they sit inside their provider. */
+export function Dressed() {
+  const lit = useDesign("lit-edges") === "on";
+  useEffect(() => (lit ? litEdges() : undefined), [lit]);
+  return (
+    <>
+      <RealSky />
+      <BadgeNews />
+    </>
+  );
+}
 
 /** The parts of the shell a page doesn't need to start: menus, the guest gate, the guide, notices and sync. */
 export function After(p: AfterProps) {
