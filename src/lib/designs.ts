@@ -215,6 +215,63 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "storm-dial",
+    name: "Storm Dial",
+    where:
+      "Dashboard (after Right now) and Daily Brief (after today's headline)",
+    href: "/dashboard",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "The coming days on a ring you turn: temperature, rain chance and daylight around it, that hour's real sky in the glass, and buttons that spin it to the hours that matter. The page's own sky turns with it.",
+      },
+      { id: "off", name: "Off", note: "The page as it was before." },
+    ],
+  },
+  {
+    id: "wind-table",
+    name: "Wind Table",
+    where: "Dashboard (after Wind)",
+    href: "/dashboard",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "The real land within ten miles as a relief model, with the forecast wind flowing over and around it. Swipe to turn the wind; it says how sheltered the place is from each side.",
+      },
+      { id: "off", name: "Off", note: "The page as it was before." },
+    ],
+  },
+  {
+    id: "ridge-week",
+    name: "Ridge Week",
+    where: "Daily Brief (at the end)",
+    href: "/daily-brief",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "The week's hourly temperature as the skyline of a mountain range, with the dew point as a nearer range, rain and snow where they're likely, and any hour under a finger.",
+      },
+      { id: "off", name: "Off", note: "The page as it was before." },
+    ],
+  },
+  {
+    id: "isobar-field",
+    name: "Isobar Field",
+    where: "Behind the Forecast Discussion header",
+    href: "/forecast-discussion",
+    choices: [
+      {
+        id: "on",
+        name: "On",
+        note: "Today's real pressure lines behind the header. They bend around a finger as if a low were forming.",
+      },
+      { id: "off", name: "Off", note: "The page as it was before." },
+    ],
+  },
+  {
     id: "map-key",
     name: "Maps: color keys",
     where: "Under the maps on Radar & Model Runs",

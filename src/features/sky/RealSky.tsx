@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useDesign } from "@/features/designs/Designs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { onScreen } from "@/lib/motion/screen";
+import { skyMoment } from "./moment";
 import type { Tier } from "./paint";
 import s from "./Sky.module.css";
 
@@ -67,19 +68,27 @@ function Sky({ lat, lon, path }: { lat: number; lon: number; path: string }) {
         el,
         calm ? "low" : ((root().dataset.tier as Tier) ?? "mid"),
       );
-      const draw = () => {
-        const at = Date.now();
+      let up = true;
+      const draw = (quick = false) => {
+        // A Storm Dial on the page may have turned the sky to another hour.
+        const at = skyMoment.get() ?? Date.now();
         const h = hourAt(hours, at);
-        p.show({
-          at,
-          lat,
-          lon,
-          kind: h?.kind ?? "clear-day",
-          wind: h?.wind ?? 6,
-        });
+        p.show(
+          { at, lat, lon, kind: h?.kind ?? "clear-day", wind: h?.wind ?? 6 },
+          quick,
+        );
         el.dataset.on = "";
         wear((top.current = p.top));
       };
+      let last = 0;
+      ends.push(
+        skyMoment.on((_, quick) => {
+          const t = performance.now();
+          if (quick && (!up || t - last < 110)) return;
+          last = t;
+          draw(quick);
+        }),
+      );
       let width = 0;
       const ro = new ResizeObserver(() => {
         if (el.clientWidth === width) return;
@@ -91,7 +100,7 @@ function Sky({ lat, lon, path }: { lat: number; lon: number; path: string }) {
       ends.push(
         () => ro.disconnect(),
         () => clearInterval(t),
-        onScreen(el, (on) => p.rest(!on)),
+        onScreen(el, (on) => p.rest(!(up = on))),
       );
     };
     // The page comes first: the sky is painted once the phone has a quiet moment.

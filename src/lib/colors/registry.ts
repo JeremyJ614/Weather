@@ -13,6 +13,7 @@ import type { Colors } from "./pick";
 import { HER_COLORS } from "@/lib/brief/herColors";
 import { TV_GROUPS } from "@/lib/tv/colors";
 import { LOOKS, PARTS } from "@/lib/newsroom/looks";
+import { LIVING_COLORS } from "@/features/living/scales";
 import { BANDS } from "@/lib/sswxcon/score";
 import { WORDLE_COLORS } from "@/lib/weatherdle/colors";
 import { EXTREME_COLORS } from "@/lib/extremes/colors";
@@ -1202,6 +1203,12 @@ export const GROUPS: Group[] = [
 ];
 
 // The Weather Center TV's own colors (Fix list #44, 3rd round), also under Admin → Weather Center TV.
+GROUPS.push({
+  id: "living",
+  label: "Storm Dial, Wind Table, Ridge Week",
+  note: "The dashboard's dial and wind table, the Daily Brief's mountain week, and the pressure lines behind the Forecast Discussion header.",
+  entries: LIVING_COLORS,
+});
 // The Newsroom's three graphics packages (upgrade 9.1), one group each.
 GROUPS.push(
   ...LOOKS.map((l) => ({

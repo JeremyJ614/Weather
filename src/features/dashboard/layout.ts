@@ -1,6 +1,7 @@
 /** Which dashboard widgets show, in what order. Saved on this device (account sync in 62b). */
 export const WIDGETS = [
   { id: "now", title: "Right now" },
+  { id: "dial", title: "Storm Dial" },
   { id: "hourly", title: "Next 24 hours" },
   { id: "week", title: "7-day" },
   { id: "plume", title: "Forecast confidence" },
@@ -9,6 +10,7 @@ export const WIDGETS = [
   { id: "sun", title: "Sunrise & sunset" },
   { id: "moon", title: "Moon phase" },
   { id: "wind", title: "Wind" },
+  { id: "table", title: "Wind Table" },
   { id: "pressure", title: "Pressure trend" },
   { id: "feels", title: "Feels like" },
   { id: "dew", title: "Dew point & humidity" },

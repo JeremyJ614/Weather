@@ -18,6 +18,10 @@ export const STARTS = {
   "weather-icons": "ink",
   "real-sky": "on",
   "lit-edges": "on",
+  "storm-dial": "on",
+  "wind-table": "on",
+  "ridge-week": "on",
+  "isobar-field": "on",
   "page-newsroom": "admins",
 } as const;
 

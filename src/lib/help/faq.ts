@@ -43,6 +43,10 @@ export const DEFAULT_FAQ: Faq = {
     tab("Getting started", [
       section("The basics", [
         item(
+          "What are the Storm Dial and the Wind Table on my dashboard?",
+          "The Storm Dial is your next days on a ring. Turn it with a finger to see any hour, or tap a button under it to spin to the hours that matter, like when rain starts. The Wind Table is the real land within ten miles of your place with the forecast wind flowing over it. Swipe across it to turn the wind and see which side the hills shelter. Tap Arrange to move or hide either one.",
+        ),
+        item(
           "What is StormSync Weather?",
           "StormSync Weather is a weather app built by storm chasers and forecasters. It pulls live data straight from NOAA, the National Weather Service, the Storm Prediction Center, the National Hurricane Center and NASA, and turns it into outlooks, maps and tools you can read at a glance.\n\nIt works in any browser, installs like an app on your phone, and every page is built for a phone first.",
         ),

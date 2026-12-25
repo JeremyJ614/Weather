@@ -163,7 +163,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw11:2 Theme: Deep Freeze: Black ice with pale cyan frost edges. **OWNER: You can add it but don't make it default**
   - zzw11:4 Sky that matches your sky: The top of the page takes the real color of your sky right now, from dawn to storm. Drag it.
   - zzw11:5 Lit-edge cards: A thin light follows your finger around each card's edge.
-- [ ] **10.3** Storm Dial (dashboard and Daily Brief), Wind Table (dashboard), Ridge Week (Daily Brief), Isobar Field (behind the forecast discussion header)
+- [x] **10.3** (Dec 25) Storm Dial (dashboard and Daily Brief), Wind Table (dashboard), Ridge Week (Daily Brief), Isobar Field (behind the forecast discussion header)
   - zzw12:0 Storm Dial: Spin the ring to move through the day; sky, sun and temperature follow. **OWNER: I think this should have an actual purpose maybe in the dashboard and the daily brief and make Sure there's a message that lets people know they can move it**
   - zzw12:2 Isobar Field: Pressure lines bend around your touch like a low forming.
   - zzw12:3 Wind Table: Streamlines you can steer. Drag to turn the wind. **OWNER: Dashboard?**

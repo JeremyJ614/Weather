@@ -35,5 +35,7 @@ export type WeatherBundle = {
   place: PlaceInfo;
   daily: Period[];
   hourly: Hour[];
+  /** Every hour NWS gives, about six and a half days; only when the phone asked NWS itself. */
+  week?: Hour[];
   updated: string;
 };

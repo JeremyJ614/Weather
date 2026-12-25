@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Wait } from "@/components/ui/Wait";
 import { useEffect, useState } from "react";
 import {
@@ -9,6 +10,8 @@ import {
   CloudRain,
   Leaf,
   MapPin,
+  Mountain,
+  Orbit,
   Snowflake,
   Thermometer,
   ThermometerSnowflake,
@@ -25,6 +28,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
+import { useDesign } from "@/features/designs/Designs";
 import { usePlaces } from "@/features/location/usePlaces";
 import { useUnits } from "@/features/units/store";
 import { convertText, fmtTemp, fmtWind } from "@/lib/units";
@@ -44,6 +48,16 @@ import { SPC_NAMES } from "@/lib/weather/conditions-math";
 import { aqiBand, windMph } from "@/lib/air/scales";
 import { forYou, type ForYouKind } from "@/features/forecast/forYou";
 import s from "./BriefView.module.css";
+
+// The two living pieces (upgrade 10.3) bring their own drawing code, so they come on their own.
+const StormDial = dynamic(
+  () => import("@/features/living/dial/StormDial").then((m) => m.StormDial),
+  { ssr: false, loading: () => <Wait as="plate" h={440} /> },
+);
+const RidgeWeek = dynamic(
+  () => import("@/features/living/ridge/RidgeWeek").then((m) => m.RidgeWeek),
+  { ssr: false, loading: () => <Wait as="chart" h={330} /> },
+);
 
 const FOR_ICON: Record<ForYouKind, typeof Sun> = {
   alert: AlertTriangle,
@@ -80,6 +94,8 @@ export function BriefView({
   const { active } = usePlaces();
   const u = useUnits();
   const lines = useLines();
+  const dial = useDesign("storm-dial") !== "off";
+  const ridge = useDesign("ridge-week") !== "off";
   const [sheet, setSheet] = useState(false);
   const [res, setRes] = useState<{
     key: string;
@@ -245,6 +261,20 @@ export function BriefView({
                 </span>
               </p>
               <p className={s.detail}>{convertText(b.today.detail, u)}</p>
+            </section>
+          )}
+
+          {dial && w && (
+            <section className={s.card}>
+              <h3 className={s.h3}>
+                <Orbit aria-hidden /> Turn through your day
+              </h3>
+              <StormDial
+                hours={w.week ?? w.hourly}
+                lat={active.lat}
+                lon={active.lon}
+                tz={tz}
+              />
             </section>
           )}
 
@@ -436,6 +466,15 @@ export function BriefView({
                   )}
                 </p>
               </div>
+            </section>
+          )}
+
+          {ridge && w?.week && w.week.length > 72 && (
+            <section className={s.card}>
+              <h3 className={s.h3}>
+                <Mountain aria-hidden /> Your week as a mountain range
+              </h3>
+              <RidgeWeek hours={w.week} tz={tz} />
             </section>
           )}
         </>

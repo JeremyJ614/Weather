@@ -48,6 +48,7 @@ const WIDGET_IDS = new Set([
   "newsroom-storm",
   "newsroom-titanium",
   "newsroom-daybreak",
+  "living",
 ]);
 const WidgetPreview = dynamic(() =>
   import("./Widgets").then((m) => m.WidgetPreview),

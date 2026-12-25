@@ -27,10 +27,12 @@ import {
   Leaf,
   MapPin,
   Moon,
+  Orbit,
   Settings2,
   SunMedium,
   Sunrise,
   Thermometer,
+  Waves,
   Wind,
   Zap,
   type LucideIcon,
@@ -38,7 +40,9 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LocationSheet } from "@/features/location/LazyLocationSheet";
+import { useDesigns } from "@/features/designs/Designs";
 import { usePlaces } from "@/features/location/usePlaces";
+import { designIn, type DesignId } from "@/lib/designStarts";
 import { useUnits } from "@/features/units/store";
 import {
   convertText,
@@ -64,6 +68,15 @@ const HourlyChart = dynamic(
 const WeekRanges = dynamic(
   () => import("./widgets/WeekRanges").then((m) => m.WeekRanges),
   { loading: () => <Wait as="list" h={292} /> },
+);
+// The dial and the wind table (upgrade 10.3) bring their own drawing code, so they come on their own.
+const StormDial = dynamic(
+  () => import("@/features/living/dial/StormDial").then((m) => m.StormDial),
+  { ssr: false, loading: () => <Wait as="plate" h={440} /> },
+);
+const WindTable = dynamic(
+  () => import("@/features/living/table/WindTable").then((m) => m.WindTable),
+  { ssr: false, loading: () => <Wait as="map" h={380} /> },
 );
 // The ensemble chart loads only when its widget is on the dashboard.
 const Plume = dynamic(
@@ -112,6 +125,7 @@ const SPC_LEVELS = ["TSTM", "MRGL", "SLGT", "ENH", "MDT", "HIGH"];
 /** Each widget's icon and the light it glows with. */
 const LOOK: Record<WidgetId, { icon: LucideIcon; tint: string }> = {
   now: { icon: CloudSun, tint: "var(--accent)" },
+  dial: { icon: Orbit, tint: "var(--metal)" },
   hourly: { icon: Clock, tint: "var(--accent)" },
   week: { icon: CalendarDays, tint: "#5ac8fa" },
   plume: { icon: ChartSpline, tint: "#f5c86b" },
@@ -120,13 +134,19 @@ const LOOK: Record<WidgetId, { icon: LucideIcon; tint: string }> = {
   sun: { icon: Sunrise, tint: "#ff9f43" },
   moon: { icon: Moon, tint: "#b9c6ff" },
   wind: { icon: Wind, tint: "#5ac8fa" },
+  table: { icon: Waves, tint: "#5fe3c0" },
   pressure: { icon: GaugeIcon, tint: "#8b9cff" },
   feels: { icon: Thermometer, tint: "#ff7a45" },
   dew: { icon: Droplets, tint: "#3ea6ff" },
   aqi: { icon: Leaf, tint: "#4cd964" },
   pollen: { icon: Flower2, tint: "#e879f9" },
 };
-const WIDE: WidgetId[] = ["now", "hourly", "week", "plume"];
+const WIDE: WidgetId[] = ["now", "dial", "table", "hourly", "week", "plume"];
+/** Pieces the owner can switch off in Admin → Designs. */
+const SWITCH: Partial<Record<WidgetId, DesignId>> = {
+  dial: "storm-dial",
+  table: "wind-table",
+};
 
 /**
  * Tap a widget: its outline lights up in a turning ring of every color and an inner bloom,
@@ -197,6 +217,7 @@ export function Dashboard() {
   const [drag, setDrag] = useState<{ id: WidgetId; to: number } | null>(null);
   const wall = useRef<HTMLUListElement>(null);
   const [editing, setEditing] = useState(false);
+  const designs = useDesigns();
   const [sheet, setSheet] = useState(false);
   const [retry, setRetry] = useState(0);
   const [data, setData] = useState<Data | null>(null);
@@ -322,6 +343,23 @@ export function Dashboard() {
           </div>
         </dl>
       </div>
+    ),
+    dial: w && (
+      <StormDial
+        hours={w.week ?? w.hourly}
+        lat={active.lat}
+        lon={active.lon}
+        tz={tz}
+      />
+    ),
+    table: w && (
+      <WindTable
+        hours={w.hourly}
+        lat={active.lat}
+        lon={active.lon}
+        tz={tz}
+        label={active.label}
+      />
     ),
     hourly: w && <HourlyChart hours={w.hourly} timeZone={tz} />,
     week: w && <WeekRanges daily={w.daily} />,
@@ -463,11 +501,17 @@ export function Dashboard() {
       )),
   };
 
-  const shown = layout.order.filter((id) => !layout.hidden.includes(id));
+  const off = (id: WidgetId) => {
+    const d = SWITCH[id];
+    return !!d && designIn(designs, d) === "off";
+  };
+  const shown = layout.order.filter(
+    (id) => !layout.hidden.includes(id) && !off(id),
+  );
   // While dragging, the list shows where the tile would land.
   const visible = drag
     ? reorder(layout, drag.id, drag.to).order.filter(
-        (id) => !layout.hidden.includes(id),
+        (id) => !layout.hidden.includes(id) && !off(id),
       )
     : shown;
   const title = (id: WidgetId) => WIDGETS.find((x) => x.id === id)!.title;
@@ -650,15 +694,20 @@ export function Dashboard() {
           );
         })}
       </ul>
-      {editing && layout.hidden.length > 0 && (
+      {editing && layout.hidden.some((id) => !off(id)) && (
         <Card className="grid gap-2">
           <p className="label">Hidden widgets</p>
           <div className="flex flex-wrap gap-2">
-            {layout.hidden.map((id) => (
-              <Button key={id} onClick={() => writeLayout(toggle(layout, id))}>
-                <Eye className="size-4" aria-hidden /> {title(id)}
-              </Button>
-            ))}
+            {layout.hidden
+              .filter((id) => !off(id))
+              .map((id) => (
+                <Button
+                  key={id}
+                  onClick={() => writeLayout(toggle(layout, id))}
+                >
+                  <Eye className="size-4" aria-hidden /> {title(id)}
+                </Button>
+              ))}
           </div>
         </Card>
       )}

@@ -13,6 +13,7 @@ import {
   trackLows,
   type Bulletin,
   type Grid,
+  type Pressure,
   type Track,
 } from "./core";
 
@@ -93,6 +94,8 @@ export type SystemsData = {
   times: string[];
   fronts: Bulletin["fronts"];
   centers: Bulletin["centers"];
+  /** Sea level pressure right now (GFS), behind the forecast discussion's header. */
+  pressure?: Pressure | null;
   systems: StormSystem[];
   /** Name registry: where each named system was last seen. */
   registry: { name: string; lat: number; lon: number; at: string }[];
@@ -135,6 +138,42 @@ async function noaaGrid(): Promise<Grid | null> {
     });
   }
   return times.length >= 8 ? { lats: LATS, lons: LONS, times, p: out } : null;
+}
+
+/** The same field at the hour nearest to now, a little finer, for drawing its lines. */
+export async function pressureNow(now = new Date()): Promise<Pressure | null> {
+  const { fieldFor, latestCycle, paramOf, sampleAt } =
+    await import("@/lib/models/render");
+  const p = paramOf("gfs", "mslp");
+  const cycle = await latestCycle("gfs");
+  if (!p || !cycle) return null;
+  const t0 = Date.UTC(
+    +cycle.slice(0, 4),
+    +cycle.slice(4, 6) - 1,
+    +cycle.slice(6, 8),
+    +cycle.slice(8, 10),
+  );
+  // It is read for the next six hours or so: the middle of them.
+  const fh = Math.max(
+    0,
+    Math.round((now.getTime() - t0) / 3600_000 / 3 + 0.8) * 3,
+  );
+  const f = await fieldFor("gfs", cycle, fh, p);
+  if (!f) return null;
+  const [s, w, d, nx, ny] = [16, -140, 2, 43, 24];
+  const mb = Array.from({ length: nx * ny }, (_, i) => {
+    const v = sampleAt(f, s + ((i / nx) | 0) * d, w + (i % nx) * d);
+    return v == null || !Number.isFinite(v) ? 1013 : Math.round(v * 10) / 10;
+  });
+  return {
+    at: new Date(t0 + fh * 3600_000).toISOString(),
+    s,
+    w,
+    d,
+    nx,
+    ny,
+    mb,
+  };
 }
 
 async function grid(model: string): Promise<Grid | null> {
@@ -247,12 +286,13 @@ export async function systemsTick(now = new Date()) {
   const old = await readJson<SystemsData | null>(FILE, null);
   if (old && now.getTime() - Date.parse(old.made) < 5.5 * 3600_000)
     return { fresh: true };
-  const [bulletin, gfs, ec] = await Promise.all([
+  const [bulletin, gfs, ec, pressure] = await Promise.all([
     bulletinNow(),
     noaaGrid()
       .catch(() => null)
       .then((g) => g ?? grid("gfs_seamless").catch(() => null)),
     grid("ecmwf_ifs025").catch(() => null),
+    pressureNow(now).catch(() => null),
   ]);
   if (!gfs?.times.length)
     throw new Error("GFS pressure unavailable (NOAA and Open-Meteo)");
@@ -342,6 +382,7 @@ export async function systemsTick(now = new Date()) {
     times: gfs.times,
     fronts: bulletin.fronts,
     centers: bulletin.centers,
+    pressure,
     systems,
     registry: registry.slice(-80),
     next,

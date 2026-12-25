@@ -20,7 +20,7 @@ export async function skyHours(lat: number, lon: number): Promise<SkyHour[]> {
     if (old?.k === k && Date.now() - old.got < KEEP) return old.hours;
   } catch {}
   const w = await askWeather(lat, lon);
-  const hours = w.hourly.slice(0, 26).map((h) => ({
+  const hours = (w.week ?? w.hourly).map((h) => ({
     at: Date.parse(h.start),
     kind: kindFor(h.short, h.isDay),
     wind: mph(h.wind),

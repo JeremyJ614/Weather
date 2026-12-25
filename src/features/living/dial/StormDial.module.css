@@ -1,0 +1,322 @@
+.wrap {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  container-type: inline-size;
+}
+.dial {
+  position: relative;
+  width: min(100%, 372px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: none;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dial[data-held] {
+  cursor: grabbing;
+}
+.dial > * {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* Turned metal: the light stays where it is while the ring moves under it. */
+.metal {
+  --d: color-mix(in oklab, var(--metal) 16%, #101219);
+  --m: color-mix(in oklab, var(--metal) 34%, #1c1f28);
+  --l: color-mix(in oklab, var(--metal) 62%, #3a3f4c);
+  inset: 0;
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 92.5%,
+      rgb(255 255 255 / 0.13) 94%,
+      transparent 95.6%,
+      rgb(0 0 0 / 0.4)
+    ),
+    conic-gradient(
+      from 18deg,
+      var(--d),
+      var(--m) 34deg,
+      var(--l) 52deg,
+      var(--m) 70deg,
+      var(--d) 118deg,
+      var(--m) 164deg,
+      var(--l) 214deg,
+      var(--m) 236deg,
+      var(--d) 284deg,
+      var(--m) 330deg,
+      var(--d)
+    );
+  box-shadow:
+    0 26px 44px -20px #000,
+    0 2px 5px rgb(0 0 0 / 0.6),
+    0 0 46px -14px color-mix(in srgb, var(--accent) 45%, transparent),
+    inset 0 1px 1px rgb(255 255 255 / 0.34),
+    inset 0 -2px 5px rgb(0 0 0 / 0.65);
+}
+.grip {
+  inset: 0;
+  background: repeating-conic-gradient(
+    rgb(0 0 0 / 0.55) 0 0.9deg,
+    rgb(255 255 255 / 0.17) 0.9deg 1.5deg,
+    transparent 1.5deg 3deg
+  );
+  -webkit-mask: radial-gradient(closest-side, transparent 97%, #000 97.4%);
+  mask: radial-gradient(closest-side, transparent 97%, #000 97.4%);
+}
+.well {
+  inset: 6.9%;
+  background: radial-gradient(
+    closest-side,
+    #05070c 64%,
+    color-mix(in srgb, var(--surface) 55%, #05070c) 86%,
+    #06080e
+  );
+  box-shadow:
+    inset 0 3px 9px #000,
+    inset 0 0 0 1px rgb(0 0 0 / 0.7),
+    0 1px 0 rgb(255 255 255 / 0.2);
+}
+.ring {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.glass {
+  inset: 21.6%;
+  overflow: hidden;
+  background: #0a0e18;
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--metal) 46%, #12141b),
+    0 0 0 3px rgb(0 0 0 / 0.8),
+    0 6px 16px 2px rgb(0 0 0 / 0.75);
+  isolation: isolate;
+}
+/* The same painter as the page's own sky, at half size. */
+.sky {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 200%;
+  transform: scale(0.5);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.7s var(--ease);
+}
+.sky[data-on] {
+  opacity: 1;
+}
+.gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      78% 46% at 50% 2%,
+      rgb(255 255 255 / 0.2),
+      rgb(255 255 255 / 0.04) 62%,
+      transparent 64%
+    ),
+    radial-gradient(closest-side, transparent 80%, rgb(0 0 0 / 0.5));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+}
+.read {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  padding: 0 15%;
+  text-align: center;
+  text-shadow: 0 1px 10px rgb(4 8 18 / 0.75);
+}
+.when {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.temp {
+  display: flex;
+  align-items: flex-start;
+  margin-left: 0.3em;
+  font-family: var(--font-display);
+  font-size: clamp(44px, 16cqw, 62px);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.temp sup {
+  margin-top: 0.42em;
+  font-size: 0.26em;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.what {
+  display: -webkit-box;
+  min-height: 2.3em;
+  align-content: center;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.15;
+}
+.more {
+  display: flex;
+  gap: 11px;
+  font-size: 12px;
+  color: var(--text);
+}
+.more span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.more svg {
+  width: 12px;
+  height: 12px;
+  color: var(--accent);
+}
+.more i {
+  display: inline-flex;
+}
+.needle {
+  top: -1.2%;
+  left: 50%;
+  width: 26px;
+  height: 23.4%;
+  margin-left: -13px;
+  border-radius: 0 !important;
+  background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--accent) 70%, #fff),
+      var(--accent)
+    )
+    50% 100% / 2px 82% no-repeat;
+  filter: drop-shadow(
+      0 0 5px color-mix(in srgb, var(--accent) 80%, transparent)
+    )
+    drop-shadow(0 1px 1px #000);
+}
+.needle::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 18px;
+  height: 17px;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 45%, #fff) 48%,
+    var(--accent) 52%
+  );
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.dial:focus-visible .metal {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
+}
+.side {
+  display: grid;
+  gap: 11px;
+  justify-items: center;
+}
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hint svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  animation: wave 4.5s var(--ease) 3;
+}
+@keyframes wave {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: translateX(-4px) rotate(-14deg);
+  }
+  85% {
+    transform: translateX(4px) rotate(14deg);
+  }
+}
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+.jumps button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface2) 70%, transparent);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.jumps svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+}
+.jumps b {
+  font-weight: 700;
+  color: var(--muted);
+}
+.jumps button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 16px -6px var(--accent);
+}
+.jumps button[aria-pressed="true"] b {
+  color: inherit;
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+@container (min-width: 640px) {
+  .side {
+    justify-items: start;
+  }
+  .jumps {
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 760px) {
+  .wrap {
+    grid-template-columns: 372px minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+  }
+}

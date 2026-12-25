@@ -113,7 +113,7 @@ async function direct<T>(
   }
 }
 
-/** Seven days, the next 48 hours, and where it is. */
+/** Seven days, the next 48 hours, every hour of the week, and where it is. */
 export const weatherAt = (lat: number, lon: number, signal?: AbortSignal) =>
   direct<WeatherBundle>(
     lat,
@@ -124,7 +124,7 @@ export const weatherAt = (lat: number, lon: number, signal?: AbortSignal) =>
         nws<PeriodsJson>(g.daily, signal),
         nws<PeriodsJson>(g.hourly, signal),
       ]);
-      return bundleOf(g.place, daily, hourly);
+      return bundleOf(g.place, daily, hourly, 48, true);
     },
     (w) => w,
   );

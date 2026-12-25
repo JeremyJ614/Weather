@@ -65,11 +65,23 @@ export function gridOf(point: PointJson, lat: number, lon: number): Grid {
 
 const wind = (p: RawPeriod) => `${p.windDirection} ${p.windSpeed}`.trim();
 
+const hourOf = (r: RawPeriod): Hour => ({
+  start: r.startTime,
+  isDay: r.isDaytime,
+  temp: r.temperature,
+  pop: r.probabilityOfPrecipitation?.value ?? null,
+  wind: wind(r),
+  short: r.shortForecast,
+  dewF: r.dewpoint?.value == null ? null : cToF(r.dewpoint.value),
+  rh: r.relativeHumidity?.value ?? null,
+});
+
 export const bundleOf = (
   place: PlaceInfo,
   daily: PeriodsJson,
   hourly: PeriodsJson,
   hours = 48,
+  week = false,
 ): WeatherBundle => ({
   place,
   daily: daily.properties.periods.map((r): Period => ({
@@ -82,15 +94,7 @@ export const bundleOf = (
     short: r.shortForecast,
     detail: r.detailedForecast,
   })),
-  hourly: hourly.properties.periods.slice(0, hours).map((r): Hour => ({
-    start: r.startTime,
-    isDay: r.isDaytime,
-    temp: r.temperature,
-    pop: r.probabilityOfPrecipitation?.value ?? null,
-    wind: wind(r),
-    short: r.shortForecast,
-    dewF: r.dewpoint?.value == null ? null : cToF(r.dewpoint.value),
-    rh: r.relativeHumidity?.value ?? null,
-  })),
+  hourly: hourly.properties.periods.slice(0, hours).map(hourOf),
+  ...(week && { week: hourly.properties.periods.map(hourOf) }),
   updated: daily.properties.updateTime ?? new Date().toISOString(),
 });

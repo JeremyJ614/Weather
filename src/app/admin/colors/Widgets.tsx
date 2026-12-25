@@ -49,6 +49,11 @@ const LookPreview = dynamic(
   () => import("@/features/newsroom/LookPreview").then((m) => m.LookPreview),
   { ssr: false },
 );
+const LivingPreview = dynamic(
+  () => import("@/features/living/Preview").then((m) => m.LivingPreview),
+  { ssr: false },
+);
+const Living: W = ({ colors }) => <LivingPreview colors={colors} />;
 const newsroom = (look: string) =>
   function NewsroomColors({ colors }: { colors: Colors }) {
     return <LookPreview look={look} colors={colors} />;
@@ -429,6 +434,7 @@ export const WIDGETS: Record<string, W> = {
   "newsroom-storm": newsroom("storm"),
   "newsroom-titanium": newsroom("titanium"),
   "newsroom-daybreak": newsroom("daybreak"),
+  living: Living,
   "map-vip": basemap("vip-gold", [-104.8, 39.2], 4.6),
   "map-slate": basemap("golden-slate", [-104.8, 39.2], 4.6),
   "map-glass": basemap("data-glass", [-94, 38.5], 3.6),

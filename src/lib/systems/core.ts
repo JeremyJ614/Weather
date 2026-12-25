@@ -7,6 +7,16 @@ export type FrontKind =
   "COLD" | "WARM" | "STNRY" | "OCFNT" | "TROF" | "DRYLINE";
 export type Front = { kind: FrontKind; pts: [number, number][] };
 export type Center = { kind: "H" | "L"; mb: number; lat: number; lon: number };
+/** Pressure on an even grid, row 0 the southern edge: `s`, `w` its corner and `d` its step in degrees. */
+export type Pressure = {
+  at: string;
+  s: number;
+  w: number;
+  d: number;
+  nx: number;
+  ny: number;
+  mb: number[];
+};
 export type Bulletin = {
   valid: string | null;
   centers: Center[];

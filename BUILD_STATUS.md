@@ -6,7 +6,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-25)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 9, 10.1 and 10.2. **Next: 10.3 Storm Dial (dashboard and Daily Brief), Wind Table (dashboard), Ridge Week (Daily Brief), Isobar Field (behind the forecast discussion header) (zzw12:0, 2, 3, 6).**
+- Done: phases 1 to 9 and 10.1 to 10.3. **Next: 10.4 date and time wheels everywhere, paged Storm Stories, Ghost Card on storm legends, select wheel, a bolder home example to approve (zzg:0, 1, 3, zzgx:0, zzw11:22).**
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here
