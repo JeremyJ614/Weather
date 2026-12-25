@@ -2,7 +2,7 @@
 import sys,json,datetime as D,numpy as np
 from PIL import Image
 from concurrent.futures import ProcessPoolExecutor
-d0=D.date(2025,12,22); W,H=900,450
+d0=D.date(2025,12,22); W,H=720,360
 def day(i):
     try: a=np.array(Image.open(f"d/{d0+D.timedelta(i)}.png").convert("RGBA"))[...,3].astype(np.float32)/255
     except Exception: return None
@@ -18,10 +18,13 @@ if __name__=="__main__":
     lat=90-(np.arange(H)+.5)*180/H; lon=-180+(np.arange(W)+.5)*360/W; LON,LAT=np.meshgrid(lon,lat)
     reg={k:[int(wk[w][(LON>=a)&(LON<=b)&(LAT>=c)&(LAT<=d)].sum()) for w in range(52)] for k,(a,b,c,d) in REG.items()}
     tot=[int(x.sum()) for x in wk]
-    q=np.clip(np.sqrt(np.minimum(wk,4)/4),0,1); q=np.round(q*15)/15
-    sheet=np.zeros((H*13,W*4),np.uint8)
-    for w in range(52): r,c=divmod(w,4); sheet[r*H:(r+1)*H,c*W:(c+1)*W]=(q[w]*255).astype(np.uint8)
-    Image.fromarray(sheet).save("fires.webp",lossless=True,quality=100,method=5)
-    Image.open("night.jpg").resize((3072,1536),Image.LANCZOS).save("night.webp",quality=62,method=6)
-    json.dump({"from":str(d0),"weeks":52,"cols":4,"rows":13,"regions":reg,"total":tot},open("fires.json","w"),separators=(",",":"))
+    # Fires span a hundredfold, so brightness follows their logarithm; tile 53 is the whole year.
+    lg=lambda x,top: np.round(np.clip(np.log1p(x*3)/np.log1p(top*3),0,1)*10)/10
+    q=[lg(w,22) for w in wk]+[lg(wk.mean(0),9)]
+    sheet=np.zeros((H*14,W*4),np.uint8)
+    for w,x in enumerate(q): r,c=divmod(w,4); sheet[r*H:(r+1)*H,c*W:(c+1)*W]=(x*255).astype(np.uint8)
+    import os; O="/home/user/Weather/public/data/films/"
+    Image.fromarray(sheet).save(O+"fires.webp",lossless=True,quality=100,method=5); print("sheet",os.path.getsize(O+"fires.webp"))
+    Image.open("night.jpg").resize((3072,1536),Image.LANCZOS).save(O+"night.webp",quality=62,method=6)
+    json.dump({"from":str(d0),"weeks":52,"cols":4,"rows":14,"regions":reg,"total":tot},open(O+"fires.json","w"),separators=(",",":"))
     for w in range(0,52,4): print(d0+D.timedelta(w*7),sorted(((v[w],k) for k,v in reg.items()),reverse=True)[:3],tot[w])

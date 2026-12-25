@@ -81,7 +81,7 @@ export function quotes(raw: string): string[] {
       .replace(/\b([A-Za-z])\.([A-Za-z])\.(?=\s+[a-z(])/g, "$1\u0001$2\u0001")
       .replace(/\b(St|Mt|Ft|Dr)\.\s/g, "$1\u0001 ");
     safe
-      .replace(/([.!?])\s+(?=[A-Z])/g, "$1\n")
+      .replace(/([.!?])\s+(?=[A-Z\d])/g, "$1\n")
       .split("\n")
       .forEach((x, i) => add(x.replace(/\u0001/g, "."), i ? 0 : 0.6));
   }

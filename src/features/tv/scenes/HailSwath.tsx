@@ -1,6 +1,6 @@
 "use client";
 
-import { groundOn, raiseGround } from "./space/ground";
+import { groundOn, lowerGround, raiseGround } from "./space/ground";
 import { useEffect, useMemo, useState } from "react";
 import { pick } from "@/lib/colors/pick";
 import { tvc } from "@/lib/tv/colors";
@@ -320,6 +320,7 @@ export default function HailSwath() {
       return () => {
         clearInterval(tick);
         clearTimeout(done);
+        lowerGround(ctx);
       };
     },
     [data, cells, colors, hourMs, finale],

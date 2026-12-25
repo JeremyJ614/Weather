@@ -244,6 +244,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-air",
+    label: "TV · The Atmosphere in Slices",
+    note: "The lit edge of each slab in the film. The maps on the slabs use the model maps' own colors.",
+    entries: [
+      ["tv:air:ground", "The ground", "#5fd6a4"],
+      ["tv:air:warm", "Warm and cold air", "#ff8f5a"],
+      ["tv:air:damp", "Moisture", "#5cb8ff"],
+      ["tv:air:spin", "Spin", "#ffc94d"],
+      ["tv:air:jet", "The jet stream", "#c58bff"],
+    ],
+  },
+  {
     id: "tv-battle",
     label: "TV · Model Battle Royale",
     note: "The five weather models in the Model Battle Royale film: their lights, the columns of the cities they won, and their bars.",

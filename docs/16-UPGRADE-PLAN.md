@@ -205,7 +205,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw9:17 Fire Size Comparison: Today's biggest fire laid over a city you know.
   - zzw9:20 Storm Quote Card: A forecaster's words over today's radar.
   - zzw9:24 The Weather Tarot: A fun, gorgeous card for the week's mood drawn from real data.
-- [ ] **12.3** Real 3D ground in more videos, then new videos 1 to 5
+- [x] **12.3** Real 3D ground in more videos, then new videos 1 to 5
   - zzw8:10 Real 3D ground in more videos: Use the terrain from the 3D Chase Replay in Hail, Tracks and Outbreak videos. / Huge visual jump / Longer first load
   - zzw10:0 Birth of a Supercell: A real storm from first cloud to wall cloud, narrated on screen.
   - zzw10:1 Tornado Path Fly-Along: Fly the exact track of a historic tornado at ground level.

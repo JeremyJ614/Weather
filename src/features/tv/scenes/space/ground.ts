@@ -29,6 +29,7 @@ export function raiseGround(kit: Kit, ctx: SceneCtx, zoom: number) {
 }
 /** Puts the ground back the way the page had it. */
 export function lowerGround(ctx: SceneCtx) {
+  if (!groundOn(ctx)) return;
   if (document.documentElement.dataset.tier !== "high") ctx.ctl?.terrain(false);
   else ctx.ctl?.terrain(true);
 }

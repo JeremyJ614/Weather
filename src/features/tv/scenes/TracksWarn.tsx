@@ -1,6 +1,6 @@
 "use client";
 
-import { groundOn, raiseGround } from "./space/ground";
+import { groundOn, lowerGround, raiseGround } from "./space/ground";
 import { useEffect, useMemo, useState } from "react";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { pick } from "@/lib/colors/pick";
@@ -191,6 +191,7 @@ export default function TracksWarn() {
       ctx.title({
         title: `${shownTracks.length.toLocaleString()} Surveyed Tornadoes${where}, ${span}`,
       });
+      return () => lowerGround(ctx);
     },
     [shownTracks, shownPolys, colors, zoom],
   );

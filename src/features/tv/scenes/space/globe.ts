@@ -26,7 +26,7 @@ void main(){
   // The thin air around the edge, brighter on the side the sun is about to reach.
   vec3 side = normalize(e + d * max(0., -b)); float sun = pow(clamp(dot(side, normalize(uR * .9 + uU * .55)) * .5 + .5, 0., 1.), 3.);
   float disc = b * b - c2 + 1.;
-  float halo = exp(-max(0., near - 1.) * 26.) * step(b, 0.);
+  float halo = exp(-max(0., near - 1.) * 26.) * step(b, 0.) * smoothstep(.94, 1., near);
   if (disc > 0. && b < 0.) {
     float t = -b - sqrt(disc); vec3 n = e + d * t;
     float lat = asin(clamp(n.y, -1., 1.)), lon = atan(n.x, n.z);
@@ -34,15 +34,18 @@ void main(){
     float mu = max(0., -dot(n, d));
     vec3 g = textureGrad(uNight, u, vec2(dFdx(near), 0.) * .3, vec2(0., dFdy(near)) * .3).rgb;
     float lights = smoothstep(.2, .75, max(g.r, g.g) - g.b * .55);
-    vec3 land = g * vec3(.55, .78, 1.25) * .62 + vec3(.004, .009, .02);
+    vec3 land = g * vec3(.5, .74, 1.2) * .5 + vec3(.002, .006, .016);
     vec3 s = mix(land, land * .4 + vec3(1., .82, .5) * lights * .62, clamp(lights * 1.6, 0., 1.));
     float sz = cos(lat) + .06;
     float f0 = fire(u), wide = 0., soft = 0.;
     for (int i = 0; i < 6; i++) { float a = float(i) * 1.0472 + .3; vec2 r = vec2(cos(a) / sz, sin(a) * 2.) / uCell; soft += fire(u + r * 1.6); wide += fire(u + r * 4.6 + r.yx * .8); }
     soft /= 6.; wide /= 6.;
-    float beat = .86 + .14 * sin(uT * 5. + h21(floor(u * uCell)) * 40.);
-    float core = f0 * .75 + soft * .45;
-    s += (uCool * wide * 1.25 + uMid * soft * 1.5 + uHot * smoothstep(.42, 1., core) * 1.25 + uMid * f0 * .8) * uGlow * beat;
+    // Each place holds many small fires: the more there are, the more of its points are lit.
+    vec2 big = u * uCell * vec2(1.7 * max(.2, cos(lat)), 1.7), id = floor(big); float rnd = h21(id + 5.3);
+    float dotty = smoothstep(.62, .12, length(fract(big) - .5 - (vec2(h21(id + 1.1), h21(id + 2.2)) - .5) * .75));
+    float beat = .7 + .3 * sin(uT * (3. + 5. * rnd) + rnd * 50.);
+    float lit = dotty * smoothstep(rnd * .95, rnd * .95 + .22, f0) * beat;
+    s += (uCool * pow(wide, 1.5) * .85 + uMid * pow(soft, 1.8) * .6 + mix(uMid, uHot, clamp(f0 * f0 * 1.3, 0., 1.)) * lit * (.35 + 1.1 * f0) * (.5 + 1.1 * h21(id + 8.8))) * uGlow;
     float rim = pow(1. - mu, 3.2);
     s = s * mix(.25, 1., smoothstep(0., .42, mu)) + vec3(.16, .42, 1.) * rim * (.22 + 1.5 * sun) + vec3(1., .75, .5) * pow(1. - mu, 9.) * sun * 1.2;
     col = mix(col, s, smoothstep(0., .012, disc));

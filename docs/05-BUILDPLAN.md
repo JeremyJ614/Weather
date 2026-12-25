@@ -206,3 +206,5 @@ Rows 1 to 449: `docs/archive/BUGS-001-449.md`.
 | 557 | Admin → Overview had no line of its own under Money room | Its description was filed under a section id that no longer exists | The line sits under `revenue`, with new ones for Free limits, Post calendar and Page builder |
 | 558 | Opening a panel in the Social Corner for the first time blanked the whole page for a moment, and a file being made at that instant photographed nothing | Its panels loaded without a loading boundary of their own, so React hid everything around them until the code arrived | Every panel has its own boundary (`ssr: false`) |
 | 559 | The online checks stopped at the tests after the page builder went out | The new table had no line saying how long its rows are kept | The line is there, for the Social Corner's table too |
+| 560 | Raised 3D ground stayed on for the next TV page on the same map | `lowerGround` was written but never called | Hail and Tracks put the ground back when they leave |
+| 561 | Storm Quote Card lost good lines that came just before a number ("… this weekend. 500 MB heights …") | Sentences were only split before a capital letter | Split before a digit too |

@@ -141,7 +141,7 @@ export default function PlanetFire() {
     lon +=
       (t - OPEN) * 0.9 -
       (1 - soft(t, 0, 3.2)) * 70 +
-      Math.max(0, t - (OPEN + WEEK * 52 - 0.6)) ** 1.25 * 42;
+      250 * soft(t, OPEN + WEEK * 52 - 0.4, 6);
     lat = lat * (1 - 0.6 * end) + 5 * end;
     const a = (lon * Math.PI) / 180;
     const b = (lat * Math.PI) / 180;
