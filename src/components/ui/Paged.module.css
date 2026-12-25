@@ -1,0 +1,143 @@
+.paged {
+  display: grid;
+  gap: 18px;
+  padding: 0 16px;
+  overflow-x: clip;
+}
+.hand {
+  --pull: 0px;
+  --turn: 0deg;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 12px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hand > li {
+  min-width: 0;
+  transform: translate3d(calc(var(--pull) * (1 + var(--n, 0) * 0.07)), 0, 0)
+    rotate(var(--turn));
+  transition: transform 0.45s var(--spring);
+  animation: deal 0.6s cubic-bezier(0.2, 0.95, 0.3, 1.04) backwards;
+  animation-delay: calc(var(--n, 0) * 60ms);
+}
+.hand > li[hidden] {
+  display: none;
+}
+.hand[data-held] > li {
+  transition: none;
+}
+/* From the foot of the table, one after another, turning as they land. */
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translate3d(
+        calc(var(--c, 0) * (100% + 12px)),
+        calc(var(--r, 1) * 72%),
+        0
+      )
+      rotate(var(--a, 0deg)) scale(0.72);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+.hand[data-going] > li {
+  opacity: 0;
+  transform: translate3d(-46%, 0, 0) rotate(-7deg) scale(0.9);
+  transition:
+    transform 0.2s ease-in,
+    opacity 0.17s ease-in;
+  transition-delay: calc(var(--n, 0) * 9ms);
+}
+.hand[data-going="-1"] > li {
+  transform: translate3d(46%, 0, 0) rotate(7deg) scale(0.9);
+}
+.gap {
+  visibility: hidden;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  justify-self: center;
+  max-width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background:
+    linear-gradient(
+      110deg,
+      rgb(255 255 255 / 0.13),
+      transparent 22% 74%,
+      rgb(255 255 255 / 0.1)
+    ),
+    var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 12px 30px rgb(0 0 0 / 0.4);
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 42px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+.bar svg {
+  width: 19px;
+  height: 19px;
+}
+.bar button:disabled {
+  opacity: 0.32;
+}
+.bar button:not(:disabled):active {
+  transform: scale(0.92);
+}
+.bar button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.nums {
+  position: relative;
+  display: flex;
+}
+.nums button {
+  position: relative;
+  z-index: 1;
+}
+.nums button[aria-current] {
+  color: var(--accent);
+}
+.nums i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--lit);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 36%, transparent);
+  transform: translateX(calc(var(--at) * 38px));
+  transition: transform 0.5s var(--spring);
+}
+@media (min-width: 600px) {
+  .bar button {
+    width: 44px;
+  }
+  .nums i {
+    width: 44px;
+    transform: translateX(calc(var(--at) * 44px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand > li,
+  .nums i {
+    animation: none;
+    transition: none;
+  }
+}

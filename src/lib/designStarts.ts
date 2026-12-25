@@ -18,6 +18,8 @@ export const STARTS = {
   "weather-icons": "ink",
   "real-sky": "on",
   "lit-edges": "on",
+  "story-pages": "dealt",
+  "storm-legends": "ghost",
   "date-wheels": "on",
   "select-wheel": "on",
   "storm-dial": "on",

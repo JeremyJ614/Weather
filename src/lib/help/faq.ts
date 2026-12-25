@@ -43,6 +43,10 @@ export const DEFAULT_FAQ: Faq = {
     tab("Getting started", [
       section("The basics", [
         item(
+          "What are Storm Legends?",
+          "The famous storms of the Tornado Archive as cards you can tilt. The glowing line under each spirit is the storm's real path, and its color comes from the rating. Tap the card to read the story, then Watch it happen to replay the day.",
+        ),
+        item(
           "How do I turn off the click on the date and time wheels?",
           "Tap the small speaker at the top of the wheels. The click stays off on that device until you tap it again.",
         ),

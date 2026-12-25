@@ -215,6 +215,42 @@ export const DESIGNS = [
     ],
   },
   {
+    id: "story-pages",
+    name: "Storm Stories pages",
+    where: "Web Stories",
+    href: "/web-stories",
+    choices: [
+      {
+        id: "dealt",
+        name: "Dealt pages",
+        note: "Glass covers dealt like a hand of cards, a page at a time. Swipe or tap a number to turn the page, and a light crosses the cover you touch.",
+      },
+      {
+        id: "grid",
+        name: "One long grid",
+        note: "The page as it was: every cover in one scroll, words under each.",
+      },
+    ],
+  },
+  {
+    id: "storm-legends",
+    name: "Storm Legends",
+    where: "Tornado Archive, above the historic events",
+    href: "/tornado-archive",
+    choices: [
+      {
+        id: "ghost",
+        name: "Ghost cards",
+        note: "Every famous storm as a card you can tilt: a spirit skull drifts inside a foil frame and walks the storm's real path. Tap one for its story. The list stays below.",
+      },
+      {
+        id: "off",
+        name: "List only",
+        note: "The page as it was: the plain list of historic events.",
+      },
+    ],
+  },
+  {
     id: "date-wheels",
     name: "Date and time wheels",
     where: "Every date and time field, public pages and admin",

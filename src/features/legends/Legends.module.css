@@ -1,0 +1,422 @@
+.deck {
+  --wide: 312px;
+  --tall: 468px;
+  /* Edge to edge: the neighbors peek in from both sides. */
+  min-width: 0;
+  margin-inline: -16px;
+}
+.wait {
+  height: 588px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+.head h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.15;
+}
+.head button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.rail {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding: 16px calc(50% - var(--wide) / 2) 14px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  perspective: 1100px;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.slot {
+  flex: none;
+  width: var(--wide);
+  height: var(--tall);
+  scroll-snap-align: center;
+  transform-style: preserve-3d;
+}
+.tilt,
+.both {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.both {
+  position: relative;
+  transition: transform 0.75s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+.both[data-back] {
+  transform: rotateY(180deg);
+}
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  backface-visibility: hidden;
+}
+.front {
+  display: block;
+  width: 100%;
+  text-align: left;
+  box-shadow: 0 20px 46px rgb(0 0 0 / 0.55);
+}
+.front:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+/* What a card wears until its picture is painted, and where nothing can paint one. */
+.face {
+  position: absolute;
+  inset: 0;
+  border: 12px solid color-mix(in srgb, var(--metal) 40%, #15181f);
+  border-radius: 20px;
+  background: radial-gradient(
+    70% 42% at 50% 34%,
+    color-mix(in srgb, var(--ef) 46%, transparent),
+    transparent
+  );
+  background-color: #07080e;
+}
+.face > canvas {
+  position: absolute;
+  inset: -12px;
+  width: var(--wide);
+  height: var(--tall);
+  max-width: none;
+  border-radius: 20px;
+}
+.ribbon,
+.seal {
+  position: absolute;
+  z-index: 1;
+  top: 22px;
+  font-weight: 800;
+}
+.ribbon {
+  left: 22px;
+  padding: 5px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: 999px;
+  background: rgb(5 7 13 / 0.72);
+  font-size: 12px;
+  color: var(--accent);
+}
+.seal {
+  right: 20px;
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 6px;
+  border: 2px solid var(--ef);
+  border-radius: 50%;
+  background: rgb(5 7 13 / 0.78);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--ef) 60%, transparent),
+    inset 0 0 10px color-mix(in srgb, var(--ef) 35%, transparent);
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #fff;
+}
+.plate {
+  position: absolute;
+  inset: auto 13px 13px;
+  display: flex;
+  flex-direction: column;
+  height: 126px;
+  padding: 9px 13px 10px;
+  color: #eef0f6;
+}
+.plate small {
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ef) 45%, #fff);
+}
+.plate > b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.plate > b[data-long] {
+  font-size: 17px;
+}
+.plate > i {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #a9b0c2;
+}
+.figs {
+  display: flex;
+  gap: 14px;
+  margin-top: auto;
+  font-size: 11.5px;
+  color: #a9b0c2;
+}
+.figs b {
+  display: block;
+  font-size: 17px;
+  line-height: 1.1;
+  color: #fff;
+}
+.back {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(170deg, #0d1018, #080a11) padding-box,
+    conic-gradient(
+        from 210deg,
+        #6b7280,
+        #c9a6ff,
+        #7fd4ff,
+        #9dffcf,
+        #ffe08a,
+        #ff9ec4,
+        #6b7280
+      )
+      border-box;
+  border-width: 5px;
+  color: #dfe3ee;
+  transform: rotateY(180deg);
+}
+.back header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.back header b {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 1.15;
+  color: #fff;
+}
+.back header button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+}
+.back svg {
+  width: 19px;
+  height: 19px;
+}
+.scroll {
+  flex: 1;
+  min-height: 0;
+  margin: 8px -4px 0;
+  padding: 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.back figure {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.back figure svg {
+  width: 104px;
+  height: 104px;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  border-radius: 14px;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 / 100% 20%,
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px) 0 0 /
+      20% 100%;
+}
+.back figure path {
+  fill: none;
+  stroke: #9aa3b8;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+.back figure path[data-main] {
+  stroke: color-mix(in srgb, var(--ef) 70%, #fff);
+  stroke-width: 3.2;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px var(--ef));
+}
+.back figcaption {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #aab1c3;
+}
+.back figcaption b {
+  display: block;
+  color: #fff;
+}
+.back figcaption span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11.5px;
+}
+.back figcaption span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  margin-right: 6px;
+  border: 1px solid #9aa3b8;
+  border-top: 0;
+}
+.back p {
+  margin-top: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.back dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.back dl div {
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 12px;
+}
+.back dt {
+  font-size: 11.5px;
+  color: #aab1c3;
+}
+.back dd {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff;
+}
+.back footer {
+  padding-top: 10px;
+}
+.back footer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid var(--ef);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ef) 12%, #0a0c14);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--ef) 34%, transparent);
+  font-size: 15px;
+  font-weight: 750;
+  color: #fff;
+}
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+.scrub button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+}
+.scrub button:disabled {
+  opacity: 0.35;
+}
+.scrub svg {
+  width: 20px;
+  height: 20px;
+}
+.line {
+  position: relative;
+  flex: 1;
+  height: 42px;
+}
+.line > div {
+  position: absolute;
+  inset: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.line i {
+  width: 4px;
+  height: 14px;
+  border-radius: 3px;
+  opacity: 0.55;
+  transition: transform 0.25s;
+}
+.line i[data-on] {
+  opacity: 1;
+  box-shadow: 0 0 10px currentcolor;
+  transform: scale(1.5, 2);
+}
+.line input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.line:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  border-radius: 12px;
+}
+/* Cards fan out as they pass, on the browser's own scroll clock. */
+@supports (animation-timeline: view(inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    .slot {
+      animation: fan linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+@keyframes fan {
+  0% {
+    transform: translateX(-16%) rotateY(34deg) scale(0.82);
+  }
+  50% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(16%) rotateY(-34deg) scale(0.82);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .both {
+    transition: none;
+  }
+}

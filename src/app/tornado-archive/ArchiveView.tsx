@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Activity, useEffect, useMemo, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { History, Radar, SendHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +12,7 @@ import type { ReplayEntry } from "@/features/replay/entries";
 import type { SurveyedEntry } from "@/lib/archive/list";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { pick, type Colors } from "@/lib/colors/pick";
+import { useDesign } from "@/features/designs/Designs";
 import { STATES } from "@/lib/geo/search";
 import type { ContactTab } from "@/lib/help/forms";
 import s from "./Archive.module.css";
@@ -27,6 +28,12 @@ const ArchiveReplay = dynamic(
     loading: () => <div className={s.cover}>Loading the replay…</div>,
   },
 );
+
+/** The ghost cards draw with the graphics chip: their own chunk, only while their design is on. */
+const Deck = dynamic(() => import("@/features/legends/Deck"), {
+  ssr: false,
+  loading: () => <div style={{ height: 588 }} aria-hidden />,
+});
 
 const RATINGS = ["EF5", "EF4", "EF3", "EF2", "EF1", "EF0", "EFU"];
 const MONTHS =
@@ -89,8 +96,10 @@ export function ArchiveView({
       live = false;
     };
   }, []);
-  const ef = (k: string) =>
-    pick(colors, `ef:${k}`, EF_COLORS[k] ?? EF_COLORS.EFU);
+  const ef = useCallback(
+    (k: string) => pick(colors, `ef:${k}`, EF_COLORS[k] ?? EF_COLORS.EFU),
+    [colors],
+  );
   const list = useMemo(
     () => (Array.isArray(surveyed) ? surveyed : []),
     [surveyed],
@@ -251,8 +260,10 @@ function Famous({
   onOpen: (id: string) => void;
 }) {
   const sorted = [...list].sort((a, b) => b.id.localeCompare(a.id));
+  const legends = useDesign("storm-legends") === "ghost";
   return (
     <div className={s.wrap}>
+      {legends && <Deck ef={ef} onOpen={onOpen} />}
       <p className={s.lede}>
         {list.length} hand-picked events, each one the tornado it is named after
         and what was happening around it, replayed on the clock they happened on
