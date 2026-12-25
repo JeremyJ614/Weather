@@ -2,7 +2,7 @@ import { framing } from "@/features/tv/scenes/space/frame";
 
 /**
  * One famous tornado as NOAA's survey teams mapped it (the Damage Assessment Toolkit), ready to be
- * flown (Tornado Fly-Along, upgrade 12.3). Baked once by `scripts/bake-fly.py` into
+ * flown (Tornado Fly-Along, upgrade 12.3). Baked once by `scripts/films/fly.py` into
  * `public/data/fly/<id>.json`: the exact path, its width and strength along the way, and the places
  * the teams rated.
  */

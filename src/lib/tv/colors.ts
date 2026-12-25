@@ -244,6 +244,18 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-battle",
+    label: "TV · Model Battle Royale",
+    note: "The five weather models in the Model Battle Royale film: their lights, the columns of the cities they won, and their bars.",
+    entries: [
+      ["tv:mbr:gfs", "GFS (United States)", "#338ced"],
+      ["tv:mbr:ecmwf", "Euro", "#e76624"],
+      ["tv:mbr:aifs", "Euro AI", "#00a888"],
+      ["tv:mbr:icon", "ICON (Germany)", "#d28e05"],
+      ["tv:mbr:gem", "GEM (Canada)", "#e24d8b"],
+    ],
+  },
+  {
     id: "tv-poster",
     label: "TV · Social posters",
     note: "The poster pages of Jay's Social Corner: snow and its shade, above and below normal (also warmer and colder), the edge of a fire, and the calm step of the Risk Ladder. Warnings, records, reports and risk levels use their own colors.",
