@@ -76,9 +76,15 @@ svg {
   animation-play-state: paused !important;
 }
 
+/*
+ * The color is the root's alone: a second one on the body would cover everything that lies
+ * behind the page (the ground's wash, a theme's art, the real sky).
+ */
+html {
+  background: var(--bg);
+}
 html,
 body {
-  background: var(--bg);
   color: var(--text);
   /* Nothing may widen the page sideways (a phone would zoom out to fit it). */
   overflow-x: clip;
