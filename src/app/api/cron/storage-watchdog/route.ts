@@ -2,7 +2,10 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 import { rollover } from "@/lib/history/rollover";
 import { foldUsage } from "@/lib/ops/usage";
 import { OWNER_EMAIL } from "@/lib/help/alert";
+import { away, fills, level, when } from "@/lib/ops/forecast";
+import { alertOwner } from "@/lib/ops/owner-alert";
 import {
+  QUOTA,
   assess,
   shouldAlert,
   utcMonth,
@@ -13,6 +16,34 @@ const FROM = "StormSync Media <no-reply@send.sswx.space>";
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const mb = (n: number) => `${(n / 1024 ** 2).toFixed(1)} MB`;
+
+/** The limits that fill up within a month at today's pace (upgrade 11.2). */
+async function runningOut(db: ReturnType<typeof supabaseAdmin>) {
+  const { data } = await db
+    .from("storage_snapshots")
+    .select("day, db_bytes, storage_bytes")
+    .order("day", { ascending: false })
+    .limit(45);
+  const rows = (data ?? []).reverse();
+  const today = rows.at(-1)?.day ?? "";
+  return [
+    { id: "db", name: "The database", key: "db_bytes", limit: QUOTA.dbBytes },
+    {
+      id: "files",
+      name: "File storage",
+      key: "storage_bytes",
+      limit: QUOTA.storageBytes,
+    },
+  ].flatMap((x) => {
+    const { days } = fills(
+      rows.map((r) => ({ day: r.day, v: r[x.key as "db_bytes"] })),
+      x.limit,
+    );
+    return level(days) === "now"
+      ? [{ id: x.id, name: x.name, when: when(today, days), away: away(days) }]
+      : [];
+  });
+}
 
 /**
  * Daily (vercel.json): records database and storage size, prunes old rows, and emails the owner
@@ -98,6 +129,7 @@ export async function GET(request: Request) {
   }
 
   const { db_bytes, storage_bytes } = latest.data;
+  const soon = await runningOut(db).catch(() => []);
   const usage = assess(db_bytes, storage_bytes);
   const month = utcMonth();
   const prev = await db
@@ -106,6 +138,20 @@ export async function GET(request: Request) {
     .eq("key", "storage_alert")
     .maybeSingle();
   const last = (prev.data?.value ?? null) as LastAlert;
+
+  // At today's pace a limit is under a month away: said once a month, well before 60% can.
+  const told = last?.month === month ? (last.soon ?? []) : [];
+  const fresh = soon.filter((x) => !told.includes(x.id));
+  if (fresh.length)
+    await alertOwner({
+      title: `${fresh[0].name} fills up ${fresh[0].away}`,
+      lines: fresh.map(
+        (x) => `${x.name}: about ${x.when} at today's pace (${x.away}).`,
+      ),
+      url: "/admin/storage",
+      tag: "free-limits",
+    });
+  const keep = { month, soon: [...told, ...fresh.map((x) => x.id)] };
 
   let emailed = false;
   if (shouldAlert(last, usage.level, month)) {
@@ -130,7 +176,7 @@ export async function GET(request: Request) {
           `Database: ${mb(db_bytes)} (${pct(usage.dbPct)} of the free 500 MB)`,
           `File storage: ${mb(storage_bytes)} (${pct(usage.storagePct)} of the free 1 GB)`,
           "",
-          "Nothing is broken yet. Check the storage watchdog in the admin panel to see which table is growing.",
+          "Nothing is broken yet. Open Admin → Free limits to see which table is growing.",
         ].join("\n"),
       }),
     });
@@ -142,9 +188,13 @@ export async function GET(request: Request) {
     }
     await db
       .from("app_config")
-      .upsert({ key: "storage_alert", value: { month, level: usage.level } });
+      .upsert({ key: "storage_alert", value: { ...keep, level: usage.level } });
     emailed = true;
-  }
+  } else if (fresh.length)
+    await db.from("app_config").upsert({
+      key: "storage_alert",
+      value: { ...keep, level: last?.month === month ? last.level : "ok" },
+    });
 
   return Response.json({ ...usage, emailed, rolled, usageDays });
 }

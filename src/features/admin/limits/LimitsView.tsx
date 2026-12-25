@@ -71,7 +71,7 @@ export function Runway({ rows, today }: { rows: Limit[]; today: string }) {
           <small
             key={name}
             style={{ left: `${at}%` }}
-            data-minor={i === 2 || undefined}
+            data-minor={i === 2 || i === 5 || undefined}
           >
             {name}
           </small>

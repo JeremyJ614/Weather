@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Raw } from "./books";
 
 /** Card payments are on once the owner adds STRIPE_SECRET_KEY (Vercel, server-only). */
 export const stripeOn = () => Boolean(process.env.STRIPE_SECRET_KEY);
@@ -35,6 +36,117 @@ async function stripe<T>(path: string, body: Record<string, unknown>) {
   };
   if (!r.ok) throw new Error(j.error?.message ?? `Stripe ${r.status}`);
   return j as T;
+}
+
+type Listed = { id: string };
+/** A Stripe list read to its end, or to `pages` hundreds. */
+async function listAll<T extends Listed>(
+  path: string,
+  query: Record<string, unknown>,
+  pages: number,
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < pages; i++) {
+    const q = form({ ...query, limit: 100, starting_after: out.at(-1)?.id });
+    const r = await fetch(`https://api.stripe.com/v1/${path}?${q}`, {
+      headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!r.ok) throw new Error(`Stripe ${r.status}`);
+    const j = (await r.json()) as { data?: T[]; has_more?: boolean };
+    out.push(...(j.data ?? []));
+    if (!j.has_more || !j.data?.length) break;
+  }
+  return out;
+}
+
+type Meta = { metadata?: Record<string, string> | null } | null;
+/**
+ * A year of payments and every supporter there has been, for the Money room (upgrade 11.2). Asked
+ * only when that page is opened.
+ */
+export async function readBooks(since: number): Promise<Omit<Raw, "gifts">> {
+  const from = Math.floor(since / 1000);
+  const [moves, paid, subs] = await Promise.all([
+    listAll<{
+      id: string;
+      created: number;
+      type: string;
+      amount: number;
+      fee: number;
+    }>("balance_transactions", { created: { gte: from } }, 20),
+    listAll<{
+      id: string;
+      created: number;
+      amount_paid: number;
+      status_transitions?: { paid_at?: number | null };
+      subscription_details?: Meta;
+      parent?: { subscription_details?: Meta } | null;
+    }>("invoices", { status: "paid", created: { gte: from } }, 20),
+    listAll<{
+      id: string;
+      status: string;
+      created: number;
+      start_date?: number;
+      ended_at: number | null;
+      canceled_at: number | null;
+      current_period_end?: number;
+      metadata?: Record<string, string> | null;
+      discount?: { coupon?: { percent_off?: number | null } | null } | null;
+      items?: {
+        data?: {
+          quantity?: number;
+          current_period_end?: number;
+          price?: {
+            unit_amount?: number | null;
+            recurring?: { interval?: string; interval_count?: number } | null;
+          };
+        }[];
+      };
+    }>("subscriptions", { status: "all" }, 10),
+  ]);
+  const MOVES = new Set(["charge", "payment", "refund", "payment_refund"]);
+  const isGift = (m?: Meta) => m?.metadata?.kind === "donation";
+  return {
+    moves: moves
+      .filter((m) => MOVES.has(m.type))
+      .map((m) => ({ at: m.created * 1000, cents: m.amount, fee: m.fee })),
+    paid: paid
+      .filter((i) => i.amount_paid > 0)
+      .map((i) => ({
+        at: (i.status_transitions?.paid_at ?? i.created) * 1000,
+        cents: i.amount_paid,
+        gift:
+          isGift(i.subscription_details) ||
+          isGift(i.parent?.subscription_details),
+      })),
+    subs: subs
+      // One that was never paid for was never a supporter.
+      .filter((x) => !/^incomplete/.test(x.status))
+      .map((x) => {
+        const item = x.items?.data?.[0];
+        const every = item?.price?.recurring?.interval === "year";
+        const off = x.discount?.coupon?.percent_off ?? 0;
+        const ends = x.ended_at ?? x.canceled_at;
+        const renews = x.current_period_end ?? item?.current_period_end;
+        return {
+          from: (x.start_date ?? x.created) * 1000,
+          to: ends ? ends * 1000 : null,
+          live: ["active", "trialing", "past_due"].includes(x.status),
+          cents: Math.round(
+            ((item?.price?.unit_amount ?? 0) *
+              (item?.quantity ?? 1) *
+              (100 - off)) /
+              100,
+          ),
+          every: every ? ("year" as const) : ("month" as const),
+          gift: x.metadata?.kind === "donation",
+          renews: renews ? renews * 1000 : null,
+          user: x.metadata?.user_id || undefined,
+        };
+      }),
+  };
 }
 
 export type Charge = {

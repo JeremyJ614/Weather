@@ -17,7 +17,12 @@ export function assess(dbBytes: number, storageBytes: number) {
   return { level, dbPct, storagePct };
 }
 
-export type LastAlert = { month: string; level: Level } | null;
+export type LastAlert = {
+  month: string;
+  level: Level;
+  /** Limits already warned about this month for being under a month away. */
+  soon?: string[];
+} | null;
 
 /** Email once per level per month, and again only if things get worse. */
 export function shouldAlert(

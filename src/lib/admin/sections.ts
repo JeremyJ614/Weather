@@ -25,7 +25,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "revenue",
     group: "members",
-    label: "Revenue summary",
+    label: "Money room",
     icon: "Receipt",
     phase: "Fix-It 5",
     href: "/admin/revenue",
@@ -165,7 +165,7 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   {
     id: "storage",
     group: "system",
-    label: "Storage watchdog",
+    label: "Free limits",
     icon: "HardDrive",
     phase: "11",
     href: "/admin/storage",

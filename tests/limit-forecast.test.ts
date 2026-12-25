@@ -40,8 +40,8 @@ describe("the free-limit forecast", () => {
         100,
       ).days,
     ).toBeNull();
-    expect(when("2026-12-24", null)).toBe("Not coming");
-    expect(when("2026-12-24", 5000)).toBe("Not coming");
+    expect(when("2026-12-24", null)).toBe("No end in sight");
+    expect(when("2026-12-24", 5000)).toBe("No end in sight");
     expect(fills([], 100)).toEqual({ now: 0, pace: 0, days: null });
   });
   it("sees a monthly allowance run out before the month does", () => {

@@ -111,7 +111,7 @@ const long = (day: string, o: Intl.DateTimeFormatOptions) =>
 
 /** The date in words, only as exact as the guess is good. */
 export function when(today: string, days: number | null): string {
-  if (days === null || !coming(days)) return "Not coming";
+  if (days === null || !coming(days)) return "No end in sight";
   if (days <= 0) return "Now";
   const d = dayAfter(today, days);
   return days < 45

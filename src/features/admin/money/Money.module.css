@@ -1,0 +1,352 @@
+/* Admin → Money room (upgrade 11.2, zzw7b:7). */
+.room {
+  --plans: #338ced;
+  --gifts: #e76624;
+  --other: #00a888;
+  --lost: #eb6263;
+  display: grid;
+  gap: 14px;
+}
+.room > section {
+  padding: 20px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+.room h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.hero {
+  background:
+    radial-gradient(
+      90% 130% at 0% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+.hero h2 {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hero > p:first-of-type {
+  margin: 2px 0 4px;
+  font-family: var(--font-display);
+  font-size: 46px;
+  line-height: 1.05;
+}
+.hero > p:first-of-type small {
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 16px;
+}
+.hero > p {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.goalBar {
+  position: relative;
+  height: 8px;
+  margin: 16px 0 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--line) 80%, transparent);
+}
+.goalBar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent -20%, var(--accent));
+  transform-origin: 0 50%;
+  animation: fill 900ms var(--ease) backwards;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.goalForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 14.5px;
+}
+.goalForm label {
+  flex: 1;
+  color: var(--muted);
+}
+.goalForm input {
+  width: 96px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--bg);
+  font-size: 16px;
+  text-align: right;
+}
+.goalForm button {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--lit-line);
+  border-radius: 13px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---- Charts ---- */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.keys li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.keys i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.room [data-part="plans"] > i,
+.room i[data-part="plans"],
+.room [data-part="gained"] > i,
+.room i[data-part="gained"] {
+  background: var(--plans);
+}
+.room [data-part="gifts"] > i,
+.room i[data-part="gifts"] {
+  background: var(--gifts);
+}
+.room [data-part="other"] > i,
+.room i[data-part="other"] {
+  background: var(--other);
+}
+.room [data-part="lost"] > i,
+.room i[data-part="lost"] {
+  background: var(--lost);
+}
+.room [data-part="ahead"] > i {
+  border: 1.5px solid var(--muted);
+}
+.chart {
+  position: relative;
+  padding-left: 44px;
+}
+.grid {
+  position: absolute;
+  inset: 0 0 24px;
+}
+.grid span {
+  position: absolute;
+  right: 0;
+  left: 44px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.grid small {
+  position: absolute;
+  right: calc(100% + 8px);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+.grid .goal {
+  border-color: var(--accent);
+  border-top-style: dashed;
+}
+.grid .goal small {
+  right: auto;
+  left: 4px;
+  color: var(--accent);
+  transform: translateY(-110%);
+}
+.bars,
+.both {
+  position: relative;
+  display: grid;
+  touch-action: pan-y;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.bars button,
+.both button {
+  display: grid;
+  grid-template-rows: 170px 24px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.bars span {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+.bars i {
+  width: min(62%, 24px);
+  min-height: 2px;
+  transition: opacity var(--t-fast);
+}
+/* Only the end of a bar is round. */
+.bars i:last-child {
+  border-radius: 4px 4px 0 0;
+}
+.bars [data-ahead] span {
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0;
+}
+.bars i[data-part="sure"],
+.bars i[data-part="likely"] {
+  border: 1.5px solid var(--muted);
+  border-radius: 0;
+}
+.bars i[data-part="likely"] {
+  border-style: dashed;
+  border-bottom: 0;
+}
+.bars [data-ahead] i:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.bars small,
+.both small {
+  align-self: end;
+  color: var(--muted);
+  font-size: 11.5px;
+  opacity: 0;
+  white-space: nowrap;
+}
+.bars small[data-some],
+.both small[data-some],
+.bars [aria-checked="true"] small,
+.both [aria-checked="true"] small {
+  opacity: 1;
+}
+.bars [aria-checked="true"] small,
+.both [aria-checked="true"] small {
+  color: var(--accent);
+  font-weight: 700;
+}
+/* The picked month's neighbors give way so its name can be read. */
+.bars button:has(+ [aria-checked="true"]) small,
+.bars [aria-checked="true"] + button small,
+.both button:has(+ [aria-checked="true"]) small,
+.both [aria-checked="true"] + button small {
+  opacity: 0;
+}
+.bars:has([aria-checked="true"]) button:not([aria-checked="true"]) i,
+.both:has([aria-checked="true"]) button:not([aria-checked="true"]) i {
+  opacity: 0.62;
+}
+.both button {
+  grid-template-rows: 132px 24px;
+}
+.both span {
+  position: relative;
+  border: 0;
+}
+.both span::before {
+  content: "";
+  position: absolute;
+  top: var(--up);
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--muted);
+  opacity: 0.6;
+}
+.both i {
+  position: absolute;
+  left: 50%;
+  width: min(56%, 24px);
+  transform: translateX(-50%);
+}
+.both i[data-part="gained"] {
+  bottom: calc(100% - var(--up) + 1px);
+  border-radius: 4px 4px 0 0;
+}
+.both i[data-part="lost"] {
+  top: calc(var(--up) + 1px);
+  border-radius: 0 0 4px 4px;
+}
+.read {
+  display: grid;
+  gap: 7px;
+  min-height: 118px;
+  align-content: start;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+.read div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+}
+.read dt {
+  color: var(--muted);
+}
+.read dd {
+  font-variant-numeric: tabular-nums;
+}
+.read [data-big] {
+  font-size: 18px;
+  font-weight: 700;
+}
+.read [data-big] dt {
+  color: var(--text);
+}
+.said {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.off p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.off a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+section.off {
+  padding: 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+}
+.soon {
+  margin-top: 8px;
+}
+.soon li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 15.5px;
+}
+.soon a {
+  color: var(--accent);
+}
+.soon b {
+  font-variant-numeric: tabular-nums;
+}
+.soon small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 13.5px;
+}

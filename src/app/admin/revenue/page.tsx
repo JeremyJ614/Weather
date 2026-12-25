@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { Wait } from "@/components/ui/Wait";
+import { Room } from "@/features/admin/money/Room";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { getBilling } from "@/lib/billing/server";
 import { money } from "@/lib/billing/plans";
@@ -19,7 +22,7 @@ import {
 } from "@/components/admin/Dash";
 
 export const metadata: Metadata = {
-  title: "Revenue summary · Admin · StormSync Media",
+  title: "Money room · Admin · StormSync Media",
 };
 
 const PLAN_COLORS = [
@@ -38,10 +41,11 @@ const KIND = [
 ] as const;
 
 /**
- * What money is actually coming in, next to what is comped or unpaid (VIP #17), laid out to
- * read at a glance (owner's follow-up #5): income first, then who is on what and why.
+ * Admin → Money room (upgrade 11.2, zzw7b:7; it was the revenue summary): Stripe's own numbers
+ * first, then who is on what and why from the app's list, with comped and unpaid plans beside it
+ * and never added in (VIP #17).
  */
-export default async function Revenue() {
+export default async function MoneyRoom() {
   const { supabase } = await requireAdmin("billing");
   const [{ data }, { count }, billing] = await Promise.all([
     supabase
@@ -62,9 +66,12 @@ export default async function Revenue() {
   const free = Math.max(0, members - r.paying - r.comped - r.waiting);
   return (
     <Page
-      title="Revenue summary"
-      lead="Income counts only plans that are active and billed. Comped plans and plans waiting for checkout are shown beside it, never added in."
+      title="Money room"
+      lead="What came in, who joined and who left, and what the next six months bring. Stripe is asked only when you open this page."
     >
+      <Suspense fallback={<Wait h={760} />}>
+        <Room />
+      </Suspense>
       <Banner
         color={r.mrr ? TONE.good : r.waiting ? TONE.warn : TONE.info}
         title={
