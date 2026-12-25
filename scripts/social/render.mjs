@@ -77,7 +77,10 @@ const patch = (id, body, where = "") =>
   });
 const iso = (ms) => new Date(ms).toISOString().replace(/\.\d+Z$/, "Z");
 
-/** Files past their two hours go from the bucket; rows left "working" by a dead run fail; old rows drop. */
+/**
+ * Files past their two hours go from the bucket; rows left "working" by a dead run go back in line
+ * once and fail the second time; old rows drop. True when something went back in line.
+ */
 async function tidy() {
   const now = Date.now();
   const old =
@@ -101,11 +104,28 @@ async function tidy() {
     );
     console.log(`expired ${old.length} file(s)`);
   }
-  const dead = (
+  const gone = (
     (await relay(
-      "rest/v1/social_jobs?select=id,kind,max_quality,secs,started_at&status=eq.working&limit=100",
+      "rest/v1/social_jobs?select=id,kind,max_quality,secs,started_at,tries&status=eq.working&limit=100",
     )) ?? []
   ).filter((r) => Date.parse(r.started_at) < now - stallOf(r));
+  const once = gone.filter((r) => !r.tries);
+  if (once.length)
+    await relay(
+      `rest/v1/social_jobs?status=eq.working&id=in.(${once.map((r) => r.id).join(",")})`,
+      {
+        method: "PATCH",
+        body: {
+          status: "queued",
+          progress: 0,
+          note: "",
+          started_at: null,
+          tries: 1,
+        },
+        headers: { prefer: "return=minimal" },
+      },
+    );
+  const dead = gone.filter((r) => r.tries);
   if (dead.length)
     await relay(
       `rest/v1/social_jobs?status=eq.working&id=in.(${dead.map((r) => r.id).join(",")})`,
@@ -126,6 +146,7 @@ async function tidy() {
       headers: { prefer: "return=minimal" },
     },
   );
+  return once.length > 0;
 }
 
 /** Takes the oldest waiting job (the PATCH matches nothing when another run already did). */
@@ -341,12 +362,17 @@ async function run() {
     : [];
   for (;;) {
     job ??= await claim();
-    if (!job) break;
+    if (!job) {
+      const more = await tidy().catch((e) =>
+        console.log("tidy", String(e).slice(0, 200)),
+      );
+      if (more) continue;
+      break;
+    }
     await make(job);
     job = null;
     if (Date.now() - t0 > RUN_MS) break;
   }
-  await tidy().catch((e) => console.log("tidy", String(e).slice(0, 200)));
 }
 
 const cmd = process.argv[2];

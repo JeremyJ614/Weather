@@ -309,17 +309,14 @@ export async function gifSink(
   };
 }
 
-/** MP4 from the browser's H.264 encoder, `fps` frames a second, the loop's frames held. */
-export async function mp4Sink(
+/** The best H.264 settings this device's encoder takes at a size, or null when it takes none. */
+export async function mp4Config(
   FW: number,
   FH: number,
-  fps = 10,
-  /** Bits for each pixel of each frame. */
+  fps: number,
   bits = 0.25,
-): Promise<Sink | null> {
-  const step = 1_000_000 / fps;
+): Promise<VideoEncoderConfig | null> {
   if (typeof VideoEncoder === "undefined") return null;
-  let config: VideoEncoderConfig | null = null;
   // Level 5.1 first: 2160 × 2700 is past what levels 4.x allow.
   for (const codec of [
     "avc1.640033",
@@ -335,13 +332,22 @@ export async function mp4Sink(
       bitrate: Math.round(FW * FH * fps * bits),
       framerate: fps,
     };
-    if (
-      (await VideoEncoder.isConfigSupported(c).catch(() => null))?.supported
-    ) {
-      config = c;
-      break;
-    }
+    if ((await VideoEncoder.isConfigSupported(c).catch(() => null))?.supported)
+      return c;
   }
+  return null;
+}
+
+/** MP4 from the browser's H.264 encoder, `fps` frames a second, the loop's frames held. */
+export async function mp4Sink(
+  FW: number,
+  FH: number,
+  fps = 10,
+  /** Bits for each pixel of each frame. */
+  bits = 0.25,
+): Promise<Sink | null> {
+  const step = 1_000_000 / fps;
+  const config = await mp4Config(FW, FH, fps, bits);
   if (!config) return null;
   const { Muxer, ArrayBufferTarget } = await import("mp4-muxer");
   const target = new ArrayBufferTarget();

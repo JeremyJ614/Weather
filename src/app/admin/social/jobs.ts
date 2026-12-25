@@ -60,11 +60,39 @@ async function tidy() {
         old.map((j) => j.id),
       );
   }
+  // What nobody made again within two months isn't a "recent" any more (favorites always stay).
+  await db
+    .from("social_recipes")
+    .delete()
+    .eq("star", false)
+    .lt("used_at", new Date(Date.now() - 60 * 86_400_000).toISOString());
   const { data: going } = await db
     .from("social_jobs")
-    .select("id, kind, max_quality, secs, started_at")
+    .select("id, kind, max_quality, secs, started_at, tries")
     .eq("status", "working");
-  const dead = (going ?? []).filter(left);
+  const gone = (going ?? []).filter(left);
+  // A server that stopped halfway gets one more go by itself before anyone is asked.
+  const once = gone.filter((j) => !j.tries);
+  if (once.length) {
+    const { data } = await db
+      .from("social_jobs")
+      .update({
+        status: "queued",
+        progress: 0,
+        note: "",
+        started_at: null,
+        tries: 1,
+        kicked_at: now,
+      })
+      .eq("status", "working")
+      .in(
+        "id",
+        once.map((j) => j.id),
+      )
+      .select("id");
+    if (data?.length) await dispatch("social-render");
+  }
+  const dead = gone.filter((j) => j.tries);
   if (dead.length)
     await db
       .from("social_jobs")
@@ -120,6 +148,8 @@ export async function queueRender(raw: unknown): Promise<{
       secs: spec.secs,
       brand: spec.brand,
       view: spec.view,
+      pack: spec.pack,
+      caption: spec.caption,
     })
     .select("id")
     .single();
@@ -240,6 +270,7 @@ export async function retryRender(
       expires_at: null,
       path: null,
       kept: false,
+      tries: 0,
     })
     .eq("id", id)
     .in("status", ["failed", "expired"]);

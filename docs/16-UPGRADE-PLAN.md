@@ -188,7 +188,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw7b:7 Money room: Monthly income, supporters gained and lost, and a forecast. / Clear picture of growth / Reads Stripe only when opened
 
 ## Phase 12. Social Corner
-- [ ] **12.1** Posting pack, brand kit with the new logo, resume a stopped render, two-second preview, queue
+- [x] **12.1** Posting pack, brand kit with the new logo, resume a stopped render, two-second preview, queue
   - zzw8:1 One-tap posting pack: Makes the tall, square and wide versions, a cover, caption and hashtags together. / One tap instead of ten
   - zzw8:7 Brand kit: One place for logo, handle, colors and end card used by every video. / Consistent brand **OWNER: We have a new logo we've been using remind me to send it**
   - zzw8:8 Resume a stopped render: If the app closes, it continues where it left off. / No lost work

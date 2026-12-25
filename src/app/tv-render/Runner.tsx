@@ -89,6 +89,7 @@ export function Runner({ args }: { args: RenderArgs }) {
         kind: args.kind,
         scale: args.max ? 2 : 1,
         secs: args.secs,
+        end: args.end,
         brand: args.brand,
         progress: (p, note) => {
           put({ state: "working", note, p });

@@ -3,6 +3,8 @@
  * Shared by the server (read and save) and the player (no heavy imports here).
  */
 
+import { cleanKit, type BrandKit } from "@/lib/social/kit";
+
 export const TV_SETTINGS_TAG = "tv-settings";
 
 export const TRANSITIONS = [
@@ -336,6 +338,8 @@ export type TvSettings = {
   widgets: WidgetSetting[];
   /** Warning types the warning history screens show (empty = all). */
   warnTypes: string[];
+  /** The brand kit every Social Corner file carries (Admin → Jay's Social Corner → Brand kit). */
+  brand?: BrandKit;
 };
 
 export const DEFAULT_TRANSITION: TransitionId = "loader";
@@ -524,6 +528,9 @@ export function cleanTv(raw: unknown): TvSettings {
   const mix = arr(r.mix).filter(isTransition);
   return {
     v: 1,
+    ...(r.brand && typeof r.brand === "object"
+      ? { brand: cleanKit(r.brand) }
+      : {}),
     ...(r.homeTv === false ? { homeTv: false } : {}),
     scenes,
     shuffle: r.shuffle === true,

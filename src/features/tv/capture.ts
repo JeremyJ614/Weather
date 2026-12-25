@@ -4,7 +4,8 @@ import { flat, grab, grabInto, sharpen } from "@/features/map/snapshot";
 import type { StyleId } from "@/features/map/styles/types";
 import type { TvMap } from "./core";
 import "@/features/chasefilm/desk";
-import { brandLogo, drawLogo } from "@/features/share/logo";
+import { drawStrip, kitLogo } from "@/features/social/mark";
+import type { BrandKit } from "@/lib/social/kit";
 import { armClock } from "./vclock";
 
 /**
@@ -54,8 +55,18 @@ export type TvHandle = {
   begin: (
     scale: number,
     brand: boolean,
-    opt?: { fps?: number },
+    opt?: {
+      fps?: number;
+      /** A look before the real file: start without waiting for the last tiles. */
+      quick?: boolean;
+    },
   ) => Promise<TvMotion>;
+  /** The brand kit files carry; given one, uses it from now on (the owner is editing it). */
+  kit: (next?: BrandKit) => BrandKit;
+  /** What the page says, biggest words first, for a caption. */
+  words: () => PageWords;
+  /** Hides the page's own headline (a cover has a bigger one); false when it has none to hide. */
+  bare: (on: boolean) => boolean;
   basemap: (style: StyleId) => Promise<void>;
   view: () => {
     center: [number, number];
@@ -73,6 +84,13 @@ export type TvHandle = {
   show: (layer: string, on: boolean) => boolean;
   /** Every layer on the map, bottom to top (the basemap sweep tells the screen's own apart). */
   layers: () => string[];
+};
+
+export type PageWords = {
+  kick: string;
+  title: string;
+  sub: string;
+  lines: string[];
 };
 
 declare global {
@@ -235,6 +253,7 @@ export function installCapture(o: {
   map: TvMap;
   ctl: MapCtl;
   drawn: () => boolean;
+  kit: BrandKit;
 }) {
   let fonts: string | undefined;
   const pic = () => o.picture() ?? o.root;
@@ -403,53 +422,24 @@ export function installCapture(o: {
   }
 
   // Fetched with the page, so the first file made has it.
+  let kit = o.kit;
   let logo: HTMLImageElement | null = null;
-  void brandLogo().then((l) => (logo = l));
+  const getLogo = () => {
+    const mine = kit;
+    void kitLogo(mine).then((l) => {
+      if (kit === mine) logo = l;
+    });
+  };
+  getLogo();
 
-  /** The footer: the logo, the site and the map credits, small, along the bottom. */
-  function brand(c: HTMLCanvasElement, scale: number) {
-    const g = c.getContext("2d")!;
-    const k = c.width / 1080;
-    const font = getComputedStyle(document.body).fontFamily;
-    const accent =
-      getComputedStyle(document.documentElement)
-        .getPropertyValue("--accent")
-        .trim() || "#f5c86b";
-    g.save();
-    g.textBaseline = "alphabetic";
-    g.font = `700 ${Math.round(13 * k)}px ${font}`;
-    const t = "WEATHER.SSWX.SPACE";
-    const w = g.measureText(t).width + 26 * k;
-    const y = c.height - 14 * k;
-    // A screen that shows the logo itself needs no second one.
-    const lw = pic().querySelector('img[src*="sswx-logo"]')
-      ? 0
-      : drawLogo(g, logo, c.width - 12 * k, c.height - 70 * k, 62 * k, "right");
-    const x = c.width - 16 * k - w - (lw ? lw + 2 * k : 0);
-    g.fillStyle = "rgba(4,6,12,0.72)";
-    g.beginPath();
-    g.roundRect(x, y - 22 * k, w, 30 * k, 15 * k);
-    g.fill();
-    g.strokeStyle = accent;
-    g.globalAlpha = 0.8;
-    g.lineWidth = 1.2 * k;
-    g.stroke();
-    g.globalAlpha = 1;
-    g.fillStyle = accent;
-    g.fillText(t, x + 13 * k, y - 1 * k);
-    // A screen that hides the map (the one-city line) has no map to credit.
-    if (scale >= 1 && getComputedStyle(cv).visibility !== "hidden") {
-      g.font = `500 ${Math.round(9.5 * k)}px ${font}`;
-      g.fillStyle = "rgba(255,255,255,0.5)";
-      g.textAlign = "left";
-      g.fillText(
-        "Map data © OpenStreetMap contributors, NASA, NOAA, Mapbox, MapLibre",
-        16 * k,
-        c.height - 8 * k,
-      );
-    }
-    g.restore();
-  }
+  /** The strip: the kit's logo and names in its corner, and the map credits along the bottom. */
+  const brand = (c: HTMLCanvasElement, scale: number) =>
+    drawStrip(c, kit, logo, {
+      // A screen that shows the logo itself needs no second one.
+      own: !!pic().querySelector('img[src*="sswx-logo"]'),
+      // A screen that hides the map (the one-city line) has no map to credit.
+      credits: scale >= 1 && getComputedStyle(cv).visibility !== "hidden",
+    });
 
   /** Entrances still playing jump to their end: a picture made right away has everything in it. */
   function arrive() {
@@ -479,8 +469,74 @@ export function installCapture(o: {
     }
   }
 
+  /** Every line a person can read on the page, biggest first. Words drawn on a canvas aren't seen. */
+  function words(): PageWords {
+    const tidy = (t: string | null | undefined) =>
+      (t ?? "").replace(/\s+/g, " ").trim();
+    // A headline is one box per word, spaced by margins, not by spaces.
+    const say = (e: Element) =>
+      e.children.length > 1 &&
+      [...e.children].every((c) => c.tagName === "SPAN") &&
+      parseFloat(getComputedStyle(e.children[0]).marginRight) > 1
+        ? tidy([...e.children].map((c) => c.textContent).join(" "))
+        : tidy((e as HTMLElement).innerText);
+    const el = pic();
+    const hd = el.querySelector("[data-tv-title]");
+    const found: { t: string; size: number }[] = [];
+    const walk = (e: Element) => {
+      if (
+        e === hd ||
+        e.matches(
+          "svg, canvas, [aria-hidden='true'], .maplibregl-map, .mapboxgl-map",
+        )
+      )
+        return;
+      const inline = [...e.children].every((c) =>
+        getComputedStyle(c).display.startsWith("inline"),
+      );
+      const t = inline ? say(e) : "";
+      if (t) {
+        const cs = getComputedStyle(e);
+        const size = Math.max(
+          parseFloat(cs.fontSize),
+          ...[...e.children].map((c) =>
+            parseFloat(getComputedStyle(c).fontSize),
+          ),
+        );
+        if (t.length > 2 && t.length < 160 && Number(cs.opacity) > 0.2)
+          found.push({ t, size });
+      } else [...e.children].forEach(walk);
+    };
+    walk(el);
+    const seen = new Set<string>();
+    const lines = found
+      .sort((a, b) => b.size - a.size)
+      .map((x) => x.t)
+      .filter((t) => !seen.has(t) && seen.add(t))
+      .slice(0, 14);
+    return {
+      kick: hd?.firstElementChild ? say(hd.firstElementChild) : "",
+      title: hd?.querySelector("h2") ? say(hd.querySelector("h2")!) : "",
+      sub: tidy(hd?.querySelector("p")?.textContent),
+      lines,
+    };
+  }
+
   const handle: TvHandle = {
     ready: () => o.drawn(),
+    words,
+    bare: (on) => {
+      const hd = pic().querySelector<HTMLElement>("[data-tv-title]");
+      if (hd) hd.style.visibility = on ? "hidden" : "";
+      return !!hd;
+    },
+    kit: (next) => {
+      if (next) {
+        kit = next;
+        getLogo();
+      }
+      return kit;
+    },
     size: () => ({ w: pic().clientWidth, h: pic().clientHeight }),
     hasMap,
     snap: async (scale, withBrand) => {
@@ -519,10 +575,10 @@ export function installCapture(o: {
         await held;
       });
       await started;
-      await new Promise((ok) => setTimeout(ok, 900));
+      await new Promise((ok) => setTimeout(ok, opt?.quick ? 120 : 900));
       // The map was just re-sized: let its tiles come back before the first frame (the globe keeps
       // turning, so it never goes fully idle).
-      if (hasMap()) await tilesLoaded(4500);
+      if (hasMap()) await tilesLoaded(opt?.quick ? 500 : 4500);
       const undo = () => {
         undoMap();
         restore();

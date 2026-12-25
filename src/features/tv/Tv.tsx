@@ -53,6 +53,7 @@ import { WIDGETS } from "./widgets";
 import { Tickers, type TvAlert } from "./Ticker";
 import { Stinger, type StingerApi } from "./stinger/Stinger";
 import { ShareButton } from "./Share";
+import { DEFAULT_KIT } from "@/lib/social/kit";
 import { installCapture } from "./capture";
 import s from "./Tv.module.css";
 
@@ -542,8 +543,9 @@ export function Tv({ settings: given, mode = "full" }: Props) {
       map: map.m,
       ctl: map.ctl,
       drawn: () => doneBox.drawn,
+      kit: given.brand ?? DEFAULT_KIT,
     });
-  }, [params.clean, map, doneBox]);
+  }, [params.clean, map, doneBox, given.brand]);
 
   const ctx: SceneCtx | null = useMemo(() => {
     if (!cur) return null;

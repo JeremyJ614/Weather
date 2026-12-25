@@ -1,4 +1,5 @@
 import { savedStyle } from "@/features/map/styles/types";
+import { endIn } from "@/lib/social/recipe";
 
 const num = (v: string | null, lo: number, hi: number, d: number) => {
   const n = Number(v);
@@ -44,6 +45,8 @@ export function renderArgs(search: string) {
     kind: kind as "gif" | "video",
     max: q.get("max") === "1",
     secs: num(q.get("secs"), 2, 120, 10),
+    // The end card's share of them rides on the page's own address (recipe.ts `withEnd`).
+    end: endIn(src),
     brand: q.get("brand") !== "0",
     style: savedStyle(style),
     view,

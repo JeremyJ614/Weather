@@ -1,5 +1,6 @@
 -- Upgrade 11.2 (zzw7b:5): the pages the owner builds from blocks. The site cleans every block
 -- before it is saved and draws it as elements, never as HTML.
+-- Retention: one row per page the owner made, until the owner deletes it.
 create table if not exists public.site_pages (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique check (slug ~ '^[a-z0-9]([a-z0-9-]{0,46}[a-z0-9])?$'),

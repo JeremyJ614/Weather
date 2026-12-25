@@ -13,7 +13,7 @@ export const KEEP_MS = 2 * 3600_000;
  */
 export const KEPT_CAP_BYTES = 400 * 1024 * 1024;
 /** Queued plus working jobs one admin may have at a time. */
-export const MAX_ACTIVE = 6;
+export const MAX_ACTIVE = 8;
 /**
  * How long a clip may be "working" before it counts as left behind by a run that died: the worker's
  * own limit for it (scripts/social/lib.mjs `limitOf`) and ten minutes.
@@ -49,6 +49,9 @@ export type RenderSpec = {
   brand: boolean;
   label: string;
   view: RenderView | null;
+  /** The posting pack it belongs to, and the words that go with it. */
+  pack: string | null;
+  caption: string;
 };
 /** What the admin page shows for one job. */
 export type RenderJob = {
@@ -73,9 +76,12 @@ export type RenderJob = {
   expires_at: string | null;
   /** Kept for later: no two-hour clock, stays until removed. */
   kept: boolean;
+  fit: string;
+  pack: string | null;
+  caption: string;
 };
 export const JOB_COLUMNS =
-  "id, scene, label, kind, max_quality, secs, brand, status, progress, note, ext, bytes, w, h, error, created_at, started_at, done_at, expires_at, kept";
+  "id, scene, label, kind, max_quality, secs, brand, status, progress, note, ext, bytes, w, h, error, created_at, started_at, done_at, expires_at, kept, fit, pack, caption";
 
 const num = (v: unknown, lo: number, hi: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi ? v : null;
@@ -145,6 +151,11 @@ export function cleanSpec(
       brand: r.brand !== false,
       label,
       view,
+      pack:
+        typeof r.pack === "string" && /^[0-9a-f-]{36}$/.test(r.pack)
+          ? r.pack
+          : null,
+      caption: typeof r.caption === "string" ? r.caption.slice(0, 2400) : "",
     },
   };
 }

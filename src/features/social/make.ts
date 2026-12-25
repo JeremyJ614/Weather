@@ -51,6 +51,18 @@ export async function makeFile(
      */
     from?: number;
     to?: number;
+    /** How much of `secs`, at the end, is the brand kit's end card (videos only). */
+    end?: number;
+    /**
+     * An MP4 writer that keeps its finished parts on this device (`resume.ts`): a video that was
+     * stopped starts again at `had` instead of zero. Null when this device can't.
+     */
+    keep?: (
+      w: number,
+      h: number,
+      fps: number,
+      frames: number,
+    ) => Promise<(Sink & { had: number }) | null>;
   },
 ): Promise<Made> {
   if (o.kind === "image") {
@@ -69,6 +81,14 @@ export async function makeFile(
     fps,
   });
   const { w, h: ht } = mo;
+  // A fixed count of frames; where the clock could not be taken, as many as `secs` of real time allow.
+  const all = Math.max(1, Math.round(o.secs * fps));
+  const tail =
+    o.kind === "video" && o.end
+      ? Math.min(all - 1, Math.round(o.end * fps))
+      : 0;
+  const story = all - tail;
+  let had = 0;
   let sink: Sink | null;
   let ow = w;
   let oh = ht;
@@ -80,7 +100,11 @@ export async function makeFile(
     sink = gifWorkerSink(w, ht, fine) ?? (await gifSink(w, ht, fine));
   } else {
     ext = "mp4";
-    sink = await mp4Sink(even(w), even(ht), fps);
+    const kept = mo.fixed
+      ? await o.keep?.(even(w), even(ht), fps, all).catch(() => null)
+      : null;
+    had = kept?.had ?? 0;
+    sink = kept ?? (await mp4Sink(even(w), even(ht), fps));
     if (!sink) {
       ow = even(w * 0.75);
       oh = even(ht * 0.75);
@@ -103,37 +127,41 @@ export async function makeFile(
     small.height = oh;
   }
   const step = 1000 / fps;
-  // A fixed count of frames; where the clock could not be taken, as many as `secs` of real time allow.
-  const all = Math.max(1, Math.round(o.secs * fps));
   const every = Math.round(fps * 10);
-  const from = mo.fixed ? Math.min(all - 1, Math.max(0, o.from ?? 0)) : 0;
+  const from = mo.fixed ? Math.min(all - 1, Math.max(0, o.from ?? had)) : 0;
   const frames =
     mo.fixed && o.to ? Math.min(all, Math.max(from + 1, o.to)) : all;
-  const total = o.secs * 1000;
+  // A stopped video shows how much of the whole is done; a server's part counts only its own.
+  const base = had ? 0 : from;
+  const total = (story / fps) * 1000;
+  const put = async (c: HTMLCanvasElement, ms: number) => {
+    if (small) small.getContext("2d")!.drawImage(c, 0, 0, ow, oh);
+    await sink.add(small ?? c, ms);
+  };
   const t0 = performance.now();
   let last = t0;
   let lastRefresh = t0;
   let n = from;
+  let page: HTMLCanvasElement | null = null;
   try {
-    if (from > 0) await mo.seek(from, every);
+    if (from > 0) await mo.seek(Math.min(from, story - 1), every);
+    // Starting inside the end card: it is drawn on the story's last picture.
+    if (from >= story) page = await mo.frame();
     while (
-      (mo.fixed ? n < frames : performance.now() - t0 < total) &&
+      (mo.fixed
+        ? n < Math.min(frames, story)
+        : performance.now() - t0 < total) &&
       !o.cancelled()
     ) {
-      const c = await mo.frame();
+      const c = (page = await mo.frame());
       const now = performance.now();
       const ms = mo.fixed ? step : Math.max(40, Math.min(1000, now - last));
       last = now;
-      let f = c;
-      if (small) {
-        small.getContext("2d")!.drawImage(c, 0, 0, ow, oh);
-        f = small;
-      }
-      await sink.add(f, ms);
+      await put(c, ms);
       n++;
       // A map that comes out one flat color would make an empty file: say so before wasting the time.
       const b = mo.blank();
-      if (b.frames >= 3 && b.flat === b.frames && n === b.frames)
+      if (b.frames >= 3 && b.flat === b.frames && n - from === b.frames)
         throw new Error(
           "The map did not draw on this device, so the clip would be empty. Try Standard quality, close other tabs and try again.",
         );
@@ -151,7 +179,7 @@ export async function makeFile(
       o.progress(
         Math.min(
           0.95,
-          mo.fixed ? (n - from) / (frames - from) : (now - t0) / total,
+          mo.fixed ? (n - base) / (frames - base) : (now - t0) / total,
         ),
         `${n} frames`,
       );
@@ -160,6 +188,19 @@ export async function makeFile(
         await mo.refresh();
         lastRefresh = performance.now();
         last = lastRefresh; // the redraw's pause is not part of the clip
+      }
+    }
+    if (tail && page && !o.cancelled()) {
+      const { endCard } = await import("./endcard");
+      const card = await endCard(h.kit(), w, ht, page);
+      const stop = mo.fixed ? frames : all;
+      for (let i = mo.fixed ? n : story; i < stop && !o.cancelled(); i++) {
+        await put(card.draw((i - story + 1) / fps, tail / fps), step);
+        n++;
+        o.progress(
+          Math.min(0.96, mo.fixed ? (n - base) / (frames - base) : 0.96),
+          "The end card",
+        );
       }
     }
     if (o.cancelled()) throw new Error("Cancelled.");

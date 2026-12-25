@@ -22,6 +22,37 @@
   padding: 12px;
   min-width: 0;
 }
+/* Favorites and stopped videos sit over both columns, first on a phone. */
+.top,
+.results {
+  display: grid;
+  gap: 12px;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.results {
+  scroll-margin-top: 80px;
+}
+.stopped {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 14px 16px;
+}
+.stopped span:first-child {
+  display: grid;
+  gap: 2px;
+}
+.stopped small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.wrap [inert] {
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
 .input,
 .controls select {
   min-height: 44px;

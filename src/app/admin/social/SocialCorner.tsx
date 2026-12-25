@@ -11,6 +11,26 @@ import {
 } from "react";
 import { clipSecs, mapArea, type SceneDef } from "@/features/tv/core";
 import type { TvHandle } from "@/features/tv/capture";
+import type { Flip } from "@/features/social/flip";
+import { keepThumb, thumbs } from "@/features/social/thumbs";
+import {
+  newPack,
+  packs as keptPacks,
+  savePacks,
+  type Out,
+  type PackRec,
+} from "@/features/social/tray";
+import { useAwake } from "@/features/newsroom/studio/useAwake";
+import type { Caption } from "@/lib/social/caption";
+import { endOf, type BrandKit } from "@/lib/social/kit";
+import {
+  OPT,
+  hashOf,
+  tvSrc,
+  withEnd,
+  type Recipe,
+  type Saved,
+} from "@/lib/social/recipe";
 import { FITS, type FitId } from "@/lib/tv/fits";
 import { STYLE_IDS, type StyleId } from "@/features/map/styles/types";
 import { STYLE_META } from "@/features/map/styles/meta";
@@ -21,7 +41,9 @@ import { CUE_KEYS } from "@/lib/chasefilm/cues";
 import dynamic from "next/dynamic";
 import { said } from "@/features/social/said";
 import { minutesLeft, type RenderJob } from "@/lib/social/jobs";
-import { saveLook } from "./actions";
+import { dropRecipe, saveKit, saveLook } from "./actions";
+import * as recipes from "./recipes";
+import { useMaker, type Task } from "./useMaker";
 import {
   listRenders,
   queueRender,
@@ -32,16 +54,32 @@ import {
 } from "./jobs";
 import s from "./Social.module.css";
 
-// Only some pages ask for a place or a model run, so those pickers load when one is chosen.
-const PlaceSearch = dynamic(() =>
-  import("@/features/location/PlaceSearch").then((m) => m.PlaceSearch),
+// Only some pages ask for a place or a model run, so those pickers load when one is chosen. Each has
+// its own loading boundary (`ssr: false`): without one, the first open hides the whole page for a
+// moment, live frame included, and a file being made then photographs nothing.
+const PlaceSearch = dynamic(
+  () => import("@/features/location/PlaceSearch").then((m) => m.PlaceSearch),
+  { ssr: false },
 );
-const ModelPick = dynamic(() => import("../tv/ModelPick"));
-const DayPick = dynamic(() => import("./DayPick"));
-const ChasePick = dynamic(() => import("./ChasePick"));
-const MultiPick = dynamic(() => import("./MultiPick"));
-const AddToPage = dynamic(() => import("./AddToPage"));
-const StoryDesk = dynamic(() => import("./StoryDesk"));
+const ModelPick = dynamic(() => import("../tv/ModelPick"), { ssr: false });
+const DayPick = dynamic(() => import("./DayPick"), { ssr: false });
+const ChasePick = dynamic(() => import("./ChasePick"), { ssr: false });
+const MultiPick = dynamic(() => import("./MultiPick"), { ssr: false });
+const AddToPage = dynamic(() => import("./AddToPage"), { ssr: false });
+const StoryDesk = dynamic(() => import("./StoryDesk"), { ssr: false });
+const Results = dynamic(() => import("./Results"), { ssr: false });
+const Shelf = dynamic(() => import("@/features/social/panels/Shelf"), {
+  ssr: false,
+});
+const Flipbook = dynamic(() => import("@/features/social/panels/Flipbook"), {
+  ssr: false,
+});
+const Kit = dynamic(() => import("@/features/social/panels/Kit"), {
+  ssr: false,
+});
+const Pack = dynamic(() => import("@/features/social/panels/Pack"), {
+  ssr: false,
+});
 /** What the film's own controls already offer (they are left out of the options list). */
 const ON_DESK = ["len", "view", "radar"];
 
@@ -156,14 +194,17 @@ function whyNot(w?: Awaited<ReturnType<typeof queueRender>>["why"]) {
   return `GitHub wouldn't start the server (${w.status}${w.said ? `: ${w.said}` : ""}).${w.needs ? ` The token needs ${w.needs.replace(/=/g, ": ")}.` : ""}`;
 }
 
-type Made = {
-  url: string;
-  kind: Kind;
-  w: number;
-  h: number;
-  ext: string;
-  blob: Blob;
-};
+/** Bumpers and ads close with a card of their own. */
+const ownEnd = (scene: string) => /^(break-|sounding-ad)/.test(scene);
+/** Seconds of story, and of the brand kit's end card after it. */
+async function secsOf(r: Recipe, kit: BrandKit) {
+  const { SCENE_BY_ID } = await import("@/features/tv/scenes");
+  const story = clipSecs(SCENE_BY_ID.get(r.scene), r.opts) ?? r.secs;
+  const end = ownEnd(r.scene) ? 0 : endOf(kit, r.kind, r.end);
+  // The server counts in half seconds, and the end card is drawn over the story's last picture: a
+  // story must never run past it and start again.
+  return { story: end ? Math.floor(story * 2) / 2 : story, end };
+}
 
 /**
  * Admin → Jay's Social Corner. Every Weather Center TV page is shown live in a frame the shape
@@ -188,9 +229,11 @@ function useScenes() {
 export function SocialCorner({
   looks: saved,
   jobs: firstJobs,
+  brandKit,
 }: {
   looks: Record<string, string>;
   jobs: RenderJob[];
+  brandKit: BrandKit;
 }) {
   const [id, setId] = useState("spc-d1-cat");
   const [fit, setFit] = useState<FitId>("facebook");
@@ -209,11 +252,21 @@ export function SocialCorner({
   const [secs, setSecs] = useState(10);
   const [max, setMax] = useState(true);
   const [brand, setBrand] = useState(true);
+  const [end, setEnd] = useState(true);
+  const [kit, setKit] = useState(brandKit);
   const [readyKey, setReadyKey] = useState("");
-  const [busy, setBusy] = useState<{ p: number; note: string } | null>(null);
-  const [made, setMade] = useState<Made | null>(null);
-  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
   const [nonce, setNonce] = useState(0);
+  const [list, setList] = useState<Saved[]>([]);
+  const [pics, setPics] = useState(() => new Map<string, string>());
+  const [packs, setPacks] = useState<PackRec[]>([]);
+  /** The quick preview over the stage, and the open sheet: the brand kit, or a pack's first words. */
+  const [flip, setFlip] = useState<{ f: Flip | null; ready: boolean } | null>(
+    null,
+  );
+  const [sheet, setSheet] = useState<"kit" | Caption | null>(null);
+  /** The shelf at the top started what is being made now, so it is told there too. */
+  const [fromShelf, setFromShelf] = useState(false);
   const [adding, setAdding] = useState(false);
   const [saving, start] = useTransition();
   const onServer = useSyncExternalStore(hearServer, onServerNow, () => true);
@@ -221,7 +274,15 @@ export function SocialCorner({
   const [clock, setClock] = useState(() => Date.now());
   const frame = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
-  const cancel = useRef(false);
+  const noFlip = useRef(false);
+  const results = useRef<HTMLDivElement>(null);
+  /** The map the owner set: which page it was moved on, or the view a favorite brought along. */
+  const moved = useRef("");
+  const framed = useRef<Recipe["view"]>(null);
+  /** A favorite opened to change it: its map view, once its page is up. */
+  const pending = useRef<Recipe["view"]>(null);
+  /** What a pack's thumbnail is filed under. */
+  const packHash = useRef(new Map<string, string>());
   const [k, setK] = useState(0.4);
 
   const reg = useScenes();
@@ -260,27 +321,18 @@ export function SocialCorner({
 
   const src = useMemo(() => {
     const sc = SCENE_BY_ID.get(id);
-    const q = new URLSearchParams({ scene: id, clean: "1", fit });
-    if (look) q.set("o.look", look);
-    if (sc?.place && place) {
-      q.set("o.lat", String(place.lat));
-      q.set("o.lon", String(place.lon));
-      q.set("o.name", place.name.replace(/[^\w .,:-]/g, "").slice(0, 40));
-    }
-    for (const o of sc?.opts ?? []) {
-      const v = optVals[`${id}.${o.key}`];
-      if (v && /^[a-z]{1,12}$/i.test(o.key) && /^[\w .,:-]{1,40}$/.test(v))
-        q.set(`o.${o.key}`, v);
-    }
-    if (id === "tracks-warn") {
-      q.set("o.days", String(days));
-      q.set("o.state", state);
-      q.set("o.warn", "1");
-    }
-    // The basemap rides in the address: a new map reloads the screen from the start with that
-    // style (smooth and reliable), instead of swapping styles under a running screen.
-    if (style) q.set("base", style);
-    return `/tv?${q.toString()}`;
+    return tvSrc({
+      scene: id,
+      fit,
+      look,
+      days,
+      state,
+      style,
+      place: sc?.place ? place : null,
+      opts: Object.fromEntries(
+        (sc?.opts ?? []).map((o) => [o.key, optVals[`${id}.${o.key}`] ?? ""]),
+      ),
+    });
   }, [reg, id, fit, look, days, state, place, optVals, style]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
   // A film changes these while it plays (its page listens), so they alone never reload the frame.
@@ -311,7 +363,10 @@ export function SocialCorner({
   const ready = readyKey === key;
   // The address the frame opened with: later live changes are sent to it instead.
   const [open, setOpen] = useState({ key, src });
-  if (open.key !== key) setOpen({ key, src });
+  if (open.key !== key) {
+    setOpen({ key, src });
+    if (flip) setFlip(null);
+  }
   useEffect(() => {
     let n = 0;
     const t = setInterval(() => {
@@ -321,6 +376,18 @@ export function SocialCorner({
       if (h && (h.ready() || film()?.state() || n > 80)) {
         setReadyKey(key);
         clearInterval(t);
+        if (pending.current && h.hasMap()) h.jump(pending.current);
+        pending.current = null;
+        const w = frame.current?.contentWindow;
+        for (const e of ["pointerdown", "wheel"])
+          w?.addEventListener(
+            e,
+            (x) => {
+              if ((x.target as Element).closest?.("[class*='gl-map']"))
+                moved.current = key;
+            },
+            { passive: true, capture: true },
+          );
       }
     }, 500);
     return () => clearInterval(t);
@@ -363,13 +430,6 @@ export function SocialCorner({
     };
   }, [active]);
 
-  useEffect(
-    () => () => {
-      if (made) URL.revokeObjectURL(made.url);
-    },
-    [made],
-  );
-
   const groups = useMemo(() => {
     const out = new Map<string, typeof SCENES>();
     for (const d of SCENES) {
@@ -383,13 +443,110 @@ export function SocialCorner({
     return [...out.entries()];
   }, [reg, find]); // eslint-disable-line react-hooks/exhaustive-deps -- reg holds the catalogue
 
+  /** Puts a favorite's settings on the stage, its page loaded fresh. */
+  const show = (r: Recipe) => {
+    setId(r.scene);
+    setFit(r.fit);
+    setKind(r.kind);
+    setMax(r.max);
+    setSecs(r.secs);
+    setBrand(r.brand);
+    setEnd(r.end);
+    setStyle(r.style as StyleId | "");
+    setDays(r.days);
+    setState(r.state);
+    setPlace(r.place);
+    if (r.look) setLooks((x) => ({ ...x, [r.scene]: r.look }));
+    setOptVals((m) => ({
+      ...Object.fromEntries(
+        Object.entries(m).filter(([x]) => !x.startsWith(`${r.scene}.`)),
+      ),
+      ...Object.fromEntries(
+        Object.entries(r.opts).map(([x, v]) => [`${r.scene}.${x}`, v]),
+      ),
+    }));
+    framed.current = r.view;
+    setNonce((n) => n + 1);
+  };
+  const shelve = async () => {
+    setList(await recipes.mine());
+    setPics(thumbs());
+  };
+  useEffect(() => {
+    void Promise.resolve().then(() => setPacks(keptPacks()));
+    void recipes
+      .mine()
+      .then((l) => {
+        setList(l);
+        setPics(thumbs());
+      })
+      .catch(() => {}); // the shelf only stays empty
+  }, []);
+  const nameOf = (scene: string) =>
+    SCENE_BY_ID.get(scene)?.name ?? "Social Corner page";
+  const titleOf = (r: Recipe) =>
+    r.place
+      ? `${nameOf(r.scene)} · ${r.place.name.split(",")[0]}`
+      : nameOf(r.scene);
+  /** Remembers what was made, so it can be made again. */
+  const log = (r: Recipe) =>
+    void recipes
+      .used(r, titleOf(r).slice(0, 80))
+      .then(shelve)
+      .catch(() => {});
+
+  const maker = useMaker({
+    handle,
+    show,
+    secs: (r, h) => secsOf(r, h.kit()),
+    made: (t, out: Out) => {
+      const hash = t.pack ? packHash.current.get(t.pack) : hashOf(t.recipe);
+      if (!t.pack) log(t.recipe);
+      if (!hash || (t.pack && !t.cover && t.recipe.fit !== fit)) return;
+      void keepThumb(hash, out.file).then(() => setPics(thumbs()));
+    },
+  });
+  const { busy, note, say: setNote } = maker;
+  useAwake(!!busy);
+
+  /** What is set right now, as something that can be made again. */
+  const recipe = (to: Partial<Recipe> = {}): Recipe => ({
+    scene: id,
+    fit,
+    kind,
+    max,
+    secs,
+    brand,
+    end,
+    style,
+    look,
+    opts: Object.fromEntries(
+      (def?.opts ?? [])
+        .map((o) => [o.key, optVals[`${id}.${o.key}`] ?? ""] as const)
+        .filter(([, v]) => v && OPT.test(v)),
+    ),
+    place: def?.place ? place : null,
+    days,
+    state,
+    // Left alone, the page frames each day's weather itself.
+    view:
+      moved.current === key && mapped
+        ? (handle()?.view() ?? null)
+        : framed.current,
+    server: kind !== "image" && onServer,
+    pack: [],
+    cover: false,
+    ...to,
+  });
+
   const pick = (x: string) => {
     setId(x);
-    setMade(null);
+    framed.current = null;
     setNote("");
   };
   const frameMap = (fn: (h: TvHandle) => void) => {
     const h = handle();
+    moved.current = key;
     if (h) fn(h);
     else setNote("The page is still loading. Try again in a moment.");
   };
@@ -405,44 +562,189 @@ export function SocialCorner({
     });
   };
 
-  /** Sends the clip to the server: the same page, size, basemap and map view, drawn there. */
-  const queue = async () => {
+  /**
+   * Sends clips to the server: the same page, size, basemap and map view, drawn there. Weather goes
+   * stale in line, so a server that won't start hands them back to be made on this device.
+   */
+  const toServer = async (tasks: Task[], caption = "") => {
+    setSending(true);
+    try {
+      for (const [i, t] of tasks.entries()) {
+        const r = t.recipe;
+        const { story, end } = await secsOf(r, kit);
+        const q = await queueRender({
+          scene: r.scene,
+          src: withEnd(tvSrc(r), end),
+          fit: r.fit,
+          kind: r.kind,
+          max: r.max,
+          secs: story + end,
+          brand: r.brand,
+          style: r.style,
+          view: r.view,
+          label: t.label,
+          pack: t.pack,
+          caption,
+        });
+        if (q.error) {
+          setNote(q.error);
+          return { back: [], why: q.error };
+        }
+        if (!q.now) {
+          if (q.id) await removeRender(q.id);
+          return {
+            back: tasks.slice(i),
+            why: `${whyNot(q.why)} It's being made on this device instead, so keep this page open.`,
+          };
+        }
+      }
+      setNote(
+        `Sent. The server is starting on ${tasks.length > 1 ? "them" : "it"} now, and you can close this page.`,
+      );
+      return { back: [], why: "" };
+    } catch {
+      const why = "It couldn't be sent. Check the connection and try again.";
+      setNote(why);
+      return { back: [], why };
+    } finally {
+      setSending(false);
+      void refresh();
+    }
+  };
+  /** Clips go to the server, the rest is made here one after another. */
+  const begin = async (tasks: Task[], here = false, caption = "") => {
+    setNote("");
+    const far = tasks.filter(
+      (t) =>
+        !t.then && !t.cover && t.recipe.kind !== "image" && t.recipe.server,
+    );
+    const near = tasks.filter((t) => !far.includes(t));
+    let why = "";
+    if (far.length) {
+      const r = await toServer(far, caption);
+      near.push(...r.back);
+      why = r.why;
+      if (!r.back.length && !r.why)
+        for (const t of far) if (!t.pack) log(t.recipe);
+    }
+    if (near.length) await maker.run(near, here, why);
+  };
+
+  /** A posting pack, once its page is open: its words, its cover and every shape. */
+  const spread = async (r: Recipe, h: TvHandle, words?: string) => {
+    const [{ SCENE_BY_ID: all }, { taskOf }] = await Promise.all([
+      import("@/features/tv/scenes"),
+      import("./Results"),
+    ]);
+    const d = all.get(r.scene);
+    const w = h.words();
+    const cap = words ?? (await captionFor(r, h, d));
+    const p = newPack(d?.name ?? "Post", cap, r, {
+      title: w.title || d?.title || "",
+      kick: w.kick,
+    });
+    packHash.current.set(p.id, hashOf(r));
+    const next = [p, ...keptPacks()];
+    savePacks(next);
+    setPacks(next);
+    log(r);
+    const tasks = p.items.map((it) => taskOf(p, it));
+    if (!r.server || r.kind === "image") return tasks;
+    const sent = await toServer(
+      tasks.filter((t) => !t.cover),
+      cap,
+    );
+    return [...tasks.filter((t) => t.cover), ...sent.back];
+  };
+  const captionFor = async (r: Recipe, h: TvHandle, d?: SceneDef) => {
+    const { captionOf, plain } = await import("@/lib/social/caption");
+    return plain(
+      captionOf({
+        scene: d ?? { id: r.scene, name: "", group: "", title: "" },
+        words: h.words(),
+        place: r.place?.name,
+        kit: h.kit(),
+      }),
+    );
+  };
+  const packTask = (r: Recipe, words?: string): Task => ({
+    id: crypto.randomUUID(),
+    recipe: r,
+    label: `${titleOf(r)} · Posting pack`,
+    then: (h) => spread(r, h, words),
+  });
+  /** Favorites and recents, made again with today's data. */
+  const remake = async (all: Saved[]) => {
+    setFromShelf(true);
+    await begin(
+      all.map((x) =>
+        x.spec.pack.length
+          ? packTask(x.spec)
+          : {
+              id: crypto.randomUUID(),
+              recipe: x.spec,
+              label: x.name || titleOf(x.spec),
+            },
+      ),
+    );
+    results.current?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+  };
+  const edit = (id: string, to: { star?: boolean; name?: string }) => {
+    setList((l) => l.map((x) => (x.id === id ? { ...x, ...to } : x)));
+    void recipes
+      .change(id, to)
+      .then(shelve)
+      .catch(() => setNote("That didn't save. Try again."));
+  };
+
+  const askPack = async () => {
+    const h = handle();
+    if (!h) return setNote("The page is still loading. Try again in a moment.");
+    const { captionOf } = await import("@/lib/social/caption");
+    setSheet(
+      captionOf({
+        scene: def!,
+        words: h.words(),
+        place: def?.place ? place?.name : undefined,
+        kit,
+      }),
+    );
+  };
+  /** About a dozen small frames from start to end card, in a couple of seconds. */
+  const quick = async () => {
     const h = handle();
     if (!h) return setNote("The page is still loading. Try again in a moment.");
     setNote("");
-    setMade(null);
-    setBusy({ p: 0.3, note: "Sending it to the server" });
+    noFlip.current = false;
+    setFlip({ f: null, ready: false });
     try {
-      const r = await queueRender({
-        scene: id,
-        src,
-        fit,
-        kind,
-        max,
-        secs: clip ?? secs,
+      const { flip: look } = await import("@/features/social/flip");
+      const { story, end } = await secsOf(recipe(), h.kit());
+      const f = await look(h, {
+        secs: story,
+        end,
         brand,
-        style,
-        view: h.hasMap() ? h.view() : null,
-        label: `${def?.name ?? "Page"} · ${shape.label}`,
+        each: (f) => setFlip((x) => x && { f, ready: false }),
+        cancelled: () => noFlip.current,
       });
-      if (r.error) return setNote(r.error);
-      if (!r.now) {
-        // Weather goes stale in line: a server that won't start hands the clip to this device.
-        if (r.id) await removeRender(r.id);
-        void refresh();
-        return void make(
-          `${whyNot(r.why)} It's being made on this device instead, so keep this page open.`,
-        );
-      }
-      setNote(
-        "Sent. The server is starting on it now, and you can close this page.",
-      );
-      await refresh();
-    } catch {
-      setNote("It couldn't be sent. Check the connection and try again.");
-    } finally {
-      setBusy(null);
+      setFlip((x) => x && { f, ready: true });
+    } catch (e) {
+      setFlip(null);
+      setNote(said(e, "The preview didn't work. Try again."));
     }
+  };
+  const fileOf = async (j: RenderJob) => {
+    const r = await renderUrl(j.id);
+    const f = r.url ? await fetch(r.url).catch(() => null) : null;
+    if (!f?.ok)
+      throw new Error(r.error ?? "That file couldn't be opened. Try again.");
+    const b = await f.blob();
+    return new File([b], r.name ?? "sswx", { type: b.type });
   };
   const fetchJob = async (j: RenderJob) => {
     const r = await renderUrl(j.id);
@@ -475,39 +777,39 @@ export function SocialCorner({
     await refresh();
   };
 
-  /** Makes the file on this device; `why` stays on screen while it does. */
-  const make = async (why = "") => {
+  const oneTask = (r: Recipe): Task => ({
+    id: crypto.randomUUID(),
+    recipe: r,
+    label: `${def?.name ?? "Page"} · ${shape.label}`,
+  });
+  const go = async () => {
     const h = handle();
     if (!h) return setNote("The page is still loading. Try again in a moment.");
-    cancel.current = false;
-    setNote(why);
-    setMade(null);
-    setBusy({ p: 0, note: "Starting" });
-    try {
-      const { makeFile } = await import("@/features/social/make");
-      const r = await makeFile(h, {
-        kind,
-        scale: max ? 2 : 1, // clips size themselves from this (features/social/size.ts)
-        secs: clip ?? secs,
-        brand,
-        progress: (p, n) => setBusy({ p, note: n }),
-        cancelled: () => cancel.current,
-      });
-      setMade({ ...r, kind, url: URL.createObjectURL(r.blob) });
-    } catch (e) {
-      setNote(said(e, "That didn't work. Try again."));
-    } finally {
-      setBusy(null);
-    }
+    noFlip.current = true;
+    setFlip(null);
+    setFromShelf(false);
+    const r = recipe();
+    if (!r.server) return begin([oneTask(r)], true);
+    // The server draws exactly what is on the stage, wherever the page itself put the map.
+    const was = await toServer([
+      oneTask({ ...r, view: h.hasMap() ? h.view() : null }),
+    ]);
+    if (was.back.length) return maker.run([oneTask(r)], true, was.why);
+    if (was.why) return;
+    log(r);
+    void h
+      .snap(0.3, false)
+      .then((c) => keepThumb(hashOf(r), c))
+      .then(() => setPics(thumbs()))
+      .catch(() => {});
   };
-
-  const go = () => (kind !== "image" && onServer ? queue() : make());
 
   /** A clip the server never picked up: off its list, and made here from the page on screen. */
   const here = async (j: RenderJob) => {
     await drop(j);
     setOnServer(false);
-    if (j.scene === id && j.kind === kind) return make();
+    if (j.scene === id && j.kind === kind)
+      return maker.run([oneTask(recipe({ server: false }))], true);
     setKind(j.kind);
     pick(j.scene);
     setNote(
@@ -515,32 +817,56 @@ export function SocialCorner({
     );
   };
 
-  const name = made ? `sswx-${id}-${fit}-${made.w}x${made.h}.${made.ext}` : "";
-  const share = async () => {
-    if (!made) return;
-    const file = new File([made.blob], name, { type: made.blob.type });
-    try {
-      if (navigator.canShare?.({ files: [file] }))
-        return await navigator.share({
-          files: [file],
-          title: def?.title ?? "SSWX Weather",
-        });
-    } catch {
-      return; // closed the share sheet
-    }
-    download();
-  };
-  const download = () => {
-    if (!made) return;
-    const a = document.createElement("a");
-    a.href = made.url;
-    a.download = name;
-    a.click();
-  };
-
   return (
     <div className={s.wrap}>
-      <aside className={`panel ${s.side}`}>
+      {(list.length > 0 || maker.left.length > 0) && (
+        <div className={s.top}>
+          {maker.left.map((j) => (
+            <div key={j.id} className={`panel ${s.stopped}`}>
+              <span>
+                <b>{j.label}</b>
+                <small>
+                  {j.done && j.total
+                    ? `Stopped at ${Math.round((j.done / j.total) * 100)}%. It carries on from there.`
+                    : "Stopped before it got going."}
+                </small>
+              </span>
+              <span className={s.pills}>
+                <button type="button" onClick={() => maker.carryOn(j)}>
+                  Continue
+                </button>
+                <button type="button" onClick={() => maker.letGo(j)}>
+                  Throw away
+                </button>
+              </span>
+            </div>
+          ))}
+          {list.length > 0 && (
+            <Shelf
+              list={list}
+              thumbs={pics}
+              nameOf={nameOf}
+              busy={busy && { ...busy, more: busy.line.length }}
+              note={fromShelf ? note : ""}
+              onCancel={maker.cancel}
+              onMake={remake}
+              onOpen={(r) => {
+                pending.current = r.spec.view;
+                show(r.spec);
+                box.current?.scrollIntoView({ block: "center" });
+              }}
+              onStar={(r) => edit(r.id, { star: !r.star })}
+              onName={(r, name) => edit(r.id, { name })}
+              onDrop={(r) => {
+                setList((l) => l.filter((x) => x.id !== r.id));
+                void dropRecipe(r.id).then((x) => x.error && setNote(x.error));
+              }}
+            />
+          )}
+        </div>
+      )}
+      {/* While a file is being made its page must stay as it is, so nothing here can be changed. */}
+      <aside className={`panel ${s.side}`} inert={!!busy}>
         <input
           className={s.input}
           placeholder={
@@ -579,6 +905,9 @@ export function SocialCorner({
             <h2>{def?.name}</h2>
           </div>
           <span className={s.pills}>
+            <button type="button" onClick={() => setSheet("kit")}>
+              Brand kit
+            </button>
             <button
               type="button"
               aria-pressed={adding}
@@ -617,10 +946,22 @@ export function SocialCorner({
               allow="fullscreen"
             />
             {!ready && <div className={s.loading}>Loading the live page…</div>}
+            {flip && (
+              <Flipbook
+                flip={flip.f}
+                ready={flip.ready}
+                onClose={() => {
+                  noFlip.current = true;
+                  setFlip(null);
+                }}
+                onMake={go}
+                makeLabel={`Make the ${kind === "gif" ? "GIF" : "video"}`}
+              />
+            )}
           </div>
         </div>
 
-        {def && live && (
+        {def && live && !busy && (
           <StoryDesk
             key={id}
             frame={frame}
@@ -637,7 +978,7 @@ export function SocialCorner({
           />
         )}
 
-        <div className={`panel ${s.controls}`}>
+        <div className={`panel ${s.controls}`} inert={!!busy}>
           <fieldset>
             <legend>Size</legend>
             <div className={s.pills}>
@@ -1045,8 +1386,18 @@ export function SocialCorner({
                 checked={brand}
                 onChange={(e) => setBrand(e.target.checked)}
               />
-              <span>Site name and map credits on the file</span>
+              <span>Logo, names and map credits on it</span>
             </label>
+            {kind === "video" && kit.end.on && !ownEnd(id) && (
+              <label className={s.check}>
+                <input
+                  type="checkbox"
+                  checked={end}
+                  onChange={(e) => setEnd(e.target.checked)}
+                />
+                <span>Finish with the end card ({kit.end.secs} s)</span>
+              </label>
+            )}
           </div>
           {kind !== "image" && (
             <div className={s.where} role="group" aria-label="Where it is made">
@@ -1083,21 +1434,40 @@ export function SocialCorner({
             <button
               type="button"
               className={s.make}
-              disabled={!ready || !!busy}
+              disabled={!ready || !!busy || sending || (!!flip && !flip.ready)}
               onClick={go}
             >
-              {busy
-                ? kind !== "image" && onServer
-                  ? "Sending…"
-                  : "Making…"
-                : kind !== "image" && onServer
-                  ? `Make the ${kind === "gif" ? "GIF" : "video"} on a server`
-                  : `Make the ${kind === "image" ? "picture" : kind === "gif" ? "GIF" : "video"}`}
+              {sending
+                ? "Sending…"
+                : busy
+                  ? "Making…"
+                  : kind !== "image" && onServer
+                    ? `Make the ${kind === "gif" ? "GIF" : "video"} on a server`
+                    : `Make the ${kind === "image" ? "picture" : kind === "gif" ? "GIF" : "video"}`}
             </button>
-            {busy && !(kind !== "image" && onServer) && (
-              <button type="button" onClick={() => (cancel.current = true)}>
+            {busy ? (
+              <button type="button" onClick={maker.cancel}>
                 Cancel
               </button>
+            ) : (
+              <>
+                {kind !== "image" && (
+                  <button
+                    type="button"
+                    disabled={!ready || sending || !!flip}
+                    onClick={quick}
+                  >
+                    Quick preview
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={!ready || sending}
+                  onClick={askPack}
+                >
+                  Posting pack
+                </button>
+              </>
             )}
           </div>
           {busy && (
@@ -1109,21 +1479,61 @@ export function SocialCorner({
               aria-valuemax={100}
             >
               <i style={{ transform: `scaleX(${busy.p})` }} />
-              <span>{busy.note}</span>
+              <span>
+                {busy.label}: {busy.note}
+                {busy.line.length ? ` · ${busy.line.length} more in line` : ""}
+              </span>
             </div>
           )}
-          {note && (
+          {note && !fromShelf && (
             <p className={s.note} role="status">
               {note}
             </p>
           )}
         </div>
 
-        {jobs.length > 0 && (
+        {(packs.length > 0 ||
+          maker.outs.length > 0 ||
+          jobs.some((j) => j.pack)) && (
+          <div className={s.results} ref={results}>
+            <Results
+              packs={packs}
+              outs={maker.outs}
+              jobs={jobs}
+              busy={busy}
+              sending={sending}
+              clock={clock}
+              onFetch={fileOf}
+              onAgain={again}
+              onKeep={async (js, on) => {
+                for (const j of js) {
+                  const r = await keepRender(j.id, on);
+                  if (r.error) setNote(r.error);
+                }
+                await refresh();
+              }}
+              onRemake={(p, t) => begin([t], false, p.caption)}
+              onDropPack={(x, js, own) => {
+                const rest = packs.filter((p) => p.id !== x);
+                savePacks(rest);
+                setPacks(rest);
+                own.forEach((o) => maker.drop(o.id));
+                setJobs((l) => l.filter((j) => j.pack !== x));
+                void Promise.all(js.map((j) => removeRender(j.id))).then(
+                  refresh,
+                );
+              }}
+              onDropOut={maker.drop}
+            />
+          </div>
+        )}
+
+        {jobs.some((j) => !j.pack) && (
           <div className={`panel ${s.jobs}`}>
             <h3>On the server</h3>
             <ul>
               {jobs.map((j) => {
+                if (j.pack) return null; // told in its pack
                 const left = minutesLeft(j, clock);
                 return (
                   <li key={j.id} data-status={j.status}>
@@ -1197,30 +1607,54 @@ export function SocialCorner({
             </ul>
           </div>
         )}
-
-        {made && (
-          <div className={`panel ${s.result}`}>
-            <h3>
-              Ready · {made.w}×{made.h} ·{" "}
-              {(made.blob.size / 1048576).toFixed(1)} MB
-            </h3>
-            {made.kind === "video" ? (
-              <video src={made.url} controls loop muted playsInline autoPlay />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={made.url} alt={`${def?.name} as a ${made.kind}`} />
-            )}
-            <div className={s.pills}>
-              <button type="button" onClick={share}>
-                Share
-              </button>
-              <button type="button" onClick={download}>
-                Download
-              </button>
-            </div>
-          </div>
-        )}
       </section>
+      {sheet === "kit" && (
+        <Kit
+          kit={kit}
+          shape={shape}
+          still={async () => (await handle()?.snap(0.45, false)) ?? null}
+          upload={async (f) => {
+            const [{ prepareLogo }, { uploadLogo }] = await Promise.all([
+              import("../tv/logo"),
+              import("../tv/actions"),
+            ]);
+            const { blob } = await prepareLogo(f, true, { w: 1000, h: 640 });
+            const fd = new FormData();
+            fd.set("file", blob);
+            const r = await uploadLogo(fd);
+            if (!r.src) throw new Error(r.error ?? "Upload failed. Try again.");
+            return r.src;
+          }}
+          onSave={async (next) => {
+            const r = await saveKit(next).catch(() => null);
+            if (!r?.kit)
+              return r?.error ?? "The brand kit couldn't be saved. Try again.";
+            setKit(r.kit);
+            handle()?.kit(r.kit);
+            return "";
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
+      {sheet && sheet !== "kit" && (
+        <Pack
+          words={sheet}
+          kind={kind}
+          server={onServer}
+          seconds={
+            Math.round(clip ?? secs) + (ownEnd(id) ? 0 : endOf(kit, kind, end))
+          }
+          onGo={(p) => {
+            setSheet(null);
+            setFromShelf(false);
+            void begin(
+              [packTask(recipe({ pack: p.fits, cover: p.cover }), p.caption)],
+              true,
+            );
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
     </div>
   );
 }

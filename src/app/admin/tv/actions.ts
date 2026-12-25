@@ -19,6 +19,15 @@ export async function saveTv(
     return { error: "The settings couldn't be read. Reload and try again." };
   }
   const value = cleanTv(raw);
+  // The brand kit is edited in the Social Corner: this page's copy of it may be older.
+  const { data: was } = await supabase
+    .from("app_config")
+    .select("value")
+    .eq("key", "tv_settings")
+    .maybeSingle();
+  const brand = cleanTv(was?.value).brand;
+  if (brand) value.brand = brand;
+  else delete value.brand;
   const { error } = await supabase
     .from("app_config")
     .update({ value })

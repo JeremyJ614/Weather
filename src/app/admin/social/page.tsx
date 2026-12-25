@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/admin-guard";
 import { cleanTv } from "@/lib/tv/settings";
+import { DEFAULT_KIT } from "@/lib/social/kit";
 import { LOOKS } from "@/lib/tv/share-pages";
 import { SocialCorner } from "./SocialCorner";
 import { listRenders } from "./jobs";
@@ -38,7 +39,11 @@ export default async function SocialAdmin() {
           finish even if you close the app, and wait two hours to download.
         </p>
       </section>
-      <SocialCorner looks={looks} jobs={jobs} />
+      <SocialCorner
+        looks={looks}
+        jobs={jobs}
+        brandKit={tv.brand ?? DEFAULT_KIT}
+      />
     </main>
   );
 }

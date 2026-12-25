@@ -115,6 +115,8 @@ function trimBox(img: ImageData) {
 export async function prepareLogo(
   file: File,
   removeBg: boolean,
+  /** The ticker's size unless a bigger one is asked for (a video's end card); never blown up. */
+  big?: { w: number; h: number },
 ): Promise<{ blob: Blob; type: string; width: number; height: number }> {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, WORK / Math.max(bmp.width, bmp.height));
@@ -130,7 +132,9 @@ export async function prepareLogo(
   if (removeBg) removeBackground(img);
   g.putImageData(img, 0, 0);
   const box = trimBox(img);
-  const s = Math.min(OUT_H / box.h, OUT_W / box.w, 4);
+  const s = big
+    ? Math.min(big.h / box.h, big.w / box.w, 1)
+    : Math.min(OUT_H / box.h, OUT_W / box.w, 4);
   const ow = Math.max(1, Math.round(box.w * s));
   const oh = Math.max(1, Math.round(box.h * s));
   const out = document.createElement("canvas");
