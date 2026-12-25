@@ -337,3 +337,33 @@ export const rgb = (h: string): V3 => {
   const n = parseInt(h.replace("#", "").slice(0, 6), 16) || 0;
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
+
+/** Light that spills off a bright picture: the picture again, tiny, laid softly over itself. */
+export function makeSpill() {
+  const small = document.createElement("canvas");
+  return (
+    g: CanvasRenderingContext2D,
+    from: HTMLCanvasElement,
+    W: number,
+    H: number,
+    px: number,
+    a: number,
+  ) => {
+    const w = Math.max(2, Math.round((W * px) / 14));
+    const h = Math.max(2, Math.round((H * px) / 14));
+    if (small.width !== w || small.height !== h) {
+      small.width = w;
+      small.height = h;
+    }
+    const s = small.getContext("2d");
+    if (!s) return;
+    s.globalCompositeOperation = "copy";
+    s.drawImage(from, 0, 0, w, h);
+    g.save();
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = a;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(small, 0, 0, W, H);
+    g.restore();
+  };
+}

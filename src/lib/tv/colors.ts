@@ -244,6 +244,28 @@ export const TV_GROUPS: {
     ],
   },
   {
+    id: "tv-year",
+    label: "TV · One Year of Weather",
+    note: "The ribbon's colors by temperature, and its rain and snow.",
+    entries: [
+      ["tv:year:t0", "0° and colder", "#c9b6ff"],
+      ["tv:year:t1", "20°", "#6f7bff"],
+      ["tv:year:t2", "40°", "#2fa8ff"],
+      ["tv:year:t3", "55°", "#25d9b5"],
+      ["tv:year:t4", "70°", "#c6e34a"],
+      ["tv:year:t5", "85°", "#ff9d2e"],
+      ["tv:year:t6", "100° and hotter", "#ff2f55"],
+      ["tv:year:rain", "Rain", "#58b9ff"],
+      ["tv:year:snow", "Snow", "#f2f8ff"],
+    ],
+  },
+  {
+    id: "tv-chain",
+    label: "TV · The Longest Track",
+    note: "An F5 or EF5's wall in the film. The other ratings use the tornado colors above.",
+    entries: [["tv:chain:ef5", "F5 or EF5", "#8f7bff"]],
+  },
+  {
     id: "tv-air",
     label: "TV · The Atmosphere in Slices",
     note: "The lit edge of each slab in the film. The maps on the slabs use the model maps' own colors.",
