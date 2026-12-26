@@ -33,8 +33,11 @@ function hire(name: string): Hand {
   worker.onmessage = (e: MessageEvent<Out>) => {
     const j = hand.jobs.get(e.data.id);
     hand.jobs.delete(e.data.id);
-    if ("error" in e.data) j?.no(new Error(e.data.error));
-    else j?.ok(e.data);
+    if ("error" in e.data) {
+      j?.no(new Error(e.data.error));
+      // The next try gets a fresh helper, not the one that just failed.
+      if (!hand.jobs.size) stop("the studio's helper is starting over");
+    } else j?.ok(e.data);
   };
   worker.onerror = (e) => {
     e.preventDefault();

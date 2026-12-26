@@ -42,9 +42,17 @@ self.addEventListener("activate", (e) => {
         ),
       )
       .then(() => Promise.all([trim(STATIC), trim(LAST), trim(RADAR)]))
+      .then(() => dropStarters())
       .then(() => self.clients.claim()),
   );
 });
+
+/** Lets go of helper starters an earlier version kept (see the fetch handler). */
+async function dropStarters() {
+  const c = await caches.open(STATIC);
+  for (const k of await c.keys())
+    if (k.url.includes("/turbopack-worker-")) await c.delete(k);
+}
 
 /** Oldest entries out until the cache is at its cap (keys come back oldest first). */
 async function trim(name) {
@@ -218,6 +226,16 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (req.method !== "GET") return;
+  // Every background helper (maps, models, radar loops, the Newsroom) starts from one shared file,
+  // and which helper it becomes is written after the "#" of its address. A cache can't see that
+  // part, so it handed the first helper a phone ever started to all the others (2026-12-26). The
+  // browser keeps this file itself.
+  if (
+    req.destination === "worker" ||
+    req.destination === "sharedworker" ||
+    url.pathname.includes("/turbopack-worker-")
+  )
+    return;
   if (url.pathname.startsWith("/_next/static/")) {
     e.respondWith(
       caches.match(req).then(
