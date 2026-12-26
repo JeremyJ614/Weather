@@ -137,6 +137,8 @@ export class Loupe {
   private left = 0;
   private panned = false;
   private grip: { x: number; y: number } | null = null;
+  /** The map's own box, kept: a map taken off the page has forgotten it by the time this ends. */
+  private box: HTMLElement;
 
   constructor(
     private map: LensMap,
@@ -144,7 +146,7 @@ export class Loupe {
     private touch: Touch,
     private tell: Tell,
   ) {
-    const box = map.getCanvasContainer();
+    const box = (this.box = map.getCanvasContainer());
     box.addEventListener("pointerdown", this.down);
     addEventListener("pointermove", this.move);
     addEventListener("pointerup", this.up);
@@ -160,7 +162,7 @@ export class Loupe {
     clearTimeout(this.rest);
     this.isOn = false;
     this.touch.set(undefined);
-    const box = this.map.getCanvasContainer();
+    const { box } = this;
     box.removeEventListener("pointerdown", this.down);
     removeEventListener("pointermove", this.move);
     removeEventListener("pointerup", this.up);
@@ -411,7 +413,7 @@ export class Loupe {
 
   // Press and hold, on the map itself. Moving first is a pan, a second finger a pinch.
   private at(e: PointerEvent) {
-    const b = this.map.getCanvasContainer().getBoundingClientRect();
+    const b = this.box.getBoundingClientRect();
     return [e.clientX - b.left, e.clientY - b.top] as const;
   }
   private letGo = () => {

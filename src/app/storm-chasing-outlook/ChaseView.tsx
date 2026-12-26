@@ -34,6 +34,7 @@ import {
   yearRank,
 } from "@/lib/chase/score";
 import { OverviewPanel, type Ledger } from "./ChaseParts";
+import { useTargetLog } from "./useTargetLog";
 import s from "./Chase.module.css";
 
 export type { Ledger };
@@ -123,6 +124,8 @@ export function ChaseView({
     );
   const alt = pick(colors, "chase:alt", CHASE_ALT);
   const spc = useLayer("spc1");
+  // Only admins see where the targets have been (owner, 2026-12-26).
+  const logged = useTargetLog(day.day, day.generated);
   const [t1, t2] = day.targets;
   if (!t1)
     return (
@@ -249,7 +252,7 @@ export function ChaseView({
             file="sswx-chase-targets"
             overlay={
               <g>
-                <Ghosts day={day} band={band} alt={alt} />
+                {logged && <Ghosts day={logged} band={band} alt={alt} />}
                 {t2 &&
                   (() => {
                     const a = project(t1.lon, t1.lat);
@@ -338,7 +341,7 @@ export function ChaseView({
         </p>
       </section>
 
-      <TargetLog day={day} band={band} alt={alt} />
+      {logged && <TargetLog day={logged} band={band} alt={alt} />}
 
       <Tabs
         tabs={[

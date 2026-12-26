@@ -27,7 +27,6 @@ export const STARTS = {
   "wind-table": "on",
   "ridge-week": "on",
   "isobar-field": "on",
-  "page-newsroom": "admins",
 } as const;
 
 export type DesignId = keyof typeof STARTS;

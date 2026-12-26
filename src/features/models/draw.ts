@@ -41,9 +41,11 @@ const get = (url: string, init?: RequestInit) => fetch(url, init);
  * it, by size; the longest unused goes first.
  */
 const pool = new Map<string, { p: Promise<unknown>; size: number }>();
-const ROOM =
-  ((globalThis.navigator as { deviceMemory?: number } | undefined)
-    ?.deviceMemory ?? 4) >= 6
+const nav = globalThis.navigator as
+  { deviceMemory?: number; userAgent?: string } | undefined;
+const ROOM = /Android|iPhone|iPad|Mobile/.test(nav?.userAgent ?? "")
+  ? 32e6
+  : (nav?.deviceMemory ?? 4) >= 6
     ? 120e6
     : 48e6;
 function kept<T>(k: string, load: () => Promise<T>, sizeOf: (t: T) => number) {

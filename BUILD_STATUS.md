@@ -6,13 +6,14 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 ## Now (2026-12-25)
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
-- Done: phases 1 to 13 (all of Weather; the sweep opened 79 pages at 412, 820 and 1440 with no page errors). The bolder home (zzw11:22) is built but off: it waits for the owner to say yes.
+- Done: phases 1 to 13 (all of Weather; the sweep opened 79 pages at 412, 820 and 1440 with no page errors). The bolder home (zzw11:22) is on: the owner picked it in Admin → Designs. The Newsroom and the Target log are for admins only (owner, 2026-12-26).
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.
 
 ## How to work here
 - Push after every step to `claude/*`; the ship job merges it to `main` (production). Never open a PR, never wait for Vercel: start the next step.
 - Checks: types, lint on what changed, the related tests, then push. GitHub CI runs everything else. The owner has asked three times for less checking time.
 - Look at things on `SSWX_DEV_OPEN=1 npx next dev -p 3100` with the two public Supabase values set (members' pages open, no account needed).
+- The live maps are Mapbox, local ones MapLibre: after `remove()` Mapbox has no container, canvas or handlers. Anything that cleans up after a map must not ask the map for them.
 - Page weight: 170 kB a page and its own limit in `scripts/page-weights.json`; `npm run perf:save` after a build that is heavier on purpose.
 - Database changes that drop or delete make the Supabase tool ask the owner: write migrations that only add or replace.
 - Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 565); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.

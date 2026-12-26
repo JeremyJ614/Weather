@@ -234,7 +234,13 @@ const chase = async () => {
         },
       ];
   }
-  return day ? { day, ledger } : null;
+  if (!day) return null;
+  // Where the targets have been is for admins only (/api/admin/target-log), so it isn't sent here.
+  const open: ChaseDay = { ...day };
+  delete open.scans;
+  delete open.earlier;
+  delete open.moved;
+  return { day: open, ledger };
 };
 
 /**

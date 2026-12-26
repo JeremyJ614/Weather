@@ -25,6 +25,9 @@ const waiting = new Map<
   { ok: (o: Answer) => void; no: (e: Error) => void }
 >();
 
+/** A phone or tablet: its memory is shared with everything else on the screen. */
+export const onPhone = () => matchMedia("(pointer: coarse)").matches;
+
 /** Can this browser draw frames itself? */
 const BROKEN_KEY = "sswx-model-worker-broken";
 /** This device draws model frames itself unless its worker stalled here in the last week. */
@@ -55,10 +58,11 @@ let sharedFailed = false;
 
 function workers() {
   if (!pool) {
-    const n = Math.max(
-      1,
-      Math.min(2, (navigator.hardwareConcurrency || 2) - 1),
-    );
+    // A phone gets one: each worker keeps its own fields and graphics memory, and two of them
+    // beside the map were enough for a phone to close the app (2026-12-26).
+    const n = onPhone()
+      ? 1
+      : Math.max(1, Math.min(2, (navigator.hardwareConcurrency || 2) - 1));
     // A worker that can't start (script blocked, older webview) fails every job it holds,
     // and the next frame tries a fresh one.
     const failed = () => {

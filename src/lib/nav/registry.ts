@@ -215,19 +215,12 @@ export function visibleNav(
   isAdmin: boolean,
   signedIn = false,
   guest = false,
-  /** Admin → Designs: a new page the owner has opened is in everyone's menus. */
-  designs: Record<string, string> = {},
 ): NavGroup[] {
   return groups
     .map((g) => ({
       ...g,
       pages: g.pages
-        .filter(
-          (pg) =>
-            isAdmin ||
-            !pg.adminOnly ||
-            designs[`page-${pg.slug}`] === "everyone",
-        )
+        .filter((pg) => isAdmin || !pg.adminOnly)
         .filter(
           (pg) =>
             !guest ||
@@ -246,7 +239,10 @@ export function visibleNav(
         .map((pg) =>
           pg.slug === "login" && signedIn
             ? { ...pg, label: "My Account", icon: "UserRound" }
-            : pg,
+            : // Says so in the menu, so a page only admins have never looks public.
+              pg.adminOnly && pg.slug !== "admin"
+              ? { ...pg, label: `${pg.label} (Admins)` }
+              : pg,
         ),
     }))
     .filter((g) => g.pages.length > 0);

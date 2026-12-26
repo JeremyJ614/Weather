@@ -192,17 +192,37 @@ export function useFeed<T>(url: string | null, ms = 120_000) {
   useEffect(() => {
     if (!url) return;
     let live = true;
+    let misses = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const pull = () => {
       if (document.hidden) return;
+      clearTimeout(again);
       feed<T>(url, ms)
-        .then((d) => live && (setData(d), setFailed(false)))
-        .catch(() => live && setFailed(true));
+        .then((d) => {
+          misses = 0;
+          if (!live) return;
+          setData(d);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (!live) return;
+          setFailed(true);
+          // One missed answer used to leave the page empty until its next turn, which for a slow
+          // feed is 15 minutes to a day: it asks again after 5 seconds, then 10, 20, 40…
+          again = setTimeout(pull, Math.min(ms, 5000 * 2 ** misses++));
+        });
     };
     pull();
     const t = setInterval(pull, ms);
+    // Opened behind another tab: nothing was asked for then, so ask now.
+    const back = () =>
+      !document.hidden && cache.get(url)?.data === undefined && pull();
+    document.addEventListener("visibilitychange", back);
     return () => {
       live = false;
       clearInterval(t);
+      clearTimeout(again);
+      document.removeEventListener("visibilitychange", back);
     };
   }, [url, ms]);
   return { data, failed };

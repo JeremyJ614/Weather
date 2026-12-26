@@ -9,7 +9,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { MODEL_CITIES } from "@/lib/models/cities";
 import type { Recipe } from "@/lib/models/core";
-import { canDraw, drawFrame, reportFrameFailure } from "./frames";
+import { canDraw, drawFrame, onPhone, reportFrameFailure } from "./frames";
 import {
   fetchRun,
   fileFor,
@@ -281,7 +281,13 @@ export function ModelViewer({
     const made = new Map<string, string>();
     let busy = 0;
     const box = reg.f ?? reg.b;
-    const width = frameWidth(model, reg.id === "conus");
+    // A phone's screen is about 1,300 dots across, so its frames are drawn for that: a third
+    // less to unpack, paint and hold for every hour (zoomed in, the view is redrawn anyway).
+    const phone = onPhone();
+    const width = Math.min(
+      frameWidth(model, reg.id === "conus"),
+      phone ? 1700 : Infinity,
+    );
     // The server is the second way: if reading NOAA's AWS files from this device fails twice,
     // it reads them (or NOAA's own servers) for this one frame, so a bad AWS minute or a blocked
     // network never leaves the map empty.
@@ -463,7 +469,8 @@ export function ModelViewer({
         : looping.current && !heavy
           ? Math.min(n, n > 30 ? 14 : n)
           : Math.min(n, 4);
-      for (let k = 1; k < reach && busy < (direct ? 4 : 3); k++) {
+      const most = phone ? 2 : direct ? 4 : 3;
+      for (let k = 1; k < reach && busy < most; k++) {
         const u = urls[(here + k) % n];
         if (!started.has(u)) load(u);
       }

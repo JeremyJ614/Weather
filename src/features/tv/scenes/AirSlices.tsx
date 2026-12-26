@@ -152,53 +152,88 @@ export default function AirSlices() {
     "/api/models/run?model=gfs",
     900_000,
   );
-  const [read, setRead] = useState<{ of: string; got: Read[] } | null>(null);
+  const [read, setRead] = useState<{ run: string; got: Read[] } | null>(null);
+  /** Goes up each time the forecast is asked for again. */
+  const [turn, setTurn] = useState(0);
   const [world, setWorld] = useState<World | null>(null);
   const [bad, setBad] = useState<"" | "3d" | "data">("");
-  const cycle = run?.cycles[0] ?? "";
+  const newest = run?.cycles[0] ?? "";
+  // The run on the picture: the newest one, or the one before it when that is all there is yet.
+  const cycle = read?.run ?? newest;
   const want = Math.max(6, Math.min(168, Number(ctx.opt.ahead) || 24));
   const reg = run?.regions.find((r) => r.id === "conus");
   const box = useMemo(() => reg?.f ?? reg?.b ?? null, [reg]);
-  const wide0 = ctx.tier === "low" ? 900 : 1500;
+  const wide0 =
+    ctx.tier === "low"
+      ? 900
+      : matchMedia("(pointer: coarse)").matches
+        ? 1200
+        : 1500;
   const hour = useMemo(() => {
     const p = run?.params.find((x) => x.key === "wind250");
-    if (!run || !p || !cycle) return null;
-    return hoursFor(run, cycle, p).reduce(
+    if (!run || !p || !newest) return null;
+    return hoursFor(run, newest, p).reduce(
       (a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a),
       0,
     );
-  }, [run, cycle, want]);
+  }, [run, newest, want]);
 
   useEffect(() => {
     if (!run?.tpl || !box || hour == null) return;
     let live = true;
-    (async () => {
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // One height at a time (five at once was too much for a phone on a slow link), in the
+    // background; a height that fails there twice is drawn on the page instead.
+    const height = async (at: string, key: string) => {
+      const p = run.params.find((x) => x.key === key);
+      if (!p) throw new Error(key);
+      const job = {
+        ...fileFor(run, at, p, hour),
+        fh: hour,
+        recipe: p,
+        colors: p.colors,
+        box,
+        width: wide0,
+        cities: false,
+        points: PTS,
+      };
       const { drawFrame } = await import("@/features/models/frames");
-      const got = await Promise.all(
-        LEVELS.map(async (l) => {
-          const p = run.params.find((x) => x.key === l.key);
-          if (!p) throw new Error(l.key);
-          return drawFrame(
-            {
-              ...fileFor(run, cycle, p, hour),
-              fh: hour,
-              recipe: p,
-              colors: p.colors,
-              box,
-              width: wide0,
-              cities: false,
-              points: PTS,
-            },
-            true,
-          );
-        }),
-      );
-      if (live) setRead({ of: `${cycle}|${hour}`, got: got as Read[] });
-    })().catch(() => live && setBad("data"));
+      for (let k = 0; k < 2 && live; k++)
+        try {
+          return await drawFrame(job, true);
+        } catch {
+          await new Promise((ok) => setTimeout(ok, 800));
+        }
+      const { drawJob } = await import("@/features/models/draw");
+      return drawJob(job);
+    };
+    const load = async () => {
+      let why: unknown;
+      for (const at of run.cycles.slice(0, 3))
+        try {
+          const got: Read[] = [];
+          for (const l of LEVELS) {
+            got.push((await height(at, l.key)) as Read);
+            if (!live) return;
+          }
+          setRead({ run: at, got });
+          return setBad("");
+        } catch (e) {
+          why = e;
+          if (!live) return;
+        }
+      throw why;
+    };
+    load().catch(() => {
+      if (!live) return;
+      setBad("data");
+      again = setTimeout(() => setTurn((n) => n + 1), 15_000);
+    });
     return () => {
       live = false;
+      clearTimeout(again);
     };
-  }, [run, box, cycle, hour, wide0]);
+  }, [run, box, hour, wide0, turn]);
 
   useEffect(() => {
     if (!read || !land || !box) return;
@@ -464,7 +499,7 @@ export default function AirSlices() {
             <span>
               {bad === "3d"
                 ? "It needs 3D graphics. Try the Server option."
-                : "Try again in a minute."}
+                : "It keeps asking and starts by itself as soon as it does."}
             </span>
           </>
         ) : undefined
