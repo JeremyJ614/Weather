@@ -25,6 +25,8 @@ describe("search and sharing", () => {
         !f.includes("/admin/") &&
         // The SSWX section is private (Members and Recruits only, noindex).
         !f.includes("/sswx/") &&
+        // The Newsroom is for admins only (tested below).
+        !f.includes("/newsroom/") &&
         !f.includes("/api/"),
     );
     for (const f of pages) {
@@ -38,6 +40,15 @@ describe("search and sharing", () => {
     expect(m.alternates?.canonical).toBe("/x");
     expect(m.openGraph).toMatchObject({ url: "/x", siteName: SITE.name });
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
+  });
+
+  it("keeps the Newsroom and the Target log to admins, and out of search", () => {
+    const room = readFileSync("src/app/newsroom/page.tsx", "utf8");
+    expect(room).toContain("await requireAdmin()");
+    expect(room).toMatch(/index: false/);
+    const feed = readFileSync("src/lib/pages/live.ts", "utf8");
+    for (const k of ["scans", "earlier", "moved"])
+      expect(feed).toContain(`delete open.${k};`);
   });
 
   it("shows a page's own share picture where it has one", () => {
