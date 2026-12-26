@@ -149,7 +149,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
   - zzw5:10 Warm pages by route, not by timer: Refresh stored pages when their data changes. / Far fewer cache writes
 
 ## Phase 9. Newsroom Mode
-- [x] **9.1** The studio: data desk, map wall, graphics, teleprompter and script (2026-12-24; Admin → Designs → New page: Newsroom opens it to members)
+- [x] **9.1** The studio: data desk, map wall, graphics, teleprompter and script (2026-12-24; admins only, owner 2026-12-26)
   - zzw6:30 Newsroom Mode: A full teleprompter, script and map set-up to record your own forecast video on a phone. / Turns members into forecasters / Camera work on many phones **OWNER: This needs to be the highest of qualities, and world class. I'm going to be using it to actually send forecasts to the news rooms I work with**
 - [x] **9.2a** Recording your voice over the show, and finished files a newsroom can air (2026-12-24)
 - [x] **9.2b** On camera (in front of the map, in a window, side by side, full screen; green screen, no green screen, or their own room), and drawing on the boards by time or on cue
