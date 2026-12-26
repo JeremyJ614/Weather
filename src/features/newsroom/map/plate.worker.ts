@@ -8,7 +8,7 @@ import type { Box } from "./camera";
 
 /**
  * The studio map's helper (9.1). It makes the ground from public-domain data only (elevation from
- * AWS Terrain Tiles, coast, water and roads from Natural Earth, borders from the Census, city
+ * AWS Terrain Tiles, the whole country's kept on this site, coast, water and roads from Natural Earth, borders from the Census, city
  * lights from NASA) and reads NOAA's forecast fields, all away from the page's own thread.
  */
 export type PlateJob = {
@@ -86,8 +86,20 @@ function once<T>(key: string, load: () => Promise<T>): Promise<T> {
   }
   return p;
 }
+/** Our own files: a dropped connection gets two more tries. */
+async function again<T>(go: () => Promise<T>): Promise<T> {
+  for (let k = 0; ; k++)
+    try {
+      return await go();
+    } catch (e) {
+      if (k > 1) throw e;
+      await new Promise((ok) => setTimeout(ok, 700 * (k + 1)));
+    }
+}
 const json = <T>(url: string) =>
-  once(url, async () => (await (await sure(fetch(url))).json()) as T);
+  once(url, () =>
+    again(async () => (await (await sure(fetch(url))).json()) as T),
+  );
 async function sure(r: Promise<Response>) {
   const a = await r;
   if (!a.ok) throw new Error(`${a.status}`);
@@ -96,11 +108,91 @@ async function sure(r: Promise<Response>) {
 
 /* ---------- the ground */
 
-async function heights(box: Box, w: number) {
+type Dem = {
+  m: Float32Array;
+  W: number;
+  H: number;
+  x0: number;
+  y0: number;
+  /** Dots across the whole world at this closeness. */
+  k: number;
+};
+
+/**
+ * The country's own ground and lights, kept on this site (made from the same public files), so
+ * the studio opens even where the terrain server can't be reached (2026-12-26: one blocked
+ * server took every board down). Its corner on the map, and its dots.
+ */
+const HOME = { x0: 47 / 360, y0: 0.32013419189680303, w: 2048, h: 1221 };
+const HOME_K = HOME.w / (74 / 360);
+const homeGround = () =>
+  once("home", async (): Promise<Dem> => {
+    const px = await dots("/geo/newsroom-ground.webp");
+    const m = new Float32Array(HOME.w * HOME.h);
+    for (let i = 0, p = 0; i < m.length; i++, p += 4)
+      m[i] = px[p] * 256 + px[p + 1] - 11000;
+    return { m, W: HOME.w, H: HOME.h, x0: HOME.x0, y0: HOME.y0, k: HOME_K };
+  });
+/** A picture's exact numbers. */
+async function dots(url: string) {
+  const r = await again(() => sure(fetch(url)));
+  const pic = await createImageBitmap(await r.blob(), {
+    colorSpaceConversion: "none",
+    premultiplyAlpha: "none",
+  });
+  const c = new OffscreenCanvas(pic.width, pic.height);
+  const g = c.getContext("2d", { willReadFrequently: true })!;
+  g.drawImage(pic, 0, 0);
+  pic.close();
+  return g.getImageData(0, 0, c.width, c.height).data;
+}
+const inHome = (b: Box) =>
+  b[0] >= HOME.x0 &&
+  b[1] >= HOME.y0 &&
+  b[2] <= HOME.x0 + HOME.w / HOME_K &&
+  b[3] <= HOME.y0 + HOME.h / HOME_K;
+
+/** How many terrain files came straight from the source, and how many didn't. */
+const straight = { ok: 0, no: 0 };
+/** One terrain file: from the source, or through this site where the source can't be reached. */
+async function terrain(path: string) {
+  if (straight.ok || straight.no < 3)
+    try {
+      const r = await sure(
+        fetch(`${DEM}/${path}`, { signal: AbortSignal.timeout(8000) }),
+      );
+      const b = await r.blob();
+      straight.ok++;
+      return b;
+    } catch {
+      straight.no++;
+    }
+  const r = await sure(
+    fetch(`/dem/${path}`, { signal: AbortSignal.timeout(15_000) }),
+  );
+  return r.blob();
+}
+/** Runs jobs a few at a time, so none runs out of time waiting for its turn. */
+async function few(jobs: (() => Promise<void>)[], n = 6) {
+  let i = 0;
+  await Promise.all(
+    Array.from({ length: n }, async () => {
+      while (i < jobs.length) await jobs[i++]();
+    }),
+  );
+}
+
+async function heights(box: Box, w: number): Promise<Dem> {
   const z = Math.max(
     2,
     Math.min(12, Math.round(Math.log2(w / (256 * (box[2] - box[0]))) - 0.2)),
   );
+  // The whole country needs nothing from anywhere else.
+  const near = inHome(box);
+  if (near && z < 6) {
+    const home = await homeGround().catch(() => null);
+    if (home) return home;
+  }
   const n = 2 ** z;
   const x0 = Math.floor(box[0] * n);
   const y0 = Math.max(0, Math.floor(box[1] * n));
@@ -109,37 +201,55 @@ async function heights(box: Box, w: number) {
   const [W, H] = [nx * 256, ny * 256];
   const c = new OffscreenCanvas(W, H);
   const g = c.getContext("2d", { willReadFrequently: true })!;
-  let ok = 0;
-  const all: Promise<void>[] = [];
+  const jobs: (() => Promise<void>)[] = [];
+  let missed = 0;
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++)
-      all.push(
-        sure(
-          fetch(`${DEM}/${z}/${(((x0 + i) % n) + n) % n}/${y0 + j}.png`, {
-            signal: AbortSignal.timeout(20_000),
-          }),
-        )
-          .then((r) => r.blob())
-          .then((b) =>
-            createImageBitmap(b, {
-              colorSpaceConversion: "none",
-              premultiplyAlpha: "none",
-            }),
-          )
-          .then((pic) => {
-            g.drawImage(pic, i * 256, j * 256);
-            pic.close();
-            ok++;
-          })
-          .catch(() => {}),
-      );
-  await Promise.all(all);
-  if (ok < all.length * 0.6) throw new Error("the ground didn't load");
+      jobs.push(async () => {
+        try {
+          const b = await terrain(
+            `${z}/${(((x0 + i) % n) + n) % n}/${y0 + j}.png`,
+          );
+          const pic = await createImageBitmap(b, {
+            colorSpaceConversion: "none",
+            premultiplyAlpha: "none",
+          });
+          g.drawImage(pic, i * 256, j * 256);
+          pic.close();
+        } catch {
+          missed++;
+        }
+      });
+  await few(jobs);
+  // Where a close-up piece is missing, the country's own ground fills it in, only softer.
+  const home = missed ? await homeGround().catch(() => null) : null;
+  if (home && near && missed > jobs.length * 0.4) return home;
   const px = g.getImageData(0, 0, W, H).data;
   const m = new Float32Array(W * H);
-  for (let i = 0, p = 0; i < m.length; i++, p += 4)
-    m[i] = px[p + 3] ? px[p] * 256 + px[p + 1] + px[p + 2] / 256 - 32768 : 0;
-  return { m, W, H, x0: x0 / n, y0: y0 / n, k: n * 256 };
+  const k = n * 256;
+  for (let i = 0, p = 0; i < m.length; i++, p += 4) {
+    if (px[p + 3]) m[i] = px[p] * 256 + px[p + 1] + px[p + 2] / 256 - 32768;
+    else if (home)
+      m[i] = heightAt(
+        home,
+        x0 / n + ((i % W) + 0.5) / k,
+        y0 / n + (((i / W) | 0) + 0.5) / k,
+      );
+  }
+  return { m, W, H, x0: x0 / n, y0: y0 / n, k };
+}
+/** The height at a spot on the map, smoothly between dots (0 off the edge). */
+function heightAt({ m, W, H, x0, y0, k }: Dem, x: number, y: number) {
+  const gx = (x - x0) * k - 0.5;
+  const gy = (y - y0) * k - 0.5;
+  if (gx < 0 || gy < 0 || gx > W - 1.001 || gy > H - 1.001) return 0;
+  const i = (gy | 0) * W + (gx | 0);
+  const fx = gx % 1;
+  const fy = gy % 1;
+  return (
+    (m[i] * (1 - fx) + m[i + 1] * fx) * (1 - fy) +
+    (m[i + W] * (1 - fx) + m[i + W + 1] * fx) * fy
+  );
 }
 
 type Pack = {
@@ -367,16 +477,40 @@ async function lights(g: G2, box: Box, w: number, h: number) {
   const n = 2 ** z;
   const k = w / (box[2] - box[0]);
   const side = k / n;
-  const all: Promise<void>[] = [];
-  for (let y = Math.floor(box[1] * n); y <= Math.floor(box[3] * n); y++)
-    for (let x = Math.floor(box[0] * n); x <= Math.floor(box[2] * n); x++) {
-      if (y < 0 || y >= n) continue;
-      all.push(
-        fetch(`${LIGHTS}/${z}/${y}/${((x % n) + n) % n}.png`, {
-          signal: AbortSignal.timeout(12_000),
-        })
-          .then(async (r) => {
-            if (!r.ok) return;
+  // The country's lights from this site first; a close-up is then sharpened with NASA's own.
+  if (inHome(box)) {
+    const r = await again(() => sure(fetch("/geo/newsroom-lights.webp"))).catch(
+      () => null,
+    );
+    if (r) {
+      const pic = await createImageBitmap(await r.blob());
+      const s = k / HOME_K;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(
+        pic,
+        (HOME.x0 - box[0]) * k,
+        (HOME.y0 - box[1]) * k,
+        HOME.w * s,
+        HOME.h * s,
+      );
+      pic.close();
+    }
+  }
+  const jobs: (() => Promise<void>)[] = [];
+  let missed = 0;
+  if (!inHome(box) || z > 6)
+    for (let y = Math.floor(box[1] * n); y <= Math.floor(box[3] * n); y++)
+      for (let x = Math.floor(box[0] * n); x <= Math.floor(box[2] * n); x++) {
+        if (y < 0 || y >= n) continue;
+        jobs.push(async () => {
+          // A server that isn't answering is left alone after a few tries.
+          if (missed > 5) return;
+          try {
+            const r = await sure(
+              fetch(`${LIGHTS}/${z}/${y}/${((x % n) + n) % n}.png`, {
+                signal: AbortSignal.timeout(6000),
+              }),
+            );
             const pic = await createImageBitmap(await r.blob());
             g.drawImage(
               pic,
@@ -386,17 +520,17 @@ async function lights(g: G2, box: Box, w: number, h: number) {
               side + 0.6,
             );
             pic.close();
-          })
-          .catch(() => {}),
-      );
-    }
-  await Promise.all(all);
+          } catch {
+            missed++;
+          }
+        });
+      }
+  await few(jobs);
   // Only the red channel is the lights'.
   g.globalCompositeOperation = "multiply";
   g.fillStyle = "#f00";
   g.fillRect(0, 0, w, h);
   g.globalCompositeOperation = "source-over";
-  void h;
 }
 
 /** Two running means each way: close to a soft blur, at a cost that doesn't grow with its reach. */

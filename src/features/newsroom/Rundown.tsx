@@ -179,7 +179,7 @@ function Row({
         {m.state === "ready"
           ? m.fact || boardOf(x.board)?.about
           : m.state === "down"
-            ? m.why
+            ? m.why || "This one didn't load. Trying again in a moment."
             : m.state === "loading"
               ? "Getting the newest data…"
               : "Waiting its turn"}

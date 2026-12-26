@@ -40,6 +40,7 @@ type P = Recipe & {
   file?: string;
   /** Hours the field exists at, where fewer than the run's. */
   hours?: number[];
+  late?: boolean;
   /** Also there every 15 minutes. */
   fine?: boolean;
 };

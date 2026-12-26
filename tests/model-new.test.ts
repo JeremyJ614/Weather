@@ -212,3 +212,30 @@ describe("the new maps", () => {
     expect(color(68)[3]).toBe(0);
   });
 });
+
+describe("maps with nothing at hour 0", () => {
+  const run = { hours: [0, 1, 2, 3], tpl: "" };
+  it("open one step in, on both kinds of step", () => {
+    expect(hoursFor(run, "2026122600", { late: true })).toEqual([1, 2, 3]);
+    expect(hoursFor(run, "2026122600", {})).toEqual([0, 1, 2, 3]);
+    const fine = { hours: [0, 0.25, 0.5], tpl: "" };
+    expect(
+      hoursFor(
+        { ...run, fine },
+        "2026122600",
+        { late: true, fine: true },
+        true,
+      ),
+    ).toEqual([0.25, 0.5]);
+  });
+  it("covers every hourly maximum and total the RRFS and GFS leave out", () => {
+    const late = (l: { key: string; late?: boolean }[]) =>
+      l.filter((p) => p.late).map((p) => p.key);
+    expect(late(RRFS)).toHaveLength(12);
+    expect(late(GFS).sort()).toEqual(["apcp", "convp", "snow6"]);
+    // Hourly maximums are named so in the file.
+    for (const p of RRFS)
+      if (/:(MXUPHL|MAXREF|MAXUVV|MAXDVV|LTNG|HAIL|ASNOW)/.test(p.match))
+        expect(p.late, p.key).toBe(true);
+  });
+});

@@ -47,7 +47,15 @@ const nextConfig: NextConfig = {
           destination: "/timer-off.txt",
         },
       ],
-      afterFiles: [],
+      afterFiles: [
+        // Terrain for the Newsroom's maps, for a phone or network that can't reach Amazon's
+        // address itself. No function runs: the edge passes the picture on.
+        {
+          source: "/dem/:z(\\d{1,2})/:x(\\d+)/:y(\\d+).png",
+          destination:
+            "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/:z/:x/:y.png",
+        },
+      ],
       fallback: [],
     };
   },

@@ -75,6 +75,7 @@ export async function GET(req: Request) {
         fine: p.fine,
         win: p.win,
         hours: p.hours,
+        late: p.late,
         colors: rampColors(p, colors),
       })),
     },

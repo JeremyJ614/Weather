@@ -101,6 +101,7 @@ export type RunFiles = {
 };
 type Shown = {
   hours?: number[];
+  late?: boolean;
   coarse?: boolean;
   file?: string;
   fine?: boolean;
@@ -113,11 +114,14 @@ export function hoursFor(
   p: Shown,
   quarter = false,
 ) {
-  if (quarter && p.fine && r.fine) return r.fine.hours;
-  return (
-    p.hours ??
-    (r.short?.cycles.includes(+cycle.slice(8)) ? r.short.hours : r.hours)
-  );
+  const all =
+    quarter && p.fine && r.fine
+      ? r.fine.hours
+      : (p.hours ??
+        (r.short?.cycles.includes(+cycle.slice(8)) ? r.short.hours : r.hours));
+  // Asking for an hour that never exists looked like a run that wasn't out yet, and stepped the
+  // map back run after run (2026-12-26).
+  return p.late ? all.filter((h) => h > 0) : all;
 }
 
 /** Where an hour's file is, and the second place it can be read from where there is one. */

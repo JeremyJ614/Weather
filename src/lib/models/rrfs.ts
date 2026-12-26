@@ -84,9 +84,25 @@ const FINE = new Set([
   "vis",
   "cldbase",
 ]);
+/** Totals and hourly maximums: the RRFS's file for hour 0 doesn't have them (the HRRR's does). */
+const LATE = new Set([
+  "uphl",
+  "uphl03",
+  "vort02",
+  "vort01",
+  "ltng",
+  "maxref",
+  "updraft",
+  "downdraft",
+  "apcp",
+  "asnow",
+  "maxwind10",
+  "hail",
+]);
 const named = (p: Param): Param => ({
   ...p,
   ...NAMES[p.key],
+  ...(LATE.has(p.key) ? { late: true } : {}),
   ...(FINE.has(p.key) ? { fine: true } : {}),
 });
 export const RRFS: Param[] = [

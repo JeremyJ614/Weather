@@ -55,6 +55,8 @@ export type Param = {
   win?: number;
   /** Hours the field exists at, where fewer than the model's (multi-hour REFS products). */
   hours?: number[];
+  /** Totals and hourly maximums the file leaves out at hour 0: the loop opens one step in. */
+  late?: boolean;
   unit: string;
   cmap: string;
   levels: number[];
@@ -2075,3 +2077,5 @@ export function categoryOf(p: Param): (typeof CATEGORIES)[number] {
 }
 for (const list of [HRRR, GFS, REFS])
   for (const p of list) p.group = categoryOf(p);
+for (const p of GFS)
+  if (["apcp", "snow6", "convp"].includes(p.key)) p.late = true;

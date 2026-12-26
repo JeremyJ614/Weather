@@ -87,6 +87,9 @@ export class Engine {
   private stills = new Map<HTMLCanvasElement, Still>();
   private brush = 0;
   private line: Want[] = [];
+  /** Boards that didn't load try again by themselves: how often each has, and the next time. */
+  private tries = new Map<string, number>();
+  private later = 0;
   private closed = false;
   /** The program is playing: small monitors wait so it stays smooth. */
   private busy = false;
@@ -110,6 +113,7 @@ export class Engine {
     this.look = lookOf(look, colors);
     this.relief = new Relief(this.look, detail);
     this.relief.onChange = () => this.tell();
+    window.addEventListener("online", this.retry);
   }
   /** The show's own typefaces and logo, before the first picture. */
   async ready(el: Element) {
@@ -189,10 +193,42 @@ export class Engine {
     this.tell();
     this.pump();
   }
+  /** Puts the boards that didn't load back in line. */
+  retry = () => {
+    clearTimeout(this.later);
+    this.later = 0;
+    if (this.closed) return;
+    // Nobody is looking: wait, and spend nothing.
+    if (document.hidden) {
+      this.later = window.setTimeout(this.retry, 60_000);
+      return;
+    }
+    let some = false;
+    for (const [k, m] of [...this.made])
+      if (m.state === "down") {
+        this.made.delete(k);
+        some = true;
+      }
+    if (!some) return;
+    this.facts++;
+    this.tell();
+    this.pump();
+  };
+  /** Books the next try for a board that didn't load: soon, then less and less often. */
+  private soon(name: string) {
+    const n = (this.tries.get(name) ?? 0) + 1;
+    this.tries.set(name, n);
+    if (this.later || this.closed) return;
+    this.later = window.setTimeout(
+      this.retry,
+      [4, 12, 30, 60][Math.min(n, 4) - 1] * 1000,
+    );
+  }
   /** Throws every answer away; the next look at a board fetches the newest. */
   renew() {
     refresh();
     this.made.clear();
+    this.tries.clear();
     this.rev++;
     this.facts++;
     this.tell();
@@ -329,6 +365,7 @@ export class Engine {
       });
     } catch (e) {
       const why = e instanceof Error ? e.message : "";
+      this.soon(name);
       return put({
         state: "down",
         words: "",
@@ -559,6 +596,8 @@ export class Engine {
   }
   close() {
     this.closed = true;
+    window.removeEventListener("online", this.retry);
+    clearTimeout(this.later);
     clearTimeout(this.told);
     clearTimeout(this.brush);
     this.stills.clear();

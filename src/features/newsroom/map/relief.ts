@@ -214,6 +214,16 @@ void main() {
   o = vec4(c * a, a);
 }`;
 
+/** Tells admin → Errors why the ground didn't come, once a visit. */
+let told = false;
+function report(why: string) {
+  if (told || navigator.onLine === false) return;
+  told = true;
+  setTimeout(() => {
+    throw new Error(`Newsroom ground: ${why.slice(0, 160)}`);
+  });
+}
+
 type Plate = {
   key: string;
   box: Box;
@@ -470,10 +480,15 @@ export class Relief {
       );
     const done = await Promise.allSettled(jobs);
     // The view itself is what counts; the country is for the way in.
-    if (done.every((d) => d.status === "rejected"))
+    if (done.every((d) => d.status === "rejected")) {
+      const why = String((done[0] as PromiseRejectedResult).reason);
+      report(why);
       throw new Error(
-        "The map's ground didn't load. Check the connection and try again.",
+        navigator.onLine === false
+          ? "You're offline. The boards load by themselves when you're back."
+          : "The map's ground didn't load. Trying again in a moment.",
       );
+    }
   }
   private plate(box: Box, w: number, states: string[]) {
     const deg = (box[2] - box[0]) * 360;
@@ -485,15 +500,21 @@ export class Relief {
     }
     let p = this.making.get(key);
     if (!p) {
-      const h = Math.round((w * (box[3] - box[1])) / (box[2] - box[0]));
-      p = makePlate({
-        box,
-        w,
-        h,
-        counties: deg < 13,
-        roads: deg < 4.2 ? 2 : deg < 30 ? 1 : 0,
-        states: deg < 9 && states.length ? states.slice(0, 8) : undefined,
-      })
+      const at = (w: number) =>
+        makePlate({
+          box,
+          w,
+          h: Math.round((w * (box[3] - box[1])) / (box[2] - box[0])),
+          counties: deg < 13,
+          roads: deg < 4.2 ? 2 : deg < 30 ? 1 : 0,
+          states: deg < 9 && states.length ? states.slice(0, 8) : undefined,
+        });
+      // A phone short on memory can still make a smaller one, with a fresh helper.
+      p = at(w)
+        .catch(() => {
+          if (this.gone) throw new Error("closed");
+          return at(Math.round(w * 0.55));
+        })
         .then((o) => {
           if (this.gone || !this.gl) return void o.marks.close();
           const ground = this.upload(o.ground, o.w, o.h, "rgba", true);
