@@ -350,3 +350,29 @@ What changed, with nothing taken away from any page:
 - 2026-12-25 (upgrade 12.3, 3D films): twelve small survey files in `public/data/fly` (2 to 11 kB each, 75 kB in all, made once by `scripts/films/fly.py`). The ground is read by the browser straight from free public sources (AWS terrain tiles, USGS aerial photos); nothing passes through Vercel or Supabase.
 - 2026-12-25 (upgrade 12.3, the other films): `public/data/films`, about 740 kB in all, made once by `scripts/films/{fires,storm_cubes,storm_pack}.py`: night lights and a year of fires (NASA GIBS), and fourteen radar scans of one storm (NEXRAD Level 2). Static files, loaded only when a film opens. The Atmosphere in Slices reads five GFS fields straight from NOAA on the device; Model Battle Royale reads one week of `model_scores` straight from Supabase.
 - 2026-12-25 (upgrade 12.4, five more films): `public/data/films/us-night.webp` (232 kB, NASA Black Marble 2016), a static file loaded only when a film opens. Night Shift reads 152 small radar tiles and the trailer 104 from the Iowa mosaic, One Year one ACIS answer, all straight from the browser. No new dependency, cron, table or stored file.
+
+## Vercel's own meter, read at last (2026-12-26, owner asked)
+
+`npx vercel@latest billing usage --scope <team> [--breakdown daily | --group-by project]` works on Hobby and gives the real numbers (rolling 30 days). `vercel metrics vercel.function_invocation.function_cpu_time_ms --all --since 29m --group-by route` breaks the last half hour down by page and caller; older than 30 minutes is Pro only.
+
+| Meter | Used | Free | |
+| --- | --- | --- | --- |
+| Active CPU | 5.35 h | 4 h | **Over.** Only up because Vercel gave the account three times the allowance until 2027-01-21 |
+| Fast Origin Transfer | 6.1 GB | 10 GB | 61% |
+| CDN requests | 392,000 | 1 M | 39% |
+| Function invocations | 275,000 | 1 M | 28% |
+| Provisioned memory | 48 GB-h | 360 GB-h | 13% |
+| Fast Data Transfer | 6.8 GB | 100 GB | 7% |
+
+CPU by app: Weather 4.18 h, Academy 0.44, Dashboard 0.35, Studio 0.32, the rest 0.06. The free plan is 8 minutes a day for everything; a quiet day used 7 to 9, a busy one 15 to 28. Our own meter (Admin → System health) sees about a sixth of it, because starting a server isn't counted there.
+
+What was cut:
+- **The old Supabase project** (before the November move) still calls every timer with an expired key, about 400 times a day, about 1.3 minutes of CPU. `next.config.ts` answers pg_net calls without `x-sswx-db` with a static file, so no server wakes. Every current timer sends the header (migration 20261226000000); a new one must too.
+- **One program for all data routes.** `maxDuration` on 42 routes split them into several programs that each started cold. None sets it now (`tests/one-program.test.ts`), so the ten-minute timer keeps the one program warm.
+- **The alert check** (every ten minutes) read the whole country's alerts for one member. Up to 25 places are now asked about one by one.
+- **Climate Extremes** compared 2,600 stations with each other seven times over: 2.9 s an answer. It checks only the readings that could make the list; the answers are the same.
+- **The Studio** redrew its pages every five minutes when visited; now hourly, and at once on a save.
+- `/api/admin/target-log` is new: admins only, one small row read when an admin opens the outlook.
+
+Left alone: the Academy's own timer (about 1.3 minutes a day), in a database this project can't reach.
+

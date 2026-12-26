@@ -14,6 +14,7 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 - Checks: types, lint on what changed, the related tests, then push. GitHub CI runs everything else. The owner has asked three times for less checking time.
 - Look at things on `SSWX_DEV_OPEN=1 npx next dev -p 3100` with the two public Supabase values set (members' pages open, no account needed).
 - The live maps are Mapbox, local ones MapLibre: after `remove()` Mapbox has no container, canvas or handlers. Anything that cleans up after a map must not ask the map for them.
+- Vercel's free processor time is the tight limit (4 h in 30 days for every app). Real reading: `npx vercel@latest billing usage`; what was cut and why: end of `docs/11-FREE-TIER-AUDIT.md`. No `maxDuration` in routes; pg_cron calls send `x-sswx-db`.
 - Page weight: 170 kB a page and its own limit in `scripts/page-weights.json`; `npm run perf:save` after a build that is heavier on purpose.
 - Database changes that drop or delete make the Supabase tool ask the owner: write migrations that only add or replace.
 - Bugs fixed go in `docs/05-BUILDPLAN.md` §10 (next row 565); decisions in `docs/04-DECISIONS.md`; anything that could cost in `docs/11-FREE-TIER-AUDIT.md`.

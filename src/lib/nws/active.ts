@@ -58,8 +58,11 @@ export function activeAlerts(): Promise<NwsFeature[]> {
   return p;
 }
 
-/** Alerts in effect at one point (for "near you" and calm mode). */
-export async function alertsAt(lat: number, lon: number): Promise<string[]> {
+/** The alerts in force at one point, whole. */
+export async function alertFeatures(
+  lat: number,
+  lon: number,
+): Promise<NwsFeature[]> {
   const r = await fetch(
     `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}&status=actual`,
     {
@@ -69,6 +72,10 @@ export async function alertsAt(lat: number, lon: number): Promise<string[]> {
     },
   );
   if (!r.ok) throw new Error(`NWS point alerts ${r.status}`);
-  const { features } = (await r.json()) as { features: NwsFeature[] };
-  return features.map((f) => f.properties.id);
+  return ((await r.json()) as { features: NwsFeature[] }).features;
+}
+
+/** Alerts in effect at one point (for "near you" and calm mode). */
+export async function alertsAt(lat: number, lon: number): Promise<string[]> {
+  return (await alertFeatures(lat, lon)).map((f) => f.properties.id);
 }

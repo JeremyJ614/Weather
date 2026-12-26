@@ -9,8 +9,6 @@ import {
   summarize,
 } from "@/lib/nowcast/compare";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/nowcast/opinion?lat=&lon= → { body, by, cached } a short plain-English read of why
  * the HRRR, NBM, GFS and ECMWF disagree here, which to lean on, and what to watch. One answer

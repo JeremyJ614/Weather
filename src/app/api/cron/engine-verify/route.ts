@@ -2,8 +2,6 @@ import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { verifyChecks } from "@/lib/engines/verify";
 import { forecastVerify } from "@/lib/engines/forecast-verify";
 
-export const maxDuration = 60;
-
 /**
  * Hourly (pg_cron "engine-verify"): checks engine flags against what really happened, then the
  * forecast engines report card (tomorrow's picks and finished days' scores, once a day each).

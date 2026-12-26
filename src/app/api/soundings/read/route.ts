@@ -2,8 +2,6 @@ import { askFrom } from "@/lib/ai/router";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /** The numbers a read is written from (rounded by the page so nearby hours share answers). */
 const KEYS = {
   sbcape: "Surface-based CAPE (J/kg)",

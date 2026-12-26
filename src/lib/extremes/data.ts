@@ -59,37 +59,44 @@ export const LOWER48 = new Set(
 );
 const STATES = new Set([...LOWER48, "AK", "HI", "PR", "GU", "VI", "AS", "MP"]);
 
+type Point = { r: Row; v: number };
+const pointsOf = (rows: Row[], get: (r: Row) => number | null): Point[] =>
+  rows.flatMap((r) => {
+    const v = get(r);
+    return v != null && Number.isFinite(v) ? [{ r, v }] : [];
+  });
+
 /**
  * A neighbor check: a reading far off the median of its five nearest stations (within
  * about 150 miles) is a broken sensor, not a record, and is left out.
  */
+function agrees(p: Point, pts: Point[], limit: number) {
+  const k = Math.cos((p.r.lat * Math.PI) / 180);
+  const near: { d: number; v: number }[] = [];
+  for (const q of pts) {
+    if (q.r === p.r) continue;
+    const y = q.r.lat - p.r.lat;
+    if (y > 2.2 || y < -2.2) continue;
+    const d = y ** 2 + ((q.r.lon - p.r.lon) * k) ** 2;
+    if (d < 4.7) near.push({ d, v: q.v });
+  }
+  const five = near
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 5)
+    .map((q) => q.v)
+    .sort((a, b) => a - b);
+  // Too few neighbors to judge (an island, a remote station): trust it.
+  return five.length < 3 || Math.abs(p.v - five[five.length >> 1]) <= limit;
+}
+
+/** Every row whose reading its neighbors agree with. */
 export function buddyOk(
   rows: Row[],
   get: (r: Row) => number | null,
   limit: number,
 ) {
-  const pts = rows.flatMap((r) => {
-    const v = get(r);
-    return v != null && Number.isFinite(v) ? [{ r, v }] : [];
-  });
-  const ok = new Set<Row>();
-  for (const p of pts) {
-    const k = Math.cos((p.r.lat * Math.PI) / 180);
-    const near = pts
-      .flatMap((q) => {
-        if (q === p) return [];
-        const d = (q.r.lat - p.r.lat) ** 2 + ((q.r.lon - p.r.lon) * k) ** 2;
-        return d < 4.7 ? [{ d, v: q.v }] : [];
-      })
-      .sort((a, b) => a.d - b.d)
-      .slice(0, 5)
-      .map((q) => q.v)
-      .sort((a, b) => a - b);
-    // Too few neighbors to judge (an island, a remote station): trust it.
-    if (near.length < 3 || Math.abs(p.v - near[near.length >> 1]) <= limit)
-      ok.add(p.r);
-  }
-  return ok;
+  const pts = pointsOf(rows, get);
+  return new Set(pts.filter((p) => agrees(p, pts, limit)).map((p) => p.r));
 }
 
 type Measure = {
@@ -154,32 +161,32 @@ export function rank(rows: Row[], now = Date.now()): Extremes["scopes"] {
       !offshore(r),
   );
   const top = (list: Row[], m: Measure): Station[] => {
-    const sane = m.buddy ? buddyOk(list, m.get, m.buddy) : null;
-    return list
-      .flatMap((r) => {
-        const v = m.get(r);
-        if (
-          v == null ||
-          !Number.isFinite(v) ||
-          v < m.range[0] ||
-          v > m.range[1]
-        )
-          return [];
-        if (sane && !sane.has(r)) return [];
-        return [
-          {
-            id: r.station,
-            name: title(r.name),
-            st: r.state,
-            lat: r.lat,
-            lon: r.lon,
-            value: Math.round((m.conv ? m.conv(v) : v) * 10) / 10,
-            at: r.utc_valid!,
-          },
-        ];
-      })
-      .sort((a, b) => m.dir * (b.value - a.value))
-      .slice(0, 5);
+    const pts = pointsOf(list, m.get);
+    const ranked = pts
+      .filter((p) => p.v >= m.range[0] && p.v <= m.range[1])
+      .map((p) => ({
+        p,
+        value: Math.round((m.conv ? m.conv(p.v) : p.v) * 10) / 10,
+      }))
+      .sort((a, b) => m.dir * (b.value - a.value));
+    // Only the readings that could make the list are checked against their neighbors: doing it
+    // for all 2,600 stations took three seconds of processor time for every answer.
+    const out: Station[] = [];
+    for (const { p, value } of ranked) {
+      if (m.buddy && !agrees(p, pts, m.buddy)) continue;
+      const { r } = p;
+      out.push({
+        id: r.station,
+        name: title(r.name),
+        st: r.state,
+        lat: r.lat,
+        lon: r.lon,
+        value,
+        at: r.utc_valid!,
+      });
+      if (out.length === 5) break;
+    }
+    return out;
   };
   const scope = (list: Row[]) => {
     const days = list

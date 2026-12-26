@@ -13,7 +13,6 @@ import { fieldPreview } from "@/lib/engines/fields";
 import type { Areas } from "@/lib/engines/areas";
 import { geoPath } from "@/lib/map/geo";
 
-export const maxDuration = 60;
 import { bandOf, loadBlind, pixelAt } from "@/lib/engines/blindspot";
 import { LIMITS, limited } from "@/lib/ratelimit";
 

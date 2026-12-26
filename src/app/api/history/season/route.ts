@@ -1,8 +1,6 @@
 import { seasonData } from "@/lib/history/season-data";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/history/season?year=2025 → every tornado of the year the way SPC counts them, as
  * ready-to-draw tracks (the Social Corner's season videos). A finished year comes from SPC's

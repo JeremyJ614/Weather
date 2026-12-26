@@ -8,8 +8,6 @@ import { publicEnv } from "@/lib/env";
  * this repository's jobs workflow on main; only the REST and Storage APIs are reachable, plus
  * reading the member list (Auth admin, GET only) for the project move.
  */
-export const maxDuration = 30;
-
 const PASS = [
   "accept",
   "accept-profile",

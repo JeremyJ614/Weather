@@ -1,8 +1,6 @@
 import { parseBox } from "@/lib/map/seas";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/maps/waves?box=w,s,e,n&hours=48&t0=<ms> (Jay's Social Corner wave video): the
  * significant wave height and the direction the waves come from, on the WaveWatch III global

@@ -2,8 +2,6 @@ import { liveBoard } from "@/lib/lightning/boardLive";
 import { shared } from "@/lib/net/shared";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 30;
-
 /** GET /api/tv/lightning-board → the states and counties with the most lightning in the last few hours. */
 export async function GET(req: Request) {
   const slow = limited(req, "tv/lightning-board", LIMITS.normal);

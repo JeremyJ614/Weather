@@ -1,7 +1,12 @@
 import "server-only";
 import webpush from "web-push";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { activeAlerts, alertsAt, type NwsFeature } from "@/lib/nws/active";
+import {
+  activeAlerts,
+  alertFeatures,
+  alertsAt,
+  type NwsFeature,
+} from "@/lib/nws/active";
 import { kp } from "@/lib/aurora/data";
 import { kpNeeded } from "@/lib/aurora/style";
 import { getOutlook } from "@/lib/tropical/nhc";
@@ -88,6 +93,9 @@ const polygonOf = (f: NwsFeature): Geometry | null => {
  * carry no polygon (many watches, winter and heat products) are zone based, so for those, and only
  * those, the zone lookup still decides.
  */
+/** Up to this many places, each is asked about by itself instead of reading the whole country. */
+const FEW_SPOTS = 25;
+
 async function local(all: Pref[], notes: Note[]) {
   const prefs = [...all, ...followPoints(all)];
   const subs = prefs.filter(
@@ -97,8 +105,28 @@ async function local(all: Pref[], notes: Note[]) {
       (p.topics.includes("warnings") || p.topics.includes("watches")),
   );
   if (!subs.length) return;
-  const live = inForce(await activeAlerts());
-  if (!live.length) return;
+  // Members in the same spot share one NWS point request.
+  const spots = new Map<string, Pref[]>();
+  for (const p of subs) {
+    const k = `${p.lat!.toFixed(2)},${p.lon!.toFixed(2)}`;
+    spots.set(k, [...(spots.get(k) ?? []), p]);
+  }
+  // A few places are asked about one by one: the whole country's alerts are megabytes to read,
+  // every ten minutes, and that came out of the free plan's processor time (2026-12-26).
+  // If any of those answers is missing, the whole list is read as before, so no warning is lost.
+  const asked =
+    spots.size <= FEW_SPOTS
+      ? await Promise.all(
+          [...spots.values()].map(async (group) => ({
+            group,
+            live: inForce(await alertFeatures(group[0].lat!, group[0].lon!)),
+          })),
+        ).catch(() => null)
+      : null;
+  const few = asked !== null;
+  const at = asked ?? [];
+  const live = few ? [] : inForce(await activeAlerts());
+  if (!live.length && !at.some((x) => x.live.length)) return;
 
   // A member inside one warning at both their saved place and where they are hears once.
   const told = new Set<string>();
@@ -124,6 +152,14 @@ async function local(all: Pref[], notes: Note[]) {
     });
   };
 
+  for (const { group, live: here } of at)
+    for (const x of here) {
+      const g = polygonOf(x.f);
+      for (const p of group)
+        if (!g || inWarnedArea(g, p.lon!, p.lat!)) tell(p, x, !!g);
+    }
+  if (few) return;
+
   // Polygons: each member's own point, no NWS request at all.
   for (const x of live) {
     const g = polygonOf(x.f);
@@ -136,12 +172,6 @@ async function local(all: Pref[], notes: Note[]) {
     live.filter((x) => !polygonOf(x.f)).map((x) => [x.f.properties.id, x]),
   );
   if (!zoned.size) return;
-  // Members in the same spot share one NWS point request.
-  const spots = new Map<string, Pref[]>();
-  for (const p of subs) {
-    const k = `${p.lat!.toFixed(2)},${p.lon!.toFixed(2)}`;
-    spots.set(k, [...(spots.get(k) ?? []), p]);
-  }
   const list = [...spots.values()].slice(0, 200);
   for (let i = 0; i < list.length; i += 6)
     await Promise.all(

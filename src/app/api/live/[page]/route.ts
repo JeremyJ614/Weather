@@ -3,8 +3,6 @@ import { LIVE, type LivePage } from "@/lib/pages/live";
 import { LIMITS, limited } from "@/lib/ratelimit";
 import { getSiteDefaults } from "@/lib/settings";
 
-export const maxDuration = 60;
-
 /** GET /api/live/winter-center → that page's newest numbers, held at the edge (lib/pages/live). */
 export async function GET(
   request: Request,

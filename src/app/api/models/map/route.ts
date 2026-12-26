@@ -14,8 +14,6 @@ import {
 import { frameWidth } from "@/lib/models/tpl";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 30;
-
 /** Fallback draws (`fb=1`) one function instance will do per hour. */
 const FALLBACK_PER_HOUR = 240;
 const spent: number[] = [];

@@ -11,8 +11,6 @@ import { isLive } from "@/lib/extras/items";
 import { getSiteDefaults } from "@/lib/settings";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET ?e=deer|fish[&sp=<species>]: the lower 48's Day 1–3 outlook (SPC-style areas and the
  * best spots each day). Add &lat=&lon= (and &tz=) for one place's next three days.

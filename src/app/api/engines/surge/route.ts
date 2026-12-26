@@ -3,8 +3,6 @@ import { engineStats } from "@/lib/engines/verify";
 import { isLive } from "@/lib/extras/items";
 import { getSiteDefaults } from "@/lib/settings";
 
-export const maxDuration = 60;
-
 /** Lightning Surge Detector: storms whose lightning is jumping, and the engine's hit rate. */
 export async function GET() {
   if (!isLive((await getSiteDefaults()).extras, "surge"))

@@ -17,8 +17,6 @@ import { addHours, type Best } from "@/lib/tropical/atcf";
 import { gunzipSync } from "node:zlib";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 30;
-
 const ATCF = "https://ftp.nhc.noaa.gov/atcf";
 const ID = /^(al|ep|cp)\d{6}$/;
 

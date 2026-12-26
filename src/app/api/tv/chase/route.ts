@@ -4,8 +4,6 @@ import { PARAM_GROUPS, fillFor, valueOf } from "@/lib/chase/params";
 import { chaseDayList, latestFinished, verifyDay } from "@/lib/chase/verifyRun";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The ingredients the chase map names, at a target's peak hour. */

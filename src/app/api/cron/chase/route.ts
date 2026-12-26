@@ -1,8 +1,6 @@
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { saveChase } from "@/lib/chase/engine";
 
-export const maxDuration = 60;
-
 /**
  * Looks at the day again: 14:10, 17:10, 20:10 and 22:10 UTC (the `chase-scan` database job),
  * each just after SPC's 13Z, 1630Z and 20Z Day 1 outlooks and, in the long days, once more before

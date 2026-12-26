@@ -5,8 +5,6 @@ import { runNotify } from "@/lib/notify/deliver";
 import { scheduledPostsDue } from "@/lib/news/posts";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 
-export const maxDuration = 60;
-
 /**
  * Every 10 minutes. The database scheduler (pg_cron + pg_net, job "notify-10min") calls this
  * with a token from Supabase Vault; Vercel's free plan only runs daily jobs. On the hour and

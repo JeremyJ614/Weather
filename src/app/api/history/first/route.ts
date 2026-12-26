@@ -16,8 +16,6 @@ import { nationalFor } from "@/lib/map/settings";
 import { getMapConfig } from "@/lib/map/settings-server";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/history/first → Severe Weather History's opening map as a small SVG: this year's
  * tornado paths over the page's own basemap colors. The page sends it with its HTML, so the

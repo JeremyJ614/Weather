@@ -65,8 +65,6 @@ async function spcDay(id: string): Promise<Response> {
   return Response.json(event, { headers: CACHE });
 }
 
-export const maxDuration = 60;
-
 /**
  * One automatic Tornado Archive day, built on request from the NWS survey (tracks, damage
  * points and contours), IEM's storm reports (names, hail) and IEM's warning archive. Nothing

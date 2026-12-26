@@ -1,8 +1,6 @@
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { refreshWanted } from "@/lib/engines/stored";
 
-export const maxDuration = 60;
-
 /**
  * At :07, :27 and :47 (pg_cron job "engine-maps"): recomputes the stored engine maps that
  * visitors viewed in the last three hours once a newer HRRR run is out. Engines nobody is

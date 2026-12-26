@@ -45,8 +45,6 @@ export const metadata: Metadata = {
   title: "Outlook accuracy · Admin · StormSync Media",
 };
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
-
 const now = () => Date.now();
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((now() - Date.parse(iso)) / 60000));

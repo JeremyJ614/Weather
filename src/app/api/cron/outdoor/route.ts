@@ -1,8 +1,6 @@
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { refreshOutdoorIfStale } from "@/lib/engines/outmap";
 
-export const maxDuration = 60;
-
 /**
  * Hourly at :37 (pg_cron job "engine-outdoor"): recomputes the Deer and Fishing outlooks once
  * a newer GFS run is out or Day 1 has moved on; otherwise one quick look at the model.

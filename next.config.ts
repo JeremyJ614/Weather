@@ -33,6 +33,24 @@ const nextConfig: NextConfig = {
     "/weather/*": ["./src/data/tornado/**/*"],
   },
   // The Tornado Database is Severe Weather History's third tab (owner, 2026-11-26).
+  // The Supabase project from before the November 2026 move still calls the timers, about 400 times
+  // a day, with a key that no longer works. Each refusal woke a server (about a sixth of the free
+  // processor time), so the network answers them with a small file instead. The current project's
+  // timers carry `x-sswx-db` (migration 20261226000000): a new timer needs that header too.
+  async rewrites() {
+    return {
+      beforeFiles: [
+        {
+          source: "/api/cron/:path*",
+          has: [{ type: "header", key: "user-agent", value: "pg_net.*" }],
+          missing: [{ type: "header", key: "x-sswx-db" }],
+          destination: "/timer-off.txt",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
     return [
       {

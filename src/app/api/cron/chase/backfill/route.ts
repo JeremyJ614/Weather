@@ -1,8 +1,6 @@
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { backfillChase } from "@/lib/chase/engine";
 
-export const maxDuration = 60;
-
 /**
  * Every 30 minutes (pg_cron "chase-backfill"): rebuilds this year's missing chase days from
  * SPC's archived outlooks and archived model runs, three at a time for as long as the

@@ -3,8 +3,6 @@ import { readQuery } from "@/lib/history/embed";
 import { LIMITS, limited } from "@/lib/ratelimit";
 import { SITE } from "@/lib/seo/site";
 
-export const maxDuration = 60;
-
 const DOCS = `${SITE.url}/open-data`;
 const ATTRIBUTION =
   "Tornado tracks from NWS Damage Assessment Toolkit surveys, compiled by StormSync Weather (weather.sswx.space).";

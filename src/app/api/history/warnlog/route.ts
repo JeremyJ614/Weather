@@ -8,8 +8,6 @@ import { LIMITS, limited } from "@/lib/ratelimit";
 import { POLY_KINDS, WARN_KINDS } from "@/lib/warnings/combo";
 import { zoneWarnLog } from "@/lib/history/zonewarn";
 
-export const maxDuration = 60;
-
 const KINDS = WARN_KINDS;
 const DAY = 86_400_000;
 

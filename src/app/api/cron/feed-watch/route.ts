@@ -4,8 +4,6 @@ import { runFeedChecks } from "@/lib/ops/feedchecks";
 import { advance, fresh, type Health } from "@/lib/ops/feedwatch";
 import { alertOwner } from "@/lib/ops/owner-alert";
 
-export const maxDuration = 60;
-
 /**
  * Every few minutes (jobs.yml, signed with the workflow's OIDC token): checks the radar and
  * model feeds from our own server, stores the verdict and two days of history (admin → System

@@ -2,8 +2,6 @@ import { revalidateTag } from "next/cache";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { backfillMonth, refresh } from "@/lib/archive/auto";
 
-export const maxDuration = 60;
-
 /**
  * Tornado Archive auto-update (pg_cron "archive-auto", every 6 hours): rebuilds the last 60
  * days of NWS-surveyed tornado days, then (time allowing) steps the backfill one month further

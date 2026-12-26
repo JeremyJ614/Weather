@@ -7,8 +7,6 @@ import { isLive } from "@/lib/extras/items";
 import { getSiteDefaults } from "@/lib/settings";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 const IDS: FieldId[] = [
   "llj",
   "nst",

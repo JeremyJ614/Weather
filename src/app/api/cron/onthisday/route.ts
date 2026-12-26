@@ -2,8 +2,6 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { ensureDay, todayMd } from "@/lib/history/days";
 
-export const maxDuration = 60;
-
 /**
  * After midnight Central (pg_cron "on-this-day", twice): today's and tomorrow's dates, ready.
  * A date can take most of a minute (NOAA's files, Wikipedia, Gemini), so a run starts the

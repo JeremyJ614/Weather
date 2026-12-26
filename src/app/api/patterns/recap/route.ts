@@ -1,8 +1,6 @@
 import { PERIODS, period, type Period } from "@/lib/patterns/data";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /** GET /api/patterns/recap?period=yesterday|week|month|year → SPC report counts and the AI recap. */
 export async function GET(req: Request) {
   const slow = limited(req, "patterns/recap", LIMITS.heavy);

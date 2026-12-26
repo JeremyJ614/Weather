@@ -1,8 +1,6 @@
 import { tornadoTracks } from "@/lib/history/data";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/history/tornadoes?year=2025, ?days=30|90 or ?from=YYYY-MM-DD&to=YYYY-MM-DD →
  * projected tornado tracks.

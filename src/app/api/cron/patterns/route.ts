@@ -2,8 +2,6 @@ import { PERIODS, buildPeriod, store, syncLedger } from "@/lib/patterns/data";
 import { buildSeason } from "@/lib/patterns/season";
 import { cronAuthorized } from "@/lib/ops/cron-auth";
 
-export const maxDuration = 60;
-
 /**
  * Twice a day after SPC finalizes its reports (pg_cron jobs "patterns-ledger" and
  * "patterns-recaps"): `part=ledger` refreshes the daily report ledger, then each period and

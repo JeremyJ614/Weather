@@ -3,8 +3,6 @@ import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { seoTag } from "@/lib/seo/copy";
 import { refreshSeoCopy } from "@/lib/seo/copy-job";
 
-export const maxDuration = 60;
-
 /**
  * Hourly (pg_cron "seo-copy"): writes search copy for up to four pages that have none or whose
  * copy is over 30 days old (F9). Runs on Vercel, which holds the AI keys.

@@ -1,8 +1,6 @@
 import { monthDone, warningHistory, warningMonth } from "@/lib/history/data";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /**
  * GET /api/history/warnings?days=1|3|7|30 → projected TO/SV/FF warning polygons.
  * GET ?days=auto → the shortest of 3, 7 and 30 days with a warning in it, and which one that was.

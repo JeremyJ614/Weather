@@ -3,8 +3,6 @@ import { reportSummary } from "@/lib/engines/reports";
 import { isLive } from "@/lib/extras/items";
 import { getSiteDefaults } from "@/lib/settings";
 
-export const maxDuration = 60;
-
 /** Rainbow Chance: now, +30 and +60 minutes, and what members have reported. */
 export async function GET() {
   if (!isLive((await getSiteDefaults()).extras, "rainbow"))

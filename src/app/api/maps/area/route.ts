@@ -3,8 +3,6 @@ import { serviceLayer, type Geometry } from "@/lib/map/geo";
 import { STATE_FIPS, STATE_NAME, areaBounds, parseArea } from "@/lib/map/areas";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 30;
-
 const TIGER =
   "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer";
 

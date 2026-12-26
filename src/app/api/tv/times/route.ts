@@ -1,8 +1,6 @@
 import { edition } from "@/lib/times/edition";
 import { LIMITS, limited } from "@/lib/ratelimit";
 
-export const maxDuration = 60;
-
 /** GET /api/tv/times → yesterday's front page of The SSWX Times (W3-11). */
 export async function GET(req: Request) {
   const slow = limited(req, "tv/times", LIMITS.normal);

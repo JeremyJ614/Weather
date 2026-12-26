@@ -2,8 +2,6 @@ import { cronAuthorized } from "@/lib/ops/cron-auth";
 import { gameDate } from "@/lib/game/score";
 import { ensureWord } from "@/lib/weatherdle/make";
 
-export const maxDuration = 60;
-
 /** Just after midnight Eastern (pg_cron "weatherdle-daily"): makes today's Weatherdle word. */
 export async function GET(request: Request) {
   if (!(await cronAuthorized(request)))
