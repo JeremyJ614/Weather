@@ -195,14 +195,6 @@
   font-variant-numeric: tabular-nums;
   line-height: 20px;
 }
-.ghost {
-  animation: fade 700ms ease 500ms both;
-}
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes in {
   from {
     opacity: 0;
@@ -216,7 +208,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .look,
-  .ghost,
   .look:not(:last-child)::before {
     animation: none;
   }

@@ -373,7 +373,7 @@ What was cut:
 - **The alert check** (every ten minutes) read the whole country's alerts for one member. Up to 25 places are now asked about one by one.
 - **Climate Extremes** compared 2,600 stations with each other seven times over: 2.9 s an answer. It checks only the readings that could make the list; the answers are the same.
 - **The Studio** redrew its pages every five minutes when visited; now hourly, and at once on a save.
-- `/api/admin/target-log` is new: admins only, one small row read when an admin opens the outlook.
+- The target log moved to Admin → Outlook accuracy (one small row read with that page); `/api/admin/target-log` is gone, so one route fewer.
 
 Left alone: the Academy's own timer (about 1.3 minutes a day), in a database this project can't reach.
 

@@ -15,7 +15,9 @@ import {
   TONE,
 } from "@/components/admin/Dash";
 import { requireAdmin } from "@/lib/auth/admin-guard";
-import { chaseDay } from "@/lib/chase/engine";
+import { getColors } from "@/lib/colors/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { chaseDay, type ChaseDay } from "@/lib/chase/engine";
 import { loadGrades, loadSeasonNote } from "@/lib/chase/gradeRun";
 import {
   OUTCOMES,
@@ -39,6 +41,7 @@ import {
   SeasonGrid,
   Within,
 } from "./charts";
+import { TargetLog } from "./TargetLog";
 import s from "./Grades.module.css";
 
 export const metadata: Metadata = {
@@ -110,6 +113,26 @@ export default async function ChaseGradesPage({
   const last = all[all.length - 1];
   const note = (q.note ?? "").slice(0, 200);
 
+  // Every look the scanner took at the day (ZW5). Only here: the public outlook has none of it.
+  const logDay = /^\d{4}-\d{2}-\d{2}$/.test(q.day ?? "") ? q.day! : today;
+  const [row, colors] = await Promise.all([
+    supabaseAdmin()
+      .from("chase_days")
+      .select("data")
+      .eq("day", logDay)
+      .maybeSingle(),
+    getColors(),
+  ]);
+  const looks = row.data?.data as ChaseDay | undefined;
+  const log = looks ? (
+    <section aria-label={`Target log for ${dateLabel(logDay)}`}>
+      <p className="mono text-xs">
+        {logDay === today ? "Today" : dateLabel(logDay)}
+      </p>
+      <TargetLog day={looks} colors={colors} />
+    </section>
+  ) : null;
+
   const hidden = <input type="hidden" name="back" value={back} />;
   const act = (
     action: (fd: FormData) => Promise<void>,
@@ -138,6 +161,7 @@ export default async function ChaseGradesPage({
           detail="A day is graded once its 24 hours of storm reports are in."
         />
         {act(gradeNow, "Grade the days now")}
+        {log}
       </Page>
     );
 
@@ -299,6 +323,8 @@ export default async function ChaseGradesPage({
           </Card>
         </section>
       )}
+
+      {log}
 
       <Card
         title="Chaser's report card"

@@ -11,8 +11,9 @@ import {
   scansOf,
   shortPlace,
 } from "@/lib/chase/scans";
-import { project } from "@/lib/map/usAlbers";
-import { ct, tv } from "./ChaseParts";
+import { pick, type Colors } from "@/lib/colors/pick";
+import { BANDS, CHASE_ALT, bandIndex } from "@/lib/chase/score";
+import { ct, tv } from "@/app/storm-chasing-outlook/ChaseParts";
 import s from "./TargetLog.module.css";
 
 /** Turns the arrow (drawn pointing northeast) the way the target went. */
@@ -39,74 +40,18 @@ const issue = (iso: string) => {
         : "afternoon";
 };
 
-/** On the targets map: where the day's targets used to be, and the way each one moved. */
-export function Ghosts({
-  day,
-  band,
-  alt,
-}: {
-  day: ChaseDay;
-  band: (score: number) => string;
-  alt: string;
-}) {
-  const log = scansOf(day);
-  const hops = log.flatMap((x, i) =>
-    x.moves.flatMap((m, j) =>
-      m.moved ? [{ a: log[i - 1].picks[m.from], b: x.picks[j], j, i }] : [],
-    ),
-  );
-  return (
-    <g>
-      {hops.map(({ a, b, j, i }) => {
-        const p = project(a.lon, a.lat);
-        const q = project(b.lon, b.lat);
-        const c = j ? alt : band(b.score);
-        const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-        // Bowed to one side, so a move away and the move back don't lie on each other.
-        const mx = (p.x + q.x) / 2 - ((q.y - p.y) / len) * len * 0.22;
-        const my = (p.y + q.y) / 2 + ((q.x - p.x) / len) * len * 0.22;
-        return (
-          <g key={`${i}-${j}`} className={s.ghost}>
-            <circle
-              cx={p.x}
-              cy={p.y}
-              r={11}
-              fill="var(--bg)"
-              fillOpacity={0.55}
-              stroke={c}
-              strokeOpacity={0.75}
-              strokeWidth={2}
-              strokeDasharray="3 4"
-            />
-            <path
-              d={`M${p.x} ${p.y}Q${mx} ${my} ${q.x} ${q.y}`}
-              fill="none"
-              stroke={c}
-              strokeOpacity={0.8}
-              strokeWidth={2.4}
-              strokeLinecap="round"
-              strokeDasharray="1 7"
-            />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 /**
  * Every look the model took at the day (ZW5): what it picked, whether it moved the targets, how
  * far and why. Newest first, so the last word is on top.
  */
-export function TargetLog({
-  day,
-  band,
-  alt,
-}: {
-  day: ChaseDay;
-  band: (score: number) => string;
-  alt: string;
-}) {
+export function TargetLog({ day, colors }: { day: ChaseDay; colors: Colors }) {
+  const band = (score: number) =>
+    pick(
+      colors,
+      `chase:band:${bandIndex(score)}`,
+      BANDS[bandIndex(score)].color,
+    );
+  const alt = pick(colors, "chase:alt", CHASE_ALT);
   const log = scansOf(day);
   const moves = retargetsOf(log).length;
   const [now] = useState(() => Date.now());

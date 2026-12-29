@@ -235,7 +235,7 @@ const chase = async () => {
       ];
   }
   if (!day) return null;
-  // Where the targets have been is for admins only (/api/admin/target-log), so it isn't sent here.
+  // Where the targets have been is for admins only (Admin → Outlook accuracy), so it isn't sent here.
   const open: ChaseDay = { ...day };
   delete open.scans;
   delete open.earlier;

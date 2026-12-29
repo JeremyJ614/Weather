@@ -395,7 +395,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 # List 2 (2026-12-29), built in the owner's order: W1, W2, Dashboard J1 J2 J4, Spectra, W3, W4, W5, J3, J5, G1, G2
 
 - [x] **W1** Homepage big weather words: heading-sized (40 px at most, 20 to 110 set in Admin → Weather Center TV), and an on/off switch for the Panorama beside the TV's.
-- [ ] **W2** Target log off the public Storm Chasing Outlook page; admins read it on Outlook accuracy.
+- [x] **W2** Target log off the public Storm Chasing Outlook page; admins read it on Outlook accuracy.
 - [ ] **W3** Chasing Log: multi-day chases.
 - [ ] **W4** Chasing Log: "Intercept Point" on a route pin re-times the rest of the route; optional arrow toward where the tornado was.
 - [ ] **W5** Version updates for this session's work; sign-up and purchase flow with promotions made easy.
