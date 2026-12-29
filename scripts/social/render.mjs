@@ -246,8 +246,8 @@ async function make(job) {
   const dir = await mkdtemp(join(tmpdir(), "social-"));
   let sent = 0;
   const report = (p, note) => {
-    // The bar moves at most every two seconds; the database is not a progress meter.
-    if (Date.now() - sent < 2000) return;
+    // The bar moves every eight seconds at most: each write passes through the server.
+    if (Date.now() - sent < 8000) return;
     sent = Date.now();
     patch(job.id, { progress: barOf(p), note: note.slice(0, 200) }).catch(
       () => {},

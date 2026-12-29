@@ -39,7 +39,13 @@ import { fileScale, type Kind } from "@/features/social/size";
 import { CUE_KEYS } from "@/lib/chasefilm/cues";
 import dynamic from "next/dynamic";
 import { said } from "@/features/social/said";
-import type { RenderJob } from "@/lib/social/jobs";
+import {
+  JOB_COLUMNS,
+  mergeJobs,
+  stallOf,
+  type RenderJob,
+} from "@/lib/social/jobs";
+import { supabaseBrowser } from "@/lib/supabase/browser";
 import { dropRecipe, saveKit, saveLook } from "./actions";
 import * as recipes from "./recipes";
 import { useMaker, type Task } from "./useMaker";
@@ -187,6 +193,37 @@ function useScenes() {
   }, []);
   return reg;
 }
+
+/** The renders list read straight from the database: the owner's own sign-in may read it. */
+async function readJobs(): Promise<RenderJob[] | null> {
+  const list = () =>
+    supabaseBrowser()
+      .from("social_jobs")
+      .select(JOB_COLUMNS)
+      .order("created_at", { ascending: false });
+  const [latest, kept] = await Promise.all([
+    list().limit(20),
+    list().eq("kept", true).eq("status", "done").limit(60),
+  ]);
+  if (latest.error || kept.error) return null;
+  return mergeJobs(
+    latest.data as unknown as RenderJob[],
+    kept.data as unknown as RenderJob[],
+  );
+}
+
+const needsServer = (rows: RenderJob[], now: number) =>
+  rows.some(
+    (j) =>
+      (j.status === "queued" && now - Date.parse(j.created_at) > 20_000) ||
+      (j.status === "done" &&
+        !j.kept &&
+        !!j.expires_at &&
+        Date.parse(j.expires_at) < now) ||
+      (j.status === "working" &&
+        !!j.started_at &&
+        Date.parse(j.started_at) < now - stallOf(j)),
+  );
 
 export function SocialCorner({
   looks: saved,
@@ -372,10 +409,19 @@ export function SocialCorner({
   const active = jobs.some(
     (j) => j.status === "queued" || j.status === "working",
   );
+  const asked = useRef(0);
   const refresh = async () => {
     try {
-      setJobs(await listRenders());
-      setClock(Date.now());
+      let rows = await readJobs();
+      const now = Date.now();
+      // The server is asked only when it has something to do: start a job that is still waiting,
+      // or clear a file that ran out or a job that stopped. Watching a render costs no server time.
+      if (!rows || (needsServer(rows, now) && now - asked.current > 30_000)) {
+        asked.current = now;
+        rows = await listRenders();
+      }
+      setJobs(rows);
+      setClock(now);
     } catch {
       // the next tick tries again
     }

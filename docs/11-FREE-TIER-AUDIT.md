@@ -377,3 +377,4 @@ What was cut:
 
 Left alone: the Academy's own timer (about 1.3 minutes a day), in a database this project can't reach.
 - 2026-12-29 (chase editing, long routes, sign-up offers): nothing new runs on a timer and no new table. A chase still can't be saved over 120 KB (the table's own check), however many stops it has; roads and tornado surveys are read by the phone. A launch offer's second month costs two Stripe calls inside the webhook that already runs for that payment.
+- 2026-12-29 (processor time): the Social Corner now reads its list of renders straight from the database (the owner's sign-in allows it) and asks the server only to start a waiting job or clear a finished one; the render job writes its progress every 8 seconds, not 2. Watching one video used to cost about 20 server runs a minute. No new table, job or poll. 30-day reading that day: 5.96 h of processor time against a normal 4 h (12 h until 2027-01-21), so read the meter again before then.
