@@ -396,7 +396,7 @@ Every pick with the owner's own notes, in build order. His full answers: `docs/p
 
 - [x] **W1** Homepage big weather words: heading-sized (40 px at most, 20 to 110 set in Admin → Weather Center TV), and an on/off switch for the Panorama beside the TV's.
 - [x] **W2** Target log off the public Storm Chasing Outlook page; admins read it on Outlook accuracy.
-- [ ] **W3** Chasing Log: multi-day chases.
-- [ ] **W4** Chasing Log: "Intercept Point" on a route pin re-times the rest of the route; optional arrow toward where the tornado was.
-- [ ] **W5** Version updates for this session's work; sign-up and purchase flow with promotions made easy.
-- [ ] **G1** Two new image ads each for Weather Center, Academy, Virtual Studio. **G2** Picture series covering every page and feature of the Weather Center.
+- [x] **W3** Chasing Log: multi-day chases.
+- [x] **W4** Chasing Log: "Intercept Point" on a route pin re-times the rest of the route; optional arrow toward where the tornado was.
+- [x] **W5** Version updates for this session's work; sign-up and purchase flow with promotions made easy.
+- [x] **G1** Two new image ads each for Weather Center, Academy, Virtual Studio. **G2** Picture series covering every page and feature of the Weather Center.
