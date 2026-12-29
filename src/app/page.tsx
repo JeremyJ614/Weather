@@ -3,6 +3,7 @@ import { HomeTop } from "@/features/answer/HomeTop";
 import { WeatherClock } from "@/features/home/WeatherClock";
 import { Panorama } from "@/features/map/Panorama";
 import { TvPlayer } from "@/features/tv/TvPlayer";
+import { HOME_WORDS } from "@/lib/tv/settings";
 import { getTvSettings } from "@/lib/tv/settings-server";
 import { ModuleOff } from "@/components/ops/ModuleOff";
 import { getSiteDefaults } from "@/lib/settings";
@@ -40,13 +41,15 @@ export default async function Home() {
       </h1>
       {!disabled.includes("weather") && (
         <>
-          <HomeTop />
+          <HomeTop words={tv.homeWords ?? HOME_WORDS.normal} />
           <WeatherClock />
         </>
       )}
       <div className="mx-auto grid w-full max-w-xl gap-5">
         {tv.homeTv === false ? (
-          <Panorama />
+          tv.homePano !== false && <Panorama />
+        ) : tv.homePano === false ? (
+          <TvPlayer settings={tv} mode="embed" />
         ) : (
           <HomeTabs
             label="Weather Center"

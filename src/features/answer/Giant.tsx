@@ -6,7 +6,15 @@ import { Words, type Fit, type Mood } from "./words";
 import s from "./Answer.module.css";
 
 /** The giant words, alive. Without a graphics chip, or with motion off, they stand still. */
-export function Giant({ lines, mood }: { lines: string[]; mood: Mood }) {
+export function Giant({
+  lines,
+  mood,
+  max,
+}: {
+  lines: string[];
+  mood: Mood;
+  max: number;
+}) {
   const box = useRef<HTMLHeadingElement>(null);
   const words = useRef<Words | null>(null);
   const still = useRef(false);
@@ -70,7 +78,7 @@ export function Giant({ lines, mood }: { lines: string[]; mood: Mood }) {
         const now = performance.now() / 1000;
         try {
           if (!w) throw new Error("no picture");
-          w.say(text.split("\n"), mood, { font, box: width, r, now });
+          w.say(text.split("\n"), mood, { font, box: width, r, now, max });
           w.draw(now, still.current);
           c.style.width = `${c.width / r}px`;
           c.dataset.on = "1";
@@ -82,6 +90,7 @@ export function Giant({ lines, mood }: { lines: string[]; mood: Mood }) {
             Words.fit(
               text.split("\n").map((l) => g.measureText(l).width / 100),
               width,
+              max,
             ).lines,
           );
         }
@@ -89,10 +98,16 @@ export function Giant({ lines, mood }: { lines: string[]; mood: Mood }) {
     return () => {
       live = false;
     };
-  }, [text, mood, width]);
+  }, [text, mood, width, max]);
 
   return (
-    <h2 ref={box} className={s.giant} data-plain={plain ? "" : undefined}>
+    <h2
+      ref={box}
+      className={s.giant}
+      data-plain={plain ? "" : undefined}
+      // Holds the room before the picture is painted, so nothing below jumps.
+      style={{ minHeight: Math.round(lines.length * max * 0.9) }}
+    >
       <span className={plain ? undefined : "sr-only"}>
         {lines.map((l, i) => (
           <span

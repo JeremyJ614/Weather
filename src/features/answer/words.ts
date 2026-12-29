@@ -159,10 +159,10 @@ const SPARE: Record<string, string> = {
 
 export type Fit = { size: number; base: number }[];
 /** Every line fills the box; the tallest give way until the whole answer fits its height. */
-function fit(widths: number[], box: number) {
+function fit(widths: number[], box: number, max = Infinity) {
   const fill = widths.map((w) => (box * 0.985) / Math.max(0.1, w));
   const room = box * (widths.length > 2 ? 0.76 : 0.62);
-  let cap = box * 0.38;
+  let cap = Math.min(box * 0.38, max);
   const size = (f: number) => Math.min(cap, f);
   while (fill.reduce((sum, f) => sum + size(f), 0) > room) cap *= 0.98;
   let y = 0;
@@ -258,7 +258,8 @@ export class Words {
       box,
       r,
       now,
-    }: { font: string; box: number; r: number; now: number },
+      max,
+    }: { font: string; box: number; r: number; now: number; max?: number },
   ) {
     const { PAD } = Words;
     const g = this.pen.getContext("2d", { willReadFrequently: false })!;
@@ -266,6 +267,7 @@ export class Words {
     const f = fit(
       lines.map((l) => g.measureText(l).width / 100),
       box,
+      max,
     );
     this.w = box + PAD * 2;
     this.h = Math.ceil(f.height) + PAD * 2;

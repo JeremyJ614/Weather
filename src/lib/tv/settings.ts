@@ -300,10 +300,19 @@ export const TICKER_FONTS = [
 ] as const;
 export type TickerFont = (typeof TICKER_FONTS)[number]["id"];
 
+/** The big weather words on the homepage, in pixels: a heading's size unless the owner says otherwise. */
+export const HOME_WORDS = { min: 20, max: 110, normal: 40 };
+export const homeWords = (n: number) =>
+  Math.min(HOME_WORDS.max, Math.max(HOME_WORDS.min, Math.round(n)));
+
 export type TvSettings = {
   v: 1;
   /** Homepage: false turns the Weather Center TV tab off and the Panorama stands alone. */
   homeTv?: boolean;
+  /** Homepage: false takes the Panorama off. */
+  homePano?: boolean;
+  /** Homepage: the tallest the big weather words may be, in pixels. */
+  homeWords?: number;
   scenes: SceneSetting[];
   shuffle: boolean;
   transition: TransitionId | "mix";
@@ -532,6 +541,10 @@ export function cleanTv(raw: unknown): TvSettings {
       ? { brand: cleanKit(r.brand) }
       : {}),
     ...(r.homeTv === false ? { homeTv: false } : {}),
+    ...(r.homePano === false ? { homePano: false } : {}),
+    ...(typeof r.homeWords === "number" && Number.isFinite(r.homeWords)
+      ? { homeWords: homeWords(r.homeWords) }
+      : {}),
     scenes,
     shuffle: r.shuffle === true,
     transition:

@@ -4,7 +4,11 @@ import { PlaceFind } from "@/features/location/PlaceFind";
 import { useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { GripVertical, LayoutGrid, Move, X } from "lucide-react";
-import type { SceneSetting, TvSettings } from "@/lib/tv/settings";
+import {
+  HOME_WORDS,
+  type SceneSetting,
+  type TvSettings,
+} from "@/lib/tv/settings";
 import { SCENE_BY_ID } from "@/features/tv/scenes";
 import { Switch, input } from "./parts";
 import { rowsOf } from "./rows";
@@ -96,9 +100,32 @@ export function Screens({
               void _;
               set(on ? rest : { ...rest, homeTv: false });
             }}
-            label="Show the Weather Center TV on the homepage (off: the Panorama stands alone)"
+            label="Show the Weather Center TV on the homepage"
           />
         </div>
+        <div className={s.row}>
+          <Switch
+            on={cfg.homePano !== false}
+            set={(on) => {
+              const { homePano: _, ...rest } = cfg;
+              void _;
+              set(on ? rest : { ...rest, homePano: false });
+            }}
+            label="Show the Panorama on the homepage"
+          />
+        </div>
+        <label className="grid gap-1 text-xs text-muted">
+          Big weather words on the homepage:{" "}
+          {cfg.homeWords ?? HOME_WORDS.normal} px at the most
+          <input
+            type="range"
+            min={HOME_WORDS.min}
+            max={HOME_WORDS.max}
+            step={2}
+            value={cfg.homeWords ?? HOME_WORDS.normal}
+            onChange={(e) => set({ ...cfg, homeWords: Number(e.target.value) })}
+          />
+        </label>
         <div className={s.row}>
           <Switch
             on={cfg.shuffle}

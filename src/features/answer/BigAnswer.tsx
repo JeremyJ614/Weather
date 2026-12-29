@@ -29,7 +29,13 @@ import s from "./Answer.module.css";
 type More = Pick<Brief, "alerts" | "spc" | "aqi"> & { key: string };
 
 /** The top of the home page as one giant living answer: what matters today. */
-export default function BigAnswer({ preview }: { preview: boolean }) {
+export default function BigAnswer({
+  preview,
+  words,
+}: {
+  preview: boolean;
+  words: number;
+}) {
   const { active } = usePlaces();
   const u = useUnits();
   const [sheet, setSheet] = useState(false);
@@ -99,7 +105,7 @@ export default function BigAnswer({ preview }: { preview: boolean }) {
   if (!active)
     return (
       <section className={s.hero}>
-        <Giant lines={["YOUR SKY", "ANSWERED"]} mood="clear" />
+        <Giant lines={["YOUR SKY", "ANSWERED"]} mood="clear" max={words} />
         <p className={s.why}>
           Set your place, and the one thing that matters there today shows up
           right here.
@@ -123,7 +129,7 @@ export default function BigAnswer({ preview }: { preview: boolean }) {
   if (!w || !a)
     return (
       <div className={s.hero}>
-        <Wait as="hero" h={520} label="Reading your sky" />
+        <Wait as="hero" h={300} label="Reading your sky" />
       </div>
     );
 
@@ -180,6 +186,7 @@ export default function BigAnswer({ preview }: { preview: boolean }) {
             : a.lines
         }
         mood={kind ? moodOf(kind) : a.mood}
+        max={words}
       />
       <div className={s.told} aria-live={h ? "off" : "polite"}>
         <p className={s.why}>
