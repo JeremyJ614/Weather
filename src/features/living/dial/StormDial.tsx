@@ -182,7 +182,8 @@ export function StormDial({
       const t = performance.now();
       if (rest || t - skyAt > (tier === "low" ? 260 : 75)) {
         skyAt = t;
-        const h = hours[Math.min(last, Math.round(sel))];
+        // A pull past either end stretches the ring a little; the hour read stays inside the list.
+        const h = hours[Math.max(0, Math.min(last, Math.round(sel)))];
         const when = t0 + sel * HOUR;
         sky?.show(
           {
