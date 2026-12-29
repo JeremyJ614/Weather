@@ -902,7 +902,13 @@ export { hailName };
 
 /** What a chaser sees before drawing a route on a chosen day. */
 export interface DayStorms {
-  tracks: { ef: string; coords: [number, number][] }[];
+  tracks: {
+    ef: string;
+    coords: [number, number][];
+    /** Epoch seconds it touched down and lifted. */
+    start: number;
+    end: number;
+  }[];
   reports: {
     kind: "tornado" | "funnel" | "hail" | "wind";
     lat: number;
@@ -938,7 +944,7 @@ export async function dayStorms(
       us,
       from,
       to,
-      "efscale,starttime",
+      "efscale,starttime,endtime",
       true,
       f,
       opts.signal,
@@ -955,8 +961,24 @@ export async function dayStorms(
     const coords = ((row.geometry?.paths ?? []) as [number, number][][])
       .flat()
       .filter((c) => Number.isFinite(c[0]) && Number.isFinite(c[1]));
-    if (coords.length >= 2)
-      tracks.push({ ef: EF(row.attributes.efscale), coords });
+    if (coords.length < 2) continue;
+    // Where the survey gives no lift time, the path at a storm's usual 35 mph.
+    let meters = 0;
+    for (let i = 1; i < coords.length; i += 1)
+      meters += haversine(
+        coords[i - 1]![1],
+        coords[i - 1]![0],
+        coords[i]![1],
+        coords[i]![0],
+      );
+    const lift = num(row.attributes.endtime, NaN);
+    const touch = Number.isFinite(start) ? start / 1000 : t0 / 1000;
+    tracks.push({
+      ef: EF(row.attributes.efscale),
+      coords,
+      start: touch,
+      end: lift / 1000 > touch ? lift / 1000 : touch + meters / 15.6,
+    });
   }
   const reports = lsr.flatMap((r) => {
     const kind = DAY_KIND[r.type];

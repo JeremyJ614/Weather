@@ -144,7 +144,13 @@ export function ChaseImport({
     setError(null);
     const torn = found.tornadoes.filter((_, i) => keep.has(i));
     const name = (title.trim() || summary.day).slice(0, 80);
-    const payload = packChase(name, summary.tz, parsed.fixes, torn);
+    const payload = packChase(
+      name,
+      summary.tz,
+      parsed.fixes,
+      torn,
+      parsed.intercept,
+    );
     // Saved with the chase, so the log, the season stats and the season map never load the route.
     const sum = summarizeChase(parsed.fixes, torn);
     const { data, error: e } = await supabaseBrowser()

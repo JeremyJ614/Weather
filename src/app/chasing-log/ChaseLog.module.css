@@ -782,12 +782,16 @@
   color: var(--accent);
   box-shadow: 0 0 18px -8px var(--accent);
 }
-.stopDay {
+.stopMore {
   grid-column: 2 / -1;
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+.stopDay {
   max-width: 100%;
   min-height: 36px;
-  margin-top: -4px;
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -799,4 +803,61 @@
 .stopDay[data-other] {
   border-color: var(--lit-line);
   color: var(--accent);
+}
+.stopSight {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.stopSight[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--lit);
+  color: var(--accent);
+  box-shadow: 0 0 16px -6px var(--accent);
+}
+/* The Intercept Point's card: what the survey says about that sight. */
+.sight {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--lit-line);
+  border-radius: 16px;
+  background: var(--lit);
+  animation: sight-in 0.35s ease both;
+}
+.sightHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.sightHead span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.sightActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@keyframes sight-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sight {
+    animation: none;
+  }
 }

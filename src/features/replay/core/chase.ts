@@ -166,6 +166,8 @@ export interface ChasePayload {
   /** [tSinceT0, lat, lon] */
   track: [number, number, number][];
   torn: TornadoInput[];
+  /** The first sight of a tornado, when the chaser marked one. */
+  intercept?: import("../import/intercept").Intercept;
   /** Survey damage points — what was hit, how hard, and by which tornado. */
   dpts?: DamagePoint[];
   /** Surveyed EF contour polygons. */

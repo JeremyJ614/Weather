@@ -12,6 +12,7 @@ export type MomentKind =
   | "lift"
   | "closest"
   | "crossing"
+  | "sight"
   | "warning"
   | "photo"
   | "note"
@@ -36,6 +37,7 @@ export interface Moment {
 const PULL: Record<MomentKind, number> = {
   touchdown: 1.4,
   closest: 1.3,
+  sight: 1.5,
   crossing: 1.2,
   lift: 1.0,
   warning: 0.9,

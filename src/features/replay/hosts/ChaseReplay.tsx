@@ -60,7 +60,10 @@ export default function ChaseReplay({
         set({ progress: p.fraction }),
       );
       const track = trackFromPayload(payload);
-      const base = fromChase(id, prepared, track);
+      const base = {
+        ...fromChase(id, prepared, track),
+        intercept: payload.intercept,
+      };
       set({
         replay: base,
         progress: 1,

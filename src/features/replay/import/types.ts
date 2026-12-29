@@ -5,6 +5,8 @@ export interface ParsedTrack {
   fixes: Fix[];
   /** The date the chaser filed it under, when they picked one (YYYY-MM-DD). */
   day?: string;
+  /** The first sight of a tornado, when one was marked on the route. */
+  intercept?: import("./intercept").Intercept;
   /** What the file called this, where it said. */
   name?: string;
   /** Which parser handled it, for the error message when something looks wrong. */

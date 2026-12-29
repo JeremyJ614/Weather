@@ -23,6 +23,8 @@ export type RouteStop = {
   clock: string;
   /** Days from the chase's date: -1 the day before, 1 the day after. Absent is that date. */
   day?: number;
+  /** The Intercept Point: the tornado was first seen from here, at `seen` [lat, lon]. */
+  intercept?: { seen: [number, number] | null; ef: string };
 };
 
 export type TimedRoute = {
@@ -39,8 +41,8 @@ export const MAX_STOPS = 60;
 export const MAX_MPH = 100;
 /** How many days before or after the chase's date a stop can be. */
 export const MAX_DAY_OFFSET = 7;
-/** The pace assumed for the drive out of, or into, an overnight stop. */
-const ROAD_MPH = 45;
+/** The pace assumed where a time has to be worked out from nothing but the road. */
+export const ROAD_MPH = 45;
 /** Fixes are laid along the route at least this often, in meters. */
 const STEP_M = 400;
 const MILE = 1609.344;
@@ -250,12 +252,14 @@ export function drawnTrack(
   route: TimedRoute,
   legs: RouteLeg[],
   day?: string,
+  intercept?: ParsedTrack["intercept"],
 ): ParsedTrack {
   const straight = legs.filter((l) => l.snapped === "straight").length;
   return {
     fixes: route.fixes,
     format: "Drawn route",
     ...(day ? { day } : {}),
+    ...(intercept ? { intercept } : {}),
     notes: straight
       ? [
           `${straight} leg${straight === 1 ? " is" : "s are"} drawn straight: the road router didn't answer, or you chose straight lines.`,

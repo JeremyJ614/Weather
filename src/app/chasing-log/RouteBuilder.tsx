@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
-import { CalendarDays, Undo2, X } from "lucide-react";
+import { CalendarDays, Crosshair, Undo2, X } from "lucide-react";
 import { WeatherMap, type ReadyMap } from "@/features/map/WeatherMap";
 import { creatorZone, zoneAt } from "@/features/replay/core/timezone";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/features/replay/import/routing";
 import {
   drawnTrack,
+  localEpoch,
   MAX_DAY_OFFSET,
   MAX_STOPS,
   timeRoute,
@@ -19,6 +20,14 @@ import {
   type RouteStop,
 } from "@/features/replay/import/route";
 import { shiftDate } from "@/features/replay/import/drives";
+import {
+  compass,
+  nearestOnTrack,
+  retimeFrom,
+  sightArrow,
+  timeAlong,
+  type SurveyTrack,
+} from "@/features/replay/import/intercept";
 import type { ParsedTrack } from "@/features/replay/import/types";
 import { dayStorms, type DayStorms } from "@/features/replay/import/sources";
 import s from "./ChaseLog.module.css";
@@ -47,6 +56,41 @@ const shortDay = (d: string, weekday = true) =>
     day: "numeric",
     timeZone: "UTC",
   });
+/** How near the pin a tornado has to have been to be offered as the one seen. */
+const SIGHT_M = 30 * 1609.344;
+
+/** The tornado spot for a pin: the one picked, or the nearest surveyed path's nearest point. */
+function sighting(tracks: SurveyTrack[], stop: RouteStop) {
+  const from =
+    stop.intercept?.seen ?? ([stop.lat, stop.lon] as [number, number]);
+  let best: {
+    track: SurveyTrack;
+    along: number;
+    point: [number, number];
+    meters: number;
+  } | null = null;
+  for (const track of tracks) {
+    const n = nearestOnTrack(track.coords, from);
+    if (!best || n.meters < best.meters) best = { track, ...n };
+  }
+  if (!best || best.meters > (stop.intercept?.seen ? 800 : SIGHT_M))
+    return null;
+  const pin: [number, number] = [stop.lat, stop.lon];
+  return {
+    seen: best.point,
+    ef: best.track.ef,
+    t: timeAlong(best.track, best.along),
+    miles:
+      nearestOnTrack(
+        [
+          [pin[1], pin[0]],
+          [pin[1], pin[0]],
+        ],
+        best.point,
+      ).meters / 1609.344,
+    way: compass(pin, best.point),
+  };
+}
 const fromDate = (o: number) =>
   o === 0
     ? "chase date"
@@ -60,7 +104,8 @@ const fromDate = (o: number) =>
  * tornado tracks and storm reports are drawn under the route (Fix-It #16): with `dateFirst`
  * the day is picked before the map opens, so the route is drawn among that day's storms.
  * A chase over several days gives each stop its own day; the date picked stays the one the
- * chase is filed under.
+ * chase is filed under. One stop can be the Intercept Point, where the tornado was first
+ * seen: the survey times that sight, and the rest of the route is timed from it.
  */
 export function RouteBuilder({
   color,
@@ -81,6 +126,9 @@ export function RouteBuilder({
   // Each day's storms, once loaded; `view` is the day shown when the route has several.
   const [loaded, setLoaded] = useState<Record<string, DayStorms | "error">>({});
   const [view, setView] = useState("");
+  // The Intercept Point: whether the next tap picks the tornado spot, and what was retimed.
+  const [picking, setPicking] = useState(false);
+  const [note, setNote] = useState("");
   const [stops, setStops] = useState<RouteStop[]>([]);
   const [roads, setRoads] = useState(true);
   const [roadLegs, setRoadLegs] = useState<Record<string, RouteLeg>>({});
@@ -149,6 +197,59 @@ export function RouteBuilder({
     const d = shiftDate(date, o);
     return d <= today() && d >= "2011-01-01";
   });
+  const mark = stops.findIndex((p) => p.intercept);
+  const marked = mark >= 0 ? stops[mark]! : null;
+  const around = marked
+    ? [dayOf(marked), shiftDate(dayOf(marked), -1)]
+    : ([] as string[]);
+  const sightTracks = around.flatMap((d) => {
+    const v = loaded[d];
+    return v && v !== "error" ? v.tracks : [];
+  });
+  const sight = marked ? sighting(sightTracks, marked) : null;
+  // The map's tap handler is set up once, so it reads what a tap means from here.
+  const tap = useRef<{ tracks: SurveyTrack[] } | null>(null);
+  useEffect(() => {
+    tap.current = picking && marked ? { tracks: storms?.tracks ?? [] } : null;
+  });
+
+  const toggleSight = (i: number) => {
+    setNote("");
+    setPicking(false);
+    setStops((q) =>
+      q.map((x, j) => {
+        const { intercept, ...rest } = x;
+        return j === i && !intercept
+          ? { ...rest, intercept: { seen: null, ef: "" } }
+          : rest;
+      }),
+    );
+    if (!stops[i]?.intercept) setView(dayOf(stops[i]!));
+  };
+  const timeFromSight = () => {
+    if (!marked) return;
+    const typed = marked.clock
+      ? localEpoch(dayOf(marked), marked.clock, zone)
+      : null;
+    const t = sight?.t ?? typed;
+    if (t === null || t === undefined) return;
+    const kept = stops.map((x, j) =>
+      j === mark && sight
+        ? { ...x, intercept: { seen: sight.seen, ef: sight.ef } }
+        : x,
+    );
+    const r = retimeFrom(kept, drawn, mark, t, date, zone);
+    setStops(r.stops);
+    setPicking(false);
+    const others = r.changed.filter((n) => n !== mark).map((n) => n + 1);
+    setNote(
+      `Stop ${mark + 1} is ${time(t)}, when you first saw it.` +
+        (others.length
+          ? ` Updated stop${others.length === 1 ? "" : "s"} ${others.join(", ")} to fit.`
+          : " Your other times already fit."),
+    );
+  };
+
   const setStopDay = (i: number, o: number) => {
     setStops((q) => withStopDay(q, i, o));
     setView(shiftDate(date, o));
@@ -217,6 +318,7 @@ export function RouteBuilder({
         type: "Feature",
         properties: {
           n: String(i + 1),
+          mark: p.intercept ? 1 : 0,
           timed: p.clock ? 1 : 0,
           other: dayOf(p) === shown ? 0 : 1,
         },
@@ -225,6 +327,30 @@ export function RouteBuilder({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, stops, roadLegs, roads, date, shown]);
+
+  // The shaded arrow from the Intercept Point to where the tornado was.
+  const arrow =
+    marked && sight ? sightArrow([marked.lat, marked.lon], sight.seen) : [];
+  const arrowKey = arrow.length
+    ? `${arrow[0]!.join()};${arrow[3]!.join()};${sight!.ef}`
+    : "";
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    (m.getSource("rt-sight") as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: arrow.length
+        ? [
+            {
+              type: "Feature",
+              properties: { color: ef(sight!.ef) },
+              geometry: { type: "Polygon", coordinates: [arrow] },
+            },
+          ]
+        : [],
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the key says when it moved
+  }, [ready, arrowKey]);
 
   const onReady = ({ map: any, provider }: ReadyMap) => {
     const m = any as unknown as MaplibreMap;
@@ -262,6 +388,19 @@ export function RouteBuilder({
         "line-width": ["interpolate", ["linear"], ["zoom"], 4, 2, 10, 5],
       },
     });
+    m.addSource("rt-sight", { type: "geojson", data: EMPTY });
+    m.addLayer({
+      id: "rt-sight",
+      type: "fill",
+      source: "rt-sight",
+      paint: { "fill-color": ["get", "color"], "fill-opacity": 0.3 },
+    });
+    m.addLayer({
+      id: "rt-sight-edge",
+      type: "line",
+      source: "rt-sight",
+      paint: { "line-color": ["get", "color"], "line-width": 1.5 },
+    });
     m.addSource("rt-line", { type: "geojson", data: EMPTY });
     m.addSource("rt-stops", { type: "geojson", data: EMPTY });
     m.addLayer({
@@ -287,10 +426,17 @@ export function RouteBuilder({
       type: "circle",
       source: "rt-stops",
       paint: {
-        "circle-radius": 11,
+        "circle-radius": ["case", ["==", ["get", "mark"], 1], 15, 11],
         "circle-color": "#0b0c14",
         "circle-stroke-color": color,
-        "circle-stroke-width": ["case", ["==", ["get", "timed"], 1], 3, 1.5],
+        "circle-stroke-width": [
+          "case",
+          ["==", ["get", "mark"], 1],
+          5,
+          ["==", ["get", "timed"], 1],
+          3,
+          1.5,
+        ],
         "circle-stroke-opacity": ["case", ["==", ["get", "other"], 1], 0.45, 1],
       },
     });
@@ -313,7 +459,30 @@ export function RouteBuilder({
         "text-opacity": ["case", ["==", ["get", "other"], 1], 0.55, 1],
       },
     });
-    m.on("click", (e) =>
+    m.on("click", (e) => {
+      // Picking the tornado spot: the tap goes to the nearest path, not to a new stop.
+      const want = tap.current;
+      if (want) {
+        const here: [number, number] = [e.lngLat.lat, e.lngLat.lng];
+        let hit: { seen: [number, number]; ef: string; px: number } | null =
+          null;
+        for (const t of want.tracks) {
+          const n = nearestOnTrack(t.coords, here);
+          const at = m.project([n.point[1], n.point[0]]);
+          const px = Math.hypot(at.x - e.point.x, at.y - e.point.y);
+          if (px <= 36 && (!hit || px < hit.px))
+            hit = { seen: n.point, ef: t.ef, px };
+        }
+        if (!hit) return;
+        const { seen, ef: k } = hit;
+        setStops((p) =>
+          p.map((x) =>
+            x.intercept ? { ...x, intercept: { seen, ef: k } } : x,
+          ),
+        );
+        setPicking(false);
+        return;
+      }
       setStops((p) =>
         p.length >= MAX_STOPS
           ? p
@@ -327,8 +496,8 @@ export function RouteBuilder({
                 day: p[p.length - 1]?.day ?? 0,
               },
             ],
-      ),
-    );
+      );
+    });
     map.current = m;
     setReady(true);
   };
@@ -452,6 +621,55 @@ export function RouteBuilder({
         )}
       </div>
 
+      {marked && (
+        <section className={s.sight} aria-label="Intercept point">
+          <p className={s.sightHead}>
+            <Crosshair className="size-4" aria-hidden />
+            <b>Intercept point</b>
+            <span>stop {mark + 1}</span>
+          </p>
+          <p className={s.small} aria-live="polite">
+            {sight
+              ? `${sight.ef} tornado, ${sight.miles.toFixed(1)} mi ${sight.way} of you. It was there about ${time(sight.t)}.${marked.intercept!.seen ? "" : " Not that one? Move the spot."}`
+              : around.some((d) => d <= today() && !loaded[d]) &&
+                  !sightTracks.length
+                ? "Loading that day's tornado paths…"
+                : `No surveyed tornado near here that day. Put the time you first saw it on stop ${mark + 1}, then time your route.`}
+          </p>
+          {picking && (
+            <p className={s.small}>
+              Tap a tornado&apos;s path on the map, where it was when you first
+              saw it.
+            </p>
+          )}
+          <div className={s.sightActions}>
+            <button
+              type="button"
+              className={s.primary}
+              disabled={pending || (!sight && !marked.clock)}
+              onClick={timeFromSight}
+            >
+              Time my route from this
+            </button>
+            {(storms?.tracks.length ?? 0) > 0 && (
+              <button
+                type="button"
+                className={s.quiet}
+                aria-pressed={picking}
+                onClick={() => setPicking((v) => !v)}
+              >
+                {picking ? "Cancel the pick" : "Move the tornado spot"}
+              </button>
+            )}
+          </div>
+          {note && (
+            <p className={s.small} role="status">
+              {note}
+            </p>
+          )}
+        </section>
+      )}
+
       {stops.length > 0 && (
         <ol className={s.stops}>
           {stops.map((p, i) => (
@@ -492,19 +710,29 @@ export function RouteBuilder({
               >
                 <X className="size-4" aria-hidden />
               </button>
-              <select
-                className={s.stopDay}
-                data-other={p.day ? true : undefined}
-                value={p.day ?? 0}
-                aria-label={`Day of stop ${i + 1}`}
-                onChange={(e) => setStopDay(i, Number(e.target.value))}
-              >
-                {offsets.map((o) => (
-                  <option key={o} value={o}>
-                    {shortDay(shiftDate(date, o))} · {fromDate(o)}
-                  </option>
-                ))}
-              </select>
+              <div className={s.stopMore}>
+                <select
+                  className={s.stopDay}
+                  data-other={p.day ? true : undefined}
+                  value={p.day ?? 0}
+                  aria-label={`Day of stop ${i + 1}`}
+                  onChange={(e) => setStopDay(i, Number(e.target.value))}
+                >
+                  {offsets.map((o) => (
+                    <option key={o} value={o}>
+                      {shortDay(shiftDate(date, o))} · {fromDate(o)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={s.stopSight}
+                  aria-pressed={!!p.intercept}
+                  onClick={() => toggleSight(i)}
+                >
+                  <Crosshair className="size-4" aria-hidden /> Intercept point
+                </button>
+              </div>
             </li>
           ))}
         </ol>
@@ -542,7 +770,23 @@ export function RouteBuilder({
           type="button"
           className={s.primary}
           disabled={pending || route.problems.length > 0 || !route.fixes.length}
-          onClick={() => onDone(drawnTrack(route, drawn, date))}
+          onClick={() =>
+            onDone(
+              drawnTrack(
+                route,
+                drawn,
+                date,
+                marked && route.times[mark] !== null
+                  ? {
+                      t: route.times[mark]!,
+                      at: [marked.lat, marked.lon],
+                      seen: marked.intercept!.seen,
+                      ef: marked.intercept!.ef,
+                    }
+                  : undefined,
+              ),
+            )
+          }
         >
           {pending ? "Finding the roads…" : "Find the storms on this route"}
         </button>

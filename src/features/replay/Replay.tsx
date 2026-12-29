@@ -163,22 +163,31 @@ export function Replay({
     mapRef: mapHandle,
   });
 
-  const moments = useMemo(
-    () =>
-      current
-        ? momentsOf({
-            ...current,
-            approaches: [],
-            crossings: [],
-            totalMetres: 0,
-            trackPoints: 0,
-            strongest: "",
-            signature: current.id,
-            trackWindow: current.window,
-          })
-        : [],
-    [current],
-  );
+  const moments = useMemo(() => {
+    if (!current) return [];
+    const all = momentsOf({
+      ...current,
+      approaches: [],
+      crossings: [],
+      totalMetres: 0,
+      trackPoints: 0,
+      strongest: "",
+      signature: current.id,
+      trackWindow: current.window,
+    });
+    const first = current.intercept;
+    return first
+      ? [
+          ...all,
+          {
+            at: first.t,
+            kind: "sight" as const,
+            ef: first.ef,
+            label: "First sight of the tornado",
+          },
+        ].sort((x, y) => x.at - y.at)
+      : all;
+  }, [current]);
   const spans = useMemo(
     () => (current ? spansOf({ tornadoes: current.tornadoes } as never) : []),
     [current],

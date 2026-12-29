@@ -1559,6 +1559,12 @@
     height: 60%;
     background: var(--accent-hi);
   }
+  .scrub-moment[data-kind="sight"] {
+    height: 90%;
+    width: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+  }
   .scrub-moment[data-kind="crossing"] {
     height: 60%;
     background: var(--text);

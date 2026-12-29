@@ -49,6 +49,8 @@ export interface Replayable {
    * inventing something.
    */
   warnings: WarningPolygonInput[];
+  /** The chaser's first sight of a tornado (seconds from T0), when they marked it. */
+  intercept?: import("../import/intercept").Intercept;
   /**
    * The surveyed damage contours — the real swath shape.
    *

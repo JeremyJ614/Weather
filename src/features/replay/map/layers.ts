@@ -5,6 +5,7 @@ import type {
 } from "maplibre-gl";
 // @types/geojson declares a module rather than a global namespace, so the
 // types are imported rather than assumed to be ambient.
+import { sightArrow } from "../import/intercept";
 import type { Feature, FeatureCollection } from "geojson";
 import type { PreparedTornado } from "@/features/replay/core/chase";
 import {
@@ -59,6 +60,7 @@ export const SRC = {
   hail: "hail-reports",
   photos: "chase-photos",
   fields: "wind-fields",
+  sight: "first-sight",
 } as const;
 
 const empty = () => ({ type: "FeatureCollection" as const, features: [] });
@@ -833,6 +835,7 @@ export function ensureLayers(map: MapLibreMap): void {
   add(SRC.damage);
   add(SRC.hail);
   add(SRC.photos);
+  add(SRC.sight);
   // `lineMetrics` is what makes `line-gradient` possible at all: without it
   // MapLibre has no line-progress to interpolate along, and the gradient is
   // silently ignored.
@@ -1280,6 +1283,40 @@ export function ensureLayers(map: MapLibreMap): void {
     });
   }
 
+  // The chaser's first sight: a shaded arrow from the car to where the tornado was.
+  if (!map.getLayer("sight-fill")) {
+    map.addLayer({
+      id: "sight-fill",
+      type: "fill",
+      source: SRC.sight,
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": ["get", "color"], "fill-opacity": 0.28 },
+    });
+    map.addLayer({
+      id: "sight-line",
+      type: "line",
+      source: SRC.sight,
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: {
+        "line-color": ["get", "color"],
+        "line-width": 1.5,
+        "line-opacity": 0.9,
+      },
+    });
+    map.addLayer({
+      id: "sight-pin",
+      type: "circle",
+      source: SRC.sight,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-radius": 9,
+        "circle-color": "#0d1116",
+        "circle-stroke-color": ["get", "color"],
+        "circle-stroke-width": 3,
+      },
+    });
+  }
+
   if (!map.getLayer("chaser-dot")) {
     map.addLayer({
       id: "chaser-dot",
@@ -1293,6 +1330,28 @@ export function ensureLayers(map: MapLibreMap): void {
       },
     });
   }
+}
+
+/** The first sight as the map draws it: the pin, and the arrow to the tornado. */
+function sightCollection(r: Replayable): FeatureCollection {
+  const i = r.intercept;
+  if (!i) return { type: "FeatureCollection", features: [] };
+  const color = PAL.ef[i.ef] ?? PAL.track.chaser;
+  const features: FeatureCollection["features"] = [
+    {
+      type: "Feature",
+      properties: { color },
+      geometry: { type: "Point", coordinates: [i.at[1], i.at[0]] },
+    },
+  ];
+  const ring = i.seen ? sightArrow(i.at, i.seen) : [];
+  if (ring.length)
+    features.push({
+      type: "Feature",
+      properties: { color },
+      geometry: { type: "Polygon", coordinates: [ring] },
+    });
+  return { type: "FeatureCollection", features };
 }
 
 /** Warning opacity is written in hundredths; finer is invisible. */
@@ -1362,6 +1421,7 @@ export class ReplayLayers {
     this.band = r.lod ? lodBand(m.getZoom()) : 2;
     setSource(m, SRC.contours, contoursGeoJson(r, this.band));
     setSource(m, SRC.paths, pathsGeoJson(r));
+    setSource(m, SRC.sight, sightCollection(r));
     setSource(m, SRC.warns, warningsCollection(r, this.band));
     setSource(m, SRC.fields, fieldsCollection(r));
     this.fieldWritten = new Int16Array((r.fields ?? []).length).fill(-1);

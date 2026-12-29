@@ -1,5 +1,6 @@
 import type { ChasePayload, TornadoInput } from "../core/chase";
 import type { Fix } from "../import/types";
+import type { Intercept } from "../import/intercept";
 
 /**
  * How a chase is stored (Fix-It #7.19): the track thinned to at most MAX_FIXES by time-aware
@@ -19,6 +20,8 @@ export type StoredChase = {
   /** Encoded [dt, lat, lon] fixes, dt in seconds from T0. */
   track: string;
   torn: TornadoInput[];
+  /** The first sight of a tornado; `t` in seconds from T0. */
+  intercept?: Intercept;
 };
 
 /** Synchronized distance (degrees, lon scaled) of b from the a→c line at b's time. */
@@ -155,10 +158,21 @@ export function packChase(
   tz: string,
   fixes: Fix[],
   torn: TornadoInput[],
+  intercept?: Intercept,
 ): StoredChase {
   const T0 = fixes[0][0];
   const track = encodeTrack(simplify(fixes), T0);
-  let out: StoredChase = { v: 1, title, tz, T0, track, torn: [] };
+  let out: StoredChase = {
+    v: 1,
+    title,
+    tz,
+    T0,
+    track,
+    torn: [],
+    ...(intercept
+      ? { intercept: { ...intercept, t: Math.round(intercept.t - T0) } }
+      : {}),
+  };
   for (const [path, notes] of LEVELS) {
     out = {
       ...out,
@@ -181,5 +195,6 @@ export function unpackChase(s: StoredChase): ChasePayload {
     T0: s.T0,
     track: decodeTrack(s.track),
     torn: s.torn,
+    ...(s.intercept ? { intercept: s.intercept } : {}),
   };
 }
