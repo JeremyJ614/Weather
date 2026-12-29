@@ -17,7 +17,6 @@ import {
   getResponders,
   getTrials,
   isResponder,
-  savePass,
   saveResponders,
 } from "@/lib/billing/perks";
 import {
@@ -175,8 +174,9 @@ export async function savePlan(
         forever: responder ? RESPONDER_PCT : undefined,
         embedded: Boolean(pk),
         back: back && /^\/[a-z0-9-]+$/.test(back) ? back : undefined,
+        // Marked used by the webhook once this checkout is paid, so closing it keeps the credit.
+        meta: credit ? { credit: "1" } : undefined,
       });
-      if (credit && pass) await savePass(viewer.id, { ...pass, used: true });
       return paid(url, pk);
     } catch {
       return {

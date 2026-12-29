@@ -4,7 +4,7 @@
   display: grid;
   gap: 18px;
   margin: 4px auto 18px;
-  width: min(100%, 34rem);
+  width: min(100% - 24px, 34rem);
   padding: 18px 16px 22px;
   border: 1px solid var(--lit-line);
   border-radius: 26px;
@@ -12,8 +12,9 @@
   box-shadow:
     0 30px 80px -40px rgb(0 0 0 / 0.9),
     0 0 50px -24px color-mix(in srgb, var(--accent) 55%, transparent);
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
+  scroll-margin-top: 76px;
 }
 
 .sky {
@@ -287,12 +288,6 @@
 .price small {
   font-size: 13px;
 }
-.trialTag {
-  margin: 0;
-  color: var(--accent);
-  font-weight: 700;
-  font-size: 13.5px;
-}
 .outs {
   display: grid;
   gap: 6px;
@@ -382,22 +377,151 @@
   text-underline-offset: 3px;
 }
 
-.summary {
+.offers {
+  margin: 4px auto 0;
+  width: min(100% - 24px, 34rem);
+}
+/* What an offer does to the price, on the plan itself. */
+.deal {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--lit-line);
+  border-radius: 14px;
+  background: rgb(3 6 14 / 0.62);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.deal b {
+  flex: none;
+  max-width: 5.6em;
+  color: var(--accent);
+  font-size: 18px;
+  line-height: 1.1;
+}
+.deal small {
+  display: block;
+  margin-top: 2px;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+/* The bill: the plan, everything that comes off, and what is paid today. */
+.bill {
+  display: grid;
+  gap: 8px;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
   color: var(--text);
+  font-size: 14.5px;
 }
-.summary small {
-  display: block;
+.bill p {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+.bill b {
+  font-variant-numeric: tabular-nums;
+}
+.bill p[data-off] {
+  color: var(--accent);
+}
+.bill p[data-total] {
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+  font-weight: 800;
+}
+.bill p[data-total] b {
+  font-size: 26px;
+  line-height: 1;
+}
+.bill > small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
-.summary > b {
-  font-size: 20px;
+.haveCode,
+.gifts a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.haveCode {
+  justify-self: start;
+}
+.haveCode svg,
+.gifts svg {
+  width: 17px;
+  height: 17px;
+}
+.gifts {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+}
+.code {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 16px;
+}
+.code svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.code input {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+.code:focus-within {
+  box-shadow: 0 0 0 1px var(--lit-line);
+}
+.code button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+}
+.code button:disabled {
+  opacity: 0.5;
+}
+.code small {
+  grid-column: 1 / -1;
+  padding-bottom: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+.code small[data-ok] {
+  color: var(--accent);
+}
+.retry {
+  display: grid;
+  gap: 12px;
+  padding: 24px 4px;
 }
 .payErr {
   margin: 0;
@@ -668,8 +792,13 @@
 /* Vitra Glass (Z4-30): the three plan panes and the chosen plan, over the storm photo. */
 .panes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+@media (min-width: 560px) {
+  .panes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .paneName {
   font-size: 14px;

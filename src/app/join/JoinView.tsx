@@ -25,6 +25,7 @@ import {
 import { BillingToggle, PrismCard } from "@/components/pricing/Prism";
 import s from "./Join.module.css";
 import { StarBorder } from "@/components/fx/StarBorder";
+import { PaySheet } from "./PaySheet";
 
 type Page = { slug: string; label: string; icon: string; phase: string };
 type Current = {
@@ -121,6 +122,8 @@ export function JoinView({
   const [codeMsg, setCodeMsg] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [result, setResult] = useState<PlanResult | null>(null);
+  const [pay, setPay] = useState<{ secret: string; pk: string } | null>(null);
+  const root = useRef<HTMLElement>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
 
@@ -136,6 +139,12 @@ export function JoinView({
         queueMicrotask(() => {
           setChoice(saved.choice);
           setCode(saved.code ?? "");
+          root.current?.scrollIntoView({ block: "start" });
+          if (saved.code)
+            void checkCoupon(saved.code, saved.choice.tier).then((c) => {
+              setCoupon(c);
+              if (c) setCodeMsg(`${c.code} applied`);
+            });
         });
     } catch {
       /* nothing saved */
@@ -189,9 +198,17 @@ export function JoinView({
       return;
     }
     start(async () => {
-      const r = await savePlan(choice, coupon?.code ?? "");
-      setResult(r);
-      if ("url" in r) location.assign(r.url);
+      const r = await savePlan(choice, coupon?.code ?? "", true).catch(
+        (): PlanResult => ({
+          error: "That didn't go through. Check your connection and try again.",
+        }),
+      );
+      if ("secret" in r && r.secret && r.pk)
+        setPay({ secret: r.secret, pk: r.pk });
+      else {
+        setResult(r);
+        if ("url" in r && r.url) location.assign(r.url);
+      }
       if (!("error" in r))
         try {
           localStorage.removeItem(KEY);
@@ -297,7 +314,7 @@ export function JoinView({
   };
 
   return (
-    <main className={s.main}>
+    <main className={s.main} ref={root}>
       <section className={s.hero}>
         <div className={s.aurora} aria-hidden>
           <i />
@@ -531,6 +548,22 @@ export function JoinView({
           </StarBorder>
         </div>
       </div>
+      {pay && (
+        <PaySheet
+          secret={pay.secret}
+          pk={pay.pk}
+          title={`${tier?.name ?? "Plan"} · ${choice.cycle === "year" ? "yearly" : "monthly"}`}
+          onClose={() => setPay(null)}
+          onHosted={() =>
+            start(async () => {
+              const r = await savePlan(choice, coupon?.code ?? "");
+              setPay(null);
+              setResult(r);
+              if ("url" in r && r.url) location.assign(r.url);
+            })
+          }
+        />
+      )}
     </main>
   );
 }

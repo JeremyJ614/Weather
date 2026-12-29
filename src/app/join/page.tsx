@@ -48,6 +48,9 @@ export default async function Join({
     tier?: string;
     cycle?: string;
     all?: string;
+    code?: string;
+    offer?: string;
+    resume?: string;
   }>;
 }) {
   const sp = await searchParams;
@@ -88,7 +91,14 @@ export default async function Join({
     viewer.id ?? null,
     current?.status ?? null,
   );
-  perks.justBought = Boolean(sp.pass);
+  perks.justBought = sp.pass === "1";
+  const promos = activePromos(billing, claims, today());
+  const member = Boolean(viewer.signedIn && viewer.name);
+  // A member with a running plan manages it on the full page, and so does one whose renewal
+  // didn't go through; everyone else gets the four step flow (W9-1), with the full page under
+  // "Compare every plan".
+  const managing =
+    (current?.status === "active" || Boolean(current?.unpaid)) && !sp.paid;
   const view = (
     <JoinView
       billing={billing}
@@ -105,13 +115,7 @@ export default async function Join({
       current={current}
       notice={sp.paid ? "paid" : sp.canceled ? "canceled" : null}
       billingOpen={billingOpen}
-      perks={
-        <Perks
-          d={perks}
-          promos={activePromos(billing, claims, today())}
-          autoTrial={sp.trial === "start"}
-        />
-      }
+      perks={managing ? <Perks d={perks} promos={promos} /> : null}
       locked={
         lockedPage
           ? {
@@ -124,24 +128,39 @@ export default async function Join({
       }
     />
   );
-  // A member with a running plan manages it on the full page; everyone else gets the four
-  // step flow (W9-1), with the full page under "Compare every plan".
-  if (current?.status === "active" && !sp.paid) return view;
+  if (managing) return view;
   const lockedTier = lockedPage
     ? cheapestTier(billing, lockedPage.slug, SELLABLE_SLUGS)
     : null;
+  const trying = sp.trial === "start" && Boolean(perks.trial?.eligible);
   return (
     <JoinFlow
       tiers={flowTiers(billing)}
       signedIn={viewer.signedIn}
       hasProfile={Boolean(viewer.name)}
-      trial={perks.trial}
-      founder={Boolean(perks.founder && perks.founder.left > 0)}
+      billing={billing}
+      claims={claims}
+      today={today()}
+      sellable={SELLABLE_SLUGS}
+      perks={perks}
+      promos={promos}
       start={{
-        step: sp.paid ? 3 : sp.flow === "pay" ? 2 : lockedTier ? 1 : 0,
-        tier: sp.tier ?? lockedTier?.id ?? null,
-        cycle: sp.cycle === "month" ? "month" : "year",
-        all: sp.all === "1" || Boolean(sp.canceled),
+        step:
+          sp.paid || (sp.flow === "free" && member)
+            ? 3
+            : sp.flow === "pay" || trying
+              ? 2
+              : lockedTier
+                ? 1
+                : 0,
+        tier: trying ? "vip" : (sp.tier ?? lockedTier?.id ?? null),
+        cycle: sp.cycle === "month" || trying ? "month" : "year",
+        // Back from making an account for a plan built in the full builder, or from Stripe's page.
+        all: sp.all === "1" || Boolean(sp.canceled) || Boolean(sp.resume),
+        code: /^[A-Za-z0-9-]{3,24}$/.test(sp.code ?? "") ? sp.code! : "",
+        offer: sp.offer ?? null,
+        pass: sp.pass === "buy",
+        paid: Boolean(sp.paid),
       }}
       note={
         lockedPage

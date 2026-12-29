@@ -1,6 +1,8 @@
 import type { ChasePayload, TornadoInput } from "../core/chase";
 import type { Fix } from "../import/types";
 import type { Intercept } from "../import/intercept";
+import { splitDrives } from "../import/drives";
+import type { DrawnRoute } from "../import/route";
 
 /**
  * How a chase is stored (Fix-It #7.19): the track thinned to at most MAX_FIXES by time-aware
@@ -22,6 +24,14 @@ export type StoredChase = {
   torn: TornadoInput[];
   /** The first sight of a tornado; `t` in seconds from T0. */
   intercept?: Intercept;
+  /** The stops of a route drawn by hand: [lat, lon, "HH:MM" or "", day, seconds from T0]. */
+  drawn?: {
+    date: string;
+    roads: boolean;
+    stops: [number, number, string, number, number][];
+    /** Which stop is the Intercept Point. */
+    mark?: number;
+  };
 };
 
 /** Synchronized distance (degrees, lon scaled) of b from the a→c line at b's time. */
@@ -141,6 +151,9 @@ function thin(t: TornadoInput, max: number) {
     ...(t.times?.length === t.coords.length
       ? { times: t.times.filter((_, i) => keep(i)) }
       : {}),
+    ...(t.widths?.length === t.coords.length
+      ? { widths: t.widths.filter((_, i) => keep(i)) }
+      : {}),
   };
 }
 
@@ -153,15 +166,20 @@ const LEVELS = [
   [12, 0],
 ] as const;
 
+/** How many fixes a chase may keep: MAX_FIXES, and as many again for each further day out. */
+export const roomFor = (fixes: Fix[]) =>
+  Math.min(6000, MAX_FIXES * splitDrives(fixes).length);
+
 export function packChase(
   title: string,
   tz: string,
   fixes: Fix[],
   torn: TornadoInput[],
   intercept?: Intercept,
+  drawn?: DrawnRoute,
 ): StoredChase {
   const T0 = fixes[0][0];
-  const track = encodeTrack(simplify(fixes), T0);
+  const track = encodeTrack(simplify(fixes, roomFor(fixes)), T0);
   let out: StoredChase = {
     v: 1,
     title,
@@ -172,6 +190,7 @@ export function packChase(
     ...(intercept
       ? { intercept: { ...intercept, t: Math.round(intercept.t - T0) } }
       : {}),
+    ...(drawn ? { drawn: packDrawn(drawn, T0) } : {}),
   };
   for (const [path, notes] of LEVELS) {
     out = {
@@ -186,6 +205,50 @@ export function packChase(
       break;
   }
   return out;
+}
+
+const packDrawn = (
+  d: DrawnRoute,
+  T0: number,
+): NonNullable<StoredChase["drawn"]> => {
+  const mark = d.stops.findIndex((p) => p.intercept);
+  return {
+    date: d.date,
+    roads: d.roads,
+    stops: d.stops.map((p, i) => [
+      p.lat,
+      p.lon,
+      p.clock,
+      p.day ?? 0,
+      Math.round(d.times[i]! - T0),
+    ]),
+    ...(mark >= 0 ? { mark } : {}),
+  };
+};
+
+/** The route a chase was drawn from, ready for the route builder; null for a recorded track. */
+export function drawnOf(s: StoredChase): DrawnRoute | null {
+  if (!s.drawn || s.drawn.stops.length < 2) return null;
+  const { date, roads, stops, mark } = s.drawn;
+  return {
+    date,
+    roads,
+    stops: stops.map(([lat, lon, clock, day], i) => ({
+      lat,
+      lon,
+      clock,
+      day,
+      ...(i === mark
+        ? {
+            intercept: {
+              seen: s.intercept?.seen ?? null,
+              ef: s.intercept?.ef ?? "",
+            },
+          }
+        : {}),
+    })),
+    times: stops.map((p) => s.T0 + p[4]),
+  };
 }
 
 export function unpackChase(s: StoredChase): ChasePayload {

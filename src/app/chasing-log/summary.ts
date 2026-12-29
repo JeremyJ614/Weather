@@ -1,4 +1,4 @@
-import { simplify } from "@/features/replay/chaselog/codec";
+import { roomFor, simplify } from "@/features/replay/chaselog/codec";
 import { driveSeconds } from "@/features/replay/import/drives";
 import type { TornadoInput } from "@/features/replay/core/chase";
 import { chaseFacts, type ChaseFacts, type Fix } from "./stats";
@@ -21,7 +21,7 @@ const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
  */
 export function summarize(fixes: Fix[], torn: TornadoInput[]): ChaseSummary {
   const T0 = fixes[0][0];
-  const kept = simplify(fixes);
+  const kept = simplify(fixes, roomFor(fixes));
   // The same rounding the stored track gets, so facts match a later re-measure of the payload.
   const track: Fix[] = kept.map(([t, la, lo]) => [
     Math.round(t - T0),

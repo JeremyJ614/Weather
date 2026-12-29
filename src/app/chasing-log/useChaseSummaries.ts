@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   decodeTrack,
   type StoredChase,
@@ -47,25 +47,28 @@ const hasSummary = (
 ): r is ChaseRow & { facts: NonNullable<ChaseRow["facts"]> } =>
   !!(r.facts && r.sketch && r.bbox && r.duration_min != null);
 
+const fromRow = (r: ChaseRow): [string, ChaseSummary][] =>
+  hasSummary(r)
+    ? [
+        [
+          r.id,
+          {
+            duration_min: r.duration_min!,
+            bbox: r.bbox as ChaseSummary["bbox"],
+            sketch: r.sketch!,
+            facts: r.facts,
+          },
+        ],
+      ]
+    : [];
+
 /**
  * Every chase's summary without loading a route when the row carries one (all chases saved from
  * now on). An older chase is looked up in the device cache, else its payload is fetched five at a
  * time, measured in a worker and the summary is saved back on the row, so it is measured once ever.
  */
 export function useChaseSummaries(chases: ChaseRow[]) {
-  const [sums, setSums] = useState<Summaries>(() =>
-    Object.fromEntries(
-      chases.filter(hasSummary).map((r) => [
-        r.id,
-        {
-          duration_min: r.duration_min!,
-          bbox: r.bbox as ChaseSummary["bbox"],
-          sketch: r.sketch!,
-          facts: r.facts!,
-        },
-      ]),
-    ),
-  );
+  const [sums, setSums] = useState<Summaries>({});
   const [failed, setFailed] = useState(false);
   const [measuring, setMeasuring] = useState(false);
   const asked = useRef(new Set<string>());
@@ -157,5 +160,10 @@ export function useChaseSummaries(chases: ChaseRow[]) {
     };
   }, [chases]);
 
-  return { sums, failed, measuring };
+  // A chase added or edited here carries its own numbers; those win over the ones read first.
+  const all = useMemo<Summaries>(
+    () => ({ ...sums, ...Object.fromEntries(chases.flatMap(fromRow)) }),
+    [sums, chases],
+  );
+  return { sums: all, failed, measuring };
 }

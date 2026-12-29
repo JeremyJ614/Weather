@@ -3,15 +3,18 @@
 import {
   startTransition,
   useActionState,
+  useCallback,
   useEffect,
   useRef,
   useState,
+  type ChangeEvent,
   type KeyboardEvent,
 } from "react";
 import { ArrowLeft, CornerDownLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { STATES, age } from "@/lib/auth/signup";
 import type { Question, SignupForm } from "@/lib/auth/signup-form";
+import { useBackSteps } from "@/components/flow/useBackSteps";
 import { createProfile } from "../login/actions";
 import s from "./Interactive.module.css";
 
@@ -20,6 +23,19 @@ const str = (v: Vals, k: string) =>
   typeof v[k] === "string" ? (v[k] as string).trim() : "";
 const list = (v: Vals, k: string) =>
   Array.isArray(v[k]) ? (v[k] as string[]) : [];
+
+/** Answers wait here while the tab is open, so a refresh or a phone call loses nothing. Never the PIN. */
+const KEY = "sswx-welcome";
+/** 5555550123 reads as (555) 555-0123 while it's typed; anything else is left alone. */
+const phone = (x: string) => {
+  const d = x.replace(/\D/g, "");
+  if (x.trim().startsWith("+") || d.length > 10) return x;
+  return d.length > 6
+    ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`
+    : d.length > 3
+      ? `(${d.slice(0, 3)}) ${d.slice(3)}`
+      : d;
+};
 
 /** The first problem with one step's answers, or null. Mirrors the server's checks. */
 function problem(q: Question, v: Vals): string | null {
@@ -94,6 +110,33 @@ export function InteractiveForm({
   const [state, action, pending] = useActionState(createProfile, null);
   const stage = useRef<HTMLDivElement>(null);
   const last = i === steps.length - 1;
+  const show = useCallback((n: number) => {
+    setErr(null);
+    setI(n);
+  }, []);
+  const back = useBackSteps(i, show);
+  useEffect(() => {
+    try {
+      const was = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as {
+        email: string;
+        v: Vals;
+      } | null;
+      if (was?.email === email) queueMicrotask(() => setV(was.v));
+    } catch {
+      /* nothing kept */
+    }
+  }, [email]);
+  useEffect(() => {
+    if (!Object.keys(v).length) return;
+    try {
+      const keep = { ...v };
+      delete keep.pin;
+      delete keep.pin2;
+      sessionStorage.setItem(KEY, JSON.stringify({ email, v: keep }));
+    } catch {
+      /* private mode */
+    }
+  }, [v, email]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -118,6 +161,11 @@ export function InteractiveForm({
     fd.set("next", next);
     for (const [k, x] of Object.entries(v))
       for (const y of [x].flat()) fd.append(k, y);
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      /* private mode */
+    }
     startTransition(() => action(fd));
   };
   const onKey = (e: KeyboardEvent) => {
@@ -233,6 +281,8 @@ export function InteractiveForm({
           inputMode: "tel",
           autoComplete: "tel",
           placeholder: "(555) 555-5555",
+          onChange: (e: ChangeEvent<HTMLInputElement>) =>
+            set("phone", phone(e.target.value)),
         });
       case "foundUs":
         return q.kind === "choice" && q.options.length
@@ -256,6 +306,15 @@ export function InteractiveForm({
               maxLength: 4,
               placeholder: "PIN",
               autoComplete: "new-password",
+              onChange: (e: ChangeEvent<HTMLInputElement>) => {
+                const x = e.target.value.replace(/\D/g, "");
+                set("pin", x);
+                // Four digits in: straight on to typing them again.
+                if (x.length === 4)
+                  e.target.parentElement
+                    ?.querySelectorAll<HTMLInputElement>("input")[1]
+                    ?.focus();
+              },
             })}
             {field("pin2", {
               type: "password",
@@ -307,7 +366,7 @@ export function InteractiveForm({
         <Button
           type="button"
           className={`w-auto ${i === 0 ? "invisible" : ""}`}
-          onClick={() => (setErr(null), setI(i - 1))}
+          onClick={back}
           still="fade"
         >
           <ArrowLeft className="size-4" aria-hidden /> Back

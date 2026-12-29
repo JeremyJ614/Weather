@@ -4,57 +4,123 @@
   gap: 10px;
   margin-block: 4px 12px;
 }
-/* One row of offer chips; it scrolls sideways on a narrow phone instead of wrapping. */
-.chips {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 2px 4px;
-  margin-inline: -2px;
-  mask-image: linear-gradient(90deg, #000 88%, transparent);
-}
-.chips::-webkit-scrollbar {
-  display: none;
-}
-.chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-.chip > svg {
-  width: 15px;
-  height: 15px;
+.head {
+  margin: 0;
   color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
 }
-.chip[aria-expanded="true"] {
-  border-color: var(--lit-line);
-  box-shadow: var(--glow);
+/* A row of tickets: the next one peeks in from the side on a phone. */
+.deck {
+  display: flex;
+  gap: 10px;
+  margin: 0 -2px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
 }
-.chev {
-  transition: transform 0.25s var(--ease, ease);
-}
-.chip[aria-expanded="true"] .chev {
-  transform: rotate(180deg);
-}
-.open:empty {
+.deck::-webkit-scrollbar {
   display: none;
 }
-.open > article {
+.ticket {
+  --cut: 88px;
+  position: relative;
+  display: grid;
+  flex: 0 0 min(88%, 340px);
+  grid-template-columns: var(--cut) minmax(0, 1fr);
+  border: 1px solid var(--lit-line);
+  border-radius: 20px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent) 13%, var(--bg)),
+    color-mix(in srgb, var(--surface) 92%, transparent) 46%
+  );
+  scroll-snap-align: start;
+  /* The two bites a torn ticket has, where the stub meets the rest. */
+  mask:
+    radial-gradient(circle 9px at var(--cut) 0, #0000 96%, #000) top / 100% 51%
+      no-repeat,
+    radial-gradient(circle 9px at var(--cut) 100%, #0000 96%, #000) bottom /
+      100% 51% no-repeat;
+}
+.deck[data-one] .ticket {
+  flex-basis: 100%;
+}
+.stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 6px;
+  border-right: 2px dashed var(--lit-line);
+  text-align: center;
+}
+.stub b {
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.stub b[data-long] {
+  font-size: 20px;
+}
+.stub small {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ticket[data-tone="gold"] .stub b {
+  text-shadow: 0 0 26px var(--accent);
+}
+.body {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 6px;
+  padding: 14px 14px 14px 16px;
+}
+.body h3,
+.ask h3 {
+  margin: 0;
+  font-size: 15.5px;
+}
+.body p,
+.ask p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.body .btn {
+  margin-top: 4px;
+}
+.body .spots {
+  width: 100%;
+}
+.ask {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--lit-line);
+  border-radius: 18px;
+  background: var(--surface);
   animation: unfold 0.32s var(--ease, ease) both;
+}
+.ask .form {
+  width: 100%;
+}
+.textLink {
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @keyframes unfold {
   from {
@@ -63,43 +129,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .open > article,
-  .chev {
+  .ask {
     animation: none;
-    transition: none;
   }
-}
-.card {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--surface) 86%, transparent);
-}
-.card[data-tone="gold"] {
-  border-color: var(--lit-line);
-  box-shadow: var(--glow);
-}
-.card > svg {
-  width: 26px;
-  height: 26px;
-  color: var(--accent);
-  filter: drop-shadow(
-    0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)
-  );
-}
-.card h3 {
-  margin: 0;
-  font-size: 16px;
-}
-.card p {
-  margin: 4px 0 10px;
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.5;
 }
 .on {
   color: var(--text) !important;
@@ -148,7 +180,6 @@
 }
 .count {
   display: block;
-  margin-top: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--accent);

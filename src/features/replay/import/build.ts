@@ -42,7 +42,11 @@ export interface TrackSummary {
  * that immediately is better than telling them after a slow round trip to a
  * government server.
  */
-export function summarise(parsed: ParsedTrack): TrackSummary {
+export function summarise(
+  parsed: ParsedTrack,
+  /** The zone a saved chase already has; worked out for a new one. */
+  zoned?: string,
+): TrackSummary {
   const fixes = parsed.fixes;
   if (fixes.length < 2) {
     throw new ImportError(
@@ -86,7 +90,7 @@ export function summarise(parsed: ParsedTrack): TrackSummary {
   }
 
   // W11: the creator's own zone is the chase's zone, so the times read as they lived them.
-  const zone = creatorZone() ?? zoneAt(fixes[0]![1], fixes[0]![2]);
+  const zone = zoned ?? creatorZone() ?? zoneAt(fixes[0]![1], fixes[0]![2]);
   const tz = zone ?? "America/Chicago";
   if (!zone) {
     warnings.push(

@@ -68,7 +68,11 @@ describe("the Intercept Point", () => {
     const stops = [at(35, "12:00"), at(35.5, "17:45"), at(36, "19:00")];
     const r = retime(stops, 1, "17:30");
     expect(r.stops.map((s) => s.clock)).toEqual(["12:00", "17:30", "19:00"]);
-    const late = retime([at(35, "17:20"), at(35.5), at(36, "17:31")], 1, "17:30");
+    const late = retime(
+      [at(35, "17:20"), at(35.5), at(36, "17:31")],
+      1,
+      "17:30",
+    );
     expect(late.changed).toEqual([0, 1, 2]);
     expect(
       timeRoute(late.stops, legsOf(late.stops), DAY, CHI).problems,

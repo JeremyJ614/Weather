@@ -14,7 +14,13 @@ import {
   splitDrives,
 } from "@/features/replay/import/drives";
 import { summarise } from "@/features/replay/import/build";
-import { straightLeg } from "@/features/replay/import/routing";
+import {
+  decodePolyline,
+  encodePolyline,
+  straightLeg,
+  thinRoad,
+} from "@/features/replay/import/routing";
+import { discoverForRoute } from "@/features/replay/import/sources";
 import { packChase, unpackChase } from "@/features/replay/chaselog/codec";
 
 const CHI = "America/Chicago";
@@ -62,7 +68,11 @@ describe("a chase over several days", () => {
 
   it("leaves the night stop in time to make the next morning's first time", () => {
     // The first stop of day two is 35 miles from where the night was spent.
-    const r = run([at(35, "17:00", -1), at(35.5, "18:00", -1), at(36, "12:00")]);
+    const r = run([
+      at(35, "17:00", -1),
+      at(35.5, "18:00", -1),
+      at(36, "12:00"),
+    ]);
     expect(r.problems).toEqual([]);
     const [[from, to]] = parkedTimes(r.fixes) as [[number, number]];
     expect(from).toBe(epoch("2026-05-19", "18:00"));
@@ -100,5 +110,58 @@ describe("a chase over several days", () => {
       "2027-01-01",
       "2027-01-02",
     ]);
+  });
+
+  it("counts every day's tornadoes from the start of the chase", async () => {
+    const r = run(trip);
+    const T0 = r.fixes[0]![0];
+    const down = epoch("2026-05-20", "13:30");
+    const answer = (async (url: string) => {
+      const u = decodeURIComponent(String(url));
+      const lines = u.includes("starttime");
+      return new Response(
+        JSON.stringify({
+          features: lines
+            ? [
+                {
+                  attributes: {
+                    objectid: 1,
+                    efscale: "EF2",
+                    starttime: down * 1000,
+                    endtime: (down + 600) * 1000,
+                    length: 5,
+                    width: 200,
+                  },
+                  geometry: {
+                    paths: [
+                      [
+                        [-97.4, 35.7],
+                        [-97.3, 35.75],
+                      ],
+                    ],
+                  },
+                },
+              ]
+            : [],
+        }),
+      );
+    }) as never;
+    const b = await discoverForRoute(r.fixes, CHI, { fetchImpl: answer });
+    expect(b.tornadoes.map((t) => t.start)).toEqual([down - T0]);
+  });
+
+  it("carries a route of hundreds of stops", () => {
+    const stops = Array.from({ length: 400 }, (_, i) =>
+      at(30 + i * 0.04, i === 0 ? "06:00" : i === 399 ? "23:00" : ""),
+    );
+    expect(run(stops).problems).toEqual([]);
+    const g: [number, number][] = [
+      [-97.5, 35],
+      [-97.45, 35.00001],
+      [-97.4, 35],
+      [-97.4, 35.2],
+    ];
+    expect(thinRoad(g)).toEqual([g[0], g[2], g[3]]);
+    expect(decodePolyline(encodePolyline(g), 5)).toEqual(g);
   });
 });

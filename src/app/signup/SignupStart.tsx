@@ -11,7 +11,19 @@ import { emailTypo } from "@/lib/account/emailTypo";
 import s from "../welcome/Interactive.module.css";
 
 /** Email and a human check, then straight into the signup questions: no email to confirm. */
-export function SignupStart({ next }: { next: string }) {
+export function SignupStart({
+  next,
+  login = "/login",
+  back = "/",
+  then = "then pick your plan",
+}: {
+  next: string;
+  /** Log in instead, coming back to the same place. */
+  login?: string;
+  back?: string;
+  /** Where the questions lead, in a few words. */
+  then?: string;
+}) {
   const [start, startAction, startPending] = useActionState(startSignup, null);
   const [human, setHuman] = useState(false);
   const [email, setEmail] = useState("");
@@ -34,7 +46,7 @@ export function SignupStart({ next }: { next: string }) {
     <main className={s.shell}>
       <div className={s.top}>
         <Link
-          href="/"
+          href={back}
           className="btn-dark inline-flex min-h-10 items-center gap-2 rounded-xl border border-line px-4 text-[13px] font-semibold"
         >
           <ArrowLeft className="size-4" aria-hidden /> Back
@@ -67,7 +79,7 @@ export function SignupStart({ next }: { next: string }) {
             </h1>
             <p className={s.help}>
               No confirmation email: you&apos;ll go straight to a few quick
-              questions, then pick your plan.
+              questions, {then}.
             </p>
             <input
               name="email"
@@ -104,6 +116,14 @@ export function SignupStart({ next }: { next: string }) {
             {err && (
               <p role="alert" className={s.error}>
                 {err}
+                {/already has an account/.test(err) && (
+                  <Link
+                    href={login}
+                    className="mt-3 flex min-h-11 w-fit items-center rounded-xl border border-[var(--lit-line)] px-4 text-[14px] font-semibold text-accent"
+                  >
+                    Log in and keep going
+                  </Link>
+                )}
               </p>
             )}
           </form>
@@ -120,7 +140,7 @@ export function SignupStart({ next }: { next: string }) {
           </form>
           <p className="text-sm text-muted">
             Have an account?{" "}
-            <Link href="/login" className="text-accent underline">
+            <Link href={login} className="text-accent underline">
               Log in
             </Link>
             . By continuing you agree to our{" "}

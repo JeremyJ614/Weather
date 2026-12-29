@@ -20,10 +20,16 @@ export function form(
   return out;
 }
 
-async function stripe<T>(path: string, body: Record<string, unknown>) {
+async function stripe<T>(
+  path: string,
+  body: Record<string, unknown>,
+  /** The same key twice does the work once, so an event sent again changes nothing. */
+  once?: string,
+) {
   const r = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: "POST",
     headers: {
+      ...(once ? { "Idempotency-Key": once } : {}),
       Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
       "Content-Type": "application/x-www-form-urlencoded",
     },
@@ -336,7 +342,7 @@ export async function checkoutUrl(o: {
     o.first.length > 1 &&
     o.first.every((c) => c === firstPrice);
   return checkoutWith(
-    o,
+    { ...o, later: repeat ? [] : laterOff(o) },
     off > 0
       ? {
           amount_off: off,
@@ -348,8 +354,57 @@ export async function checkoutUrl(o: {
   );
 }
 
+/**
+ * What comes off month 2, 3… when a promotion's months differ ("Month 1 free, month 2 half
+ * off"). Checkout takes one discount, so these ride along on the subscription and `nextPrice`
+ * puts each on as the month before it is paid.
+ */
+export const laterOff = (o: {
+  cycle: "month" | "year";
+  regular: number;
+  first: number[];
+}) =>
+  o.cycle === "month"
+    ? o.first.slice(1).map((c) => Math.max(0, o.regular - c))
+    : [];
+
+/** Takes the next month's promised discount off a plan. `list` is the subscription's `later`. */
+export async function nextPrice(sub: string, list: string, invoice: string) {
+  const offs = list.split(",").map(Number);
+  if (!/^sub_\w+$/.test(sub) || !offs.length || !offs.every(Number.isFinite))
+    return;
+  const [off, ...rest] = offs;
+  const id = `sswx-next-${invoice}`;
+  if (off > 0)
+    await stripe(
+      "coupons",
+      {
+        id,
+        amount_off: off,
+        currency: "usd",
+        duration: "once",
+        max_redemptions: 1,
+        name: "StormSync next month's price",
+      },
+      `${id}-coupon`,
+    ).catch((e: Error) => {
+      if (!/already exists/i.test(e.message)) throw e;
+    });
+  await stripe(
+    `subscriptions/${sub}`,
+    {
+      metadata: { later: rest.join(",") || "done" },
+      ...(off > 0 ? { discounts: [{ coupon: id }] } : {}),
+    },
+    `${id}-plan`,
+  ).catch((e: Error) => {
+    // Already on the plan from an earlier delivery of the same event.
+    if (!/redeem|redemption/i.test(e.message)) throw e;
+  });
+}
+
 async function checkoutWith(
-  o: Parameters<typeof checkoutUrl>[0],
+  o: Parameters<typeof checkoutUrl>[0] & { later?: number[] },
   couponSpec: Record<string, unknown> | null,
 ) {
   const coupon = couponSpec
@@ -391,7 +446,10 @@ async function checkoutWith(
         ...(o.meta ?? {}),
       },
       subscription_data: {
-        metadata: { user_id: o.user },
+        metadata: {
+          user_id: o.user,
+          ...(o.later?.some((c) => c > 0) ? { later: o.later.join(",") } : {}),
+        },
         ...(o.trialDays ? { trial_period_days: o.trialDays } : {}),
       },
       ...(o.embedded

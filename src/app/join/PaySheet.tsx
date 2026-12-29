@@ -21,12 +21,13 @@ function loadStripe(): Promise<StripeJs> {
     const tag = document.createElement("script");
     tag.src = "https://js.stripe.com/v3/";
     tag.async = true;
-    tag.onload = () =>
-      w.Stripe ? ok(w.Stripe) : fail(new Error("Stripe didn't load"));
-    tag.onerror = () => {
+    const failed = () => {
       loading = null;
+      tag.remove();
       fail(new Error("Stripe didn't load"));
     };
+    tag.onload = () => (w.Stripe ? ok(w.Stripe) : failed());
+    tag.onerror = failed;
     document.head.appendChild(tag);
   });
   return loading;
@@ -42,14 +43,18 @@ export function PaySheet({
   pk,
   title,
   onClose,
+  onHosted,
 }: {
   secret: string;
   pk: string;
   title: string;
   onClose: () => void;
+  /** Pays on Stripe's own page instead, when the form here won't load. */
+  onHosted?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     let live: Embedded | null = null;
     let gone = false;
@@ -70,7 +75,12 @@ export function PaySheet({
       live?.destroy();
       document.body.style.overflow = prev;
     };
-  }, [secret, pk]);
+  }, [secret, pk, tries]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [onClose]);
   return (
     <div className={s.scrim} role="dialog" aria-modal aria-label={title}>
       <div className={s.sheet}>
@@ -87,10 +97,26 @@ export function PaySheet({
           </button>
         </div>
         {failed ? (
-          <p className={s.payErr} role="alert">
-            The payment form couldn&apos;t load. Check your connection and try
-            again.
-          </p>
+          <div className={s.retry} role="alert">
+            <p className={s.payErr}>
+              The payment form couldn&apos;t load. Nothing was charged.
+            </p>
+            <button
+              type="button"
+              className={s.cta}
+              onClick={() => {
+                setFailed(false);
+                setTries(tries + 1);
+              }}
+            >
+              Try again
+            </button>
+            {onHosted && (
+              <button type="button" className={s.free} onClick={onHosted}>
+                Pay on Stripe&apos;s page instead
+              </button>
+            )}
+          </div>
         ) : (
           <div ref={box} className={s.stripe} aria-busy>
             <span className={s.spin} aria-hidden />

@@ -376,4 +376,4 @@ What was cut:
 - The target log moved to Admin → Outlook accuracy (one small row read with that page); `/api/admin/target-log` is gone, so one route fewer.
 
 Left alone: the Academy's own timer (about 1.3 minutes a day), in a database this project can't reach.
-
+- 2026-12-29 (chase editing, long routes, sign-up offers): nothing new runs on a timer and no new table. A chase still can't be saved over 120 KB (the table's own check), however many stops it has; roads and tornado surveys are read by the phone. A launch offer's second month costs two Stripe calls inside the webhook that already runs for that payment.

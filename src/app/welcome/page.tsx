@@ -18,8 +18,9 @@ export default async function Welcome({
   searchParams: Promise<{ next?: string }>;
 }) {
   const raw = (await searchParams).next;
-  // A new account always lands on Plans & Pricing next (keeping a plan picked there).
-  const next = raw?.startsWith("/join") ? safeNext(raw) : "/join";
+  // A new account lands on Plans & Pricing next (keeping a plan picked there), or back on the
+  // gift it was made to open.
+  const next = /^\/(join|redeem)\b/.test(raw ?? "") ? safeNext(raw) : "/join";
   const supabase = await supabaseServer();
   const {
     data: { user },

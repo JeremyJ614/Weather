@@ -90,6 +90,8 @@ export interface DiscoverOptions {
   padDeg?: number;
   /** Hours either side of the route's own window. */
   padHours?: number;
+  /** What every time in the answer is counted from (epoch seconds); the first fix by default. */
+  T0?: number;
   signal?: AbortSignal;
 }
 
@@ -378,6 +380,8 @@ export async function discoverForRoute(
     parts.push(
       await discoverForDrive(drives[i]!, tz, {
         ...opts,
+        // Every day's times are counted from the start of the whole chase.
+        T0: opts.T0 ?? fixes[0]![0],
         onProgress: (f, what) =>
           opts.onProgress?.(
             (i + f) / drives.length,
@@ -454,7 +458,7 @@ async function discoverForDrive(
   const padHours = opts.padHours ?? 2;
   const say = opts.onProgress ?? (() => {});
 
-  const T0 = fixes[0]![0];
+  const T0 = opts.T0 ?? fixes[0]![0];
   const lats = fixes.map((x) => x[1]);
   const lons = fixes.map((x) => x[2]);
   const bbox: Bbox = {
@@ -908,6 +912,8 @@ export interface DayStorms {
     /** Epoch seconds it touched down and lifted. */
     start: number;
     end: number;
+    /** Whether those are the survey's own times, not worked out here. */
+    timed?: boolean;
   }[];
   reports: {
     kind: "tornado" | "funnel" | "hail" | "wind";
@@ -944,7 +950,7 @@ export async function dayStorms(
       us,
       from,
       to,
-      "efscale,starttime,endtime",
+      "efscale,starttime,endtime,created_date",
       true,
       f,
       opts.signal,
@@ -978,6 +984,7 @@ export async function dayStorms(
       coords,
       start: touch,
       end: lift / 1000 > touch ? lift / 1000 : touch + meters / 15.6,
+      timed: Number.isFinite(start) && !placeholderTime(row.attributes),
     });
   }
   const reports = lsr.flatMap((r) => {

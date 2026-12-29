@@ -111,16 +111,16 @@ export function sightArrow(
   ];
 }
 
-const dateAt = (t: number, zone: string) =>
+export const dateAt = (t: number, zone: string) =>
   new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: zone });
-const clockAt = (t: number, zone: string) =>
+export const clockAt = (t: number, zone: string) =>
   new Date(t * 1000).toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
     timeZone: zone,
   });
-const daysApart = (a: string, b: string) =>
+export const daysApart = (a: string, b: string) =>
   Math.round(
     (Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000,
   );

@@ -86,5 +86,8 @@ export function dateRange(
     year: "numeric",
     timeZone: "UTC",
   });
-  return from === to ? f.format(at(from)) : f.formatRange(at(from), at(to));
+  // The server and the phone put different thin spaces around the dash; plain ones match.
+  return from === to
+    ? f.format(at(from))
+    : f.formatRange(at(from), at(to)).replace(/[\u2009\u202f]/g, " ");
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { earned } from "@/features/badges/news/earned";
-import { summarize as summarizeChase } from "./summary";
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -19,10 +18,12 @@ import {
   type TrackSummary,
 } from "@/features/replay/import/build";
 import { ImportError, type ParsedTrack } from "@/features/replay/import/types";
-import { strongestOf } from "@/features/replay/core/chase";
-import { packChase } from "@/features/replay/chaselog/codec";
+import { drawnOf, type StoredChase } from "@/features/replay/chaselog/codec";
+import { movedBy, stillKept } from "@/features/replay/chaselog/edit";
 import type { ChaseRow } from "./ChaseLogView";
 import { dateRange, datesBetween } from "@/features/replay/import/drives";
+import { CHASE_COLUMNS, chaseFields } from "./fields";
+import { clearDraft } from "./draft";
 import s from "./ChaseLog.module.css";
 
 // The map and road routing load only when someone chooses to draw a route.
@@ -45,12 +46,14 @@ const clock = (epoch: number, tz: string, weekday = false) =>
 /**
  * Add a chase (ported from the Log repo's import page): read a recorded track, or draw the
  * route by hand with the times remembered along it, find every tornado the NWS surveyed near
- * it, let the member choose which to keep, then save it to their account.
+ * it, let the member choose which to keep, then save it to their account. With `edit`, a chase
+ * already saved opens on the route it was drawn from, and saving changes it in place.
  */
 export function ChaseImport({
   ef,
   report,
   route,
+  edit,
   onSaved,
   onCancel,
 }: {
@@ -59,10 +62,12 @@ export function ChaseImport({
   report: (k: string) => string;
   /** The chaser's track color, for the route drawn by hand. */
   route: string;
+  edit?: { row: ChaseRow; stored: StoredChase };
   onSaved: (row: ChaseRow) => void;
   onCancel: () => void;
 }) {
-  const [stage, setStage] = useState<Stage>("drop");
+  const [stage, setStage] = useState<Stage>(edit ? "draw" : "drop");
+  const [saved] = useState(() => (edit ? drawnOf(edit.stored) : null));
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<{ message: string; hint?: string } | null>(
     null,
@@ -133,8 +138,23 @@ export function ChaseImport({
       fail(err);
     }
     setFound(bundle);
-    setKeep(new Set(bundle.tornadoes.map((_, i) => i)));
-    setTitle(suggestTitle(bundle, sum));
+    if (edit) {
+      // Tornadoes taken off this chase before stay off, unless the new times reach further.
+      const { T0, torn } = edit.stored;
+      const start = track.fixes[0]![0];
+      const old = saved!.times;
+      setKeep(
+        stillKept(
+          bundle.tornadoes.map((t) => movedBy(t, start)),
+          torn.map((t) => movedBy(t, T0)),
+          { from: old[0]!, to: old[old.length - 1]! },
+        ),
+      );
+      setTitle((t) => t || edit.row.title);
+    } else {
+      setKeep(new Set(bundle.tornadoes.map((_, i) => i)));
+      setTitle(suggestTitle(bundle, sum));
+    }
     setStage("review");
   };
 
@@ -144,32 +164,12 @@ export function ChaseImport({
     setError(null);
     const torn = found.tornadoes.filter((_, i) => keep.has(i));
     const name = (title.trim() || summary.day).slice(0, 80);
-    const payload = packChase(
-      name,
-      summary.tz,
-      parsed.fixes,
-      torn,
-      parsed.intercept,
-    );
-    // Saved with the chase, so the log, the season stats and the season map never load the route.
-    const sum = summarizeChase(parsed.fixes, torn);
-    const { data, error: e } = await supabaseBrowser()
-      .from("chases")
-      .insert({
-        title: name,
-        day: summary.day,
-        day_from: summary.firstDay,
-        day_to: summary.lastDay,
-        tz: summary.tz,
-        miles: Math.round(summary.miles * 10) / 10,
-        tornadoes: torn.length,
-        strongest: torn.length ? strongestOf(torn) : null,
-        payload,
-        ...sum,
-      })
-      .select(
-        "id,title,day,day_from,day_to,miles,tornadoes,strongest,duration_min,bbox,sketch,facts",
-      )
+    const fields = chaseFields(name, summary, parsed, torn);
+    const table = supabaseBrowser().from("chases");
+    const { data, error: e } = await (
+      edit ? table.update(fields).eq("id", edit.row.id) : table.insert(fields)
+    )
+      .select(CHASE_COLUMNS)
       .single();
     if (e || !data) {
       setStage("review");
@@ -180,14 +180,18 @@ export function ChaseImport({
       });
       return;
     }
+    if (!edit && parsed.drawn) clearDraft();
     onSaved(data as ChaseRow);
-    earned();
+    if (!edit) earned();
   };
 
   return (
-    <section className={s.panel} aria-label="Add a chase">
+    <section
+      className={s.panel}
+      aria-label={edit ? "Change the route" : "Add a chase"}
+    >
       <div className={s.panelHead}>
-        <h2>Add a chase</h2>
+        <h2>{edit ? "Change the route" : "Add a chase"}</h2>
         <button type="button" className={s.quiet} onClick={onCancel}>
           Cancel
         </button>
@@ -285,18 +289,21 @@ export function ChaseImport({
             ef={ef}
             report={report}
             dateFirst={stage === "date"}
+            initial={edit ? (parsed?.drawn ?? saved ?? undefined) : undefined}
             onDone={(t) => void find(t, stage)}
           />
-          <button
-            type="button"
-            className={s.quiet}
-            onClick={() => {
-              setError(null);
-              setStage("drop");
-            }}
-          >
-            Use a track file instead
-          </button>
+          {!edit && (
+            <button
+              type="button"
+              className={s.quiet}
+              onClick={() => {
+                setError(null);
+                setStage("drop");
+              }}
+            >
+              Use a track file instead
+            </button>
+          )}
         </>
       )}
 
@@ -461,22 +468,41 @@ export function ChaseImport({
               disabled={stage === "saving"}
               onClick={() => void save()}
             >
-              {stage === "saving" ? "Saving…" : "Save and open"}
+              {stage === "saving"
+                ? "Saving…"
+                : edit
+                  ? "Save the new route"
+                  : "Save and open"}
             </button>
-            <button
-              type="button"
-              className={s.quiet}
-              disabled={stage === "saving"}
-              onClick={() => {
-                setStage("drop");
-                setParsed(null);
-                setSummary(null);
-                setFound(null);
-                setError(null);
-              }}
-            >
-              Start over
-            </button>
+            {parsed?.drawn && (
+              <button
+                type="button"
+                className={s.quiet}
+                disabled={stage === "saving"}
+                onClick={() => {
+                  setError(null);
+                  setStage("draw");
+                }}
+              >
+                Back to the route
+              </button>
+            )}
+            {!parsed?.drawn && (
+              <button
+                type="button"
+                className={s.quiet}
+                disabled={stage === "saving"}
+                onClick={() => {
+                  setStage("drop");
+                  setParsed(null);
+                  setSummary(null);
+                  setFound(null);
+                  setError(null);
+                }}
+              >
+                Start over
+              </button>
+            )}
           </div>
         </>
       )}

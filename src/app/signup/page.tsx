@@ -16,6 +16,18 @@ export const generateMetadata = (): Promise<Metadata> =>
     { noindex: true },
   );
 
+/** What happens after the questions, so nobody wonders where they're going. */
+const after = (next: string) =>
+  next.startsWith("/redeem")
+    ? "then your gift opens"
+    : /flow=free/.test(next)
+      ? "then everything free is yours"
+      : /flow=pay|pass=buy|resume/.test(next)
+        ? "then you're right back where you left off"
+        : /offer=responder/.test(next)
+          ? "then you can ask for your discount"
+          : "then pick your plan";
+
 /** Step one of signup: verify an email (link or Google), then the question-by-question form. */
 export default async function Signup({
   searchParams,
@@ -46,7 +58,14 @@ export default async function Signup({
           gate={{ login: `/login?next=${encodeURIComponent(next)}` }}
         />
       )}
-      <SignupStart next={`/welcome?next=${encodeURIComponent(next)}`} />
+      <SignupStart
+        next={`/welcome?next=${encodeURIComponent(next)}`}
+        login={`/login?next=${encodeURIComponent(next)}`}
+        back={
+          next === "/join" ? "/" : next.includes("flow=free") ? "/join" : next
+        }
+        then={after(next)}
+      />
     </>
   );
 }

@@ -27,6 +27,17 @@ export type RouteStop = {
   intercept?: { seen: [number, number] | null; ef: string };
 };
 
+/** A route as it was drawn, kept with the chase so it can be opened and changed later. */
+export type DrawnRoute = {
+  /** The date the stops' days are counted from. */
+  date: string;
+  /** Whether the legs followed the roads. */
+  roads: boolean;
+  stops: RouteStop[];
+  /** When the car was at each stop, epoch seconds. */
+  times: number[];
+};
+
 export type TimedRoute = {
   fixes: Fix[];
   /** Each stop's time (epoch seconds), null where it could not be worked out. */
@@ -36,11 +47,12 @@ export type TimedRoute = {
   problems: string[];
 };
 
-export const MAX_STOPS = 60;
+/** Room for a trip of thousands of miles; the list and the map only draw what changed. */
+export const MAX_STOPS = 1000;
 /** Faster than this between two timed stops is a typo, not a chase. */
 export const MAX_MPH = 100;
 /** How many days before or after the chase's date a stop can be. */
-export const MAX_DAY_OFFSET = 7;
+export const MAX_DAY_OFFSET = 14;
 /** The pace assumed where a time has to be worked out from nothing but the road. */
 export const ROAD_MPH = 45;
 /** Fixes are laid along the route at least this often, in meters. */
@@ -253,6 +265,7 @@ export function drawnTrack(
   legs: RouteLeg[],
   day?: string,
   intercept?: ParsedTrack["intercept"],
+  drawn?: DrawnRoute,
 ): ParsedTrack {
   const straight = legs.filter((l) => l.snapped === "straight").length;
   return {
@@ -260,6 +273,7 @@ export function drawnTrack(
     format: "Drawn route",
     ...(day ? { day } : {}),
     ...(intercept ? { intercept } : {}),
+    ...(drawn ? { drawn } : {}),
     notes: straight
       ? [
           `${straight} leg${straight === 1 ? " is" : "s are"} drawn straight: the road router didn't answer, or you chose straight lines.`,

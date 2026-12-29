@@ -10,9 +10,14 @@ import {
 } from "@/lib/billing/gifts";
 import { sendReceipt } from "@/lib/billing/receipt";
 import { recordDonation } from "@/lib/billing/donations";
-import { planStatus, verifySignature } from "@/lib/billing/stripe";
+import { nextPrice, planStatus, verifySignature } from "@/lib/billing/stripe";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { claimFounder, markTrial, savePass } from "@/lib/billing/perks";
+import {
+  claimFounder,
+  getPass,
+  markTrial,
+  savePass,
+} from "@/lib/billing/perks";
 import { DAY_PASS, perkOn } from "@/lib/billing/plans";
 import { getBilling, today } from "@/lib/billing/server";
 import { send } from "@/lib/notify/deliver";
@@ -142,6 +147,12 @@ export async function POST(req: Request) {
         .eq("user_id", user);
     if (/^[0-9a-f-]{36}$/.test(user) && meta.trial === "1")
       await markTrial(user).catch(() => null);
+    // A Day Pass came off this first payment: it's spent now, not when checkout was opened.
+    if (/^[0-9a-f-]{36}$/.test(user) && meta.credit === "1") {
+      const p = await getPass(user).catch(() => null);
+      if (p && !p.used)
+        await savePass(user, { ...p, used: true }).catch(() => null);
+    }
     // A redeemed gift is used once its plan has started (W9-11).
     const gift = cleanGiftCode(meta.gift);
     if (gift && /^[0-9a-f-]{36}$/.test(user)) {
@@ -230,6 +241,13 @@ export async function POST(req: Request) {
     }
     // A failed email must not make Stripe retry the whole event.
     else {
+      // "Month 1 free, month 2 half off": put the next month's discount on now. A failure here
+      // does ask Stripe to send the event again, before the receipt goes out.
+      const plan =
+        (o.parent as { subscription_details?: { subscription?: unknown } })
+          ?.subscription_details?.subscription ?? o.subscription;
+      if (sub?.later && sub.later !== "done" && typeof plan === "string")
+        await nextPrice(plan, sub.later, String(o.id ?? ""));
       await sendReceipt(o).catch(() => null);
       // Post-launch A4: the first payments take the Founding Member spots.
       const user = sub?.user_id;

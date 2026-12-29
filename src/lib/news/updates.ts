@@ -24,7 +24,7 @@ export async function getAppUpdates(): Promise<{
   try {
     const [releases, members] = await Promise.all([
       fetch(
-        `${url}/rest/v1/app_releases?select=id,version,title,notes,published_at&order=published_at.desc&limit=20`,
+        `${url}/rest/v1/app_releases?select=id,version,title,notes,published_at&order=published_at.desc&limit=24`,
         opts(key),
       ).then((r) => (r.ok ? r.json() : [])),
       fetch(`${url}/rest/v1/rpc/recent_members`, {

@@ -861,3 +861,104 @@
     animation: none;
   }
 }
+
+/* Long routes and saved chases being changed (owner, 2026-12-29). */
+.stops > li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 100px;
+}
+.stop[data-after] {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px -8px var(--accent);
+}
+.stopMore .stopDay {
+  flex: 1 1 0;
+  min-width: 96px;
+  text-overflow: ellipsis;
+}
+.mapTools button[data-on] {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  color: var(--accent);
+}
+.earlier {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  border: 1px dashed var(--lit-line);
+  border-radius: 14px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+}
+.earlier small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--lit-line);
+  border-radius: 14px;
+  background: var(--lit);
+  font-size: 13px;
+}
+.back span {
+  flex: 1 1 200px;
+}
+.back button {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--accent);
+  font-weight: 800;
+}
+.tools {
+  display: grid;
+  gap: 4px;
+}
+.tools button {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 46px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.tools button:first-child {
+  border-color: var(--lit-line);
+  color: var(--accent);
+}
+.editBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 4px;
+  background: linear-gradient(transparent, var(--surface) 28%);
+}
+.was {
+  color: var(--accent) !important;
+}
+.timeRow {
+  display: flex;
+  gap: 6px;
+}
+.bad {
+  border-color: var(--accent2) !important;
+}
+.badText {
+  grid-column: 2 / -1;
+  color: var(--accent2);
+  font-size: 12px;
+  font-weight: 700;
+}

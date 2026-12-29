@@ -1,17 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "@/components/IntentLink";
-import {
-  BadgeCheck,
-  ChevronDown,
-  Clock,
-  Crown,
-  Shield,
-  Sparkles,
-  Ticket,
-} from "lucide-react";
-import { askResponder, buyDayPass, startTrial } from "./actions";
+import { Clock } from "lucide-react";
+import { buyDayPass, startTrial, type PlanResult } from "./actions";
+import { PaySheet } from "./PaySheet";
+import { Responder } from "./Responder";
 import s from "./Perks.module.css";
 
 export type PerksData = {
@@ -33,327 +27,284 @@ export type PerksData = {
   justBought: boolean;
 };
 
-/** A launch promo from admin → Pricing, shown as one more chip. */
+/** A promotion from admin → Pricing that comes off a plan's first payments. */
 export type PromoChip = {
   id: string;
   name: string;
   blurb: string;
+  months?: number[];
+  yearPct?: number;
+  tiers?: string[];
   left?: number;
   firstN?: number;
 };
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
-const ROLES = [
-  "SKYWARN spotter",
-  "Firefighter",
-  "EMS",
-  "Police",
-  "Emergency manager",
-  "Other first responder",
-];
+
+/** The few big characters on a ticket's stub: what the offer is worth. */
+function worth(p: PromoChip): [string, string] {
+  const m = p.months?.[0];
+  if (m === 100) return ["FREE", "first month"];
+  if (m) return [`${m}%`, "off to start"];
+  if (p.yearPct) return [`${p.yearPct}%`, "off the year"];
+  return ["DEAL", "today"];
+}
+
+type Ticket = {
+  id: string;
+  big: string;
+  small: string;
+  name: string;
+  text: React.ReactNode;
+  meter?: { left: number; of: number };
+  action?: React.ReactNode;
+  gold?: boolean;
+};
 
 /**
- * Post-launch A4 offers on the Join page (Founding Member spots, the 7-day VIP trial, the Storm
- * Day Pass, the spotter / first-responder discount) and the launch promos, folded into one row
- * of chips under the headline that open in place (W8-8, W9-15), so the plans come first. Each
- * shows only while the owner has it switched on (admin → Pricing → Promotions). A guest's trial
- * button starts sign up and comes back here with `?trial=start`, which opens checkout (W8-10).
+ * Every offer running today as a row of tickets (owner, 2026-12-29): what it is worth, what it
+ * does, how many are left, and one button that applies it. Shown first thing on Join, so nobody
+ * has to look for a deal. Each shows only while the owner has it switched on (admin → Pricing →
+ * Promotions). A guest's button makes the free account and comes back to the same offer.
  */
 export function Perks({
   d,
   promos = [],
-  autoTrial = false,
+  openAt = null,
+  autoPass = false,
+  onPromo,
+  onTrial,
 }: {
   d: PerksData;
   promos?: PromoChip[];
-  autoTrial?: boolean;
+  /** The offer to open first, back from making an account for it. */
+  openAt?: string | null;
+  autoPass?: boolean;
+  /** Shows the plan with this promotion taken off. */
+  onPromo?: (p: PromoChip) => void;
+  /** Takes the trial to the payment step. Without it, its checkout opens here. */
+  onTrial?: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [state, act, sending] = useActionState(askResponder, {});
+  const [asking, setAsking] = useState(openAt === "responder");
+  const [pay, setPay] = useState<{ secret: string; pk: string } | null>(null);
   const fired = useRef(false);
-  const autoGo = Boolean(autoTrial && d.signedIn && d.trial?.eligible);
-  useEffect(() => {
-    // Back from sign up with the free week chosen: open its checkout straight away.
-    if (!autoGo || fired.current) return;
-    fired.current = true;
-    queueMicrotask(() => {
-      setOpen("trial");
-      setBusy("trial");
-    });
-    void startTrial().then((res) => {
-      const r = res as { error?: string; url?: string };
-      if (r.url) location.href = r.url;
-      else {
-        setErr(r.error ?? "Something went wrong. Try again.");
-        setBusy(null);
-      }
-    });
-  }, [autoGo]);
-  if (!d.founder && !d.trial && !d.dayPass && !d.responder && !promos.length)
-    return null;
-  const go = async (
-    k: string,
-    fn: () => Promise<{ error?: string; url?: string } | object>,
-  ) => {
+
+  const go = async (k: string, fn: () => Promise<PlanResult>) => {
     setBusy(k);
     setErr(null);
-    const r = (await fn()) as { error?: string; url?: string };
-    if (r.url) location.href = r.url;
-    else {
-      setErr(r.error ?? "Something went wrong. Try again.");
-      setBusy(null);
-    }
+    const r = await fn().catch(() => ({
+      error: "That didn't go through. Check your connection and try again.",
+    }));
+    if ("status" in r && r.status === "checkout") {
+      if (r.secret && r.pk) setPay({ secret: r.secret, pk: r.pk });
+      else return location.assign(r.url);
+    } else
+      setErr(
+        "error" in r ? r.error : "Something went wrong. Try again in a moment.",
+      );
+    setBusy(null);
   };
-  const passOn = Boolean(d.dayPass?.active && d.dayPass.until);
-  const chips: { id: string; icon: React.ReactNode; label: string }[] = [
-    ...(d.trial
-      ? [
-          {
-            id: "trial",
-            icon: <BadgeCheck aria-hidden />,
-            label: `VIP free for ${d.trial.days} days`,
-          },
-        ]
-      : []),
-    ...(d.founder
-      ? [
-          {
-            id: "founder",
-            icon: <Crown aria-hidden />,
-            label: `Founders: ${d.founder.left} left`,
-          },
-        ]
-      : []),
-    ...promos.map((p) => ({
-      id: `promo-${p.id}`,
-      icon: <Sparkles aria-hidden />,
-      label:
-        p.left !== undefined && p.firstN ? `${p.name}: ${p.left} left` : p.name,
-    })),
-    ...(d.dayPass
-      ? [
-          {
-            id: "pass",
-            icon: <Ticket aria-hidden />,
-            label: passOn ? "Day Pass on" : "Storm Day Pass",
-          },
-        ]
-      : []),
-    ...(d.responder
-      ? [
-          {
-            id: "responder",
-            icon: <Shield aria-hidden />,
-            label: `Responders ${d.responder.pct}% off`,
-          },
-        ]
-      : []),
-  ];
-  const promo = promos.find((p) => `promo-${p.id}` === open);
+  const passGo = Boolean(
+    autoPass && d.signedIn && d.dayPass && !d.dayPass.active,
+  );
+  useEffect(() => {
+    // Back from making an account to buy the Day Pass: open its checkout straight away.
+    if (!passGo || fired.current) return;
+    fired.current = true;
+    queueMicrotask(() => void go("pass", buyDayPass));
+  }, [passGo]);
+
+  const tickets: Ticket[] = [];
+  if (d.trial)
+    tickets.push({
+      id: "trial",
+      big: `${d.trial.days}`,
+      small: "days free",
+      name: "Try VIP free",
+      text: `Every page for ${d.trial.days} days, then ${money(d.trial.price)} a month. Cancel in one tap; we remind you before it ends.`,
+      action: !d.trial.eligible ? (
+        <small className={s.muted}>
+          For members who haven&apos;t had a paid plan yet.
+        </small>
+      ) : onTrial ? (
+        <button type="button" className={s.btn} onClick={onTrial}>
+          Start my free week
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={s.btn}
+          disabled={busy !== null}
+          onClick={() => void go("trial", () => startTrial(true))}
+        >
+          {busy === "trial" ? "Opening checkout…" : "Start my free week"}
+        </button>
+      ),
+    });
+  for (const p of promos) {
+    const [big, small] = worth(p);
+    tickets.push({
+      id: p.id,
+      big,
+      small,
+      name: p.name,
+      text: `${p.blurb}. It comes off by itself, no code needed.`,
+      meter:
+        p.left !== undefined && p.firstN
+          ? { left: p.left, of: p.firstN }
+          : undefined,
+      action: onPromo && (
+        <button type="button" className={s.btn} onClick={() => onPromo(p)}>
+          See my price
+        </button>
+      ),
+    });
+  }
+  if (d.founder)
+    tickets.push({
+      id: "founder",
+      big: "LIFE",
+      small: "same price",
+      name: "Founding Members",
+      gold: true,
+      text: `The first ${d.founder.of} paid members keep their price for as long as they stay, and get the gold Founder badge.`,
+      meter: { left: d.founder.left, of: d.founder.of },
+    });
+  if (d.dayPass)
+    tickets.push({
+      id: "pass",
+      big: money(d.dayPass.price),
+      small: `${d.dayPass.hours} hours`,
+      name: "Storm Day Pass",
+      text:
+        d.dayPass.active && d.dayPass.until ? (
+          <span className={s.on}>
+            <Clock aria-hidden /> {d.justBought ? "Thank you! " : ""}Your pass
+            is on until{" "}
+            {new Date(d.dayPass.until).toLocaleTimeString("en-US", {
+              weekday: "short",
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+            . Every page is open.
+          </span>
+        ) : (
+          `Everything, VIP included, for the one big day.${
+            d.dayPass.credit > 0
+              ? ` Your last pass takes ${money(d.dayPass.credit)} off your first month.`
+              : ""
+          }`
+        ),
+      action: d.dayPass.active ? undefined : d.signedIn ? (
+        <button
+          type="button"
+          className={s.btn}
+          disabled={busy !== null}
+          onClick={() => void go("pass", buyDayPass)}
+        >
+          {busy === "pass"
+            ? "Opening checkout…"
+            : `Get a Day Pass · ${money(d.dayPass.price)}`}
+        </button>
+      ) : (
+        <Link
+          className={s.btn}
+          href={`/signup?next=${encodeURIComponent("/join?pass=buy")}`}
+        >
+          Get a Day Pass · {money(d.dayPass.price)}
+        </Link>
+      ),
+    });
+  if (d.responder)
+    tickets.push({
+      id: "responder",
+      big: `${d.responder.pct}%`,
+      small: "off for good",
+      name: "Spotters & first responders",
+      text: `${d.responder.pct}% off any plan for as long as you have it.`,
+      action:
+        d.responder.status === "approved" ? (
+          <span className={s.on}>Approved. It comes off at checkout.</span>
+        ) : d.responder.status === "pending" ? (
+          <span className={s.on}>Your request is in.</span>
+        ) : (
+          <button
+            type="button"
+            className={s.btn}
+            aria-expanded={asking}
+            aria-controls="join-responder"
+            onClick={() => setAsking(!asking)}
+          >
+            {asking ? "Close" : "Get this discount"}
+          </button>
+        ),
+    });
+  if (!tickets.length) return null;
+
   return (
     <section className={s.perks} aria-label="Offers">
-      <div className={s.chips}>
-        {chips.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className={s.chip}
-            aria-expanded={open === c.id}
-            aria-controls="join-offer"
-            onClick={() => setOpen(open === c.id ? null : c.id)}
+      <h2 className={s.head}>
+        {tickets.length === 1
+          ? "Today's offer"
+          : `${tickets.length} offers today`}
+      </h2>
+      <ul className={s.deck} data-one={tickets.length === 1 || undefined}>
+        {tickets.map((t) => (
+          <li
+            key={t.id}
+            className={s.ticket}
+            data-tone={t.gold ? "gold" : undefined}
           >
-            {c.icon}
-            {c.label}
-            <ChevronDown aria-hidden className={s.chev} />
-          </button>
-        ))}
-      </div>
-      <div id="join-offer" className={s.open}>
-        {promo && (
-          <article className={s.card} key={promo.id}>
-            <Sparkles aria-hidden />
-            <div>
-              <h3>{promo.name}</h3>
-              <p>{promo.blurb}</p>
-              {promo.left !== undefined && promo.firstN && (
+            <span className={s.stub}>
+              <b data-long={t.big.length > 4 || undefined}>{t.big}</b>
+              <small>{t.small}</small>
+            </span>
+            <div className={s.body}>
+              <h3>{t.name}</h3>
+              <p>{t.text}</p>
+              {t.meter && (
                 <>
                   <div className={s.spots} aria-hidden>
                     <i
                       style={{
-                        transform: `scaleX(${promo.left / promo.firstN})`,
+                        transform: `scaleX(${t.meter.left / t.meter.of})`,
                       }}
                     />
                   </div>
                   <b className={s.count}>
-                    {promo.left} of {promo.firstN} left
+                    {t.meter.left} of {t.meter.of} left
                   </b>
                 </>
               )}
+              {t.action}
             </div>
-          </article>
-        )}
-        {d.founder && open === "founder" && (
-          <article className={s.card} data-tone="gold" data-holo>
-            <Crown aria-hidden />
-            <div>
-              <h3>Founding Members</h3>
-              <p>
-                The first {d.founder.of} paid members keep their price for as
-                long as they stay, and get the gold Founder badge.
-              </p>
-              <div
-                className={s.spots}
-                aria-label={`${d.founder.left} spots left`}
-              >
-                <i
-                  style={{
-                    transform: `scaleX(${d.founder.left / d.founder.of})`,
-                  }}
-                />
-              </div>
-              <b className={s.count}>
-                {d.founder.left} of {d.founder.of} spots left
-              </b>
-            </div>
-          </article>
-        )}
-        {d.trial && open === "trial" && (
-          <article className={s.card}>
-            <BadgeCheck aria-hidden />
-            <div>
-              <h3>Try VIP free for {d.trial.days} days</h3>
-              <p>
-                Every page, card on file, then {money(d.trial.price)} a month.
-                Cancel any time in one tap; we remind you before it ends.
-              </p>
-              {d.trial.eligible && !d.signedIn ? (
-                <Link
-                  className={s.btn}
-                  href={`/signup?next=${encodeURIComponent("/join?trial=start")}`}
-                >
-                  Start my free week
-                </Link>
-              ) : d.trial.eligible ? (
-                <button
-                  type="button"
-                  className={s.btn}
-                  disabled={busy !== null}
-                  onClick={() => go("trial", startTrial)}
-                >
-                  {busy === "trial"
-                    ? "Opening checkout…"
-                    : "Start my free week"}
-                </button>
-              ) : (
-                <small className={s.muted}>
-                  The trial is for members who haven&apos;t had a paid plan yet.
-                </small>
-              )}
-            </div>
-          </article>
-        )}
-        {d.dayPass && open === "pass" && (
-          <article className={s.card}>
-            <Ticket aria-hidden />
-            <div>
-              <h3>Storm Day Pass</h3>
-              {passOn ? (
-                <p className={s.on}>
-                  <Clock aria-hidden /> Your pass is on until{" "}
-                  {new Date(d.dayPass.until!).toLocaleTimeString("en-US", {
-                    weekday: "short",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
-                  . Every page is open.
-                </p>
-              ) : (
-                <p>
-                  {money(d.dayPass.price)} for {d.dayPass.hours} hours of
-                  everything, VIP included. For the one big day.
-                  {d.dayPass.credit > 0 &&
-                    ` Your last pass takes ${money(d.dayPass.credit)} off your first month.`}
-                </p>
-              )}
-              {!passOn && (
-                <button
-                  type="button"
-                  className={s.btn}
-                  disabled={!d.signedIn || busy !== null}
-                  onClick={() => go("pass", buyDayPass)}
-                >
-                  {busy === "pass"
-                    ? "Opening checkout…"
-                    : d.signedIn
-                      ? `Get a Day Pass · ${money(d.dayPass.price)}`
-                      : "Sign in to buy"}
-                </button>
-              )}
-            </div>
-          </article>
-        )}
-        {d.responder && open === "responder" && (
-          <article className={s.card}>
-            <Shield aria-hidden />
-            <div>
-              <h3>Spotters and first responders</h3>
-              <p>
-                {d.responder.pct}% off any plan for as long as you have it:
-                SKYWARN spotters, firefighters, EMS, police and emergency
-                managers.
-              </p>
-              {d.responder.status === "approved" ? (
-                <p className={s.on}>
-                  You&apos;re approved. The discount is applied at checkout.
-                </p>
-              ) : d.responder.status === "pending" || state.ok ? (
-                <p className={s.on}>
-                  {state.ok ?? "Your request is in. We'll let you know soon."}
-                </p>
-              ) : d.signedIn ? (
-                <form action={act} className={s.form}>
-                  <label>
-                    Role
-                    <select name="role" defaultValue="" required>
-                      <option value="" disabled>
-                        Choose…
-                      </option>
-                      {ROLES.map((r) => (
-                        <option key={r}>{r}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Agency, department or spotter ID
-                    <input name="agency" maxLength={120} required />
-                  </label>
-                  <label>
-                    Photo of your ID or spotter card
-                    <input name="photo" type="file" accept="image/*" required />
-                  </label>
-                  {state.error && (
-                    <small className={s.err}>{state.error}</small>
-                  )}
-                  <button type="submit" className={s.btn} disabled={sending}>
-                    {sending ? "Sending…" : "Ask for the discount"}
-                  </button>
-                  <small className={s.muted}>
-                    Only the team sees the photo, and only to check it.
-                  </small>
-                </form>
-              ) : (
-                <small className={s.muted}>Sign in to ask for it.</small>
-              )}
-            </div>
-          </article>
-        )}
-      </div>
+          </li>
+        ))}
+      </ul>
+      {asking && d.responder && (
+        <div id="join-responder" className={s.ask}>
+          <h3>Spotters and first responders</h3>
+          <p>
+            For SKYWARN spotters, firefighters, EMS, police and emergency
+            managers.
+          </p>
+          <Responder status={d.responder.status} signedIn={d.signedIn} />
+        </div>
+      )}
       {err && (
         <p className={s.err} role="alert">
           {err}
         </p>
+      )}
+      {pay && (
+        <PaySheet
+          secret={pay.secret}
+          pk={pay.pk}
+          title={`VIP · free for ${d.trial?.days ?? 7} days`}
+          onClose={() => setPay(null)}
+        />
       )}
     </section>
   );

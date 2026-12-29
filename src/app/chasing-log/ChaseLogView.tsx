@@ -5,13 +5,14 @@ import dynamic from "next/dynamic";
 import Link from "@/components/IntentLink";
 import { useCallback, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Map as MapIcon, Plus, Trash2 } from "lucide-react";
+import { Map as MapIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { EF_COLORS } from "@/lib/colors/ef";
 import { pick, type Colors } from "@/lib/colors/pick";
 import type { ReplayEntry } from "@/features/replay/entries";
 import { DEFAULTS as REPLAY } from "@/features/replay/palette";
 import { KIND, type ReportKind } from "@/lib/warnings/reports";
 import type { ChaseFacts } from "./stats";
+import type { StoredChase } from "@/features/replay/chaselog/codec";
 import { RouteSketch } from "./RouteSketch";
 import { useChaseSummaries } from "./useChaseSummaries";
 import { dateRange } from "@/features/replay/import/drives";
@@ -20,6 +21,10 @@ import s from "./ChaseLog.module.css";
 const loading = () => <Wait as="list" h={400} />;
 const ChaseImport = dynamic(
   () => import("./ChaseImport").then((m) => m.ChaseImport),
+  { ssr: false, loading },
+);
+const ChaseEdit = dynamic(
+  () => import("./ChaseEdit").then((m) => m.ChaseEdit),
   { ssr: false, loading },
 );
 // Season stats read each chase's track once; only the signed in log needs them.
@@ -76,6 +81,11 @@ export function ChaseLogView({
   const open = useSearchParams().get("c");
   const [chases, setChases] = useState(initial);
   const [adding, setAdding] = useState(false);
+  // A saved chase being changed: its name and times, or (with `stored`) the route itself.
+  const [editing, setEditing] = useState<{
+    row: ChaseRow;
+    stored?: StoredChase;
+  } | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [confirm, setConfirm] = useState<string | null>(null);
   const routeColor = pick(colors, "replay:track:done", REPLAY.track.done);
@@ -146,6 +156,43 @@ export function ChaseLogView({
     setConfirm(null);
   };
 
+  const byDay = (list: ChaseRow[]) =>
+    [...list].sort((a, b) => b.day.localeCompare(a.day));
+  const paint = {
+    ef,
+    report: (k: string) =>
+      pick(colors, `report:${k}`, KIND[k as ReportKind]?.color ?? "#888"),
+    route: routeColor,
+  };
+  const changed = (row: ChaseRow) => {
+    setChases((list) =>
+      byDay(list.map((c) => (c.id === row.id ? { ...c, ...row } : c))),
+    );
+    setEditing(null);
+  };
+
+  if (editing)
+    return (
+      <div className={s.wrap}>
+        {editing.stored ? (
+          <ChaseImport
+            {...paint}
+            edit={{ row: editing.row, stored: editing.stored }}
+            onCancel={() => setEditing({ row: editing.row })}
+            onSaved={changed}
+          />
+        ) : (
+          <ChaseEdit
+            row={editing.row}
+            color={routeColor}
+            onCancel={() => setEditing(null)}
+            onSaved={changed}
+            onRoute={(stored) => setEditing({ row: editing.row, stored })}
+          />
+        )}
+      </div>
+    );
+
   return (
     <div className={s.wrap}>
       {chases.length > 0 && !adding && (
@@ -177,17 +224,11 @@ export function ChaseLogView({
       )}
       {adding ? (
         <ChaseImport
-          ef={ef}
-          report={(k) =>
-            pick(colors, `report:${k}`, KIND[k as ReportKind]?.color ?? "#888")
-          }
-          route={pick(colors, "replay:track:done", REPLAY.track.done)}
+          {...paint}
           onCancel={() => setAdding(false)}
           onSaved={(row) => {
             setAdding(false);
-            setChases((list) =>
-              [row, ...list].sort((a, b) => b.day.localeCompare(a.day)),
-            );
+            setChases((list) => byDay([row, ...list]));
             go(row.id);
           }}
         />
@@ -251,14 +292,25 @@ export function ChaseLogView({
                 </button>
               </span>
             ) : (
-              <button
-                type="button"
-                className={s.del}
-                aria-label={`Delete ${c.title}`}
-                onClick={() => setConfirm(c.id)}
-              >
-                <Trash2 className="size-4" aria-hidden />
-              </button>
+              <span className={s.tools}>
+                <button
+                  type="button"
+                  aria-label={`Edit ${c.title}`}
+                  onClick={() => {
+                    setEditing({ row: c });
+                    window.scrollTo({ top: 0 });
+                  }}
+                >
+                  <Pencil className="size-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Delete ${c.title}`}
+                  onClick={() => setConfirm(c.id)}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </span>
             )}
           </li>
         ))}

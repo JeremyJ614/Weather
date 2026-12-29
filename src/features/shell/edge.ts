@@ -144,12 +144,28 @@ export function litEdges(): () => void {
   const slid = (e: Event) => {
     if (e.target !== document && card) leave();
   };
+  // A tap that changed the page (a new step, a closed offer) may have moved the card or taken it
+  // away: the ring never stays behind where the card used to be.
+  const tapped = () =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        if (
+          !card.isConnected ||
+          Math.abs(r.top + scrollY - top) > 2 ||
+          Math.abs(r.height - h) > 2
+        )
+          leave();
+      }),
+    );
   const o = { passive: true } as const;
   addEventListener("pointerdown", down, o);
   addEventListener("pointermove", hover, o);
   addEventListener("touchmove", drag, o);
   addEventListener("touchend", up, o);
   addEventListener("pointerup", up, o);
+  addEventListener("click", tapped, o);
   addEventListener("scroll", slid, { passive: true, capture: true });
   document.documentElement.addEventListener("pointerleave", () => leave(), o);
   return () => {
@@ -158,6 +174,7 @@ export function litEdges(): () => void {
     removeEventListener("touchmove", drag);
     removeEventListener("touchend", up);
     removeEventListener("pointerup", up);
+    removeEventListener("click", tapped);
     removeEventListener("scroll", slid, { capture: true });
     clearTimeout(off);
     cancelAnimationFrame(raf);

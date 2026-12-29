@@ -7,6 +7,8 @@ export interface ParsedTrack {
   day?: string;
   /** The first sight of a tornado, when one was marked on the route. */
   intercept?: import("./intercept").Intercept;
+  /** The stops it was drawn from, when it was drawn by hand. */
+  drawn?: import("./route").DrawnRoute;
   /** What the file called this, where it said. */
   name?: string;
   /** Which parser handled it, for the error message when something looks wrong. */

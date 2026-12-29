@@ -514,6 +514,71 @@ export function couponOff(
     : Math.max(0, first - c.amount);
 }
 
+export type Deal = {
+  /** The full price per cycle, before anything comes off. */
+  full: number;
+  /** What's paid today, then month 2, 3… while an offer runs. */
+  first: number[];
+  /** What it settles at (lower than `full` only with a lasting discount). */
+  regular: number;
+  /** Each thing that came off today's payment, in cents. */
+  off: { label: string; cents: number }[];
+};
+
+/**
+ * Today's price with every offer that applies, worked out the same way the server charges it:
+ * the best promotion, then a code, then a Day Pass credit; a responder's lasting discount
+ * replaces them when it's the better deal.
+ */
+export function dealFor(
+  b: Billing,
+  choice: Choice,
+  sellable: string[],
+  promos: Promo[],
+  extra: {
+    coupon?: { code: string; kind: string; amount: number } | null;
+    credit?: number;
+    /** Percent off for good, for an approved responder. */
+    lasting?: number;
+  } = {},
+): Deal {
+  const q = quote(b, choice, sellable, promos);
+  const full = q.regular;
+  const off: Deal["off"] = [];
+  if (q.promo && full > q.first[0])
+    off.push({ label: q.promo.name, cents: full - q.first[0] });
+  let now = q.first[0];
+  const coded = couponOff(now, extra.coupon ?? null);
+  if (extra.coupon && coded < now)
+    off.push({ label: `Code ${extra.coupon.code}`, cents: now - coded });
+  now = coded;
+  const credit = Math.min(now, full > 0 ? (extra.credit ?? 0) : 0);
+  if (credit > 0) off.push({ label: "Your Day Pass", cents: credit });
+  now -= credit;
+  const lasting = Math.round((full * (extra.lasting ?? 0)) / 100);
+  if (lasting > 0 && lasting >= full - now)
+    return {
+      full,
+      first: [full - lasting],
+      regular: full - lasting,
+      off: [{ label: `Responder ${extra.lasting}% off`, cents: lasting }],
+    };
+  return { full, first: [now, ...q.first.slice(1)], regular: full, off };
+}
+
+/** What comes after the first payment, in words: "Then $0.75 in month 2, then $1.49 a month." */
+export function thenText(
+  first: number[],
+  regular: number,
+  cycle: Cycle,
+): string {
+  if (cycle === "year") return `Then ${money(regular)} a year.`;
+  const rest = first.slice(1);
+  if (rest.length && first.every((x) => x === first[0]))
+    return `The same for your first ${first.length} months, then ${money(regular)} a month.`;
+  return `${rest.map((x, i) => `${i ? "then" : "Then"} ${money(x)} in month ${i + 2}, `).join("")}${rest.length ? "then" : "Then"} ${money(regular)} a month.`;
+}
+
 export const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 export type MemberPlan = {

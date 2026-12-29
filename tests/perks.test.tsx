@@ -1,8 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { passValid, signPass } from "@/lib/billing/pass";
-import { activePromos, cleanBilling, perkOn } from "@/lib/billing/plans";
+import {
+  activePromos,
+  cleanBilling,
+  dealFor,
+  DEFAULT_BILLING,
+  perkOn,
+  thenText,
+  type Choice,
+} from "@/lib/billing/plans";
+import { laterOff } from "@/lib/billing/stripe";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/app/join/actions", () => ({
   askResponder: vi.fn(async () => ({})),
   buyDayPass: vi.fn(async () => ({})),
@@ -65,16 +75,60 @@ describe("post-launch offers", () => {
         }}
       />,
     );
-    // Each offer is a chip that opens its card, one at a time.
-    for (const [chip, inside] of [
-      ["Founders: 37 left", "37 of 100 spots left"],
-      ["VIP free for 7 days", "Start my free week"],
-      ["Storm Day Pass", "Get a Day Pass · $0.99"],
-      ["Responders 30% off", "Ask for the discount"],
-    ]) {
-      expect(screen.queryByText(inside)).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: chip }));
+    // Every offer is a ticket that can be read and taken without opening anything first.
+    expect(screen.getByText("4 offers today")).toBeTruthy();
+    for (const inside of [
+      "37 of 100 left",
+      "Start my free week",
+      "Get a Day Pass · $0.99",
+    ])
       expect(screen.getByText(inside)).toBeTruthy();
-    }
+    expect(screen.queryByText("Ask for the discount")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Get this discount" }));
+    expect(screen.getByText("Ask for the discount")).toBeTruthy();
+  });
+});
+
+describe("the price a new member sees is the price they're charged", () => {
+  const basic: Choice = {
+    tier: "basic",
+    cycle: "month",
+    pages: [],
+    addons: [],
+  };
+  const fit = (c: Choice, claims = {}) =>
+    activePromos(DEFAULT_BILLING, claims, "2026-12-29", c);
+
+  it("takes the launch offer, a code and a Day Pass off in turn", () => {
+    const d = dealFor(
+      DEFAULT_BILLING,
+      basic,
+      [],
+      fit(basic, { launch15: 15 }),
+      {
+        coupon: { code: "STORM", kind: "percent", amount: 50 },
+        credit: 10,
+      },
+    );
+    expect(d.first).toEqual([9, 75]);
+    expect(d.off.map((o) => o.cents)).toEqual([112, 18, 10]);
+    expect(thenText(d.first, d.regular, "month")).toBe(
+      "Then $0.75 in month 2, then $1.49 a month.",
+    );
+  });
+  it("gives an approved responder the better of the two", () => {
+    const d = dealFor(DEFAULT_BILLING, basic, [], [], { lasting: 30 });
+    expect([d.first, d.regular]).toEqual([[104], 104]);
+    expect(
+      dealFor(DEFAULT_BILLING, basic, [], fit(basic), { lasting: 30 }).first[0],
+    ).toBe(0);
+  });
+  it("carries month 2 on to Stripe, which only takes one discount at checkout", () => {
+    expect(laterOff({ cycle: "month", regular: 149, first: [0, 75] })).toEqual([
+      74,
+    ]);
+    expect(laterOff({ cycle: "year", regular: 1399, first: [1200] })).toEqual(
+      [],
+    );
   });
 });

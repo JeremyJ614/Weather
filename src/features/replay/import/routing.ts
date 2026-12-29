@@ -19,6 +19,45 @@ const OSRM = "https://router.project-osrm.org/route/v1/driving";
 const VALHALLA = "https://valhalla1.openstreetmap.de/route";
 const round6 = (x: number) => Math.round(x * 1e6) / 1e6;
 const cache = new Map<string, RouteLeg>();
+/** Roads asked for at once; the rest wait their turn. */
+const AT_ONCE = 4;
+let busy = 0;
+const line: (() => void)[] = [];
+
+/** The same road with the points that change nothing (within `eps` degrees) left out. */
+export function thinRoad(
+  g: [number, number][],
+  eps = 0.00012,
+): [number, number][] {
+  if (g.length < 3) return g;
+  const keep = new Uint8Array(g.length);
+  keep[0] = keep[g.length - 1] = 1;
+  const stack: [number, number][] = [[0, g.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    const [ax, ay] = g[i]!;
+    const dx = g[j]![0] - ax;
+    const dy = g[j]![1] - ay;
+    const len2 = dx * dx + dy * dy;
+    let worst = eps;
+    let at = -1;
+    for (let m = i + 1; m < j; m += 1) {
+      const px = g[m]![0] - ax;
+      const py = g[m]![1] - ay;
+      const f = len2 ? Math.max(0, Math.min(1, (px * dx + py * dy) / len2)) : 0;
+      const d = Math.hypot(px - f * dx, py - f * dy);
+      if (d > worst) {
+        worst = d;
+        at = m;
+      }
+    }
+    if (at > 0) {
+      keep[at] = 1;
+      stack.push([i, at], [at, j]);
+    }
+  }
+  return g.filter((_, i) => keep[i]);
+}
 
 async function withTimeout<T>(
   p: (signal: AbortSignal) => Promise<T>,
@@ -98,18 +137,50 @@ export async function routeLeg(a: At, b: At): Promise<RouteLeg> {
   const key = `${a.lon.toFixed(5)},${a.lat.toFixed(5)};${b.lon.toFixed(5)},${b.lat.toFixed(5)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  for (const router of [osrm, valhalla]) {
-    try {
-      const leg = await router(a, b);
-      if (leg) {
-        cache.set(key, leg);
-        return leg;
+  if (busy >= AT_ONCE) await new Promise<void>((go) => line.push(go));
+  busy += 1;
+  try {
+    for (const router of [osrm, valhalla]) {
+      try {
+        const leg = await router(a, b);
+        if (leg) {
+          leg.geometry = thinRoad(leg.geometry);
+          cache.set(key, leg);
+          return leg;
+        }
+      } catch {
+        // Try the next one.
       }
-    } catch {
-      // Try the next one.
     }
+    return straightLeg(a, b);
+  } finally {
+    busy -= 1;
+    line.shift()?.();
   }
-  return straightLeg(a, b);
+}
+
+/** The other way: [lon, lat] points as an encoded polyline at 1e-5 degrees. */
+export function encodePolyline(g: [number, number][]): string {
+  let out = "";
+  let pa = 0;
+  let po = 0;
+  const put = (n: number) => {
+    let v = n < 0 ? ~(n << 1) : n << 1;
+    while (v >= 0x20) {
+      out += String.fromCharCode((0x20 | (v & 0x1f)) + 63);
+      v >>= 5;
+    }
+    out += String.fromCharCode(v + 63);
+  };
+  for (const [lon, lat] of g) {
+    const a = Math.round(lat * 1e5);
+    const o = Math.round(lon * 1e5);
+    put(a - pa);
+    put(o - po);
+    pa = a;
+    po = o;
+  }
+  return out;
 }
 
 /** Google's encoded polyline format, at the given precision (Valhalla uses 6). */
