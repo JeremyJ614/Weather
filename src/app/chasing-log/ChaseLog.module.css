@@ -207,7 +207,8 @@
   gap: 4px;
   font-size: 13px;
 }
-.field input {
+.field input,
+.field select {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -751,4 +752,51 @@
   .seasonClock {
     transition: none;
   }
+}
+
+/* A chase over several days: whose storms the map shows, and each stop's day. */
+.days {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.days button {
+  display: grid;
+  flex: 1 0 auto;
+  min-height: 46px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.days small {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.days button[aria-pressed="true"] {
+  border-color: var(--lit-line);
+  background: var(--lit);
+  color: var(--accent);
+  box-shadow: 0 0 18px -8px var(--accent);
+}
+.stopDay {
+  grid-column: 2 / -1;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 36px;
+  margin-top: -4px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.stopDay[data-other] {
+  border-color: var(--lit-line);
+  color: var(--accent);
 }

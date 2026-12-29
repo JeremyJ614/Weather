@@ -2377,3 +2377,58 @@
     border-radius: 50%;
   }
 }
+
+/* A chase over several days: the word that a night was leapt, then gone. */
+.clock-date {
+  color: var(--accent);
+  font-weight: 800;
+}
+.rp-jump {
+  position: absolute;
+  inset: auto 12px calc(var(--hud-h) + 14px);
+  z-index: 6;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--lit-line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: rp-jump 3.6s ease forwards;
+}
+@keyframes rp-jump {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  10%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-jump {
+    animation-name: rp-jump-still;
+  }
+  @keyframes rp-jump-still {
+    0%,
+    90% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+}

@@ -28,6 +28,7 @@ import { useRadar } from "@/features/replay/radar/useRadar";
 import { readingAt } from "@/features/replay/core/timezone";
 import type { Colors } from "@/lib/colors/pick";
 import type { ReplayEntry } from "./entries";
+import { nightsOf, runsOverDays } from "./nights";
 import { PAL, applyPalette } from "./palette";
 import "./replay.css";
 
@@ -130,7 +131,11 @@ export function Replay({
   const [toolRowRef, toolRowH] = useMeasuredHeight(56);
 
   const window_ = current?.window ?? [0, 1];
-  const clock = useClock(window_ as [number, number]);
+  // A chase over several days: the date is shown, and playback leaps the nights unless a
+  // tornado is on the ground.
+  const skips = useMemo(() => (current ? nightsOf(current) : []), [current]);
+  const clock = useClock(window_ as [number, number], undefined, skips);
+  const dated = !!current && runsOverDays(current);
 
   const toggleClock = clock.toggle;
   // Esc leaves the replay; space plays and pauses.
@@ -529,6 +534,21 @@ export function Replay({
         onClose={() => setReport(null)}
       />
 
+      {current && clock.jumped !== null && (
+        <p key={clock.jumped} className="rp-jump" role="status">
+          Overnight stop skipped · now{" "}
+          {new Date((current.T0 + clock.jumped) * 1000).toLocaleString(
+            "en-US",
+            {
+              timeZone: current.tz,
+              weekday: "long",
+              hour: "numeric",
+              minute: "2-digit",
+            },
+          )}
+        </p>
+      )}
+
       {current && (
         <div className="map-hud" ref={hudRef}>
           <div className="map-hud-top">
@@ -541,6 +561,7 @@ export function Replay({
               declaredZone={current.tz}
               speed={clock.speed}
               paused={!clock.playing}
+              dated={dated}
             />
             <div className="map-hud-now">
               {moment && <span className="map-hud-moment">{moment.label}</span>}

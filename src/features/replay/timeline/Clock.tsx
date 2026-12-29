@@ -25,6 +25,8 @@ interface ClockProps {
   /** Playback multiplier, shown so the reader knows the clock is not wall-time. */
   speed?: number;
   paused?: boolean;
+  /** Say the date too: the chase runs over more than one. */
+  dated?: boolean;
 }
 
 /**
@@ -51,6 +53,7 @@ export function Clock({
   declaredZone,
   speed = 1,
   paused,
+  dated,
 }: ClockProps) {
   const instant = useMemo(() => new Date((T0 + at) * 1000), [T0, at]);
   // The zone is read once a minute of replay time (offsets change on the hour), not per reading.
@@ -110,6 +113,16 @@ export function Clock({
             </abbr>
           ) : null}
         </span>
+        {dated ? (
+          <span className="clock-date">
+            {dateFormat("en-US", {
+              timeZone: zone.zone,
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+            }).format(instant)}
+          </span>
+        ) : null}
         <span className="clock-elapsed">{elapsed(at - since)}</span>
         {speed !== 1 ? <span className="clock-speed">{speed}×</span> : null}
         {paused ? <span className="clock-speed">paused</span> : null}

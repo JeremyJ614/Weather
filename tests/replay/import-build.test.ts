@@ -58,9 +58,10 @@ describe("summarise", () => {
     expect(summarise(t).warnings.join(" ")).toMatch(/jump/);
   });
 
-  it("points out a file covering several days", () => {
-    const t = track(60 * 24 * 3);
-    expect(summarise(t).warnings.join(" ")).toMatch(/covers 3\.\d days/);
+  it("points out a track that runs for days without stopping", () => {
+    const s = summarise(track(60 * 24 * 3));
+    expect(s.warnings.join(" ")).toMatch(/no overnight stop/);
+    expect(s.firstDay < s.lastDay).toBe(true);
   });
 });
 

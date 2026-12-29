@@ -22,6 +22,7 @@ import { ImportError, type ParsedTrack } from "@/features/replay/import/types";
 import { strongestOf } from "@/features/replay/core/chase";
 import { packChase } from "@/features/replay/chaselog/codec";
 import type { ChaseRow } from "./ChaseLogView";
+import { dateRange, datesBetween } from "@/features/replay/import/drives";
 import s from "./ChaseLog.module.css";
 
 // The map and road routing load only when someone chooses to draw a route.
@@ -33,8 +34,9 @@ const RouteBuilder = dynamic(
 type Stage =
   "drop" | "draw" | "date" | "read" | "finding" | "review" | "saving";
 
-const clock = (epoch: number, tz: string) =>
-  new Date(epoch * 1000).toLocaleTimeString("en-US", {
+const clock = (epoch: number, tz: string, weekday = false) =>
+  new Date(epoch * 1000).toLocaleString("en-US", {
+    ...(weekday ? { weekday: "short" } : {}),
     hour: "numeric",
     minute: "2-digit",
     timeZone: tz,
@@ -150,6 +152,8 @@ export function ChaseImport({
       .insert({
         title: name,
         day: summary.day,
+        day_from: summary.firstDay,
+        day_to: summary.lastDay,
         tz: summary.tz,
         miles: Math.round(summary.miles * 10) / 10,
         tornadoes: torn.length,
@@ -158,7 +162,7 @@ export function ChaseImport({
         ...sum,
       })
       .select(
-        "id,title,day,miles,tornadoes,strongest,duration_min,bbox,sketch,facts",
+        "id,title,day,day_from,day_to,miles,tornadoes,strongest,duration_min,bbox,sketch,facts",
       )
       .single();
     if (e || !data) {
@@ -324,7 +328,7 @@ export function ChaseImport({
           <dl className={s.facts}>
             <div>
               <dt>Date</dt>
-              <dd>{summary.day}</dd>
+              <dd>{dateRange(summary.firstDay, summary.lastDay)}</dd>
             </div>
             <div>
               <dt>Drive</dt>
@@ -332,11 +336,23 @@ export function ChaseImport({
             </div>
             <div>
               <dt>From</dt>
-              <dd>{clock(summary.from, summary.tz)}</dd>
+              <dd>
+                {clock(
+                  summary.from,
+                  summary.tz,
+                  summary.lastDay !== summary.firstDay,
+                )}
+              </dd>
             </div>
             <div>
               <dt>To</dt>
-              <dd>{clock(summary.to, summary.tz)}</dd>
+              <dd>
+                {clock(
+                  summary.to,
+                  summary.tz,
+                  summary.lastDay !== summary.firstDay,
+                )}
+              </dd>
             </div>
           </dl>
           {summary.warnings.length > 0 && (
@@ -345,6 +361,23 @@ export function ChaseImport({
                 <li key={w}>{w}</li>
               ))}
             </ul>
+          )}
+          {summary.lastDay !== summary.firstDay && (
+            <label className={s.field}>
+              <span>File it under</span>
+              <select
+                value={summary.day}
+                onChange={(e) =>
+                  setSummary({ ...summary, day: e.target.value })
+                }
+              >
+                {datesBetween(summary.firstDay, summary.lastDay).map((d) => (
+                  <option key={d} value={d}>
+                    {dateRange(d)}
+                  </option>
+                ))}
+              </select>
+            </label>
           )}
           <label className={s.field}>
             <span>What to call it</span>

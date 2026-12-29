@@ -3,6 +3,8 @@ export type Fix = [number, number, number];
 
 export interface ParsedTrack {
   fixes: Fix[];
+  /** The date the chaser filed it under, when they picked one (YYYY-MM-DD). */
+  day?: string;
   /** What the file called this, where it said. */
   name?: string;
   /** Which parser handled it, for the error message when something looks wrong. */

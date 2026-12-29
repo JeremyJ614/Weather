@@ -1,4 +1,5 @@
 import type { TornadoInput } from "@/features/replay/core/chase";
+import { datesBetween } from "@/features/replay/import/drives";
 import type { ChaseRow } from "./ChaseLogView";
 
 /**
@@ -247,7 +248,9 @@ export function season(
   return {
     year,
     chases: mine.length,
-    days: new Set(mine.map((r) => r.day)).size,
+    days: new Set(
+      mine.flatMap((r) => datesBetween(r.day_from ?? r.day, r.day_to ?? r.day)),
+    ).size,
     miles: Math.round(mine.reduce((s, r) => s + r.miles, 0)),
     storms: mine.reduce((s, r) => s + (facts[r.id]?.storms ?? 0), 0),
     seen: seenEf.length,

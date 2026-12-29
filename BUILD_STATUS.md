@@ -4,7 +4,8 @@ One page: where things stand and what is next. Finished work is in `docs/archive
 
 **Objective:** StormSync Weather (weather.sswx.space): one mobile-first PWA + Android .apk for the team's weather tools. Free to run until revenue.
 
-## Now (2026-12-25)
+## Now (2026-12-29)
+- **Second upgrade list** (all apps): Weather W1, W2 live; W3 (chases over several days: each route stop has its day, nights are waited out and leapt in the replay, filed under the picked date; `chases.day_from/day_to`) live. Next W4 Intercept Point, W5 version notes and sign-up flow.
 - **Multi App Upgrade List**, building in order without stopping. The plan, with the owner's notes and what each step means: `docs/16-UPGRADE-PLAN.md` (tick each step there). Every pick: `docs/prototypes/upgrade-2026-12/PICKS.md`.
 - Done: phases 1 to 13 (all of Weather; the sweep opened 79 pages at 412, 820 and 1440 with no page errors). The bolder home (zzw11:22) is on: the owner picked it in Admin → Designs. The Newsroom and the Target log are for admins only (owner, 2026-12-26).
 - After Weather: Dashboard (14 to 17), Studio (18 to 22), then stop at Spectra and wait for the owner's content.

@@ -12,10 +12,13 @@ import {
 } from "@/features/replay/import/routing";
 import {
   drawnTrack,
+  MAX_DAY_OFFSET,
   MAX_STOPS,
   timeRoute,
+  withStopDay,
   type RouteStop,
 } from "@/features/replay/import/route";
+import { shiftDate } from "@/features/replay/import/drives";
 import type { ParsedTrack } from "@/features/replay/import/types";
 import { dayStorms, type DayStorms } from "@/features/replay/import/sources";
 import s from "./ChaseLog.module.css";
@@ -37,6 +40,17 @@ const longDay = (d: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
+const shortDay = (d: string, weekday = true) =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
+    ...(weekday ? { weekday: "short" } : {}),
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+const fromDate = (o: number) =>
+  o === 0
+    ? "chase date"
+    : `${Math.abs(o) === 1 ? "day" : `${Math.abs(o)} days`} ${o < 0 ? "before" : "after"}`;
 
 /**
  * Draw a chase by hand (owner #18): tap the route on the map stop by stop, give the first
@@ -45,6 +59,8 @@ const longDay = (d: string) =>
  * the same survey lookup as a recorded track. Whatever date is set, that day's surveyed
  * tornado tracks and storm reports are drawn under the route (Fix-It #16): with `dateFirst`
  * the day is picked before the map opens, so the route is drawn among that day's storms.
+ * A chase over several days gives each stop its own day; the date picked stays the one the
+ * chase is filed under.
  */
 export function RouteBuilder({
   color,
@@ -62,10 +78,9 @@ export function RouteBuilder({
   onDone: (track: ParsedTrack) => void;
 }) {
   const [date, setDate] = useState(dateFirst ? "" : today());
-  const [day, setDay] = useState<{
-    date: string;
-    v: DayStorms | "error";
-  } | null>(null);
+  // Each day's storms, once loaded; `view` is the day shown when the route has several.
+  const [loaded, setLoaded] = useState<Record<string, DayStorms | "error">>({});
+  const [view, setView] = useState("");
   const [stops, setStops] = useState<RouteStop[]>([]);
   const [roads, setRoads] = useState(true);
   const [roadLegs, setRoadLegs] = useState<Record<string, RouteLeg>>({});
@@ -103,19 +118,41 @@ export function RouteBuilder({
     [stops, roadLegs, roads, date, zone],
   );
 
-  // The chosen day's storms, nationwide, once per date.
-  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today();
+  const dates = [
+    ...new Set([date, ...stops.map((p) => shiftDate(date, p.day ?? 0))]),
+  ].sort();
+  const many = dates.length > 1;
+  const shown = dates.includes(view) ? view : date;
+  const dayOf = (p: RouteStop) => shiftDate(date, p.day ?? 0);
+
+  // The shown day's storms, nationwide, once per date.
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(shown) && shown <= today();
+  const have = loaded[shown];
   useEffect(() => {
-    if (!valid) return;
+    if (!valid || have) return;
     const ac = new AbortController();
-    dayStorms(date, { signal: ac.signal })
-      .then((v) => setDay({ date, v }))
+    const keep = (v: DayStorms | "error") =>
+      setLoaded((c) => ({ ...c, [shown]: v }));
+    dayStorms(shown, { signal: ac.signal })
+      .then(keep)
       .catch((e) => {
-        if ((e as Error).name !== "AbortError") setDay({ date, v: "error" });
+        if ((e as Error).name !== "AbortError") keep("error");
       });
     return () => ac.abort();
-  }, [date, valid]);
-  const storms = day?.date === date && day.v !== "error" ? day.v : null;
+  }, [shown, valid, have]);
+  const storms = have && have !== "error" ? have : null;
+
+  const offsets = Array.from(
+    { length: MAX_DAY_OFFSET * 2 + 1 },
+    (_, i) => i - MAX_DAY_OFFSET,
+  ).filter((o) => {
+    const d = shiftDate(date, o);
+    return d <= today() && d >= "2011-01-01";
+  });
+  const setStopDay = (i: number, o: number) => {
+    setStops((q) => withStopDay(q, i, o));
+    setView(shiftDate(date, o));
+  };
 
   // Draw the day's storms under the route, and frame them while no route is drawn yet.
   useEffect(() => {
@@ -167,7 +204,10 @@ export function RouteBuilder({
       type: "FeatureCollection",
       features: drawn.map((l, i) => ({
         type: "Feature",
-        properties: { pending: legs[i] === null ? 1 : 0 },
+        properties: {
+          pending: legs[i] === null ? 1 : 0,
+          other: dayOf(stops[i + 1]) === shown ? 0 : 1,
+        },
         geometry: { type: "LineString", coordinates: l.geometry },
       })),
     });
@@ -175,12 +215,16 @@ export function RouteBuilder({
       type: "FeatureCollection",
       features: stops.map((p, i) => ({
         type: "Feature",
-        properties: { n: String(i + 1), timed: p.clock ? 1 : 0 },
+        properties: {
+          n: String(i + 1),
+          timed: p.clock ? 1 : 0,
+          other: dayOf(p) === shown ? 0 : 1,
+        },
         geometry: { type: "Point", coordinates: [p.lon, p.lat] },
       })),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, stops, roadLegs, roads]);
+  }, [ready, stops, roadLegs, roads, date, shown]);
 
   const onReady = ({ map: any, provider }: ReadyMap) => {
     const m = any as unknown as MaplibreMap;
@@ -228,7 +272,14 @@ export function RouteBuilder({
       paint: {
         "line-color": color,
         "line-width": 4,
-        "line-opacity": ["case", ["==", ["get", "pending"], 1], 0.45, 0.95],
+        "line-opacity": [
+          "case",
+          ["==", ["get", "pending"], 1],
+          0.45,
+          ["==", ["get", "other"], 1],
+          0.4,
+          0.95,
+        ],
       },
     });
     m.addLayer({
@@ -240,6 +291,7 @@ export function RouteBuilder({
         "circle-color": "#0b0c14",
         "circle-stroke-color": color,
         "circle-stroke-width": ["case", ["==", ["get", "timed"], 1], 3, 1.5],
+        "circle-stroke-opacity": ["case", ["==", ["get", "other"], 1], 0.45, 1],
       },
     });
     m.addLayer({
@@ -256,7 +308,10 @@ export function RouteBuilder({
         "text-allow-overlap": true,
         "text-ignore-placement": true,
       },
-      paint: { "text-color": color },
+      paint: {
+        "text-color": color,
+        "text-opacity": ["case", ["==", ["get", "other"], 1], 0.55, 1],
+      },
     });
     m.on("click", (e) =>
       setStops((p) =>
@@ -268,6 +323,8 @@ export function RouteBuilder({
                 lat: Math.round(e.lngLat.lat * 1e5) / 1e5,
                 lon: Math.round(e.lngLat.lng * 1e5) / 1e5,
                 clock: "",
+                // The next stop starts on the same day as the one before.
+                day: p[p.length - 1]?.day ?? 0,
               },
             ],
       ),
@@ -281,7 +338,8 @@ export function RouteBuilder({
   const time = (t: number | null) =>
     t === null
       ? ""
-      : new Date(t * 1000).toLocaleTimeString("en-US", {
+      : new Date(t * 1000).toLocaleString("en-US", {
+          ...(many ? { weekday: "short" } : {}),
           hour: "numeric",
           minute: "2-digit",
           timeZone: zone,
@@ -291,13 +349,13 @@ export function RouteBuilder({
 
   const status = !valid
     ? null
-    : day?.date !== date
+    : !have
       ? "Loading that day's storms…"
-      : day.v === "error"
+      : have === "error"
         ? "That day's storms couldn't be loaded; you can still draw the route."
-        : `${longDay(date)}: ${day.v.tracks.length} surveyed ${day.v.tracks.length === 1 ? "tornado" : "tornadoes"}, ${day.v.reports.length} storm ${day.v.reports.length === 1 ? "report" : "reports"}.`;
+        : `${longDay(shown)}: ${have.tracks.length} surveyed ${have.tracks.length === 1 ? "tornado" : "tornadoes"}, ${have.reports.length} storm ${have.reports.length === 1 ? "report" : "reports"}.`;
 
-  if (dateFirst && !valid)
+  if (dateFirst && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today()))
     return (
       <div className={s.builder}>
         <label className={s.dayPick}>
@@ -326,8 +384,10 @@ export function RouteBuilder({
       <p className={s.small}>
         Tap the map where you drove, in order. Give the first stop the time you
         set off and the last the time you finished; add a time at any other stop
-        you remember one for. The rest are timed for you. The day&apos;s
-        surveyed tornado tracks and storm reports are drawn underneath.
+        you remember one for. The rest are timed for you. Chased over more than
+        one day? Set each stop&apos;s day under it; the stops before or after
+        follow along. The day&apos;s surveyed tornado tracks and storm reports
+        are drawn underneath.
       </p>
       <div className={s.builderRow}>
         <label className={s.field}>
@@ -336,7 +396,10 @@ export function RouteBuilder({
             type="date"
             value={date}
             max={today()}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setView("");
+            }}
           />
         </label>
         {status && (
@@ -353,6 +416,21 @@ export function RouteBuilder({
           Follow the roads
         </label>
       </div>
+      {many && (
+        <div className={s.days} role="group" aria-label="Whose storms to show">
+          {dates.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={d === shown}
+              onClick={() => setView(d)}
+            >
+              {shortDay(d)}
+              <small>{d === date ? "chase date" : "also driven"}</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className={s.mapBox}>
         <WeatherMap
           center={[-97.5, 37.5]}
@@ -414,6 +492,19 @@ export function RouteBuilder({
               >
                 <X className="size-4" aria-hidden />
               </button>
+              <select
+                className={s.stopDay}
+                data-other={p.day ? true : undefined}
+                value={p.day ?? 0}
+                aria-label={`Day of stop ${i + 1}`}
+                onChange={(e) => setStopDay(i, Number(e.target.value))}
+              >
+                {offsets.map((o) => (
+                  <option key={o} value={o}>
+                    {shortDay(shiftDate(date, o))} · {fromDate(o)}
+                  </option>
+                ))}
+              </select>
             </li>
           ))}
         </ol>
@@ -422,8 +513,8 @@ export function RouteBuilder({
       {stops.length > 1 && (
         <dl className={s.facts}>
           <div>
-            <dt>Stops</dt>
-            <dd>{stops.length}</dd>
+            <dt>{many ? "Days" : "Stops"}</dt>
+            <dd>{many ? new Set(stops.map(dayOf)).size : stops.length}</dd>
           </div>
           <div>
             <dt>Drive</dt>
@@ -451,7 +542,7 @@ export function RouteBuilder({
           type="button"
           className={s.primary}
           disabled={pending || route.problems.length > 0 || !route.fixes.length}
-          onClick={() => onDone(drawnTrack(route, drawn))}
+          onClick={() => onDone(drawnTrack(route, drawn, date))}
         >
           {pending ? "Finding the roads…" : "Find the storms on this route"}
         </button>

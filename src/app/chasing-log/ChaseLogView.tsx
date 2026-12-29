@@ -14,6 +14,7 @@ import { KIND, type ReportKind } from "@/lib/warnings/reports";
 import type { ChaseFacts } from "./stats";
 import { RouteSketch } from "./RouteSketch";
 import { useChaseSummaries } from "./useChaseSummaries";
+import { dateRange } from "@/features/replay/import/drives";
 import s from "./ChaseLog.module.css";
 
 const loading = () => <Wait as="list" h={400} />;
@@ -46,6 +47,9 @@ export type ChaseRow = {
   id: string;
   title: string;
   day: string;
+  /** The first and last dates of a chase that ran over several days. */
+  day_from?: string | null;
+  day_to?: string | null;
   miles: number;
   tornadoes: number;
   strongest: string | null;
@@ -227,13 +231,8 @@ export function ChaseLogView({
               <span className={s.rowMain}>
                 <b>{c.title}</b>
                 <small>
-                  {new Date(`${c.day}T12:00:00Z`).toLocaleDateString("en-US", {
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                    timeZone: "UTC",
-                  })}{" "}
-                  · {Math.round(c.miles)} mi · {c.tornadoes}{" "}
+                  {dateRange(c.day_from ?? c.day, c.day_to ?? c.day, "long")} ·{" "}
+                  {Math.round(c.miles)} mi · {c.tornadoes}{" "}
                   {c.tornadoes === 1 ? "tornado" : "tornadoes"}
                 </small>
               </span>

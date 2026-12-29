@@ -1,4 +1,5 @@
 import { simplify } from "@/features/replay/chaselog/codec";
+import { driveSeconds } from "@/features/replay/import/drives";
 import type { TornadoInput } from "@/features/replay/core/chase";
 import { chaseFacts, type ChaseFacts, type Fix } from "./stats";
 import { encodeSketch } from "./sketch";
@@ -27,7 +28,6 @@ export function summarize(fixes: Fix[], torn: TornadoInput[]): ChaseSummary {
     r5(la),
     r5(lo),
   ]);
-  const last = fixes[fixes.length - 1][0];
   let s = 90;
   let n = -90;
   let w = 180;
@@ -39,7 +39,8 @@ export function summarize(fixes: Fix[], torn: TornadoInput[]): ChaseSummary {
     e = Math.max(e, lo);
   }
   return {
-    duration_min: Math.max(0, Math.round((last - T0) / 60)),
+    // Time on the road: the nights of a chase over several days aren't driving.
+    duration_min: Math.max(0, Math.round(driveSeconds(track) / 60)),
     bbox: [r5(w), r5(s), r5(e), r5(n)],
     sketch: encodeSketch(simplify(fixes, 48).map(([, la, lo]) => [la, lo])),
     facts: chaseFacts(track, torn),

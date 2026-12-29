@@ -121,18 +121,34 @@ export function decodeTrack(s: string): [number, number, number][] {
   return out;
 }
 
-const thin = (coords: [number, number][]) => {
-  const step = Math.max(1, Math.ceil(coords.length / MAX_PATH));
-  return coords
-    .filter((_, i) => i % step === 0 || i === coords.length - 1)
-    .map(
-      ([x, y]) =>
-        [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5] as [
-          number,
-          number,
-        ],
-    );
-};
+/** A path cut to about `max` points, its survey clock (one time a point) cut with it. */
+function thin(t: TornadoInput, max: number) {
+  const step = Math.max(1, Math.ceil(t.coords.length / max));
+  const keep = (i: number) => i % step === 0 || i === t.coords.length - 1;
+  return {
+    coords: t.coords
+      .filter((_, i) => keep(i))
+      .map(
+        ([x, y]) =>
+          [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5] as [
+            number,
+            number,
+          ],
+      ),
+    ...(t.times?.length === t.coords.length
+      ? { times: t.times.filter((_, i) => keep(i)) }
+      : {}),
+  };
+}
+
+/** The table takes 120 KB a chase. Several outbreak days get rougher paths and fewer notes. */
+const MAX_BYTES = 110_000;
+const LEVELS = [
+  [MAX_PATH, 1500],
+  [60, 300],
+  [30, 0],
+  [12, 0],
+] as const;
 
 export function packChase(
   title: string,
@@ -141,18 +157,21 @@ export function packChase(
   torn: TornadoInput[],
 ): StoredChase {
   const T0 = fixes[0][0];
-  return {
-    v: 1,
-    title,
-    tz,
-    T0,
-    track: encodeTrack(simplify(fixes), T0),
-    torn: torn.map((t) => ({
-      ...t,
-      coords: thin(t.coords),
-      ...(t.comments ? { comments: t.comments.slice(0, 1500) } : {}),
-    })),
-  };
+  const track = encodeTrack(simplify(fixes), T0);
+  let out: StoredChase = { v: 1, title, tz, T0, track, torn: [] };
+  for (const [path, notes] of LEVELS) {
+    out = {
+      ...out,
+      torn: torn.map(({ comments, ...t }) => ({
+        ...t,
+        ...thin({ ...t, comments }, path),
+        ...(comments && notes ? { comments: comments.slice(0, notes) } : {}),
+      })),
+    };
+    if (new TextEncoder().encode(JSON.stringify(out)).length <= MAX_BYTES)
+      break;
+  }
+  return out;
 }
 
 export function unpackChase(s: StoredChase): ChasePayload {

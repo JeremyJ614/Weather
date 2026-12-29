@@ -56,6 +56,8 @@ export interface ClockNow {
   subscribe: (fn: () => void) => () => void;
 }
 
+const NO_SKIPS: readonly (readonly [number, number])[] = [];
+
 /** The exact time, re-rendering only the component that asks for it. */
 export function useNow(now: ClockNow): number {
   return useSyncExternalStore(now.subscribe, now.get, now.get);
@@ -107,6 +109,8 @@ export interface ReplayClock {
   playing: boolean;
   speed: number;
   seek: (to: number) => void;
+  /** Where playback last jumped to after skipping a night, or null. */
+  jumped: number | null;
   toggle: () => void;
   play: () => void;
   pause: () => void;
@@ -117,11 +121,18 @@ export interface ReplayClock {
 export function useClock(
   window_: [number, number],
   initialSpeed: number = DEFAULT_SPEED,
+  /** Spans playback leaps over (the overnight stops of a chase over several days). */
+  skips: readonly (readonly [number, number])[] = NO_SKIPS,
 ): ReplayClock {
   const [from, to] = window_;
   const [at, setAt] = useState(from);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(initialSpeed);
+  const [jumped, setJumped] = useState<number | null>(null);
+  const leaps = useRef(skips);
+  useEffect(() => {
+    leaps.current = skips;
+  }, [skips]);
 
   const raf = useRef<number | null>(null);
   const last = useRef(0);
@@ -151,6 +162,7 @@ export function useClock(
     setWin(`${from}:${to}`);
     setAt(from);
     setPlaying(false);
+    setJumped(null);
   }
   useLayoutEffect(() => {
     emit(from);
@@ -174,7 +186,13 @@ export function useClock(
       }
 
       if (advance > 0) {
-        const next = store.current.t + advance;
+        let next = store.current.t + advance;
+        const leap = leaps.current.find(([a, b]) => next > a && next < b);
+        if (leap) {
+          next = leap[1];
+          setJumped(next);
+          setAt(next);
+        }
         if (next >= to) {
           emit(to);
           setAt(to);
@@ -214,6 +232,7 @@ export function useClock(
     playing,
     speed,
     seek,
+    jumped,
     toggle: useCallback(() => setPlaying((p) => !p), []),
     play: useCallback(() => setPlaying(true), []),
     pause: useCallback(() => setPlaying(false), []),

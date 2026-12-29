@@ -35,6 +35,7 @@ import {
   projector,
 } from "@/features/replay/core/geo";
 import type { Fix } from "./types";
+import { splitDrives } from "./drives";
 import { ImportError } from "./types";
 
 const DAT =
@@ -361,8 +362,82 @@ async function fetchLsr(
     );
 }
 
-/** Everything a chase needs, gathered in one pass. */
+/**
+ * What NOAA and IEM hold near a chase. A chase over several days is looked up one day on the
+ * road at a time, so storms far from that day's drive aren't swept in, and then put together.
+ */
 export async function discoverForRoute(
+  fixes: readonly Fix[],
+  tz: string,
+  opts: DiscoverOptions = {},
+): Promise<DiscoveryBundle> {
+  const drives = splitDrives(fixes);
+  if (drives.length < 2) return discoverForDrive(fixes, tz, opts);
+  const parts: DiscoveryBundle[] = [];
+  for (let i = 0; i < drives.length; i += 1) {
+    parts.push(
+      await discoverForDrive(drives[i]!, tz, {
+        ...opts,
+        onProgress: (f, what) =>
+          opts.onProgress?.(
+            (i + f) / drives.length,
+            `Day ${i + 1} of ${drives.length}: ${what}`,
+          ),
+      }),
+    );
+  }
+  return joinBundles(parts);
+}
+
+/** Several days' finds as one, each storm once. */
+export function joinBundles(parts: DiscoveryBundle[]): DiscoveryBundle {
+  const out: DiscoveryBundle = {
+    tornadoes: [],
+    contours: [],
+    damage: [],
+    hail: [],
+    warnings: [],
+    notes: [],
+  };
+  const had = new Map<string, number>();
+  const once = <T>(seen: Set<string>, into: T[], items: T[]) => {
+    for (const item of items) {
+      const k = JSON.stringify(item);
+      if (!seen.has(k)) {
+        seen.add(k);
+        into.push(item);
+      }
+    }
+  };
+  const hail = new Set<string>();
+  const warnings = new Set<string>();
+  for (const b of parts) {
+    // This day's tornado numbers → their number in the whole chase (null: already there).
+    const at = b.tornadoes.map((t) => {
+      const k = `${t.start}|${t.coords[0]?.join()}`;
+      if (had.has(k)) return null;
+      had.set(k, out.tornadoes.length);
+      out.tornadoes.push(t);
+      return out.tornadoes.length - 1;
+    });
+    for (const d of b.damage) {
+      const n = at[d[6]];
+      if (n !== null && n !== undefined)
+        out.damage.push([d[0], d[1], d[2], d[3], d[4], d[5], n]);
+    }
+    for (const c of b.contours) {
+      const n = at[c.t];
+      if (n !== null && n !== undefined) out.contours.push({ ...c, t: n });
+    }
+    once(hail, out.hail, b.hail);
+    once(warnings, out.warnings, b.warnings);
+    for (const n of b.notes) if (!out.notes.includes(n)) out.notes.push(n);
+  }
+  return out;
+}
+
+/** Everything a chase needs, gathered in one pass. */
+async function discoverForDrive(
   fixes: readonly Fix[],
   tz: string,
   opts: DiscoverOptions = {},

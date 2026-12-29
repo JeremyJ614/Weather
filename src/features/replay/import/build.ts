@@ -9,6 +9,7 @@
 import type { ChasePayload } from "@/features/replay/core/chase";
 import { metresToMiles, haversine } from "@/features/replay/core/geo";
 import { creatorZone, zoneAt } from "@/features/replay/core/timezone";
+import { splitDrives } from "./drives";
 import type { DiscoveryBundle } from "./sources";
 import type { Fix, ParsedTrack } from "./types";
 import { ImportError } from "./types";
@@ -24,8 +25,11 @@ export interface TrackSummary {
   miles: number;
   /** The IANA zone the track sits in, for every clock in the app. */
   tz: string;
-  /** What the day is called in the chase's own timezone — '2024-03-14'. */
+  /** The date it is filed under, in the chase's own timezone — '2024-03-14'. */
   day: string;
+  /** The first and last dates the drive touches; the same date for most chases. */
+  firstDay: string;
+  lastDay: string;
   /** Anything the reader should be told before they commit to this. */
   warnings: string[];
 }
@@ -81,14 +85,6 @@ export function summarise(parsed: ParsedTrack): TrackSummary {
     );
   }
 
-  const days = (to - from) / 86_400;
-  if (days > 1.5) {
-    warnings.push(
-      `This track covers ${days.toFixed(1)} days. Only tornadoes within a few hours ` +
-        "of it will be found.",
-    );
-  }
-
   // W11: the creator's own zone is the chase's zone, so the times read as they lived them.
   const zone = creatorZone() ?? zoneAt(fixes[0]![1], fixes[0]![2]);
   const tz = zone ?? "America/Chicago";
@@ -99,13 +95,35 @@ export function summarise(parsed: ParsedTrack): TrackSummary {
     );
   }
 
+  const dateAt = (t: number) =>
+    new Date(t * 1000).toLocaleDateString("en-CA", { timeZone: tz });
+  const drives = splitDrives(fixes);
+  // A drive home past midnight belongs to the day it started: the last date starts at 5 AM.
+  const first = dateAt(from);
+  const last = dateAt(to - 5 * 3600);
+  const day = parsed.day ?? first;
+  const firstDay = day < first ? day : first;
+  const lastDay = [day, first, last].sort()[2]!;
+  // A night that runs past midnight is still one chase day; only say so for a longer trip.
+  if (drives.length > 1) {
+    warnings.push(
+      `${drives.length} days on the road. Each day's tornadoes are looked up on its own.`,
+    );
+  } else if (to - from > 1.5 * 86_400) {
+    warnings.push(
+      "This track runs for days with no overnight stop in it. Check the times.",
+    );
+  }
+
   return {
     from,
     to,
     fixes: fixes.length,
     miles: metresToMiles(metres),
     tz,
-    day: new Date(from * 1000).toLocaleDateString("en-CA", { timeZone: tz }),
+    day,
+    firstDay,
+    lastDay,
     warnings,
   };
 }
