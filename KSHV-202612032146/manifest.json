@@ -1,0 +1,66 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 200.0,
+ "dz": 218.75,
+ "origin": [
+  31.976666666666667,
+  -93.5147619047619
+ ],
+ "name": "De Soto, LA; Natchitoches, LA; Sabine, LA; Shelby, TX",
+ "radar": {
+  "id": "KSHV",
+  "lat": 32.45083236694336,
+  "lon": -93.84124755859375
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2026-12-03 21:36:05Z",
+   "file": "KSHV20261203_213605_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  }
+ ],
+ "ground": "plain"
+}

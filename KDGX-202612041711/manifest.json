@@ -1,0 +1,66 @@
+{
+ "shape": [
+  64,
+  240,
+  240
+ ],
+ "dx": 200.0,
+ "dz": 218.75,
+ "origin": [
+  32.495000000000005,
+  -89.07666666666667
+ ],
+ "name": "Neshoba, MS; Newton, MS",
+ "radar": {
+  "id": "KDGX",
+  "lat": 32.279945373535156,
+  "lon": -89.98444366455078
+ },
+ "atlas": {
+  "cols": 8,
+  "rows": 8
+ },
+ "method": "Py-ART grid_from_radars, Barnes2, dist_beam ROI; region-based dealiasing",
+ "storm_motion": {
+  "u": 10.0,
+  "v": 4.0,
+  "source": "assumed right-mover"
+ },
+ "frames": [
+  {
+   "time": "2026-12-04 17:03:56Z",
+   "file": "KDGX20261204_170356_V06",
+   "fields": {
+    "reflectivity": {
+     "file": "hi_refl.png",
+     "lo": -10,
+     "hi": 75,
+     "units": "dBZ",
+     "display_fill": null
+    },
+    "srv": {
+     "file": "hi_srv.png",
+     "lo": -45,
+     "hi": 45,
+     "units": "m/s",
+     "display_fill": 0.0
+    },
+    "azshear": {
+     "file": "hi_azsh.png",
+     "lo": -0.03,
+     "hi": 0.03,
+     "units": "s-1",
+     "display_fill": 0.0
+    },
+    "cross_correlation_ratio": {
+     "file": "hi_cros.png",
+     "lo": 0.2,
+     "hi": 1.05,
+     "units": "ratio",
+     "display_fill": 0.99
+    }
+   }
+  }
+ ],
+ "ground": "plain"
+}
